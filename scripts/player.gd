@@ -1,0 +1,787 @@
+class_name Player
+extends Fighter
+## First-person player. Melee flow modelled on Vermintide's feel, with Ashen March's rules:
+##   LMB tap: light attack; keep tapping for a chain that alternates sides and ends in a thrust.
+##   LMB hold: charge a heavy blow, release to swing (the wind-up of a light turns into the charge).
+##   RMB: guard (parry if raised just in time). RMB + LMB: push, a shove that staggers;
+##   keep LMB held through the push for a quick push-stab.
+##   Recovery can be cancelled into guard or a dodge; the next chain blow can start during it.
+##   Space: dodge sideways/back when moving that way (chained dodges get shorter), otherwise jump.
+##   Shift: walk. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Stamina is shields:
+##   only blocking and pushing spend it.
+
+const WALK := 3.5        # a steady pace; there is no sprint key
+const WALK_SLOW := 2.0   # Shift: walk
+const SPRINT := 6.0      # (head-bob scale only)
+const CROUCH := 1.8
+const ACCEL := 24.0      # weight: you take a moment to get going and to stop
+const DECEL := 30.0
+const EYE := 1.62
+const MOUSE_SENS := 0.0022
+const SHOULDER := Vector3(0.28, -0.5, 0.12)
+
+var head: Node3D
+var cam: Camera3D
+var hand: Node3D
+var forearm: MeshInstance3D
+var sword: Sword
+var sweep: BladeSweep
+
+var yaw := 0.0
+var pitch := 0.0
+var bob_phase := 0.0
+var crouching := false
+var dodge_vel := Vector3.ZERO
+var dodge_t := 0.0
+var walk_vel := Vector3.ZERO
+const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
+const DODGE_TIME := 0.3
+var dodge_cd := 0.0
+var kick_cd := 0.0
+var shake := 0.0
+var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
+var hurt_flash := 0.0
+
+enum Phase { READY, WINDUP, CHARGE, STRIKE, FOLLOW, RECOVER, RECOIL, PUSH }
+var phase := Phase.READY
+var phase_t := 0.0
+var phase_len := 0.0
+var swing := {}
+var chain_i := -1
+var chain_reset := 0.0
+var attack_held := false
+var released_early := false
+var buffer_t := 0.0
+var pose_from := {}
+var guard_blend := 0.0
+var hitstop := 0.0
+var drag := 1.0
+
+var READY_POSE := {"pos": Vector3(0.27, -0.3, -0.42), "dir": Vector3(-0.25, 0.85, -0.35)}
+var GUARD_POSE := {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)}
+const PUSH_POSE := {"pos": Vector3(0.0, -0.1, -0.68), "dir": Vector3(-0.95, 0.25, -0.15)}
+var weapon_id := "sword"
+var last_weapon := ""
+var feint_at := -100.0
+var sway := Vector2.ZERO          # weapon lag behind mouse movement
+var last_hand := Vector3.ZERO
+var leg_hurt_t := 0.0
+var dodge_chain := 0          # consecutive dodges: each one shorter (Vermintide's dodge efficiency)
+var dodge_reset := 0.0
+var wdef: Dictionary = {}
+var heavy_i := -1
+var hits_this_swing := 0
+
+const CUTS := {
+	"diag_r": [  # high right down to low left
+		{"pos": Vector3(0.45, 0.22, -0.16), "dir": Vector3(0.55, 0.75, 0.35)},
+		{"pos": Vector3(0.05, 0.0, -0.62), "dir": Vector3(-0.2, 0.35, -1.0)},
+		{"pos": Vector3(-0.42, -0.36, -0.3), "dir": Vector3(-0.8, -0.5, 0.1)}],
+	"diag_l": [  # backhand: high left down to low right
+		{"pos": Vector3(-0.3, 0.22, -0.16), "dir": Vector3(-0.55, 0.75, 0.35)},
+		{"pos": Vector3(0.05, 0.0, -0.62), "dir": Vector3(0.2, 0.35, -1.0)},
+		{"pos": Vector3(0.46, -0.36, -0.3), "dir": Vector3(0.8, -0.5, 0.1)}],
+	"right": [
+		{"pos": Vector3(0.5, 0.06, -0.18), "dir": Vector3(0.75, 0.45, 0.5)},
+		{"pos": Vector3(0.08, -0.02, -0.6), "dir": Vector3(-0.1, 0.12, -1.0)},
+		{"pos": Vector3(-0.45, -0.18, -0.3), "dir": Vector3(-0.95, -0.1, 0.25)}],
+	"over": [
+		{"pos": Vector3(0.18, 0.36, -0.08), "dir": Vector3(0.1, 0.5, 0.9)},
+		{"pos": Vector3(0.06, 0.06, -0.64), "dir": Vector3(0.0, 0.2, -1.0)},
+		{"pos": Vector3(0.02, -0.46, -0.42), "dir": Vector3(0.0, -0.9, -0.35)}],
+	"left_heavy": [
+		{"pos": Vector3(-0.38, 0.12, 0.0), "dir": Vector3(-0.8, 0.4, 0.55)},
+		{"pos": Vector3(0.0, 0.0, -0.66), "dir": Vector3(0.1, 0.15, -1.0)},
+		{"pos": Vector3(0.5, -0.2, -0.28), "dir": Vector3(0.95, -0.15, 0.2)}],
+	"thrust": [
+		{"pos": Vector3(0.22, -0.16, -0.1), "dir": Vector3(-0.05, 0.05, -1.0)},
+		{"pos": Vector3(0.06, -0.06, -0.98), "dir": Vector3(0.0, 0.02, -1.0)},
+		{"pos": Vector3(0.08, -0.08, -0.88), "dir": Vector3(0.0, 0.0, -1.0)}],
+}
+
+# bot hooks
+var bot := false
+var bot_move := Vector2.ZERO
+var bot_look_at := Vector3.ZERO
+var bot_has_look := false
+
+
+func _ready() -> void:
+	display_name = "You"
+	team = "player"
+	fighter_ready()
+	var col := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34
+	cap.height = 1.8
+	col.shape = cap
+	col.position.y = 0.9
+	add_child(col)
+	head = Node3D.new()
+	head.position.y = EYE
+	add_child(head)
+	cam = Camera3D.new()
+	cam.fov = 80.0
+	cam.near = 0.03
+	head.add_child(cam)
+	cam.make_current()
+	hand = Node3D.new()
+	cam.add_child(hand)
+	_add_arm()
+	_add_fp_arms()
+	equip("sword")
+	var sh := CapsuleShape3D.new()
+	sh.radius = 0.24
+	sh.height = 0.7
+	make_hitbox(self, "leg", sh, Transform3D(Basis(), Vector3(0, 0.4, 0)))
+	var sh2 := CapsuleShape3D.new()
+	sh2.radius = 0.26
+	sh2.height = 0.52
+	make_hitbox(self, "stomach", sh2, Transform3D(Basis(), Vector3(0, 0.98, 0)))
+	var sh3 := CapsuleShape3D.new()
+	sh3.radius = 0.28
+	sh3.height = 0.56
+	make_hitbox(self, "chest", sh3, Transform3D(Basis(), Vector3(0, 1.32, 0)))
+	var sh4 := SphereShape3D.new()
+	sh4.radius = 0.14
+	make_hitbox(head, "head", sh4)
+	if not bot:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _weapon_key(e: InputEvent) -> String:
+	for i in Weapons.ORDER.size():
+		if e.is_action_pressed("weapon_%d" % (i + 1)):
+			return Weapons.ORDER[i]
+	return ""
+
+
+func equip(id: String) -> void:
+	if not Weapons.ALL.has(id):
+		return
+	if weapon_id != id and wdef.size() > 0:
+		last_weapon = weapon_id
+	if sword:
+		sword.queue_free()
+	if sweep:
+		sweep.end()
+	weapon_id = id
+	wdef = Weapons.ALL[id]
+	READY_POSE = wdef.ready
+	GUARD_POSE = wdef.guard
+	sword = Weapons.make_model(wdef.model)
+	hand.add_child(sword)
+	sweep = BladeSweep.new(self, sword, wdef.reach)
+	if arms_rig:
+		arms_rig.weapon = sword
+		arms_rig.off_hand_at = OFF_HAND.get(id, 0.0)
+		for am in arm_meshes:
+			(am[0] as MeshInstance3D).mesh = am[1] if OFF_HAND.has(id) else am[2]
+	sweep.eye = cam
+	sweep.view_reach = float(wdef.get("view_reach", 2.2))
+	phase = Phase.READY
+	chain_i = -1
+	heavy_i = -1
+	_apply_pose(READY_POSE)
+	say(wdef.name)
+
+
+var arms_rig: FPArms
+var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
+var left_rest: Node3D
+const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
+
+
+func _add_fp_arms() -> void:
+	## Real arms in view: the ranger outfit's arms and bracers, posed by IK onto the weapon grip.
+	var built := CharacterModel.build("Male_Ranger")
+	var root: Node3D = built[0]
+	var skel: Skeleton3D = built[1]
+	var ap: AnimationPlayer = built[2]
+	cam.add_child(root)
+	# an idle keeps the skeleton updating every frame (the IK runs after it) and adds a little life
+	ap.play("mx/idle")
+	root.rotation.y = PI                        # the model faces +Z; the camera looks down -Z
+	root.position = Vector3(0.0, -1.6, -0.05)   # shoulders a little forward of the eye so the hands reach the grip
+	root.scale = Vector3.ONE * 1.15             # first-person arms run a little long, so every grip is in reach
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var keep := String(m.name).contains("Arms") or String(m.name).contains("Bracer")
+		m.visible = keep
+		if keep and m.mesh and m.skin:
+			# both arms for two-handed weapons, the right arm alone otherwise (the left stays out of view)
+			arm_meshes.append([m, m.mesh, CharacterModel.side_only(m.mesh, m.skin, "_r")])
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.extra_cull_margin = 4.0               # posed far from its rest pose: never cull it
+	left_rest = Node3D.new()
+	left_rest.position = Vector3(-0.4, -0.95, 0.05)   # one-handed: the left arm hangs down, out of view
+	cam.add_child(left_rest)
+	arms_rig = FPArms.new()
+	arms_rig.right_target = hand
+	arms_rig.left_rest = left_rest
+	skel.add_child(arms_rig)
+
+
+func _add_arm() -> void:
+	var leather := Sword.crunchy(Color(0.28, 0.2, 0.14))
+	var fist := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.09, 0.1, 0.1)
+	fist.mesh = b
+	fist.material_override = leather
+	hand.add_child(fist)
+	fist.visible = false   # the real hand (FPArms) replaces this block
+	forearm = MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.045
+	c.bottom_radius = 0.06
+	c.height = 1.0
+	c.radial_segments = 6
+	c.rings = 1
+	forearm.mesh = c
+	forearm.material_override = Sword.crunchy(Color(0.3, 0.27, 0.2))
+	cam.add_child(forearm)
+	forearm.visible = false   # the camera-held forearm read as a thick pole across the view; fist only for now
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if bot:
+		return
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= e.relative.x * MOUSE_SENS
+		pitch = clamp(pitch - e.relative.y * MOUSE_SENS, -1.45, 1.45)
+		sway += e.relative   # the weapon lags behind the turn of the head
+	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	if e.is_action_pressed("release_mouse"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif e.is_action_pressed("restart") or (dead and e.is_action_pressed("weapon_special")):
+		Raider.tokens.clear()
+		get_tree().reload_current_scene()
+		return
+	if dead:
+		return
+	if e.is_action_pressed("attack"):
+		press_attack()
+	elif e.is_action_released("attack"):
+		release_attack()
+	elif e.is_action_pressed("guard"):
+		cancel_into_guard()
+	elif e.is_action_pressed("swap_last") and phase == Phase.READY and last_weapon != "":
+		equip(last_weapon)
+	elif phase == Phase.READY and _weapon_key(e) != "":
+		var w := _weapon_key(e)
+		if w != weapon_id:
+			equip(w)
+	elif e.is_action_pressed("dodge"):
+		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if abs(v.x) > 0.3 or v.y > 0.3:
+			dodge(_wish_dir())
+		elif is_on_floor() and phase != Phase.CHARGE:
+			velocity.y = 4.3
+
+
+# ------------------------------------------------------------------ actions
+
+func press_attack() -> void:
+	attack_held = true
+	if dead or stagger_t > 0.0:
+		return
+	if guard_up:
+		push()
+		return
+	if not _start_light():
+		buffer_t = 0.3
+
+
+func release_attack() -> void:
+	attack_held = false
+	if phase == Phase.WINDUP:
+		released_early = true
+	elif phase == Phase.CHARGE:
+		if phase_t >= 0.2:
+			_release_heavy()
+
+
+func cancel_into_guard() -> void:
+	# recovery and follow-through can be cut short by raising the guard; doing it during a
+	# wind-up or a charge is a feint, and an enemy who raised his guard to meet it is baited
+	if phase in [Phase.WINDUP, Phase.CHARGE]:
+		feint_at = now()
+	if phase in [Phase.FOLLOW, Phase.RECOVER, Phase.WINDUP, Phase.CHARGE]:
+		sweep.end()
+		pose_from = _current_pose()
+		phase = Phase.READY
+		guard_blend = 0.3
+
+
+func _can_chain() -> bool:
+	return phase == Phase.FOLLOW or phase == Phase.RECOVER
+
+
+func _start_light() -> bool:
+	if not (phase == Phase.READY or _can_chain()):
+		return false
+	if phase == Phase.READY and chain_reset <= 0.0:
+		chain_i = -1
+		heavy_i = -1
+	var chain: Array = wdef.light
+	chain_i = (chain_i + 1) % chain.size()
+	var speed := 0.85 if _can_chain() else 1.0  # follow-ups flow faster
+	_begin_swing(chain[chain_i], false, speed)
+	released_early = not attack_held
+	_enter(Phase.WINDUP, swing.windup)
+	return true
+
+
+func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
+	var dmg := float(entry.dmg)
+	if riposte_t > 0.0:
+		speed *= 0.7
+		dmg *= 1.3
+		riposte_t = 0.0
+		say("Riposte")
+	# breath (Ashen March): every swing costs breath; out of breath, you swing slow and leave yourself open
+	var cost := (BREATH_HEAVY if heavy else BREATH_LIGHT) * float(wdef.get("breath", 1.0))
+	if heavy and phase == Phase.WINDUP:
+		stamina = minf(max_stamina, stamina + last_cost)   # a charged heavy replaces the light it grew from
+	if stamina < cost:
+		speed *= 1.3
+		say("Out of breath")
+	spend(cost)
+	last_cost = cost
+	var kind: String = entry.cut
+	swing = {
+		"kind": kind, "keys": CUTS[kind], "heavy": heavy, "dmg": dmg,
+		"cleave": int(entry.get("cleave", 1)), "stagger": float(entry.get("stagger", 0.6)),
+		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)),
+		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
+		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
+		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
+		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
+		"follow": 0.08 * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT,
+	}
+	hits_this_swing = 0
+	pose_from = _current_pose()
+	drag = 1.0
+
+
+func _release_heavy() -> void:
+	Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.8)
+	_enter(Phase.STRIKE, swing.strike)
+
+
+const SHIELD := 25.0   # a push, or a heavy blocked; breath is a 100-point bar
+const BREATH_LIGHT := 8.0
+const BREATH_HEAVY := 18.0
+var last_cost := 0.0
+const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
+const STRIKE_WEIGHT := 0.9    # the cut itself is quick
+const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back under control
+
+
+func push() -> void:
+	if phase != Phase.READY or stamina < SHIELD * 0.5:
+		return
+	spend(SHIELD)
+	pose_from = _current_pose()
+	guard_up = false
+	_enter(Phase.PUSH, 0.32)
+
+
+func _do_push_hit() -> void:
+	Fx.sound(self, "thud", global_position + facing() + Vector3.UP, -2.0)
+	shake = 0.12
+	for f in get_tree().get_nodes_in_group("fighters"):
+		var fi := f as Fighter
+		if fi == self or fi.dead:
+			continue
+		var to := fi.global_position - global_position
+		to.y = 0.0
+		if to.length() < 2.2 and facing().dot(to.normalized()) > 0.35:
+			if fi.poise > 1.0:
+				fi.say("Unmoved")   # too heavy to shove
+				continue
+			if fi.resists_stagger(0.5):
+				fi.say("Shoved, but keeps coming")
+				continue
+			fi.say("Shoved")
+			fi.stagger(0.75, 0.5)
+			if fi is CharacterBody3D:
+				(fi as CharacterBody3D).velocity += to.normalized() * 3.5
+
+
+func kick() -> void:
+	if dead or kick_cd > 0.0 or phase != Phase.READY or stagger_t > 0.0:
+		return
+	kick_cd = 1.0
+	spend(10.0)
+	shake = 0.15
+	for f in get_tree().get_nodes_in_group("fighters"):
+		var fi := f as Fighter
+		if fi == self or fi.dead:
+			continue
+		var to := fi.global_position - global_position
+		if to.length() < 1.6 and facing().dot(to.normalized()) > 0.6:
+			fi.receive_blow(self, 5.0, "chest", false, true)
+			Fx.sound(self, "thud", fi.global_position + Vector3.UP, 0.0)
+
+
+func dodge(dir: Vector3) -> void:
+	if dead or dodge_cd > 0.0 or stagger_t > 0.0:
+		return
+	if phase in [Phase.WINDUP, Phase.FOLLOW, Phase.RECOVER, Phase.CHARGE]:
+		sweep.end()
+		pose_from = _current_pose()
+		_enter(Phase.RECOVER, 0.12)
+	elif phase != Phase.READY:
+		return
+	if dir.length() < 0.1:
+		dir = -facing()
+	# free, but each dodge in a quick chain carries you less far
+	var eff: float = [1.0, 0.85, 0.7, 0.55][mini(dodge_chain, 3)]
+	dodge_chain += 1
+	dodge_reset = 1.2
+	dodge_vel = dir.normalized() * (DODGE_DIST * eff / DODGE_TIME)   # average speed over the sidestep
+	dodge_t = DODGE_TIME
+	dodge_cd = 0.45
+	iframes = 0.3 * eff
+	Fx.sound(self, "swoosh", global_position + Vector3.UP, -10.0, 0.6)
+
+
+func _enter(p: Phase, length: float) -> void:
+	if p == Phase.STRIKE:
+		sweep.begin()
+		if swing.get("lunge", 0.0) > 0.0:
+			dodge_vel = facing() * float(swing.lunge)
+		Fx.sound(self, "swoosh", sword.tip_point(), -4.0, 1.25 if not swing.heavy else 0.9)
+		if bot:
+			for f in get_tree().get_nodes_in_group("fighters"):
+				if f != self:
+					print("SWING %.2f %s heavy=%s dist=%.2f" % [now(), swing.kind, swing.heavy, global_position.distance_to(f.global_position)])
+	elif phase == Phase.STRIKE:
+		sweep.end()
+	phase = p
+	phase_t = 0.0
+	phase_len = max(length, 0.01)
+
+
+# ------------------------------------------------------------------ hooks
+
+func on_blocked(_heavy: bool) -> void:
+	shake = 0.2
+	Fx.sound(self, "clang", sword.tip_point(), -2.0)
+
+
+func on_staggered(_t: float) -> void:
+	sweep.end()
+	pose_from = _current_pose()
+	phase = Phase.RECOIL
+	phase_t = 0.0
+	phase_len = 0.4
+
+
+func on_hurt(heavy: bool, _zone: String) -> void:
+	if _zone == "leg":
+		leg_hurt_t = 4.0   # a cut leg slows you for a while
+	shake = 0.45 if heavy else 0.3
+	hurt_flash = 1.0
+	kick_rot += Vector2(0.06, randf_range(-0.05, 0.05))
+	Fx.sound(self, "flesh", head.global_position, 2.0)
+
+
+func on_death(_k: Fighter) -> void:
+	sweep.end()
+	hurt_flash = 1.0
+
+
+# ------------------------------------------------------------------ per frame
+
+func _physics_process(dt: float) -> void:
+	tick_fighter(dt)
+	dodge_cd = max(0.0, dodge_cd - dt)
+	dodge_reset -= dt
+	if dodge_reset <= 0.0:
+		dodge_chain = 0
+	kick_cd = max(0.0, kick_cd - dt)
+	buffer_t = max(0.0, buffer_t - dt)
+	chain_reset = max(0.0, chain_reset - dt)
+	hurt_flash = max(0.0, hurt_flash - dt * 1.5)
+	sway = sway.lerp(Vector2.ZERO, 1.0 - pow(0.002, dt))
+	if phase == Phase.STRIKE:
+		# the head goes with the blow a little: the camera leans along the cut
+		var dh := hand.position - last_hand
+		kick_rot += Vector2(dh.y * 0.08, -dh.x * 0.12)
+	last_hand = hand.position
+
+	if bot and bot_has_look:
+		var to := bot_look_at - head.global_position
+		yaw = lerp_angle(yaw, atan2(-to.x, -to.z), 1.0 - pow(0.001, dt))
+		pitch = lerp(pitch, atan2(to.y, Vector2(to.x, to.z).length()), 1.0 - pow(0.001, dt))
+	rotation.y = yaw
+	kick_rot = kick_rot.lerp(Vector2.ZERO, 1.0 - pow(0.0005, dt))
+	cam.rotation.x = pitch + kick_rot.x
+	cam.rotation.y = kick_rot.y
+
+	if dead:
+		head.position.y = lerp(head.position.y, 0.35, dt * 3.0)
+		cam.rotation.z = lerp(cam.rotation.z, 1.2, dt * 2.0)
+		velocity.x = 0.0
+		velocity.z = 0.0
+		velocity.y -= 20.0 * dt
+		move_and_slide()
+		return
+
+	if not bot:
+		raise_guard(Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0)
+	_move(dt)
+	_swing(dt)
+	_camera_feel(dt)
+
+
+func _wish_dir() -> Vector3:
+	var v := bot_move if bot else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	return (transform.basis * Vector3(v.x, 0, v.y)).limit_length(1.0)
+
+
+func _move(dt: float) -> void:
+	crouching = (not bot) and Input.is_action_pressed("crouch")
+	var walking := (not bot) and Input.is_action_pressed("walk")
+	var speed := CROUCH if crouching else (WALK_SLOW if walking else WALK)
+	match phase:
+		Phase.CHARGE:
+			speed *= 0.6
+		Phase.WINDUP, Phase.STRIKE, Phase.FOLLOW, Phase.PUSH:
+			speed *= 0.8
+	if guard_up:
+		speed *= 0.7
+	if stagger_t > 0.0:
+		speed *= 0.35
+	if leg_hurt_t > 0.0:
+		leg_hurt_t -= dt
+		speed *= 0.7
+	var wish := _wish_dir()
+	var target := wish * speed
+	var rate := ACCEL if target.length() > walk_vel.length() else DECEL
+	if not is_on_floor():
+		rate *= 0.25
+	var flat: Vector3
+	if dodge_t > 0.0:
+		# a dodge is a fixed sidestep: just far enough to clear a blow, walking paused meanwhile
+		dodge_t -= dt
+		var k := clampf(dodge_t / DODGE_TIME, 0.0, 1.0)
+		flat = dodge_vel * (0.4 + 1.2 * k)          # quick off the mark, settling at the end
+		walk_vel = walk_vel.move_toward(Vector3.ZERO, DECEL * dt)
+		if dodge_t <= 0.0:
+			dodge_vel = Vector3.ZERO
+	else:
+		walk_vel = walk_vel.move_toward(target, rate * dt)
+		flat = walk_vel + dodge_vel                  # dodge_vel here only carries a lunge
+		dodge_vel = dodge_vel.move_toward(Vector3.ZERO, 26.0 * dt)
+	velocity.x = flat.x
+	velocity.z = flat.z
+	if is_on_floor() and velocity.y <= 0.0:
+		velocity.y = -0.5
+	else:
+		velocity.y -= 14.0 * dt
+	move_and_slide()
+	var eye := EYE - (0.55 if crouching else 0.0)
+	head.position.y = lerp(head.position.y, eye, 1.0 - pow(0.0001, dt))
+
+
+func _camera_feel(dt: float) -> void:
+	var spd := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and spd > 0.3:
+		bob_phase += dt * (5.5 + spd * 1.6)
+	var amt := clampf(spd / SPRINT, 0.0, 1.0)
+	var bob := Vector3(cos(bob_phase) * 0.02, abs(sin(bob_phase)) * 0.03, 0) * amt
+	shake = max(0.0, shake - dt * 1.6)
+	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.025
+	cam.position = bob + jitter
+	var side_v := transform.basis.x.dot(velocity)
+	# a dodge dips the head and leans into it
+	var dodging := dodge_t > 0.0
+	cam.position.y -= 0.07 * clampf(dodge_t / DODGE_TIME, 0.0, 1.0)
+	cam.rotation.z = lerp(cam.rotation.z, -side_v * (0.02 if dodging else 0.007), 1.0 - pow(0.001, dt))
+
+
+# ------------------------------------------------------------------ the sword
+
+func _swing(dt: float) -> void:
+	if hitstop > 0.0:
+		hitstop -= dt   # the blade bites and holds for a moment
+		return
+	phase_t += dt * (drag if phase == Phase.STRIKE else 1.0)
+	var u := clampf(phase_t / phase_len, 0.0, 1.0)
+	match phase:
+		Phase.READY:
+			guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 10.0)
+			var idle := READY_POSE.duplicate()
+			idle.pos = idle.pos + Vector3(0, sin(now() * 1.7) * 0.006, 0)
+			_apply_pose(_lerp_pose(idle, GUARD_POSE, _ease(guard_blend)))
+			if buffer_t > 0.0 and stagger_t <= 0.0 and not guard_up:
+				buffer_t = 0.0
+				_start_light()
+		Phase.WINDUP:
+			_apply_pose(_lerp_pose(pose_from, swing.keys[0], _ease(u)))   # heavy to get moving, settling at the top
+			if u >= 1.0:
+				if attack_held and not released_early:
+					# still held: this becomes a charged heavy
+					var hchain: Array = wdef.heavy
+					heavy_i = (heavy_i + 1) % hchain.size()
+					_begin_swing(hchain[heavy_i], true, 1.0)
+					_enter(Phase.CHARGE, 0.25)
+				else:
+					_enter(Phase.STRIKE, swing.strike)
+		Phase.CHARGE:
+			var drawn := (swing.keys[0] as Dictionary).duplicate()
+			drawn.pos = drawn.pos + Vector3(0.05, 0.04, 0.1) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
+			_apply_pose(_lerp_pose(pose_from, drawn, _ease_out(minf(phase_t / 0.25, 1.0))))
+			if not attack_held and phase_t >= 0.2:
+				_release_heavy()
+		Phase.STRIKE:
+			# one continuous arc, swung like a person swings: speed builds into the blow, peaks as it
+			# meets the target (the middle of the arc), and bleeds away through the follow-through
+			var k: Array = swing.keys
+			_apply_pose(_arc(k[0], k[1], k[2], _swing_curve(u)))
+			for h in sweep.step(get_world_3d().direct_space_state):
+				_land(h)
+			if phase == Phase.STRIKE and u >= 1.0:
+				_enter(Phase.FOLLOW, swing.follow)
+		Phase.FOLLOW:
+			# the arm settles at the end of the arc for a beat (the window to chain the next blow)
+			var k2: Array = swing.keys
+			_apply_pose(_arc(k2[0], k2[1], k2[2], 1.0))
+			if u >= 1.0:
+				pose_from = _current_pose()
+				_enter(Phase.RECOVER, swing.recover)
+		Phase.RECOVER:
+			_apply_pose(_lerp_pose(pose_from, READY_POSE, _ease(u)))
+			chain_reset = 0.5
+			if buffer_t > 0.0:
+				buffer_t = 0.0
+				_start_light()
+			elif u >= 1.0:
+				_enter(Phase.READY, 0.0)
+		Phase.RECOIL:
+			var back := READY_POSE.duplicate()
+			back.pos = back.pos + Vector3(0.12, 0.1, 0.15) * sin(u * PI)
+			_apply_pose(_lerp_pose(pose_from, back, _ease_out(u)))
+			if u >= 1.0 and stagger_t <= 0.0:
+				pose_from = _current_pose()
+				_enter(Phase.RECOVER, 0.15)
+		Phase.PUSH:
+			var t2 := sin(minf(u * 1.4, 1.0) * PI)
+			_apply_pose(_lerp_pose(GUARD_POSE, PUSH_POSE, t2))
+			if phase_t - dt < 0.08 and phase_t >= 0.08:
+				_do_push_hit()
+			if u >= 1.0:
+				if attack_held:
+					# push attack
+					_begin_swing(wdef.push_attack, false, 0.8)
+					_enter(Phase.STRIKE, swing.strike)
+				else:
+					_enter(Phase.READY, 0.0)
+
+
+func _land(h: Dictionary) -> void:
+	var target: Fighter = h.fighter
+	if hits_this_swing >= swing.cleave:
+		return
+	# each body the blade passes through takes it slower and blunts it
+	var falloff: float = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4][mini(hits_this_swing, 5)]
+	var staggers: bool = swing.stagger >= 1.0
+	var result := target.receive_blow(self, swing.dmg * falloff, h.zone, staggers or swing.heavy, false, false, swing.pierce, swing.stagger)
+	var point: Vector3 = h.point
+	match result:
+		"hit", "guardbreak":
+			hits_this_swing += 1
+			hitstop = (0.1 if swing.heavy else 0.065) * (1.0 if hits_this_swing == 1 else 0.5)
+			drag = 0.55 / hits_this_swing     # the edge drags through
+			shake = 0.18 if swing.heavy else 0.1
+			kick_rot += Vector2(-0.015, -signf(hand.position.x) * 0.02)
+			Fx.blood(get_parent(), point, (point - target.global_position - Vector3.UP).normalized() + Vector3.UP * 0.3, 26 if swing.heavy else 16)
+			Fx.sound(self, "flesh", point, 3.0 if swing.heavy else 0.0)
+			if target.has_method("hitstop"):
+				target.hitstop(hitstop)
+			if hits_this_swing >= swing.cleave:
+				sweep.end()   # the blade is stopped in the last body it can pass through
+		"block", "parry", "glance":
+			# steel on steel (or on plate): the blade bounces back
+			sweep.end()
+			hitstop = 0.06
+			Fx.sound(self, "clang", point, 0.0, 0.9 if result == "parry" else 1.0)
+			pose_from = _current_pose()
+			shake = 0.25
+			kick_rot += Vector2(0.03, 0.0)
+			if result == "block" or result == "glance":
+				_enter(Phase.RECOIL, 0.3)
+
+
+func _current_pose() -> Dictionary:
+	return {"pos": hand.position, "dir": hand.transform.basis.y}
+
+
+func _apply_pose(p: Dictionary) -> void:
+	var d: Vector3 = (p.dir as Vector3).normalized()
+	var x := Vector3.UP.cross(d)
+	if weapon_id == "axe":
+		# an axe's head faces into the cut: point it away from you, into the view
+		x = Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
+	if x.length() < 0.1:
+		x = Vector3.RIGHT
+	x = x.normalized()
+	var z := x.cross(d).normalized()
+	# secondary motion: lag behind the mouse, and a little bob with each step
+	var spd := Vector2(velocity.x, velocity.z).length()
+	var step := clampf(spd / WALK, 0.0, 1.0)
+	var lag := Vector3(-sway.x, sway.y, 0.0) * 0.00045
+	lag = lag.limit_length(0.05)
+	var bobv := Vector3(cos(bob_phase) * 0.012, -absf(sin(bob_phase)) * 0.016, 0.0) * step
+	var b := Basis(x, d, z).rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
+	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv)
+	if forearm:
+		var elbow_end: Vector3 = p.pos + Vector3(0, -0.02, 0.05)
+		var along := SHOULDER - elbow_end
+		var arm_len := minf(along.length(), 0.42)
+		var ay := along.normalized()
+		var ax := ay.cross(Vector3.FORWARD)
+		if ax.length() < 0.1:
+			ax = Vector3.RIGHT
+		ax = ax.normalized()
+		forearm.transform = Transform3D(Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1, arm_len, 1)), elbow_end + ay * arm_len * 0.5)
+
+
+func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	return {"pos": (a.pos as Vector3).lerp(b.pos, t), "dir": (a.dir as Vector3).normalized().slerp((b.dir as Vector3).normalized(), t)}
+
+
+func _arc(a: Dictionary, b: Dictionary, c: Dictionary, t: float) -> Dictionary:
+	var p0: Vector3 = a.pos
+	var p2: Vector3 = c.pos
+	var p1: Vector3 = (b.pos as Vector3) * 2.0 - (p0 + p2) * 0.5
+	var pos := p0.lerp(p1, t).lerp(p1.lerp(p2, t), t)
+	var dir: Vector3
+	if t < 0.5:
+		dir = (a.dir as Vector3).normalized().slerp((b.dir as Vector3).normalized(), t * 2.0)
+	else:
+		dir = (b.dir as Vector3).normalized().slerp((c.dir as Vector3).normalized(), t * 2.0 - 1.0)
+	return {"pos": pos, "dir": dir}
+
+
+func _swing_curve(x: float) -> float:
+	## position along the arc over the swing: velocity rises smoothly from rest, peaks a little
+	## before halfway (the blow lands at speed), then decelerates to a stop at the end
+	var y := pow(clampf(x, 0.0, 1.0), 0.85)
+	return y * y * y * (y * (y * 6.0 - 15.0) + 10.0)   # smootherstep
+
+
+func _ease(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
+
+func _ease_in(t: float) -> float:
+	return t * t
+
+func _ease_out(t: float) -> float:
+	return 1.0 - (1.0 - t) * (1.0 - t)

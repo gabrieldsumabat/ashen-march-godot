@@ -1,0 +1,228 @@
+class_name Fighter
+extends CharacterBody3D
+## Shared combat rules for anyone who fights (player, raiders, later beasts).
+## The rules follow Ashen March: guard from the front, a guard raised in the last 0.2 s parries
+## and staggers the attacker, a parry earns a quicker, harder riposte, blocking costs stamina and
+## an empty bar breaks the guard, blows land on body zones with their own multipliers.
+
+signal event(text: String)
+signal died(who: Fighter)
+
+const LAYER_WORLD := 1
+const LAYER_BODIES := 2
+const LAYER_HITBOXES := 4
+
+const PARRY_WINDOW := 0.2
+const PARRY_FACING_COS := 0.6   # about 53 degrees either side: you must be facing who you parry
+const RIPOSTE_TIME := 0.8
+const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg": 0.7}
+
+@export var display_name := "Fighter"
+@export var team := "raiders"   # blades pass through allies (no friendly fire within a faction)
+## "none", "armored" (light blows glance off unless they pierce) or "super" (only heavy or piercing
+## blows do real harm). The head is always the soft spot... unless there is a helm on it.
+@export var armor := "none"
+@export var helmed := false
+## Stagger resistance: a blow staggers us if its stagger power reaches this. 0 = any hit interrupts.
+@export var poise := 0.0
+var last_hit_power := 0.0
+
+# damage multipliers: [armor][light non-pierce, light pierce, heavy non-pierce, heavy pierce]
+const ARMOR_MULT := {
+	"none": [1.0, 1.0, 1.0, 1.0],
+	"armored": [0.2, 0.8, 0.65, 1.0],
+	"super": [0.08, 0.45, 0.4, 0.9],
+}
+@export var max_health := 100.0
+@export var max_stamina := 100.0
+
+var health := 100.0
+var stamina := 100.0
+var stam_delay := 0.0
+var guard_up := false
+var guard_since := -100.0
+var stagger_t := 0.0
+var riposte_t := 0.0
+var iframes := 0.0
+var dead := false
+var hitbox_rids: Array[RID] = []   # so our own blade passes through our own body
+var last_event := ""
+var last_event_at := -100.0
+
+
+static func now() -> float:
+	return Time.get_ticks_msec() * 0.001
+
+
+func _init() -> void:
+	collision_layer = LAYER_BODIES
+	collision_mask = LAYER_WORLD | LAYER_BODIES
+
+
+func fighter_ready() -> void:
+	add_to_group("fighters")
+	health = max_health
+	stamina = max_stamina
+
+
+func tick_fighter(dt: float) -> void:
+	if dead:
+		return
+	if stam_delay > 0.0:
+		stam_delay -= dt
+	else:
+		stamina = min(max_stamina, stamina + (24.0 * (0.4 if guard_up else 1.0)) * dt)
+	stagger_t = max(0.0, stagger_t - dt)
+	riposte_t = max(0.0, riposte_t - dt)
+	iframes = max(0.0, iframes - dt)
+
+
+func spend(n: float) -> void:
+	stamina = max(0.0, stamina - n)
+	stam_delay = 0.7
+
+
+func say(text: String) -> void:
+	last_event = text
+	last_event_at = now()
+	event.emit(text)
+	print("EV %.2f %s: %s" % [now(), display_name, text])
+
+
+func raise_guard(up: bool) -> void:
+	if up and not guard_up:
+		guard_since = now()
+	guard_up = up and not dead
+
+
+func facing() -> Vector3:
+	return -global_transform.basis.z
+
+
+func is_busy() -> bool:
+	return dead or stagger_t > 0.0
+
+
+## A blow reaches us. Returns "miss", "parry", "block", "guardbreak" or "hit".
+## Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or "hit".
+func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick := false, crushing := false, pierce := false, stagger_power := -1.0, unblockable := false) -> String:
+	if dead or iframes > 0.0:
+		return "miss"
+	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
+	var to_attacker := (from.global_position - global_position)
+	to_attacker.y = 0.0
+	var front := facing().dot(to_attacker.normalized()) > 0.17
+	if kick:
+		if guard_up:
+			say("Guard kicked open")
+			spend(20.0)
+			stagger(0.9)
+			return "guardbreak"
+		_take(damage, "chest", from)
+		if not dead:
+			stagger(0.7)
+		return "hit"
+	if guard_up and unblockable:
+		say("Unblockable!")   # some blows must be dodged
+	if guard_up and not unblockable:
+		# A raised guard covers every side (as in Vermintide); blows from behind or the flank cost
+		# twice the stamina. A parry needs you facing the attacker and the guard raised just in time.
+		var facing_them := facing().dot(to_attacker.normalized()) > PARRY_FACING_COS
+		if facing_them and now() - guard_since <= PARRY_WINDOW:
+			say("Parry!")
+			from.say("Parried")
+			riposte_t = RIPOSTE_TIME
+			spend(3.0)
+			from.stagger(0.8, 2.0)
+			return "parry"
+		# half a shield for a light blow, a whole one for a heavy; twice that from behind
+		var cost := (25.0 if heavy else 12.5) * (1.0 if front else 2.0)
+		if crushing:
+			cost *= 1.25   # the heaviest blows drain the guard faster, but a guard still holds them
+		if stamina >= cost:
+			spend(cost)
+			say("Blocked" if front else "Blocked from behind")
+			on_blocked(heavy)
+			return "block"
+		stamina = 0.0
+		stam_delay = 0.7
+		say("Guard beaten down")
+		_take(damage * 0.5, zone, from)
+		if not dead:
+			stagger(0.9)
+		return "guardbreak"
+	var mult := float(ZONE_MULT.get(zone, 1.0))
+	if not front:
+		mult *= 1.5   # caught from behind with no guard up
+		say("From behind")
+	var soft := zone == "head" and not helmed
+	if armor != "none" and not soft:
+		var row: Array = ARMOR_MULT.get(armor, ARMOR_MULT.none)
+		mult *= float(row[(2 if heavy else 0) + (1 if pierce else 0)])
+		if not heavy and not pierce:
+			# the edge skates off plate: almost nothing gets through, and the blade bounces
+			_take(damage * mult, zone, from, true)
+			say("Glances off armour")
+			return "glance"
+	_take(damage * mult, zone, from)
+	if not dead:
+		on_hurt(heavy, zone)
+	return "hit"
+
+
+func _take(amount: float, zone: String, from: Fighter, quiet := false) -> void:
+	health -= amount
+	if not quiet:
+		say("Hit in the %s (%.0f)" % [zone, amount])
+	if health <= 0.0:
+		health = 0.0
+		dead = true
+		guard_up = false
+		say("Dead")
+		on_death(from)
+		died.emit(self)
+
+
+## power: how hard the thing that staggers us hits (a push about 0.5, a heavy blow 1.0+, a parry 2.0).
+func stagger(t: float, power := 1.0) -> void:
+	if dead or resists_stagger(power):
+		return
+	stagger_t = max(stagger_t, t)
+	guard_up = false
+	on_staggered(t)
+
+
+# ---- hooks for subclasses
+## True while we cannot be knocked out of what we are doing by a blow of this power.
+func resists_stagger(_power: float) -> bool:
+	return false
+
+func on_hurt(_heavy: bool, _zone: String) -> void:
+	pass
+
+func on_blocked(_heavy: bool) -> void:
+	pass
+
+func on_staggered(_t: float) -> void:
+	pass
+
+func on_death(_killer: Fighter) -> void:
+	pass
+
+
+## A hitbox on this fighter: an Area3D on the hitbox layer that knows its owner and zone.
+func make_hitbox(parent: Node3D, zone: String, shape: Shape3D, offset := Transform3D()) -> Area3D:
+	var a := Area3D.new()
+	a.collision_layer = LAYER_HITBOXES
+	a.collision_mask = 0
+	a.monitoring = false
+	a.monitorable = true
+	a.set_meta("fighter", self)
+	a.set_meta("zone", zone)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.transform = offset
+	a.add_child(cs)
+	parent.add_child(a)
+	hitbox_rids.append(a.get_rid())
+	return a

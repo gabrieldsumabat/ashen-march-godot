@@ -1,0 +1,14 @@
+# Godot's import cache and editor state (rebuilt on open)
+.godot/
+
+# test captures and logs from the automated runs
+shots/
+
+# Raw Mixamo FBX files: Adobe's terms allow use in a game but not redistribution of the
+# raw files, so they never go in a repository. (The baked clips in assets/anims are derived
+# from them: keep this repository private, or remove mixamo_lib.res before publishing.)
+assets/mixamo/
+
+# scratch
+*.bak
+*.tmp
