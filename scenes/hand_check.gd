@@ -1,9 +1,16 @@
 extends Node3D
 ## Close-up check of the first-person grip. Rebuilds the player's arm rig exactly (camera-held
 ## arms, FPArms, the weapon in the ready pose) and looks at the hand from another angle.
-##   --view=eye|front|side|top|below   --weapon=sword|axe|spear|greatsword   --dist=0.35
+##   --view=eye|front|side|top|below|fp   --weapon=sword|axe|spear|greatsword   --dist=0.35
+##   --cut=mx_slash: play that baked swing (assets/anims/fp_swings.json) on the hand, looping at
+##   true speed (--pace=1.0 slows it), so a frame strip shows the whole stroke
 
 const ELBOW_R := Player.ELBOW_R
+
+var _hand: Node3D
+var _path: Array = []
+var _dur := 0.0
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -17,6 +24,13 @@ func _ready() -> void:
 			weapon_id = a.substr(9)
 		elif a.begins_with("--dist="):
 			dist = float(a.substr(7))
+		elif a.begins_with("--cut="):
+			var mc: Dictionary = Player.fp_swings().get(a.substr(6), {})
+			if not mc.is_empty():
+				_path = mc.keys
+				_dur = _path.size() * float(mc.dt)
+		elif a.begins_with("--pace="):
+			_dur *= float(a.substr(7))
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -34,6 +48,7 @@ func _ready() -> void:
 	var wdef: Dictionary = Weapons.ALL[weapon_id]
 	var hand := Node3D.new()
 	eye.add_child(hand)
+	_hand = hand
 	var p: Dictionary = wdef.ready
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	var from_elbow: Vector3 = -ELBOW_R
@@ -47,11 +62,11 @@ func _ready() -> void:
 	(built[2] as AnimationPlayer).play("mx/idle")
 	eye.add_child(root)
 	root.rotation.y = PI
-	root.position = Vector3(0.0, -1.85, 0.02)
+	root.position = Player.ARMS_AT
 	root.scale = Vector3.ONE * 1.15
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		m.visible = String(m.name).contains("Arms") or String(m.name).contains("Bracer")
+		m.visible = String(m.name).ends_with("_Arms")
 		m.extra_cull_margin = 4.0
 	var rig := FPArms.new()
 	rig.right_target = hand
@@ -72,7 +87,31 @@ func _ready() -> void:
 		"top": Vector3(0, 1, 0.01),
 		"below": Vector3(0.2, -1, -0.3),
 	}
-	var o: Vector3 = offs.get(view, Vector3(0, 0, -1))
-	cam.global_position = target + o.normalized() * dist
-	cam.look_at(target, Vector3.UP if absf(o.normalized().y) < 0.95 else Vector3.FORWARD)
+	if view == "fp":
+		# exactly what the player sees
+		cam.fov = 80.0
+		cam.near = 0.03
+		cam.global_transform = eye.global_transform
+	else:
+		var o: Vector3 = offs.get(view, Vector3(0, 0, -1))
+		cam.global_position = target + o.normalized() * dist
+		cam.look_at(target, Vector3.UP if absf(o.normalized().y) < 0.95 else Vector3.FORWARD)
 	cam.make_current()
+
+
+func _process(dt: float) -> void:
+	if _path.is_empty():
+		return
+	_t = fmod(_t + dt, _dur + 0.3)   # a short rest between loops
+	var f := clampf(_t / _dur, 0.0, 1.0) * (_path.size() - 1)
+	var i := mini(int(f), _path.size() - 2)
+	var a: Array = _path[i]
+	var b: Array = _path[i + 1]
+	var w := f - i
+	var pos := Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), w)
+	var d := Vector3(a[3], a[4], a[5]).normalized().slerp(Vector3(b[3], b[4], b[5]).normalized(), w)
+	var x := -ELBOW_R - d * (-ELBOW_R).dot(d)
+	if x.length() < 0.05:
+		x = Vector3.UP.cross(d)
+	x = x.normalized()
+	_hand.transform = Transform3D(Basis(x, d, x.cross(d).normalized()).orthonormalized(), pos)

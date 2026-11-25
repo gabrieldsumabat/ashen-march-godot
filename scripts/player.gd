@@ -195,6 +195,9 @@ const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
 const OFF_HAND_GUARD := {"greatsword": 0.22}   # where the off hand goes while blocking
 # the right forearm comes from out to the side and below the hand, so the knuckles point in
 # toward the middle of the view and the back of the fist faces you (as first-person melee games show it)
+# where the first-person arms model sits under the camera: the shoulder (in the sword idle) about
+# 0.2 m below the eye, so a swing's high wind-up is within reach
+const ARMS_AT := Vector3(0.0, -1.62, 0.02)
 const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow travels with it
 
 
@@ -208,7 +211,7 @@ func _add_fp_arms() -> void:
 	# an idle keeps the skeleton updating every frame (the IK runs after it) and adds a little life
 	ap.play("mx/idle")
 	root.rotation.y = PI                        # the model faces +Z; the camera looks down -Z
-	root.position = Vector3(0.0, -1.85, 0.02)   # shoulders below the eye: the forearms rise into view from the bottom edge
+	root.position = ARMS_AT   # shoulders a little below the eye: the forearms rise into view from below
 	root.scale = Vector3.ONE * 1.15             # first-person arms run a little long, so every grip is in reach
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -384,7 +387,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	last_cost = cost
 	var kind: String = entry.cut
 	swing = {
-		"kind": kind, "keys": CUTS[kind], "heavy": heavy, "dmg": dmg,
+		"kind": kind, "keys": CUTS.get(kind, []), "heavy": heavy, "dmg": dmg,
 		"cleave": int(entry.get("cleave", 1)), "stagger": float(entry.get("stagger", 0.6)),
 		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)),
 		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
@@ -393,6 +396,15 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
 		"follow": 0.08 * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT,
 	}
+	var paths := fp_swings()
+	if paths.has(kind):
+		# a motion-captured strike (tools/bake_swing_paths.gd): played in real time, so the speed
+		# comes from the person who swung it; its first, impact and last poses frame the rest
+		var mc: Dictionary = paths[kind]
+		var path: Array = mc.keys
+		swing.path = path
+		swing.keys = [_path_key(path[0]), _path_key(path[int(mc.impact)]), _path_key(path[path.size() - 1])]
+		swing.strike = path.size() * float(mc.dt) * speed * MOCAP_PACE
 	hits_this_swing = 0
 	pose_from = _current_pose()
 	drag = 1.0
@@ -679,8 +691,11 @@ func _swing(dt: float) -> void:
 		Phase.STRIKE:
 			# one continuous arc, swung like a person swings: speed builds into the blow, peaks as it
 			# meets the target (the middle of the arc), and bleeds away through the follow-through
-			var k: Array = swing.keys
-			_apply_pose(_arc(k[0], k[1], k[2], _swing_curve(u)))
+			if swing.has("path"):
+				_apply_pose(_path_pose(swing.path, u))
+			else:
+				var k: Array = swing.keys
+				_apply_pose(_arc(k[0], k[1], k[2], _swing_curve(u)))
 			for h in sweep.step(get_world_3d().direct_space_state):
 				_land(h)
 			if phase == Phase.STRIKE and u >= 1.0:
@@ -806,6 +821,31 @@ func _arc(a: Dictionary, b: Dictionary, c: Dictionary, t: float) -> Dictionary:
 	else:
 		dir = (b.dir as Vector3).normalized().slerp((c.dir as Vector3).normalized(), t * 2.0 - 1.0)
 	return {"pos": pos, "dir": dir}
+
+
+const FP_SWINGS := "res://assets/anims/fp_swings.json"
+const MOCAP_PACE := 1.15   # a touch slower than the capture: weight, and time to read the blow
+static var _fp_swings: Dictionary = {}
+
+
+static func fp_swings() -> Dictionary:
+	if _fp_swings.is_empty() and FileAccess.file_exists(FP_SWINGS):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(FP_SWINGS))
+		if parsed is Dictionary:
+			_fp_swings = parsed
+	return _fp_swings
+
+
+static func _path_key(k: Array) -> Dictionary:
+	return {"pos": Vector3(k[0], k[1], k[2]), "dir": Vector3(k[3], k[4], k[5])}
+
+
+func _path_pose(path: Array, u: float) -> Dictionary:
+	var f := clampf(u, 0.0, 1.0) * (path.size() - 1)
+	var i := mini(int(f), path.size() - 2)
+	var a := _path_key(path[i])
+	var b := _path_key(path[i + 1])
+	return _lerp_pose(a, b, f - i)
 
 
 func _swing_curve(x: float) -> float:
