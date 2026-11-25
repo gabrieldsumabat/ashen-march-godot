@@ -26,6 +26,7 @@ const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg"
 ## Stagger resistance: a blow staggers us if its stagger power reaches this. 0 = any hit interrupts.
 @export var poise := 0.0
 var last_hit_power := 0.0
+var last_attacker: Fighter   # who the last blow came from (for reactions)
 
 # damage multipliers: [armor][light non-pierce, light pierce, heavy non-pierce, heavy pierce]
 const ARMOR_MULT := {
@@ -108,6 +109,7 @@ func is_busy() -> bool:
 func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick := false, crushing := false, pierce := false, stagger_power := -1.0, unblockable := false) -> String:
 	if dead or iframes > 0.0:
 		return "miss"
+	last_attacker = from
 	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
 	var to_attacker := (from.global_position - global_position)
 	to_attacker.y = 0.0
@@ -134,6 +136,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			riposte_t = RIPOSTE_TIME
 			spend(3.0)
 			from.stagger(0.8, 2.0)
+			on_parried(heavy)
 			return "parry"
 		# half a shield for a light blow, a whole one for a heavy; twice that from behind
 		var cost := (25.0 if heavy else 12.5) * (1.0 if front else 2.0)
@@ -199,6 +202,10 @@ func resists_stagger(_power: float) -> bool:
 
 func on_hurt(_heavy: bool, _zone: String) -> void:
 	pass
+
+func on_parried(_heavy: bool) -> void:
+	pass
+
 
 func on_blocked(_heavy: bool) -> void:
 	pass

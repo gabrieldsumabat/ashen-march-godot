@@ -39,6 +39,12 @@ const DODGE_TIME := 0.3
 var dodge_cd := 0.0
 var kick_cd := 0.0
 var shake := 0.0
+var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera space), springs home
+var jolt_v := Vector3.ZERO
+var block_roll := 0.0         # the head tipped by a blocked blow
+var lean_z := 0.0             # the head's lean into sideways movement
+const JOLT_STIFF := 260.0
+const JOLT_DAMP := 22.0
 var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
 var hurt_flash := 0.0
 
@@ -510,9 +516,48 @@ func _enter(p: Phase, length: float) -> void:
 
 # ------------------------------------------------------------------ hooks
 
-func on_blocked(_heavy: bool) -> void:
-	shake = 0.2
-	Fx.sound(self, "clang", sword.tip_point(), -2.0)
+func on_blocked(heavy: bool) -> void:
+	# the blow lands on your guard: the weapon is knocked back toward you and away from the side
+	# it came from, your head snaps back, you give a little ground, and steel sparks
+	var strength := 1.7 if heavy else 1.0
+	var side := _blow_side()
+	if side.z > 0.0:
+		strength *= 1.4   # from behind: the guard is twisted round to meet it
+	jolt_v += Vector3(-side.x * 0.55, 0.3, 1.2) * strength
+	kick_rot += Vector2(0.035, -side.x * 0.03) * strength
+	shake = 0.55 * strength
+	block_roll += -side.x * 0.035 * strength
+	if last_attacker and is_instance_valid(last_attacker):
+		var away := global_position - last_attacker.global_position
+		away.y = 0.0
+		walk_vel += away.normalized() * 2.5 * strength
+	var at := _guard_contact()
+	Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP * 0.4, 26 if heavy else 16)
+	Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
+
+
+func on_parried(_heavy: bool) -> void:
+	# a clean parry: a crisp knock, a bright ring, more sparks, and the head barely moves
+	var side := _blow_side()
+	jolt_v += Vector3(-side.x * 0.3, 0.2, 0.6)
+	kick_rot += Vector2(0.015, -side.x * 0.012)
+	shake = 0.3
+	var at := _guard_contact()
+	Fx.sparks(get_parent(), at, (cam.global_position - at).normalized() * -1.0 + Vector3.UP * 0.5, 34)
+	Fx.sound(self, "clang", at, 4.0, 1.2)
+
+
+func _blow_side() -> Vector3:
+	## where the last blow came from, in camera space (x: -1 left, +1 right; z > 0 behind)
+	if last_attacker == null or not is_instance_valid(last_attacker):
+		return Vector3(1, 0, -1)
+	var local := cam.global_transform.basis.inverse() * (last_attacker.global_position - cam.global_position)
+	return Vector3(signf(local.x) if absf(local.x) > 0.05 else 0.0, 0.0, signf(local.z))
+
+
+func _guard_contact() -> Vector3:
+	## where steel meets steel: partway up the blade
+	return hand.global_position.lerp(sword.tip_point(), 0.55)
 
 
 func on_staggered(_t: float) -> void:
@@ -640,11 +685,16 @@ func _camera_feel(dt: float) -> void:
 	shake = max(0.0, shake - dt * 1.6)
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.025
 	cam.position = bob + jitter
+	# the guard's jolt: a stiff, damped spring back to where the hands were
+	jolt_v += (-JOLT_STIFF * jolt - JOLT_DAMP * jolt_v) * dt
+	jolt += jolt_v * dt
+	block_roll = lerpf(block_roll, 0.0, 1.0 - pow(0.002, dt))
 	var side_v := transform.basis.x.dot(velocity)
 	# a dodge dips the head and leans into it
 	var dodging := dodge_t > 0.0
 	cam.position.y -= 0.07 * clampf(dodge_t / DODGE_TIME, 0.0, 1.0)
-	cam.rotation.z = lerp(cam.rotation.z, -side_v * (0.02 if dodging else 0.007), 1.0 - pow(0.001, dt))
+	lean_z = lerp(lean_z, -side_v * (0.02 if dodging else 0.007), 1.0 - pow(0.001, dt))
+	cam.rotation.z = lean_z + block_roll
 
 
 # ------------------------------------------------------------------ the sword
@@ -791,7 +841,9 @@ func _apply_pose(p: Dictionary) -> void:
 	lag = lag.limit_length(0.05)
 	var bobv := Vector3(cos(bob_phase) * 0.012, -absf(sin(bob_phase)) * 0.016, 0.0) * step
 	var b := Basis(x, d, z).rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
-	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv)
+	# a blocked blow knocks the weapon back (jolt), tipping the blade with it
+	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5)
+	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv + jolt)
 	if weapon_id == "axe" and sword:
 		# the head faces away from you whatever the haft's angle (ready, blocking or mid-swing),
 		# turning in the fist about the haft

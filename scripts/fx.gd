@@ -34,6 +34,47 @@ static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void
 	p.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
+static func sparks(parent: Node, at: Vector3, dir: Vector3, amount := 22) -> void:
+	## steel on steel: a spray of hot sparks and a brief flash of light
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = amount
+	p.lifetime = 0.35
+	p.explosiveness = 1.0
+	var m := BoxMesh.new()
+	m.size = Vector3(0.006, 0.006, 0.03)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.75, 0.35)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.6, 0.2)
+	mat.emission_energy_multiplier = 6.0
+	m.material = mat
+	p.mesh = m
+	p.particle_flag_align_y = true
+	p.direction = dir.normalized() if dir.length() > 0.01 else Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 2.5
+	p.initial_velocity_max = 6.0
+	p.gravity = Vector3(0, -9.8, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	parent.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.7, 0.35)
+	flash.light_energy = 3.0
+	flash.omni_range = 2.5
+	parent.add_child(flash)
+	flash.global_position = at
+	var tw := flash.create_tween()
+	tw.tween_property(flash, "light_energy", 0.0, 0.12)
+	tw.tween_callback(flash.queue_free)
+	p.get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+
+
 static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
 	var s := AudioStreamPlayer3D.new()
 	s.stream = _synth(kind)
