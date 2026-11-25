@@ -13,9 +13,9 @@ const ALL := {
 		"ready": {"pos": Vector3(0.24, -0.22, -0.4), "dir": Vector3(0.05, 0.95, -0.3)},
 		"guard": {"pos": Vector3(0.16, -0.1, -0.46), "dir": Vector3(-0.97, 0.22, -0.1)},
 		"light": [
-			{"cut": "mx_slash", "dmg": 20, "windup": 0.17, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
-			{"cut": "mx_slash2", "dmg": 20, "windup": 0.15, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
-			{"cut": "mx_axe_backhand", "dmg": 20, "windup": 0.15, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
+			{"cut": "diag_r", "dmg": 20, "windup": 0.17, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
+			{"cut": "diag_l", "dmg": 20, "windup": 0.15, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
+			{"cut": "right", "dmg": 20, "windup": 0.15, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
 			{"cut": "thrust", "dmg": 24, "windup": 0.14, "strike": 0.1, "recover": 0.24, "cleave": 1, "stagger": 0.5, "pierce": true}],
 		"heavy": [
 			{"cut": "right_heavy", "dmg": 36, "windup": 0.17, "strike": 0.14, "recover": 0.3, "cleave": 2, "stagger": 1.3},

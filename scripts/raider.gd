@@ -751,10 +751,6 @@ func _physics_process(dt: float) -> void:
 			var tw := create_tween().set_loops(4)
 			tw.tween_property(flare, "scale", Vector3.ONE * 1.8, 0.12)
 			tw.tween_property(flare, "scale", Vector3.ONE * 0.8, 0.12)
-		if target is Player and (target as Player).bot:
-			print("RSWING %.2f %s %s heavy=%s dist=%.2f" % [now(), display_name, anim, atk_heavy, dist])
-			if atk_heavy and not ResourceLoader.exists("res://shots/heavy.png"):
-				get_tree().create_timer(0.7).timeout.connect(func(): get_viewport().get_texture().get_image().save_png("res://shots/heavy.png"))
 		next_attack = now() + 99.0
 
 

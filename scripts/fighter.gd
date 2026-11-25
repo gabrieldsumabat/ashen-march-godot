@@ -108,6 +108,8 @@ func is_busy() -> bool:
 
 ## A blow reaches us. Returns "miss", "parry", "block", "guardbreak" or "hit".
 ## Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or "hit".
+## crushing: an enemy's flared heavy. Blocked, it breaks the guard; landed, it knocks the wind out
+## of you. Either way: no breath, staggering back.
 func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick := false, crushing := false, pierce := false, stagger_power := -1.0, unblockable := false) -> String:
 	if dead or iframes > 0.0:
 		return "miss"
@@ -140,10 +142,15 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			from.stagger(0.8, 2.0)
 			on_parried(heavy)
 			return "parry"
+		if crushing:
+			# a flared (yellow) heavy can't be held: it takes all your breath, smashes the guard
+			# aside and sends you staggering back. Parry it (above) or dodge it.
+			say("Guard broken!")
+			on_blocked(true)
+			_broken_by(from)
+			return "guardbreak"
 		# half a shield for a light blow, a whole one for a heavy; twice that from behind
 		var cost := (25.0 if heavy else 12.5) * (1.0 if front else 2.0)
-		if crushing:
-			cost *= 1.25   # the heaviest blows drain the guard faster, but a guard still holds them
 		if stamina >= cost:
 			spend(cost)
 			say("Blocked" if front else "Blocked from behind")
@@ -173,7 +180,24 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 	_take(damage * mult, zone, from)
 	if not dead:
 		on_hurt(heavy, zone)
+		if crushing:
+			_broken_by(from)   # a heavy (yellow or red) that lands knocks the wind out of you
 	return "hit"
+
+
+const BROKEN_STAGGER := 0.9   # seconds reeling after a heavy breaks you
+const BROKEN_PUSH := 1.8      # times the stumble shove: sent staggering back
+
+
+func _broken_by(from: Fighter) -> void:
+	## all your breath gone, guard down, staggering backwards (harder from a heavier weapon)
+	stamina = 0.0
+	stam_delay = 1.2
+	var away := global_position - from.global_position
+	away.y = 0.0
+	var w := from.weapon_weight()
+	stagger(BROKEN_STAGGER, 3.0)
+	on_stumble(BROKEN_STAGGER, away.normalized() * STUMBLE_PUSH * w * BROKEN_PUSH)
 
 
 func _take(amount: float, zone: String, from: Fighter, quiet := false) -> void:

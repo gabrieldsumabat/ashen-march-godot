@@ -83,10 +83,10 @@ const CUTS := {
 		{"pos": Vector3(0.45, 0.22, -0.16), "dir": Vector3(0.55, 0.75, 0.35)},
 		{"pos": Vector3(0.05, 0.0, -0.62), "dir": Vector3(-0.2, 0.35, -1.0)},
 		{"pos": Vector3(-0.42, -0.36, -0.3), "dir": Vector3(-0.8, -0.5, 0.1)}],
-	"diag_l": [  # backhand: high left down to low right
-		{"pos": Vector3(-0.3, 0.22, -0.16), "dir": Vector3(-0.55, 0.75, 0.35)},
-		{"pos": Vector3(0.05, 0.0, -0.62), "dir": Vector3(0.2, 0.35, -1.0)},
-		{"pos": Vector3(0.46, -0.36, -0.3), "dir": Vector3(0.8, -0.5, 0.1)}],
+	"diag_l": [  # the mirror of diag_r: high left down to low right
+		{"pos": Vector3(-0.45, 0.22, -0.16), "dir": Vector3(-0.55, 0.75, 0.35)},
+		{"pos": Vector3(-0.05, 0.0, -0.62), "dir": Vector3(0.2, 0.35, -1.0)},
+		{"pos": Vector3(0.42, -0.36, -0.3), "dir": Vector3(0.8, -0.5, 0.1)}],
 	"right": [
 		{"pos": Vector3(0.5, 0.06, -0.18), "dir": Vector3(0.75, 0.45, 0.5)},
 		{"pos": Vector3(0.08, -0.02, -0.6), "dir": Vector3(-0.1, 0.12, -1.0)},
@@ -553,8 +553,6 @@ func on_stumble(t: float, push: Vector3) -> void:
 	walk_vel += push
 	jolt_v += Vector3(0.0, -0.4, 0.8) * minf(t / 0.25, 1.6)
 	kick_rot += Vector2(0.03, 0.0) * minf(t / 0.25, 1.6)
-	if t > 0.25:
-		say("Staggered back")
 
 
 func on_parried(_heavy: bool) -> void:
