@@ -37,10 +37,20 @@ func _ready() -> void:
 				if bi >= 0:
 					fingers.append(bi)
 	_b["fingers"] = fingers
+	# the body's front in skeleton space (from the foot to the ball of the foot): elbows flex that way
+	var front := Vector3(0, 0, 1)
+	var foot := s.find_bone("foot_r")
+	var ball := s.find_bone("ball_r")
+	if foot >= 0 and ball >= 0:
+		var fv := s.get_bone_global_rest(ball).origin - s.get_bone_global_rest(foot).origin
+		fv.y = 0.0
+		if fv.length() > 0.001:
+			front = fv.normalized()
 	for side in ["l", "r"]:
 		var h: Transform3D = s.get_bone_global_rest(_b["hand_" + side])
 		var la: Transform3D = s.get_bone_global_rest(_b["lowerarm_" + side])
 		var ua: Transform3D = s.get_bone_global_rest(_b["upperarm_" + side])
+		var u_rest := (la.origin - ua.origin).normalized()
 		var hi := h.affine_inverse()
 		var f: Vector3 = hi.basis * (s.get_bone_global_rest(_b["middle_01_" + side]).origin - h.origin)
 		var k: Vector3 = hi.basis * (s.get_bone_global_rest(_b["pinky_01_" + side]).origin
@@ -50,6 +60,10 @@ func _ready() -> void:
 			"elbow": hi * la.origin,                      # elbow in hand space (rest = straight wrist)
 			"la_rel": h.basis.orthonormalized().inverse() * la.basis.orthonormalized(),
 			"upper_len": ua.origin.distance_to(la.origin),
+			"fore_len": la.origin.distance_to(h.origin),
+			# the elbow's hinge, in the upper arm's rest frame: the forearm flexes toward the front
+			"ua_frame": _ortho(u_rest, u_rest.cross(front)).transposed() * ua.basis.orthonormalized(),
+			"ua_la": ua.basis.orthonormalized().inverse() * la.basis.orthonormalized(),
 		}
 
 
@@ -106,16 +120,44 @@ func _place(s: Skeleton3D, side: String, rot: Basis, arm_rot: Basis, wrist: Vect
 	var ua: int = _b["upperarm_" + side]
 	var la: int = _b["lowerarm_" + side]
 	var ha: int = _b["hand_" + side]
-	var elbow: Vector3 = wrist + arm_rot * (fr.elbow as Vector3)
-	# upper arm: from the shoulder toward the elbow, slid along so its length is kept
-	var sh := s.get_bone_global_pose(ua).origin
-	var to_elbow := elbow - sh
-	_aim(s, ua, s.get_bone_global_pose(la).origin - sh, to_elbow)
-	var g := s.get_bone_global_pose(ua)
-	g.origin = elbow - to_elbow.normalized() * float(fr.upper_len)
-	_set_global(s, ua, g)
-	_set_global(s, la, Transform3D(arm_rot * (fr.la_rel as Basis), elbow))
-	_set_global(s, ha, Transform3D(rot, wrist))
+	# where the hand-first pose would like the elbow: the two-bone IK bends toward it
+	var elbow_hint: Vector3 = wrist + arm_rot * (fr.elbow as Vector3)
+	var a := float(fr.upper_len)
+	var b := float(fr.fore_len)
+	var sh := s.get_bone_global_pose(ua).origin   # the shoulder stays attached
+	var to_w := wrist - sh
+	var d := clampf(to_w.length(), absf(a - b) + 0.01, a + b - 0.002)
+	var dir := to_w.normalized()
+	var pole := elbow_hint - sh
+	pole -= dir * pole.dot(dir)
+	if pole.length() < 0.001:
+		pole = Vector3(0, -1, 0) - dir * dir.y
+	pole = pole.normalized()
+	var cos_a := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
+	var elbow := sh + dir * a * cos_a + pole * a * sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
+	var reach := sh + dir * d                     # the wrist, pulled in if the grip is out of reach
+	var u := (elbow - sh).normalized()
+	var f := (reach - elbow).normalized()
+	# elbow hinge: the upper arm rolls so the forearm flexes toward the arm's front, as a real
+	# elbow does (the axis is perpendicular to both segments)
+	var hinge := u.cross(f)
+	if hinge.length() < 0.01:
+		hinge = u.cross(pole)
+	hinge = hinge.normalized()
+	var ua_b: Basis = _ortho(u, hinge) * (fr.ua_frame as Basis)
+	_set_global(s, ua, Transform3D(ua_b, sh))
+	# forearm: straight-on from the upper arm, flexed about the hinge; its twist is shared halfway
+	# with the hand, so neither the elbow nor the wrist wrings
+	var flex := u.angle_to(f)
+	var la_hinge: Basis = Basis(hinge, flex) * ua_b * (fr.ua_la as Basis)
+	var la_hand: Basis = arm_rot * (fr.la_rel as Basis)
+	var q_hand := la_hand.get_rotation_quaternion()
+	var q_h := la_hinge.get_rotation_quaternion()
+	# swing the hand-driven forearm onto the forearm's real direction, then blend the twist
+	var cur_dir: Vector3 = (la_hand * (la_hinge.inverse() * f)).normalized()
+	q_hand = Quaternion(cur_dir, f) * q_hand
+	_set_global(s, la, Transform3D(Basis(q_h.slerp(q_hand, 0.5)), elbow))
+	_set_global(s, ha, Transform3D(rot, reach))
 
 
 static func _ortho(a: Vector3, b: Vector3) -> Basis:
