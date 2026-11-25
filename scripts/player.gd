@@ -862,24 +862,13 @@ func _apply_pose(p: Dictionary) -> void:
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	# the weapon rolls with the fist: its edge (an axe's head) points the way the knuckles do,
 	# straight on from the forearm, which comes up from below and to the side of the view
-	# Where the knuckles point: carried over from last frame (kept square to the blade), easing
-	# toward the preferred direction only where that is well defined. Worked out fresh each frame
-	# it spun the fist whenever the blade lined up with the reference (raising the guard, the ends
-	# of the diagonals).
-	var ref: Vector3 = (-ELBOW_R).normalized().lerp(GUARD_KNUCKLES.normalized(), _ease(guard_blend))
-	var want := ref - d * ref.dot(d)
-	var carried := _knuck - d * _knuck.dot(d)
-	var x: Vector3
-	if carried.length() < 0.05:
-		x = want.normalized() if want.length() > 0.05 else Vector3.UP.cross(d).normalized()
-	else:
-		x = carried.normalized()
-		if want.length() > 0.05:
-			var sure := smoothstep(0.15, 0.6, want.length())   # how well the preference is defined
-			x = x.slerp(want.normalized(), (1.0 - pow(KNUCKLE_PULL, get_physics_process_delta_time())) * sure).normalized()
-	if not x.is_finite() or x.length() < 0.5:
-		x = Vector3.RIGHT
-	_knuck = x
+	var x := _knuckles_for(d)
+	if (phase == Phase.READY and guard_blend > 0.0) or phase == Phase.PUSH:
+		# the guard is the ready grip turned with the blade, by the shortest turn: the fist goes
+		# round with the sword and nothing more (no roll, no flip as it comes up)
+		var dr: Vector3 = (READY_POSE.dir as Vector3).normalized()
+		x = Quaternion(dr, d) * _knuckles_for(dr)
+		x = (x - d * x.dot(d)).normalized()
 	var z := x.cross(d).normalized()
 	# secondary motion: lag behind the mouse, and a little bob with each step
 	var spd := Vector2(velocity.x, velocity.z).length()
@@ -888,10 +877,6 @@ func _apply_pose(p: Dictionary) -> void:
 	lag = lag.limit_length(0.05)
 	var bobv := Vector3(cos(bob_phase) * 0.012, -absf(sin(bob_phase)) * 0.016, 0.0) * step
 	var b := Basis(x, d, z).rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
-	# a backhand turns the fist over, the back of the hand leading the blow
-	var flip_to := PI if swing.get("backhand", false) and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW] else 0.0
-	fist_flip = lerpf(fist_flip, flip_to, 1.0 - pow(FLIP_RATE, get_physics_process_delta_time()))
-	b = b.rotated(d, fist_flip)
 	# a blocked blow knocks the weapon back (jolt), tipping the blade with it
 	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5)
 	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv + jolt)
@@ -909,15 +894,21 @@ func _apply_pose(p: Dictionary) -> void:
 
 
 var _roll := 0.0                  # the weapon's turn in the fist, about its blade axis (radians)
-var _knuck := Vector3.ZERO        # where the knuckles pointed last frame (camera space)
 var settle_t := 0.0               # easing out of a cancelled swing into the guard
 const SETTLE_TIME := 0.12
-const KNUCKLE_PULL := 0.0001      # how fast the knuckles ease to their preferred direction (fraction left per second)
-const GUARD_KNUCKLES := Vector3(0.1, 1.0, -0.5)   # blocking: knuckles up and forward, the blade across the view
-var fist_flip := 0.0              # the fist turned over about the blade (a backhand), radians
-const FLIP_RATE := 0.001          # how quickly the fist turns over (fraction left per second)
-const BACKHANDS := {"diag_l": true}   # cuts led by the back of the hand
+const BACKHANDS := {"diag_l": true}   # backhand cuts: the blade turns over in the hand to face out
 const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
+
+
+func _knuckles_for(d: Vector3) -> Vector3:
+	## where the knuckles point for a blade direction: straight on from a forearm that comes up
+	## from below and to the side of the view
+	var x := -ELBOW_R - d * (-ELBOW_R).dot(d)
+	if x.length() < 0.05:
+		x = Vector3.UP.cross(d)
+	if x.length() < 0.1:
+		x = Vector3.RIGHT
+	return x.normalized()
 
 
 func _hand_basis(d: Vector3) -> Basis:
@@ -957,12 +948,11 @@ func _strike_roll() -> float:
 	var across := v - d * v.dot(d)
 	if across.length() < 0.001:
 		return 0.0
-	var hb := _hand_basis(d)
-	if swing.get("backhand", false):
-		hb = hb.rotated(d, PI)   # the fist is turned over for a backhand
-	var r := _roll_toward(hb, across.normalized())
-	if weapon_id != "axe" and absf(wrapf(r, -PI, PI)) > PI * 0.5:
-		r = wrapf(r + PI, -PI, PI)   # lead with the other edge: the smaller turn
+	var r := _roll_toward(_hand_basis(d), across.normalized())
+	# a backhand turns the blade over in the hand so its front edge faces out into the cut (the
+	# hand keeps its grip); other cuts lead with whichever edge is nearer, the smaller turn
+	if weapon_id != "axe" and not swing.get("backhand", false) and absf(wrapf(r, -PI, PI)) > PI * 0.5:
+		r = wrapf(r + PI, -PI, PI)
 	return r
 
 
@@ -980,6 +970,8 @@ func _lead_edge(d: Vector3) -> void:
 		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
 		if fwd.length() > 0.05:
 			target = _roll_toward(hand.transform.basis, fwd.normalized())
+	elif absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
+		target = PI   # a sword looks the same either way round: settle into the nearer rest, no spin
 	_roll = lerp_angle(_roll, target, 1.0 - pow(ROLL_RATE, dt))
 	sword.rotation = Vector3(0.0, _roll, 0.0)
 
