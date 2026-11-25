@@ -91,6 +91,11 @@ static func head_only(mesh: Mesh, skin: Skin) -> ArrayMesh:
 ## A copy of a skinned mesh keeping only triangles mostly bound to bones whose names end with
 ## 'suffix' (e.g. "_r": the right arm only).
 static func side_only(mesh: Mesh, skin: Skin, suffix: String) -> ArrayMesh:
+	return bones_only(mesh, skin, func(bn: String) -> bool: return bn.ends_with(suffix))
+
+
+## A copy of a skinned mesh keeping only triangles mostly bound to bones the predicate accepts.
+static func bones_only(mesh: Mesh, skin: Skin, accept: Callable) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(si)
@@ -101,7 +106,7 @@ static func side_only(mesh: Mesh, skin: Skin, suffix: String) -> ArrayMesh:
 		var per := bones.size() / maxi(nv, 1)
 		var keep_bone := {}
 		for i in skin.get_bind_count():
-			if String(skin.get_bind_name(i)).ends_with(suffix):
+			if accept.call(String(skin.get_bind_name(i))):
 				keep_bone[i] = true
 		var keep_v := PackedByteArray()
 		keep_v.resize(nv)

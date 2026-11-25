@@ -190,6 +190,7 @@ var arms_rig: FPArms
 var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
 var left_rest: Node3D
 const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
+const OFF_HAND_GUARD := {"greatsword": 0.22}   # where the off hand goes while blocking
 
 
 func _add_fp_arms() -> void:
@@ -202,15 +203,17 @@ func _add_fp_arms() -> void:
 	# an idle keeps the skeleton updating every frame (the IK runs after it) and adds a little life
 	ap.play("mx/idle")
 	root.rotation.y = PI                        # the model faces +Z; the camera looks down -Z
-	root.position = Vector3(0.0, -1.6, -0.05)   # shoulders a little forward of the eye so the hands reach the grip
+	root.position = Vector3(0.0, -1.85, 0.02)   # shoulders below the eye: the forearms rise into view from the bottom edge
 	root.scale = Vector3.ONE * 1.15             # first-person arms run a little long, so every grip is in reach
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		var keep := String(m.name).contains("Arms") or String(m.name).contains("Bracer")
 		m.visible = keep
 		if keep and m.mesh and m.skin:
-			# both arms for two-handed weapons, the right arm alone otherwise (the left stays out of view)
-			arm_meshes.append([m, m.mesh, CharacterModel.side_only(m.mesh, m.skin, "_r")])
+			# two-handed: both arms from the upper arm down (a forward-reaching off hand needs its
+			# whole arm, or the cut sleeve shows); one-handed: the right forearm and hand alone
+			arm_meshes.append([m, CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return _fp_bone(bn) or bn.begins_with("upperarm")),
+				CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return bn.ends_with("_r") and _fp_bone(bn))])
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.extra_cull_margin = 4.0               # posed far from its rest pose: never cull it
 	left_rest = Node3D.new()
@@ -220,6 +223,13 @@ func _add_fp_arms() -> void:
 	arms_rig.right_target = hand
 	arms_rig.left_rest = left_rest
 	skel.add_child(arms_rig)
+
+
+static func _fp_bone(bn: String) -> bool:
+	for part in ["lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]:
+		if bn.begins_with(part):
+			return true
+	return false
 
 
 func _add_arm() -> void:
@@ -614,12 +624,17 @@ func _swing(dt: float) -> void:
 		return
 	phase_t += dt * (drag if phase == Phase.STRIKE else 1.0)
 	var u := clampf(phase_t / phase_len, 0.0, 1.0)
+	if arms_rig and phase != Phase.READY:
+		arms_rig.off_hand_at = OFF_HAND.get(weapon_id, 0.0)
 	match phase:
 		Phase.READY:
 			guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 10.0)
 			var idle := READY_POSE.duplicate()
 			idle.pos = idle.pos + Vector3(0, sin(now() * 1.7) * 0.006, 0)
 			_apply_pose(_lerp_pose(idle, GUARD_POSE, _ease(guard_blend)))
+			if arms_rig and OFF_HAND_GUARD.has(weapon_id):
+				# blocking: the off hand slides up onto the blade (half-sword) instead of reaching across
+				arms_rig.off_hand_at = lerpf(OFF_HAND[weapon_id], OFF_HAND_GUARD[weapon_id], _ease(guard_blend))
 			if buffer_t > 0.0 and stagger_t <= 0.0 and not guard_up:
 				buffer_t = 0.0
 				_start_light()
