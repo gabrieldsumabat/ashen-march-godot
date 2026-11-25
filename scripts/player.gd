@@ -43,6 +43,9 @@ var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera
 var jolt_v := Vector3.ZERO
 var block_roll := 0.0         # the head tipped by a blocked blow
 var lean_z := 0.0             # the head's lean into sideways movement
+var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
+const REEL_SHARE := 0.45
+const REEL_FADE := 0.05       # fraction of the reel left after a second
 const JOLT_STIFF := 260.0
 const JOLT_DAMP := 22.0
 var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
@@ -357,6 +360,7 @@ func cancel_into_guard() -> void:
 		pose_from = _current_pose()
 		phase = Phase.READY
 		guard_blend = 0.3
+		settle_t = SETTLE_TIME   # ease from the swing into the guard
 
 
 func _can_chain() -> bool:
@@ -414,6 +418,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		swing.path = path
 		swing.keys = [_path_key(path[0]), _path_key(path[int(mc.impact)]), _path_key(path[path.size() - 1])]
 		swing.strike = path.size() * float(mc.dt) * speed * MOCAP_PACE * (HEAVY_MOCAP_PACE if heavy else 1.0)
+	swing.backhand = BACKHANDS.has(kind)
 	swing.roll = _strike_roll()
 	hits_this_swing = 0
 	pose_from = _current_pose()
@@ -551,6 +556,8 @@ func weapon_weight() -> float:
 func on_stumble(t: float, push: Vector3) -> void:
 	# rocked back on your heels: shoved, the guard pressed down toward you, the head dips
 	walk_vel += push
+	if t >= Fighter.BROKEN_STAGGER:
+		reel = push * REEL_SHARE   # broken: you keep staggering back for a while, not just one shove
 	jolt_v += Vector3(0.0, -0.4, 0.8) * minf(t / 0.25, 1.6)
 	kick_rot += Vector2(0.03, 0.0) * minf(t / 0.25, 1.6)
 
@@ -684,7 +691,7 @@ func _move(dt: float) -> void:
 			dodge_vel = Vector3.ZERO
 	else:
 		walk_vel = walk_vel.move_toward(target, rate * dt)
-		flat = walk_vel + dodge_vel                  # dodge_vel here only carries a lunge
+		flat = walk_vel + dodge_vel + reel           # dodge_vel here only carries a lunge; reel: knocked back
 		dodge_vel = dodge_vel.move_toward(Vector3.ZERO, 26.0 * dt)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -710,6 +717,7 @@ func _camera_feel(dt: float) -> void:
 	jolt_v += (-JOLT_STIFF * jolt - JOLT_DAMP * jolt_v) * dt
 	jolt += jolt_v * dt
 	block_roll = lerpf(block_roll, 0.0, 1.0 - pow(0.002, dt))
+	reel = reel * pow(REEL_FADE, dt)
 	var side_v := transform.basis.x.dot(velocity)
 	# a dodge dips the head and leans into it
 	var dodging := dodge_t > 0.0
@@ -726,14 +734,20 @@ func _swing(dt: float) -> void:
 		return
 	phase_t += dt * (drag if phase == Phase.STRIKE else 1.0)
 	var u := clampf(phase_t / phase_len, 0.0, 1.0)
-	if arms_rig and phase != Phase.READY:
-		arms_rig.off_hand_at = OFF_HAND.get(weapon_id, 0.0)
+	if phase != Phase.READY:
+		guard_blend = 0.0   # the guard eases up again from wherever the hands are, never snaps
+		if arms_rig:
+			arms_rig.off_hand_at = OFF_HAND.get(weapon_id, 0.0)
 	match phase:
 		Phase.READY:
-			guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 10.0)
+			guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 7.0)   # about 0.14 s to raise
 			var idle := READY_POSE.duplicate()
 			idle.pos = idle.pos + Vector3(0, sin(now() * 1.7) * 0.006, 0)
-			_apply_pose(_lerp_pose(idle, GUARD_POSE, _ease(guard_blend)))
+			var stand := _lerp_pose(idle, GUARD_POSE, _ease(guard_blend))
+			if settle_t > 0.0:
+				settle_t -= dt
+				stand = _lerp_pose(pose_from, stand, _ease(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
+			_apply_pose(stand)
 			if arms_rig and OFF_HAND_GUARD.has(weapon_id):
 				# blocking: the off hand slides up onto the blade (half-sword) instead of reaching across
 				arms_rig.off_hand_at = lerpf(OFF_HAND[weapon_id], OFF_HAND_GUARD[weapon_id], _ease(guard_blend))
@@ -848,13 +862,24 @@ func _apply_pose(p: Dictionary) -> void:
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	# the weapon rolls with the fist: its edge (an axe's head) points the way the knuckles do,
 	# straight on from the forearm, which comes up from below and to the side of the view
-	var from_elbow: Vector3 = -ELBOW_R
-	var x := from_elbow - d * from_elbow.dot(d)
-	if x.length() < 0.05:
-		x = Vector3.UP.cross(d)
-	if x.length() < 0.1:
+	# Where the knuckles point: carried over from last frame (kept square to the blade), easing
+	# toward the preferred direction only where that is well defined. Worked out fresh each frame
+	# it spun the fist whenever the blade lined up with the reference (raising the guard, the ends
+	# of the diagonals).
+	var ref: Vector3 = (-ELBOW_R).normalized().lerp(GUARD_KNUCKLES.normalized(), _ease(guard_blend))
+	var want := ref - d * ref.dot(d)
+	var carried := _knuck - d * _knuck.dot(d)
+	var x: Vector3
+	if carried.length() < 0.05:
+		x = want.normalized() if want.length() > 0.05 else Vector3.UP.cross(d).normalized()
+	else:
+		x = carried.normalized()
+		if want.length() > 0.05:
+			var sure := smoothstep(0.15, 0.6, want.length())   # how well the preference is defined
+			x = x.slerp(want.normalized(), (1.0 - pow(KNUCKLE_PULL, get_physics_process_delta_time())) * sure).normalized()
+	if not x.is_finite() or x.length() < 0.5:
 		x = Vector3.RIGHT
-	x = x.normalized()
+	_knuck = x
 	var z := x.cross(d).normalized()
 	# secondary motion: lag behind the mouse, and a little bob with each step
 	var spd := Vector2(velocity.x, velocity.z).length()
@@ -863,6 +888,10 @@ func _apply_pose(p: Dictionary) -> void:
 	lag = lag.limit_length(0.05)
 	var bobv := Vector3(cos(bob_phase) * 0.012, -absf(sin(bob_phase)) * 0.016, 0.0) * step
 	var b := Basis(x, d, z).rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
+	# a backhand turns the fist over, the back of the hand leading the blow
+	var flip_to := PI if swing.get("backhand", false) and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW] else 0.0
+	fist_flip = lerpf(fist_flip, flip_to, 1.0 - pow(FLIP_RATE, get_physics_process_delta_time()))
+	b = b.rotated(d, fist_flip)
 	# a blocked blow knocks the weapon back (jolt), tipping the blade with it
 	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5)
 	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv + jolt)
@@ -880,6 +909,14 @@ func _apply_pose(p: Dictionary) -> void:
 
 
 var _roll := 0.0                  # the weapon's turn in the fist, about its blade axis (radians)
+var _knuck := Vector3.ZERO        # where the knuckles pointed last frame (camera space)
+var settle_t := 0.0               # easing out of a cancelled swing into the guard
+const SETTLE_TIME := 0.12
+const KNUCKLE_PULL := 0.0001      # how fast the knuckles ease to their preferred direction (fraction left per second)
+const GUARD_KNUCKLES := Vector3(0.1, 1.0, -0.5)   # blocking: knuckles up and forward, the blade across the view
+var fist_flip := 0.0              # the fist turned over about the blade (a backhand), radians
+const FLIP_RATE := 0.001          # how quickly the fist turns over (fraction left per second)
+const BACKHANDS := {"diag_l": true}   # cuts led by the back of the hand
 const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
 
 
@@ -920,7 +957,10 @@ func _strike_roll() -> float:
 	var across := v - d * v.dot(d)
 	if across.length() < 0.001:
 		return 0.0
-	var r := _roll_toward(_hand_basis(d), across.normalized())
+	var hb := _hand_basis(d)
+	if swing.get("backhand", false):
+		hb = hb.rotated(d, PI)   # the fist is turned over for a backhand
+	var r := _roll_toward(hb, across.normalized())
 	if weapon_id != "axe" and absf(wrapf(r, -PI, PI)) > PI * 0.5:
 		r = wrapf(r + PI, -PI, PI)   # lead with the other edge: the smaller turn
 	return r

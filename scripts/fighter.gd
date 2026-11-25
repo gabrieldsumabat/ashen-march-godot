@@ -185,14 +185,15 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 	return "hit"
 
 
-const BROKEN_STAGGER := 0.9   # seconds reeling after a heavy breaks you
+const BROKEN_STAGGER := 1.5   # seconds reeling after a heavy breaks you
+const BROKEN_REGEN_DELAY := 2.5   # seconds before breath starts coming back after a break
 const BROKEN_PUSH := 1.8      # times the stumble shove: sent staggering back
 
 
 func _broken_by(from: Fighter) -> void:
 	## all your breath gone, guard down, staggering backwards (harder from a heavier weapon)
 	stamina = 0.0
-	stam_delay = 1.2
+	stam_delay = BROKEN_REGEN_DELAY
 	var away := global_position - from.global_position
 	away.y = 0.0
 	var w := from.weapon_weight()
