@@ -15,7 +15,8 @@ var off_hand_at := 0.0          # metres along the weapon for the left hand; 0 =
 var left_rest: Node3D           # where the left hand rests with a one-handed weapon
 var view: Node3D                # the camera, for the elbow hint below
 var elbow_hint_l := Vector3(-0.45, -0.5, -0.15)   # camera space: where a left forearm comes from
-var curl_deg := 75.0
+var curl_deg := 95.0     # each finger joint, so the fingertips press into the palm
+var thumb_deg := 35.0    # the thumb closes over the index finger
 var grip_tilt := deg_to_rad(15.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
 var wrist_cock := deg_to_rad(35.0)  # wrist bent thumb-up: the forearm rises from below while the blade stays upright
 
@@ -57,7 +58,8 @@ func _process_modification() -> void:
 	if s == null or right_target == null:
 		return
 	for bi in _b.fingers:
-		s.set_bone_pose_rotation(bi, s.get_bone_pose_rotation(bi) * Quaternion(Vector3.RIGHT, deg_to_rad(curl_deg)))
+		var deg := thumb_deg if String(s.get_bone_name(bi)).begins_with("thumb") else curl_deg
+		s.set_bone_pose_rotation(bi, s.get_bone_pose_rotation(bi) * Quaternion(Vector3.RIGHT, deg_to_rad(deg)))
 	var to_skel := s.global_transform.affine_inverse()
 	var grip: Transform3D = to_skel * right_target.global_transform
 	var blade := grip.basis.y.normalized()

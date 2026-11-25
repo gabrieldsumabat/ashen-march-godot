@@ -191,7 +191,7 @@ var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
 var left_rest: Node3D
 const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
 const OFF_HAND_GUARD := {"greatsword": 0.22}
-const ELBOW_R := Vector3(0.45, -0.5, -0.15)   # camera space: where the right forearm comes from   # where the off hand goes while blocking
+const ELBOW_R := Vector3(0.32, -0.6, 0.1)   # camera space: the elbow under the hand, so the forearm points ahead and the back of the hand faces you   # where the off hand goes while blocking
 
 
 func _add_fp_arms() -> void:
@@ -208,7 +208,7 @@ func _add_fp_arms() -> void:
 	root.scale = Vector3.ONE * 1.15             # first-person arms run a little long, so every grip is in reach
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		var keep := String(m.name).contains("Arms") or String(m.name).contains("Bracer")
+		var keep := String(m.name).ends_with("_Arms")   # bare forearms: the ranger's bracers crowd the view
 		m.visible = keep
 		if keep and m.mesh and m.skin:
 			# the arms from the upper arm down (shoulders and body never show, and no cut sleeve
