@@ -177,6 +177,8 @@ func equip(id: String) -> void:
 	GUARD_POSE = wdef.guard
 	sword = Weapons.make_model(wdef.model)
 	hand.add_child(sword)
+	_edge = Vector3.ZERO
+	_last_mid = Vector3.INF
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	if arms_rig:
 		arms_rig.weapon = sword
@@ -844,13 +846,7 @@ func _apply_pose(p: Dictionary) -> void:
 	# a blocked blow knocks the weapon back (jolt), tipping the blade with it
 	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5)
 	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv + jolt)
-	if weapon_id == "axe" and sword:
-		# the head faces away from you whatever the haft's angle (ready, blocking or mid-swing),
-		# turning in the fist about the haft
-		var want := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
-		if want.length() > 0.05:
-			var local := hand.transform.basis.inverse() * want.normalized()
-			sword.rotation = Vector3(0.0, atan2(-local.z, local.x), 0.0)
+	_lead_edge(d)
 	if forearm:
 		var elbow_end: Vector3 = p.pos + Vector3(0, -0.02, 0.05)
 		var along := SHOULDER - elbow_end
@@ -861,6 +857,50 @@ func _apply_pose(p: Dictionary) -> void:
 			ax = Vector3.RIGHT
 		ax = ax.normalized()
 		forearm.transform = Transform3D(Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1, arm_len, 1)), elbow_end + ay * arm_len * 0.5)
+
+
+var _edge := Vector3.ZERO          # where the weapon's edge points now (camera space)
+var _last_mid := Vector3.INF       # the blade's middle last frame (camera space)
+const EDGE_LEAD_SPEED := 0.8       # m/s: faster than this, the edge turns to lead the blade
+const EDGE_RATE := 0.00002         # how quickly the edge settles back when not cutting (fraction left per second)
+const EDGE_STRIKE_FOLLOW := 0.8    # in a cut: share of the way to the lead the edge turns each frame
+
+
+func _lead_edge(d: Vector3) -> void:
+	## Turn the weapon in the fist, about its own blade axis, so the edge leads wherever the blade is
+	## moving. A sword has two edges, so whichever is nearer takes the lead (the smallest turn);
+	## an axe has one, its head. At rest or moving slowly it settles back to its place in the fist:
+	## the sword's edge along the knuckles, the axe head facing away from you.
+	if sword == null:
+		return
+	var dt := get_physics_process_delta_time()
+	var hb := hand.transform.basis
+	var mid := hand.position + d * 0.5
+	var rest := hb.x if weapon_id != "axe" else Vector3.FORWARD
+	var want := rest
+	if _last_mid != Vector3.INF and dt > 0.0:
+		var vel := (mid - _last_mid) / dt
+		var across := vel - d * vel.dot(d)
+		if across.length() > EDGE_LEAD_SPEED:
+			want = across
+	_last_mid = mid
+	want = want - d * want.dot(d)
+	if want.length() < 0.01:
+		return
+	want = want.normalized()
+	if _edge == Vector3.ZERO:
+		_edge = want
+	_edge = _edge - d * _edge.dot(d)   # keep it square to the blade as the blade turns
+	if _edge.length() < 0.01:
+		_edge = want
+	_edge = _edge.normalized()
+	if weapon_id != "axe" and want.dot(_edge) < 0.0:
+		want = -want   # the other edge is nearer
+	# in the cut the edge keeps up with the blade almost frame by frame; otherwise it settles gently
+	var follow := EDGE_STRIKE_FOLLOW if phase == Phase.STRIKE else 1.0 - pow(EDGE_RATE, dt)
+	_edge = _edge.slerp(want, follow).normalized()
+	var local := hb.inverse() * _edge
+	sword.rotation = Vector3(0.0, atan2(-local.z, local.x), 0.0)
 
 
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
