@@ -30,6 +30,7 @@ const MIN_DEPTH := 0.3
 const SCREEN_LOW := 0.8    # share of the frame the fist may drop below the centre
 const SCREEN_HIGH := 1.1   # a wind-up may lift the fist just out of the top
 const SCREEN_SIDE := 0.95
+const BLADE_BACK := 0.15   # how far the blade may point back toward the eye
 const SLOW := 0.22   # the strike runs while the blade moves faster than this share of its peak speed
 
 
@@ -149,7 +150,33 @@ func _bake() -> void:
 			var d: Vector3 = raw[i][1]
 			keys.append([snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001),
 				snappedf(d.x, 0.001), snappedf(d.y, 0.001), snappedf(d.z, 0.001)])
-		out[cut] = {"dt": 1.0 / HZ, "keys": keys, "impact": peak - s0, "clip": clip}
+		# end the stroke where the fist turns back or stalls after the blow: a full-body swing wraps
+		# round the body and returns, which from the eye swings back into you
+		var imp := peak - s0
+		var v_imp: Vector3 = _fist(keys, imp + 1) - _fist(keys, imp - 1)
+		var end_i := keys.size() - 1
+		var stalled := 0
+		for i in range(imp + 1, keys.size()):
+			var v: Vector3 = _fist(keys, i) - _fist(keys, i - 1)
+			if v.dot(v_imp) < 0.0:
+				end_i = i - 1
+				break
+			stalled = stalled + 1 if v.length() < 0.004 else 0
+			if stalled >= 2:
+				end_i = i - 2
+				break
+		keys = keys.slice(0, maxi(end_i, imp + 2) + 1)
+		# and the blade never points back at you (an over-the-shoulder wind-up reads as the sword
+		# coming at your face)
+		for k in keys:
+			var d := Vector3(k[3], k[4], k[5])
+			if d.z > BLADE_BACK:
+				# the part pointing back becomes pointing up: over the shoulder reads as raised
+				d = Vector3(d.x, d.y + (d.z - BLADE_BACK), BLADE_BACK).normalized()
+				k[3] = snappedf(d.x, 0.001)
+				k[4] = snappedf(d.y, 0.001)
+				k[5] = snappedf(d.z, 0.001)
+		out[cut] = {"dt": 1.0 / HZ, "keys": keys, "impact": imp, "clip": clip}
 		var first: Array = keys[0]
 		var last: Array = keys[keys.size() - 1]
 		print("CUT %s: %d samples (%.2fs), impact at %d, peak tip speed %.1f m/s, start (%.2f,%.2f,%.2f) end (%.2f,%.2f,%.2f), raw impact %s" % [
@@ -168,3 +195,7 @@ static func _on_screen(p: Vector3) -> Vector3:
 	p.y = clampf(p.y, -0.84 * depth * SCREEN_LOW, 0.84 * depth * SCREEN_HIGH)
 	p.x = clampf(p.x, -1.49 * depth * SCREEN_SIDE, 1.49 * depth * SCREEN_SIDE)
 	return p
+
+static func _fist(keys: Array, i: int) -> Vector3:
+	var k: Array = keys[clampi(i, 0, keys.size() - 1)]
+	return Vector3(k[0], k[1], k[2])

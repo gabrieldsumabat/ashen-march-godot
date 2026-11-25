@@ -171,8 +171,6 @@ func equip(id: String) -> void:
 	GUARD_POSE = wdef.guard
 	sword = Weapons.make_model(wdef.model)
 	hand.add_child(sword)
-	if id == "axe":
-		sword.rotation.y = -PI * 0.5   # the head faces away from you, not along the knuckles
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	if arms_rig:
 		arms_rig.weapon = sword
@@ -794,6 +792,13 @@ func _apply_pose(p: Dictionary) -> void:
 	var bobv := Vector3(cos(bob_phase) * 0.012, -absf(sin(bob_phase)) * 0.016, 0.0) * step
 	var b := Basis(x, d, z).rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
 	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv)
+	if weapon_id == "axe" and sword:
+		# the head faces away from you whatever the haft's angle (ready, blocking or mid-swing),
+		# turning in the fist about the haft
+		var want := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
+		if want.length() > 0.05:
+			var local := hand.transform.basis.inverse() * want.normalized()
+			sword.rotation = Vector3(0.0, atan2(-local.z, local.x), 0.0)
 	if forearm:
 		var elbow_end: Vector3 = p.pos + Vector3(0, -0.02, 0.05)
 		var along := SHOULDER - elbow_end
