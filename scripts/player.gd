@@ -189,8 +189,8 @@ func equip(id: String) -> void:
 	if arms_rig:
 		arms_rig.weapon = sword
 		arms_rig.off_hand_at = OFF_HAND.get(id, 0.0)
-		for am in arm_meshes:
-			(am[0] as MeshInstance3D).mesh = am[1] if OFF_HAND.has(id) else am[2]
+		for m in left_blocks:
+			m.visible = OFF_HAND.has(id)
 	sweep.eye = cam
 	sweep.view_reach = float(wdef.get("view_reach", 2.2))
 	phase = Phase.READY
@@ -214,7 +214,7 @@ const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow
 
 
 func _add_fp_arms() -> void:
-	## Real arms in view: the ranger outfit's arms and bracers, posed by IK onto the weapon grip.
+	## Arms in view: block arms hung on a character skeleton, posed by IK onto the weapon grip.
 	var built := CharacterModel.build("Male_Ranger")
 	var root: Node3D = built[0]
 	var skel: Skeleton3D = built[1]
@@ -225,19 +225,16 @@ func _add_fp_arms() -> void:
 	root.rotation.y = PI                        # the model faces +Z; the camera looks down -Z
 	root.position = ARMS_AT   # shoulders a little below the eye: the forearms rise into view from below
 	root.scale = Vector3.ONE * 1.15             # first-person arms run a little long, so every grip is in reach
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		var keep := String(m.name).ends_with("_Arms")   # bare forearms: the ranger's bracers crowd the view
-		m.visible = keep
-		if keep and m.mesh and m.skin:
-			# the arms from the upper arm down (shoulders and body never show, and no cut sleeve
-			# end can face the camera): both for two-handed weapons, the right alone otherwise
-			arm_meshes.append([m, CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return _fp_bone(bn) or bn.begins_with("upperarm")),
-				CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return bn.ends_with("_r") and (_fp_bone(bn) or bn.begins_with("upperarm")))])
-			for variant in arm_meshes[-1].slice(1):
-				_fade_near(variant as ArrayMesh)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.extra_cull_margin = 4.0               # posed far from its rest pose: never cull it
+	# block arms (the block art style): a solid sleeve, forearm and mitten fist on each arm bone
+	Blocky.hide_skins(root)
+	var look: Dictionary = Blocky.LOOKS.player
+	# forearm and fist only: the upper arm filled the view in blocks and swings, and a block's end
+	# reads as the end of a sleeve, not a cut
+	for m in Blocky.body(skel, look, ["lowerarm_r", "hand_r"]):
+		_fp_block(m)
+	for m in Blocky.body(skel, look, ["lowerarm_l", "hand_l"]):
+		_fp_block(m)
+		left_blocks.append(m)   # shown only with two-handed weapons
 	left_rest = Node3D.new()
 	left_rest.position = Vector3(-0.4, -0.95, 0.05)   # one-handed: the left arm hangs down, out of view
 	cam.add_child(left_rest)
@@ -246,6 +243,21 @@ func _add_fp_arms() -> void:
 	arms_rig.left_rest = left_rest
 	arms_rig.view = cam
 	skel.add_child(arms_rig)
+
+
+var left_blocks: Array[MeshInstance3D] = []
+
+
+func _fp_block(m: MeshInstance3D) -> void:
+	## a first-person arm block: no shadow, never culled (posed far from rest), and it dithers away
+	## within a hand's breadth of the eye (an overhead swing brings the arm past the camera)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.extra_cull_margin = 4.0
+	var mat := (m.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	mat.distance_fade_min_distance = 0.12
+	mat.distance_fade_max_distance = 0.24
+	m.material_override = mat
 
 
 static func _fp_bone(bn: String) -> bool:

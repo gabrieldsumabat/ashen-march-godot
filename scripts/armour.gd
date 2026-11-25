@@ -12,30 +12,34 @@ static func dress(skel: Skeleton3D, kind: String) -> void:
 	black.roughness = 0.5
 	var cloth := Sword.crunchy(Color(0.38, 0.12, 0.1), 16, 0.6, 1.0)   # dull red
 	var leather := Sword.crunchy(Color(0.26, 0.19, 0.13))
+	# block style: every piece is a box placed in body terms (x right, y up, z forward), sized to
+	# sit over the block body (head cube 0.24 x 0.26, centred 0.11 above the head bone)
+	var B := func(bone: String, size: Vector3, mat: Material, at: Vector3) -> void:
+		Blocky.box_on(skel, bone, size, mat, at)
 	match kind:
 		"halberdier":
-			# kettle hat: a domed cap with a wide brim
-			_on(skel, "Head", _sphere(0.15, 0.13), iron, Vector3(0, 0.13, 0.0))
-			_on(skel, "Head", _cyl(0.24, 0.24, 0.02, 10), iron, Vector3(0, 0.1, 0.0))
-			# brigandine over the chest and belly
-			_on(skel, "spine_03", _box(0.42, 0.34, 0.3), leather, Vector3(0, 0.08, 0.0))
-			_on(skel, "spine_01", _box(0.38, 0.24, 0.27), leather, Vector3(0, 0.05, 0.0))
+			# kettle hat: a flat iron cap and a wide brim
+			B.call("Head", Vector3(0.28, 0.12, 0.28), iron, Vector3(0, 0.27, 0))
+			B.call("Head", Vector3(0.42, 0.03, 0.42), iron, Vector3(0, 0.22, 0))
+			# brigandine over chest and belly, iron studs on the shoulders
+			B.call("spine_03", Vector3(0.44, 0.3, 0.28), leather, Vector3(0, 0.1, 0))
+			B.call("spine_01", Vector3(0.38, 0.22, 0.26), leather, Vector3(0, 0.08, 0))
 			for s in ["l", "r"]:
-				_on(skel, "upperarm_" + s, _sphere(0.1, 0.08), iron, Vector3(0, 0.04, 0))
+				B.call("upperarm_" + s, Vector3(0.16, 0.12, 0.16), iron, Vector3(0, 0.02, 0))
 		"knight":
-			# great helm: a flat-topped barrel with a dark eye slit
-			_on(skel, "Head", _cyl(0.14, 0.15, 0.32, 8), black, Vector3(0, 0.1, 0.0))
-			_on(skel, "Head", _box(0.22, 0.025, 0.05), _dark(), Vector3(0, 0.13, 0.13))
-			_on(skel, "Head", _box(0.04, 0.12, 0.04), black, Vector3(0, 0.28, 0.0))   # crest ridge
-			_on(skel, "spine_03", _box(0.46, 0.4, 0.34), black, Vector3(0, 0.08, 0.0))
-			_on(skel, "spine_01", _box(0.42, 0.26, 0.3), black, Vector3(0, 0.05, 0.0))
-			_on(skel, "pelvis", _box(0.44, 0.3, 0.32), cloth, Vector3(0, -0.12, 0.0))     # tabard skirt
+			# great helm: a black box over the whole head, a dark eye slit and a ridge on top
+			B.call("Head", Vector3(0.3, 0.34, 0.3), black, Vector3(0, 0.12, 0))
+			B.call("Head", Vector3(0.24, 0.03, 0.02), _dark(), Vector3(0, 0.15, 0.155))
+			B.call("Head", Vector3(0.04, 0.06, 0.26), black, Vector3(0, 0.31, 0))
+			# plate over the body, a red tabard skirt
+			B.call("spine_03", Vector3(0.48, 0.38, 0.32), black, Vector3(0, 0.1, 0))
+			B.call("spine_01", Vector3(0.42, 0.26, 0.3), black, Vector3(0, 0.08, 0))
+			B.call("pelvis", Vector3(0.42, 0.34, 0.3), cloth, Vector3(0, -0.1, 0))
 			for s in ["l", "r"]:
-				_on(skel, "upperarm_" + s, _sphere(0.14, 0.11), black, Vector3(0, 0.04, 0))
-				_on(skel, "lowerarm_" + s, _cyl(0.065, 0.055, 0.24, 6), black, Vector3(0, 0.13, 0))
-				_on(skel, "thigh_" + s, _cyl(0.1, 0.085, 0.3, 6), black, Vector3(0, 0.18, 0))
-				_on(skel, "calf_" + s, _cyl(0.075, 0.065, 0.3, 6), black, Vector3(0, 0.18, 0))
-
+				B.call("upperarm_" + s, Vector3(0.2, 0.16, 0.2), black, Vector3(0, 0.03, 0))
+				B.call("lowerarm_" + s, Vector3(0.14, 0.22, 0.14), black, Vector3(0, -0.12, 0))
+				B.call("thigh_" + s, Vector3(0.19, 0.3, 0.19), black, Vector3(0, -0.2, 0))
+				B.call("calf_" + s, Vector3(0.16, 0.3, 0.16), black, Vector3(0, -0.2, 0))
 
 static func _dark() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

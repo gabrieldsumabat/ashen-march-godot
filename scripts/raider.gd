@@ -202,6 +202,11 @@ func _ready() -> void:
 	model.rotation.y = PI  # the models face +Z, we face -Z
 	model.scale = Vector3.ONE * sc
 	add_child(model)
+	# the block art style: a block body on the skeleton, coloured for the type
+	Blocky.hide_skins(model)
+	var look: Dictionary = (Blocky.LOOKS.get(kind, Blocky.LOOKS.levy) as Dictionary).duplicate()
+	look["helmet"] = T.has("gear")
+	Blocky.body(skel, look)
 	if T.has("gear"):
 		Armour.dress(skel, T.gear)
 	# sword in the right hand
