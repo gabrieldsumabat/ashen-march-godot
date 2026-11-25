@@ -11,7 +11,7 @@ const ALL := {
 	"sword": {
 		"name": "Arming sword", "model": "sword", "view_reach": 2.2, "breath": 1.0, "reach": 0.12, "move": 1.0, "block_cost": 1.0,
 		"ready": {"pos": Vector3(0.25, -0.2, -0.46), "dir": Vector3(-0.25, 0.85, -0.35)},
-		"guard": {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)},
+		"guard": {"pos": Vector3(0.16, -0.1, -0.46), "dir": Vector3(-0.97, 0.22, -0.1)},
 		"light": [
 			{"cut": "diag_r", "dmg": 20, "windup": 0.17, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
 			{"cut": "diag_l", "dmg": 20, "windup": 0.15, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},
@@ -25,7 +25,7 @@ const ALL := {
 	"axe": {
 		"name": "Bearded axe", "model": "axe", "view_reach": 2.0, "breath": 1.2, "reach": 0.0, "move": 0.95, "block_cost": 1.3,
 		"ready": {"pos": Vector3(0.27, -0.19, -0.44), "dir": Vector3(-0.15, 0.9, -0.25)},
-		"guard": {"pos": Vector3(0.04, -0.1, -0.4), "dir": Vector3(-0.95, 0.3, -0.1)},
+		"guard": {"pos": Vector3(0.16, -0.1, -0.46), "dir": Vector3(-0.95, 0.3, -0.1)},
 		"light": [
 			{"cut": "diag_r", "dmg": 30, "windup": 0.24, "strike": 0.13, "recover": 0.28, "cleave": 1, "stagger": 0.9, "pierce": true},
 			{"cut": "diag_l", "dmg": 30, "windup": 0.22, "strike": 0.13, "recover": 0.28, "cleave": 1, "stagger": 0.9, "pierce": true},
@@ -37,7 +37,7 @@ const ALL := {
 	"spear": {
 		"name": "Spear", "model": "spear", "view_reach": 2.8, "breath": 0.9, "reach": 0.1, "move": 1.05, "block_cost": 1.4,
 		"ready": {"pos": Vector3(0.2, -0.22, -0.36), "dir": Vector3(-0.08, 0.12, -1.0)},
-		"guard": {"pos": Vector3(0.0, -0.15, -0.38), "dir": Vector3(-0.9, 0.4, -0.2)},
+		"guard": {"pos": Vector3(0.12, -0.14, -0.44), "dir": Vector3(-0.9, 0.4, -0.2)},
 		"light": [
 			{"cut": "thrust", "dmg": 22, "pierce": true, "windup": 0.13, "strike": 0.1, "recover": 0.2, "cleave": 1, "stagger": 0.4},
 			{"cut": "thrust", "dmg": 22, "pierce": true, "windup": 0.11, "strike": 0.1, "recover": 0.2, "cleave": 1, "stagger": 0.4},
@@ -48,8 +48,8 @@ const ALL := {
 	},
 	"greatsword": {
 		"name": "Greatsword", "model": "greatsword", "view_reach": 2.5, "breath": 1.5, "reach": 0.15, "move": 0.85, "block_cost": 0.7,
-		"ready": {"pos": Vector3(0.26, -0.16, -0.44), "dir": Vector3(-0.35, 0.8, -0.3)},
-		"guard": {"pos": Vector3(0.1, -0.15, -0.58), "dir": Vector3(-0.95, 0.25, -0.1)},
+		"ready": {"pos": Vector3(0.2, -0.12, -0.46), "dir": Vector3(-0.55, 0.7, -0.35)},
+		"guard": {"pos": Vector3(0.16, -0.12, -0.55), "dir": Vector3(-0.95, 0.25, -0.1)},
 		"light": [
 			{"cut": "right", "dmg": 26, "windup": 0.24, "strike": 0.16, "recover": 0.3, "cleave": 4, "stagger": 0.9},
 			{"cut": "left_heavy", "dmg": 26, "windup": 0.22, "strike": 0.16, "recover": 0.3, "cleave": 4, "stagger": 0.9},

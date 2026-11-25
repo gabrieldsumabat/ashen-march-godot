@@ -190,7 +190,8 @@ var arms_rig: FPArms
 var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
 var left_rest: Node3D
 const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
-const OFF_HAND_GUARD := {"greatsword": 0.22}   # where the off hand goes while blocking
+const OFF_HAND_GUARD := {"greatsword": 0.22}
+const ELBOW_R := Vector3(0.45, -0.5, -0.15)   # camera space: where the right forearm comes from   # where the off hand goes while blocking
 
 
 func _add_fp_arms() -> void:
@@ -210,10 +211,12 @@ func _add_fp_arms() -> void:
 		var keep := String(m.name).contains("Arms") or String(m.name).contains("Bracer")
 		m.visible = keep
 		if keep and m.mesh and m.skin:
-			# two-handed: both arms from the upper arm down (a forward-reaching off hand needs its
-			# whole arm, or the cut sleeve shows); one-handed: the right forearm and hand alone
+			# the arms from the upper arm down (shoulders and body never show, and no cut sleeve
+			# end can face the camera): both for two-handed weapons, the right alone otherwise
 			arm_meshes.append([m, CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return _fp_bone(bn) or bn.begins_with("upperarm")),
-				CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return bn.ends_with("_r") and _fp_bone(bn))])
+				CharacterModel.bones_only(m.mesh, m.skin, func(bn: String) -> bool: return bn.ends_with("_r") and (_fp_bone(bn) or bn.begins_with("upperarm")))])
+			for variant in arm_meshes[-1].slice(1):
+				_fade_near(variant as ArrayMesh)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.extra_cull_margin = 4.0               # posed far from its rest pose: never cull it
 	left_rest = Node3D.new()
@@ -222,6 +225,7 @@ func _add_fp_arms() -> void:
 	arms_rig = FPArms.new()
 	arms_rig.right_target = hand
 	arms_rig.left_rest = left_rest
+	arms_rig.view = cam
 	skel.add_child(arms_rig)
 
 
@@ -230,6 +234,19 @@ static func _fp_bone(bn: String) -> bool:
 		if bn.begins_with(part):
 			return true
 	return false
+
+
+static func _fade_near(mesh: ArrayMesh) -> void:
+	## anything of the arms within a hand's breadth of the eye dithers away (an overhead swing
+	## brings the upper arm past the camera); the hands themselves never come that close
+	for si in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(si)
+		if mat is BaseMaterial3D:
+			var faded := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+			faded.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			faded.distance_fade_min_distance = 0.12
+			faded.distance_fade_max_distance = 0.24
+			mesh.surface_set_material(si, faded)
 
 
 func _add_arm() -> void:
@@ -740,10 +757,12 @@ func _current_pose() -> Dictionary:
 
 func _apply_pose(p: Dictionary) -> void:
 	var d: Vector3 = (p.dir as Vector3).normalized()
-	var x := Vector3.UP.cross(d)
-	if weapon_id == "axe":
-		# an axe's head faces into the cut: point it away from you, into the view
-		x = Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
+	# the weapon rolls with the fist: its edge (an axe's head) points the way the knuckles do,
+	# straight on from the forearm, which comes up from below and to the side of the view
+	var from_elbow: Vector3 = (p.pos as Vector3) - ELBOW_R
+	var x := from_elbow - d * from_elbow.dot(d)
+	if x.length() < 0.05:
+		x = Vector3.UP.cross(d)
 	if x.length() < 0.1:
 		x = Vector3.RIGHT
 	x = x.normalized()

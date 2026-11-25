@@ -1,25 +1,33 @@
 class_name FPArms
 extends SkeletonModifier3D
-## First-person arms: a character's arms, held by the camera, posed every frame by two-bone IK so
-## the right hand grips the weapon and the left hand either joins it on the shaft (two-handed
-## weapons) or rests low and out of the way. Fingers close round the grip.
+## First-person arms, posed hand-first the way first-person melee games frame them: the fist is
+## closed round the grip with the handle running diagonally across the palm, the wrist stays
+## neutral (the forearm carries straight on from the back of the hand), and the elbow is wherever
+## that forearm leads, normally below the bottom edge of the screen. The upper arm is placed last,
+## aimed at the elbow from the shoulder.
+##
+## Hand frame: the knuckles point along the weapon's edge (player.gd rolls the weapon so its edge
+## faces away from the forearm), the index finger sits on the blade side of the grip.
 
-var right_target: Node3D        # where the right hand's grip is (the weapon hand node)
+var right_target: Node3D        # the weapon hand node: origin = grip, +Y = blade, +X = edge
 var weapon: Node3D              # the held weapon (for the off hand's place on the shaft)
 var off_hand_at := 0.0          # metres along the weapon for the left hand; 0 = one-handed
 var left_rest: Node3D           # where the left hand rests with a one-handed weapon
-var grip_offset := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.08, 0.02))  # weapon in the hand
+var view: Node3D                # the camera, for the elbow hint below
+var elbow_hint_l := Vector3(-0.45, -0.5, -0.15)   # camera space: where a left forearm comes from
 var curl_deg := 75.0
-var fist_bias := 1.0            # how much of the fist-to-grip miss each pass corrects
+var grip_tilt := deg_to_rad(15.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
+var wrist_cock := deg_to_rad(35.0)  # wrist bent thumb-up: the forearm rises from below while the blade stays upright
 
 var _b := {}
+var _frame := {}   # per side: hand-local finger/knuckle frame, elbow offset, lower-arm relation
 
 
 func _ready() -> void:
 	var s := get_skeleton()
-	for n in ["upperarm_r", "lowerarm_r", "hand_r", "upperarm_l", "lowerarm_l", "hand_l",
-			"middle_01_r", "middle_02_r", "middle_03_r", "middle_01_l", "middle_02_l", "middle_03_l"]:
-		_b[n] = s.find_bone(n)
+	for side in ["l", "r"]:
+		for n in ["upperarm", "lowerarm", "hand", "index_01", "pinky_01", "middle_01", "middle_02", "middle_03"]:
+			_b[n + "_" + side] = s.find_bone(n + "_" + side)
 	var fingers: Array = []
 	for side in ["l", "r"]:
 		for f in ["index", "middle", "ring", "pinky", "thumb"]:
@@ -28,77 +36,104 @@ func _ready() -> void:
 				if bi >= 0:
 					fingers.append(bi)
 	_b["fingers"] = fingers
+	for side in ["l", "r"]:
+		var h: Transform3D = s.get_bone_global_rest(_b["hand_" + side])
+		var la: Transform3D = s.get_bone_global_rest(_b["lowerarm_" + side])
+		var ua: Transform3D = s.get_bone_global_rest(_b["upperarm_" + side])
+		var hi := h.affine_inverse()
+		var f: Vector3 = hi.basis * (s.get_bone_global_rest(_b["middle_01_" + side]).origin - h.origin)
+		var k: Vector3 = hi.basis * (s.get_bone_global_rest(_b["pinky_01_" + side]).origin
+			- s.get_bone_global_rest(_b["index_01_" + side]).origin)
+		_frame[side] = {
+			"local": _ortho(f, k),
+			"elbow": hi * la.origin,                      # elbow in hand space (rest = straight wrist)
+			"la_rel": h.basis.orthonormalized().inverse() * la.basis.orthonormalized(),
+			"upper_len": ua.origin.distance_to(la.origin),
+		}
 
 
 func _process_modification() -> void:
 	var s := get_skeleton()
 	if s == null or right_target == null:
 		return
-	# fingers closed first, so the fist's centre can be measured below
 	for bi in _b.fingers:
 		s.set_bone_pose_rotation(bi, s.get_bone_pose_rotation(bi) * Quaternion(Vector3.RIGHT, deg_to_rad(curl_deg)))
 	var to_skel := s.global_transform.affine_inverse()
-	var grip_g: Transform3D = to_skel * right_target.global_transform
-	# right hand: wrist placed so the grip runs through the closed fist, turned the way the weapon is turned
-	var hand_g: Transform3D = grip_g * grip_offset.affine_inverse()
-	_grip(s, "r", hand_g.basis.get_rotation_quaternion(), hand_g.origin, grip_g.origin, Vector3(-0.6, -1.0, -0.3))
-	# left hand: on the shaft, or resting low out of view
+	var grip: Transform3D = to_skel * right_target.global_transform
+	var blade := grip.basis.y.normalized()
+	var edge := grip.basis.x.normalized()
+	_hold(s, "r", grip.origin, blade, edge)
 	if off_hand_at != 0.0 and weapon and is_instance_valid(weapon):
 		var at: Vector3 = to_skel * (weapon.global_transform * Vector3(0, off_hand_at, 0))
-		var rot := (hand_g.basis * Basis(Vector3.FORWARD, PI)).get_rotation_quaternion()
-		_grip(s, "l", rot, at + (hand_g.origin - grip_g.origin), at, Vector3(0.3, -1.0, 0.5))  # elbow down and forward, out of view
+		var from: Vector3 = (to_skel * (view.global_transform * elbow_hint_l)) if view else at + Vector3(0, -1, 0)
+		var along := at - from
+		var knuck := along - blade * blade.dot(along)
+		if knuck.length() < 0.01:
+			knuck = edge
+		_hold(s, "l", at, blade, knuck.normalized())
 	elif left_rest:
-		_reach(s, _b.upperarm_l, _b.lowerarm_l, _b.hand_l, to_skel * left_rest.global_position, Vector3(0.6, -1.0, -0.3))
+		var lp: Vector3 = to_skel * left_rest.global_position
+		var ua: int = _b.upperarm_l
+		var sh := s.get_bone_global_pose(ua).origin
+		_aim(s, ua, s.get_bone_global_pose(_b.lowerarm_l).origin - sh, lp - sh)
 
 
-func _grip(s: Skeleton3D, side: String, rot: Quaternion, wrist: Vector3, grip: Vector3, pole: Vector3) -> void:
-	## reach the wrist toward 'wrist', then nudge it until the fist's centre sits on 'grip'
+func _hold(s: Skeleton3D, side: String, grip: Vector3, blade: Vector3, knuckles: Vector3) -> void:
+	## close one hand round the grip at 'grip' (handle along 'blade'), knuckles leading along 'knuckles'
+	var fr: Dictionary = _frame[side]
+	var ct := cos(grip_tilt)
+	var st := sin(grip_tilt)
+	var fingers := (blade * st + knuckles * ct).normalized()          # direction of the back of the hand
+	var index_to_pinky := -(blade * ct - knuckles * st).normalized()  # across the knuckles, away from the blade
+	var rot: Basis = _ortho(fingers, index_to_pinky) * (fr.local as Basis).transposed()
+	var bend_axis := fingers.cross(blade)
+	var arm_rot := rot
+	if bend_axis.length() > 0.01:
+		arm_rot = Basis(bend_axis.normalized(), wrist_cock) * rot
+	var wrist := grip
+	for i in 2:
+		_place(s, side, rot, arm_rot, wrist)
+		var c := (s.get_bone_global_pose(_b["middle_01_" + side]).origin
+			+ s.get_bone_global_pose(_b["middle_02_" + side]).origin
+			+ s.get_bone_global_pose(_b["middle_03_" + side]).origin) / 3.0
+		wrist += grip - c
+
+
+func _place(s: Skeleton3D, side: String, rot: Basis, arm_rot: Basis, wrist: Vector3) -> void:
+	var fr: Dictionary = _frame[side]
 	var ua: int = _b["upperarm_" + side]
 	var la: int = _b["lowerarm_" + side]
 	var ha: int = _b["hand_" + side]
-	for i in 3:
-		_reach(s, ua, la, ha, wrist, pole)
-		_set_global_rot(s, ha, rot)
-		var m1: int = _b["middle_01_" + side]
-		if m1 < 0:
-			return
-		var c := (s.get_bone_global_pose(m1).origin + s.get_bone_global_pose(_b["middle_02_" + side]).origin
-			+ s.get_bone_global_pose(_b["middle_03_" + side]).origin) / 3.0
-		wrist -= (c - grip) * fist_bias
+	var elbow: Vector3 = wrist + arm_rot * (fr.elbow as Vector3)
+	# upper arm: from the shoulder toward the elbow, slid along so its length is kept
+	var sh := s.get_bone_global_pose(ua).origin
+	var to_elbow := elbow - sh
+	_aim(s, ua, s.get_bone_global_pose(la).origin - sh, to_elbow)
+	var g := s.get_bone_global_pose(ua)
+	g.origin = elbow - to_elbow.normalized() * float(fr.upper_len)
+	_set_global(s, ua, g)
+	_set_global(s, la, Transform3D(arm_rot * (fr.la_rel as Basis), elbow))
+	_set_global(s, ha, Transform3D(rot, wrist))
 
-func _reach(s: Skeleton3D, ua: int, la: int, ha: int, target: Vector3, pole_hint: Vector3) -> void:
-	## two-bone IK: put the wrist (start of 'ha') at target, elbow bending toward pole_hint
-	if ua < 0 or la < 0 or ha < 0:
-		return
-	var A := s.get_bone_global_pose(ua).origin
-	var B := s.get_bone_global_pose(la).origin
-	var C := s.get_bone_global_pose(ha).origin
-	var a := A.distance_to(B)
-	var b := B.distance_to(C)
-	var to_t := target - A
-	var d := clampf(to_t.length(), 0.05, a + b - 0.002)
-	var dir := to_t.normalized()
-	var pole := pole_hint - dir * pole_hint.dot(dir)
-	if pole.length() < 0.001:
-		pole = Vector3(0, -1, 0)
-	pole = pole.normalized()
-	var cos_a := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
-	var new_b := A + dir * a * cos_a + pole * a * sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
-	_aim(s, ua, B - A, new_b - A)
-	var B2 := s.get_bone_global_pose(la).origin
-	var C2 := s.get_bone_global_pose(ha).origin
-	_aim(s, la, C2 - B2, (A + dir * d) - B2)
+
+static func _ortho(a: Vector3, b: Vector3) -> Basis:
+	var e1 := a.normalized()
+	var e2 := (b - e1 * e1.dot(b)).normalized()
+	return Basis(e1, e2, e1.cross(e2))
 
 
 func _aim(s: Skeleton3D, bone: int, from: Vector3, to: Vector3) -> void:
 	if from.length() < 0.0001 or to.length() < 0.0001:
 		return
 	var q := Quaternion(from.normalized(), to.normalized())
-	var g := s.get_bone_global_pose(bone).basis.get_rotation_quaternion()
-	_set_global_rot(s, bone, q * g)
+	var g := s.get_bone_global_pose(bone)
+	g.basis = Basis(q) * g.basis.orthonormalized()
+	_set_global(s, bone, g)
 
 
-func _set_global_rot(s: Skeleton3D, bone: int, g: Quaternion) -> void:
+func _set_global(s: Skeleton3D, bone: int, g: Transform3D) -> void:
 	var parent := s.get_bone_parent(bone)
-	var pg := s.get_bone_global_pose(parent).basis.get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
-	s.set_bone_pose_rotation(bone, (pg.inverse() * g).normalized())
+	var pg := s.get_bone_global_pose(parent) if parent >= 0 else Transform3D()
+	var local := pg.affine_inverse() * Transform3D(g.basis.orthonormalized(), g.origin)
+	s.set_bone_pose_position(bone, local.origin)
+	s.set_bone_pose_rotation(bone, local.basis.get_rotation_quaternion())
