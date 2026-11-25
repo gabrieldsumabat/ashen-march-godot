@@ -99,6 +99,10 @@ const CUTS := {
 		{"pos": Vector3(-0.38, 0.12, 0.0), "dir": Vector3(-0.8, 0.4, 0.55)},
 		{"pos": Vector3(0.0, 0.0, -0.66), "dir": Vector3(0.1, 0.15, -1.0)},
 		{"pos": Vector3(0.5, -0.2, -0.28), "dir": Vector3(0.95, -0.15, 0.2)}],
+	"right_heavy": [  # the mirror of left_heavy: from the right shoulder, across to low left
+		{"pos": Vector3(0.38, 0.12, 0.0), "dir": Vector3(0.8, 0.4, 0.55)},
+		{"pos": Vector3(0.0, 0.0, -0.66), "dir": Vector3(-0.1, 0.15, -1.0)},
+		{"pos": Vector3(-0.5, -0.2, -0.28), "dir": Vector3(-0.95, -0.15, 0.2)}],
 	"thrust": [
 		{"pos": Vector3(0.22, -0.16, -0.1), "dir": Vector3(-0.05, 0.05, -1.0)},
 		{"pos": Vector3(0.06, -0.06, -0.98), "dir": Vector3(0.0, 0.02, -1.0)},
@@ -177,8 +181,7 @@ func equip(id: String) -> void:
 	GUARD_POSE = wdef.guard
 	sword = Weapons.make_model(wdef.model)
 	hand.add_child(sword)
-	_edge = Vector3.ZERO
-	_last_mid = Vector3.INF
+	_roll = 0.0
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	if arms_rig:
 		arms_rig.weapon = sword
@@ -326,7 +329,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func press_attack() -> void:
 	attack_held = true
-	if dead or stagger_t > 0.0:
+	if dead or stagger_t > 0.0 or stumble_t > 0.0:
 		return
 	if guard_up:
 		push()
@@ -410,7 +413,8 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		var path: Array = mc.keys
 		swing.path = path
 		swing.keys = [_path_key(path[0]), _path_key(path[int(mc.impact)]), _path_key(path[path.size() - 1])]
-		swing.strike = path.size() * float(mc.dt) * speed * MOCAP_PACE
+		swing.strike = path.size() * float(mc.dt) * speed * MOCAP_PACE * (HEAVY_MOCAP_PACE if heavy else 1.0)
+	swing.roll = _strike_roll()
 	hits_this_swing = 0
 	pose_from = _current_pose()
 	drag = 1.0
@@ -462,7 +466,7 @@ func _do_push_hit() -> void:
 
 
 func kick() -> void:
-	if dead or kick_cd > 0.0 or phase != Phase.READY or stagger_t > 0.0:
+	if dead or kick_cd > 0.0 or phase != Phase.READY or stagger_t > 0.0 or stumble_t > 0.0:
 		return
 	kick_cd = 1.0
 	spend(10.0)
@@ -478,7 +482,7 @@ func kick() -> void:
 
 
 func dodge(dir: Vector3) -> void:
-	if dead or dodge_cd > 0.0 or stagger_t > 0.0:
+	if dead or dodge_cd > 0.0 or stagger_t > 0.0 or stumble_t > 0.0:
 		return
 	if phase in [Phase.WINDUP, Phase.FOLLOW, Phase.RECOVER, Phase.CHARGE]:
 		sweep.end()
@@ -522,6 +526,8 @@ func on_blocked(heavy: bool) -> void:
 	# the blow lands on your guard: the weapon is knocked back toward you and away from the side
 	# it came from, your head snaps back, you give a little ground, and steel sparks
 	var strength := 1.7 if heavy else 1.0
+	if last_attacker and is_instance_valid(last_attacker):
+		strength *= last_attacker.weapon_weight()   # a halberd or a greatsword hits the guard harder
 	var side := _blow_side()
 	if side.z > 0.0:
 		strength *= 1.4   # from behind: the guard is twisted round to meet it
@@ -532,10 +538,23 @@ func on_blocked(heavy: bool) -> void:
 	if last_attacker and is_instance_valid(last_attacker):
 		var away := global_position - last_attacker.global_position
 		away.y = 0.0
-		walk_vel += away.normalized() * 2.5 * strength
+		walk_vel += away.normalized() * 1.2 * strength   # the heavy shove comes with the stumble
 	var at := _guard_contact()
 	Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP * 0.4, 26 if heavy else 16)
 	Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
+
+
+func weapon_weight() -> float:
+	return float(wdef.get("weight", 1.0))
+
+
+func on_stumble(t: float, push: Vector3) -> void:
+	# rocked back on your heels: shoved, the guard pressed down toward you, the head dips
+	walk_vel += push
+	jolt_v += Vector3(0.0, -0.4, 0.8) * minf(t / 0.25, 1.6)
+	kick_rot += Vector2(0.03, 0.0) * minf(t / 0.25, 1.6)
+	if t > 0.25:
+		say("Staggered back")
 
 
 func on_parried(_heavy: bool) -> void:
@@ -646,6 +665,8 @@ func _move(dt: float) -> void:
 		speed *= 0.7
 	if stagger_t > 0.0:
 		speed *= 0.35
+	elif stumble_t > 0.0:
+		speed *= 0.5   # finding your feet after a heavy blow on the guard
 	if leg_hurt_t > 0.0:
 		leg_hurt_t -= dt
 		speed *= 0.7
@@ -718,7 +739,7 @@ func _swing(dt: float) -> void:
 			if arms_rig and OFF_HAND_GUARD.has(weapon_id):
 				# blocking: the off hand slides up onto the blade (half-sword) instead of reaching across
 				arms_rig.off_hand_at = lerpf(OFF_HAND[weapon_id], OFF_HAND_GUARD[weapon_id], _ease(guard_blend))
-			if buffer_t > 0.0 and stagger_t <= 0.0 and not guard_up:
+			if buffer_t > 0.0 and stagger_t <= 0.0 and stumble_t <= 0.0 and not guard_up:
 				buffer_t = 0.0
 				_start_light()
 		Phase.WINDUP:
@@ -734,7 +755,8 @@ func _swing(dt: float) -> void:
 					_enter(Phase.STRIKE, swing.strike)
 		Phase.CHARGE:
 			var drawn := (swing.keys[0] as Dictionary).duplicate()
-			drawn.pos = drawn.pos + Vector3(0.05, 0.04, 0.1) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
+			# drawn back a little further while held (not toward the face), trembling with the strain
+			drawn.pos = drawn.pos + Vector3(0.04, 0.05, 0.03) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
 			_apply_pose(_lerp_pose(pose_from, drawn, _ease_out(minf(phase_t / 0.25, 1.0))))
 			if not attack_held and phase_t >= 0.2:
 				_release_heavy()
@@ -859,49 +881,69 @@ func _apply_pose(p: Dictionary) -> void:
 		forearm.transform = Transform3D(Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1, arm_len, 1)), elbow_end + ay * arm_len * 0.5)
 
 
-var _edge := Vector3.ZERO          # where the weapon's edge points now (camera space)
-var _last_mid := Vector3.INF       # the blade's middle last frame (camera space)
-const EDGE_LEAD_SPEED := 0.8       # m/s: faster than this, the edge turns to lead the blade
-const EDGE_RATE := 0.00002         # how quickly the edge settles back when not cutting (fraction left per second)
-const EDGE_STRIKE_FOLLOW := 0.8    # in a cut: share of the way to the lead the edge turns each frame
+var _roll := 0.0                  # the weapon's turn in the fist, about its blade axis (radians)
+const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
+
+
+func _hand_basis(d: Vector3) -> Basis:
+	## the fist's frame for a blade direction (as _apply_pose builds it, without the sway)
+	var x := -ELBOW_R - d * (-ELBOW_R).dot(d)
+	if x.length() < 0.05:
+		x = Vector3.UP.cross(d)
+	if x.length() < 0.1:
+		x = Vector3.RIGHT
+	x = x.normalized()
+	return Basis(x, d, x.cross(d).normalized())
+
+
+func _roll_toward(b: Basis, dir: Vector3) -> float:
+	## the turn in the fist that points the weapon's edge (its +X) along 'dir'
+	var local := b.inverse() * dir
+	return atan2(-local.z, local.x)
+
+
+func _strike_roll() -> float:
+	## Set once per attack, as a swordsman sets the edge in the wind-up: the edge faces the way the
+	## blade travels at the moment of impact, and stays there (the wrist doesn't spin the sword
+	## mid-cut). A sword has two edges, so it takes the smaller turn.
+	var k: Array = swing.keys
+	var d: Vector3 = (k[1].dir as Vector3).normalized()
+	var v: Vector3
+	if swing.has("path"):
+		var path: Array = swing.path
+		var imp := 0
+		for i in path.size():
+			if _path_key(path[i]).pos == k[1].pos:
+				imp = i
+				break
+		v = _path_key(path[mini(imp + 1, path.size() - 1)]).pos - _path_key(path[maxi(imp - 1, 0)]).pos
+	else:
+		v = (k[2].pos as Vector3) - (k[0].pos as Vector3)
+	var across := v - d * v.dot(d)
+	if across.length() < 0.001:
+		return 0.0
+	var r := _roll_toward(_hand_basis(d), across.normalized())
+	if weapon_id != "axe" and absf(wrapf(r, -PI, PI)) > PI * 0.5:
+		r = wrapf(r + PI, -PI, PI)   # lead with the other edge: the smaller turn
+	return r
 
 
 func _lead_edge(d: Vector3) -> void:
-	## Turn the weapon in the fist, about its own blade axis, so the edge leads wherever the blade is
-	## moving. A sword has two edges, so whichever is nearer takes the lead (the smallest turn);
-	## an axe has one, its head. At rest or moving slowly it settles back to its place in the fist:
-	## the sword's edge along the knuckles, the axe head facing away from you.
+	## Turn the weapon in the fist about its blade: into the attack's set edge angle through the
+	## wind-up and the cut, back to its resting place otherwise (the sword's edge along the knuckles,
+	## the axe head facing away from you).
 	if sword == null:
 		return
 	var dt := get_physics_process_delta_time()
-	var hb := hand.transform.basis
-	var mid := hand.position + d * 0.5
-	var rest := hb.x if weapon_id != "axe" else Vector3.FORWARD
-	var want := rest
-	if _last_mid != Vector3.INF and dt > 0.0:
-		var vel := (mid - _last_mid) / dt
-		var across := vel - d * vel.dot(d)
-		if across.length() > EDGE_LEAD_SPEED:
-			want = across
-	_last_mid = mid
-	want = want - d * want.dot(d)
-	if want.length() < 0.01:
-		return
-	want = want.normalized()
-	if _edge == Vector3.ZERO:
-		_edge = want
-	_edge = _edge - d * _edge.dot(d)   # keep it square to the blade as the blade turns
-	if _edge.length() < 0.01:
-		_edge = want
-	_edge = _edge.normalized()
-	if weapon_id != "axe" and want.dot(_edge) < 0.0:
-		want = -want   # the other edge is nearer
-	# in the cut the edge keeps up with the blade almost frame by frame; otherwise it settles gently
-	var follow := EDGE_STRIKE_FOLLOW if phase == Phase.STRIKE else 1.0 - pow(EDGE_RATE, dt)
-	_edge = _edge.slerp(want, follow).normalized()
-	var local := hb.inverse() * _edge
-	sword.rotation = Vector3(0.0, atan2(-local.z, local.x), 0.0)
-
+	var target := 0.0
+	if swing.has("roll") and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW]:
+		target = swing.roll
+	elif weapon_id == "axe":
+		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
+		if fwd.length() > 0.05:
+			target = _roll_toward(hand.transform.basis, fwd.normalized())
+	_roll = lerp_angle(_roll, target, 1.0 - pow(ROLL_RATE, dt))
+	sword.rotation = Vector3(0.0, _roll, 0.0)
 
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	return {"pos": (a.pos as Vector3).lerp(b.pos, t), "dir": (a.dir as Vector3).normalized().slerp((b.dir as Vector3).normalized(), t)}
@@ -922,6 +964,7 @@ func _arc(a: Dictionary, b: Dictionary, c: Dictionary, t: float) -> Dictionary:
 
 const FP_SWINGS := "res://assets/anims/fp_swings.json"
 const MOCAP_PACE := 1.15   # a touch slower than the capture: weight, and time to read the blow
+const HEAVY_MOCAP_PACE := 1.2   # heavies carry more weight still
 static var _fp_swings: Dictionary = {}
 
 

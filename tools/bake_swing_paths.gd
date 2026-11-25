@@ -150,6 +150,14 @@ func _bake() -> void:
 			var d: Vector3 = raw[i][1]
 			keys.append([snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001),
 				snappedf(d.x, 0.001), snappedf(d.y, 0.001), snappedf(d.z, 0.001)])
+		# start the stroke where the fist starts to move: a still fist while the weapon cocks in
+		# the hand is a dead pause once the blow is released (the wind-up already brings it there)
+		var lead := 0
+		while lead < peak - s0 - 4 and _fist(keys, lead + 1).distance_to(_fist(keys, lead)) < 0.006:
+			lead += 1
+		if lead > 0:
+			keys = keys.slice(lead)
+			peak -= lead
 		# end the stroke where the fist turns back or stalls after the blow: a full-body swing wraps
 		# round the body and returns, which from the eye swings back into you
 		var imp := peak - s0

@@ -10,25 +10,25 @@ const SPEED := 3.0
 ##   light/heavy: attack clips; pace: playback speed of attacks; reach: centre-to-centre metres;
 ##   arc: cos of the half-angle the blow covers (sweeps go wide); pool: whose turn to swing.
 const TYPES := {
-	"levy": {"name": "Levy", "hp": 35.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
+	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.0, "pace": 1.15, "light": ["au/thrall_swipe"], "heavy": [], "atk_pace": 1.35, "dmg": [9.0, 0.0],
 		"reach": 1.65, "arc": 0.5, "block": 0.0, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": false},
-	"marauder": {"name": "Marauder", "hp": 75.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
+	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.5, "pace": 1.08, "light": ["au/raider_cut"], "heavy": ["au/thrall_chop"], "atk_pace": 1.1, "dmg": [16.0, 30.0],
 		"reach": 1.75, "arc": 0.45, "block": 0.2, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
-	"halberdier": {"name": "Halberdier", "hp": 150.0, "outfit": "Male_Ranger", "weapon": "halberd", "armor": "armored", "helmed": true,
+	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "outfit": "Male_Ranger", "weapon": "halberd", "armor": "armored", "helmed": true,
 		"poise": 1.0, "pace": 0.95, "light": ["au/halberd_sweep"], "heavy": ["au/halberd_overhead"], "atk_pace": 1.0, "dmg": [24.0, 45.0],
 		"reach": 2.5, "arc": 0.3, "block": 0.35, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
 		"gear": "halberdier"},
-	"knight": {"name": "Knight", "hp": 380.0, "outfit": "Male_Ranger", "weapon": "greatsword", "armor": "super", "helmed": true,
+	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "outfit": "Male_Ranger", "weapon": "greatsword", "armor": "super", "helmed": true,
 		"poise": 1.6, "pace": 0.82, "light": ["au/knight_sweep"], "heavy": ["au/knight_overhead"], "atk_pace": 0.9, "dmg": [32.0, 62.0],
 		"reach": 2.5, "arc": 0.3, "block": 0.1, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
 		"gear": "knight", "scale": 1.12},
 	# the original duellists, kept for --duel
-	"raider": {"name": "Raider", "hp": 160.0, "outfit": "Male_Ranger", "weapon": "sword", "armor": "none", "helmed": false,
+	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "outfit": "Male_Ranger", "weapon": "sword", "armor": "none", "helmed": false,
 		"poise": 0.8, "pace": 1.0, "light": ["au/raider_cut"], "heavy": ["au/raider_overhead"], "atk_pace": 1.0, "dmg": [30.0, 48.0],
 		"reach": 1.75, "arc": 0.45, "block": 0.5, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
-	"thrall": {"name": "Thrall", "hp": 55.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
+	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.3, "pace": 1.12, "light": ["au/thrall_swipe"], "heavy": ["au/thrall_chop"], "atk_pace": 1.0, "dmg": [18.0, 30.0],
 		"reach": 1.75, "arc": 0.45, "block": 0.0, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": true},
 }
@@ -374,6 +374,20 @@ func on_blocked(_heavy: bool) -> void:
 	pass
 
 
+func weapon_weight() -> float:
+	return float(T.get("weight", 1.0))
+
+
+func on_stumble(t: float, push: Vector3) -> void:
+	# rocked back on the guard: shoved, leaning back, and no swing until the feet are under him
+	velocity += push
+	next_attack = maxf(next_attack, now() + t + 0.15)
+	if model and state != "hurt":
+		var tw := create_tween()
+		tw.tween_property(model, "rotation:x", 0.16 * minf(t / 0.3, 1.5), 0.07).set_ease(Tween.EASE_OUT)
+		tw.tween_property(model, "rotation:x", 0.0, t + 0.1).set_ease(Tween.EASE_IN_OUT)
+
+
 const RAG := [
 	# bone, child used for length, radius
 	["pelvis", "spine_01", 0.15], ["spine_01", "spine_03", 0.16], ["spine_03", "neck_01", 0.17],
@@ -697,7 +711,7 @@ func _physics_process(dt: float) -> void:
 	var busy := target is Player and (target as Player).phase != Player.Phase.READY
 	var allowed := role != "hold" or busy or get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
 	if allowed and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
-		atk_heavy = randf() < heavy_chance
+		atk_heavy = randf() < heavy_chance and not (T.heavy as Array).is_empty()   # a levy has no heavy
 		atk_feint = randf() < float(T.get("feint", 0.0))
 		# the held beat at the top: a little longer for heavies, never quite the same twice
 		# heavies hold at the top for a long beat; lights barely pause

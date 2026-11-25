@@ -43,6 +43,7 @@ var stam_delay := 0.0
 var guard_up := false
 var guard_since := -100.0
 var stagger_t := 0.0
+var stumble_t := 0.0   # rocked by a blocked blow: guard holds, but no attacking or dodging yet
 var riposte_t := 0.0
 var iframes := 0.0
 var dead := false
@@ -74,6 +75,7 @@ func tick_fighter(dt: float) -> void:
 	else:
 		stamina = min(max_stamina, stamina + (24.0 * (0.4 if guard_up else 1.0)) * dt)
 	stagger_t = max(0.0, stagger_t - dt)
+	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)
 	iframes = max(0.0, iframes - dt)
 
@@ -146,6 +148,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			spend(cost)
 			say("Blocked" if front else "Blocked from behind")
 			on_blocked(heavy)
+			_stumble_from(from, heavy)
 			return "block"
 		stamina = 0.0
 		stam_delay = 0.7
@@ -205,6 +208,36 @@ func on_hurt(_heavy: bool, _zone: String) -> void:
 
 func on_parried(_heavy: bool) -> void:
 	pass
+
+
+## How heavy the weapon in hand is (1 = an arming sword): heavier weapons knock a blocker about
+## more, and brace their own wielder's guard better.
+func weapon_weight() -> float:
+	return 1.0
+
+
+const STUMBLE_HEAVY := 0.22   # seconds of stumble per unit of the attacker's weapon weight, heavy blow
+const STUMBLE_LIGHT := 0.3    # light blows: only weapons heavier than 1.1 rock a guard, this much per unit over
+const STUMBLE_PUSH := 2.2     # m/s of shove per unit of weight
+
+
+func _stumble_from(from: Fighter, heavy: bool) -> void:
+	## A blocked blow still has weight behind it: a heavy rocks the guard (and a big weapon's light
+	## blows do a little), shoving the blocker back. Unlike a stagger the guard stays up, but there
+	## is no attacking or dodging until they find their feet. A heavier weapon of one's own braces it.
+	var w := from.weapon_weight()
+	var brace := sqrt(clampf(weapon_weight(), 0.8, 1.6))
+	var t := (STUMBLE_HEAVY * w if heavy else maxf(0.0, w - 1.1) * STUMBLE_LIGHT) / brace
+	if t < 0.03:
+		return
+	var away := global_position - from.global_position
+	away.y = 0.0
+	stumble_t = maxf(stumble_t, t)
+	on_stumble(t, away.normalized() * STUMBLE_PUSH * w / brace * (1.0 if heavy else 0.5))
+
+
+func on_stumble(_t: float, push: Vector3) -> void:
+	velocity += push
 
 
 func on_blocked(_heavy: bool) -> void:
