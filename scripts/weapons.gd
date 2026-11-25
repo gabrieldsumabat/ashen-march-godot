@@ -10,7 +10,7 @@ extends RefCounted
 const ALL := {
 	"sword": {
 		"name": "Arming sword", "model": "sword", "view_reach": 2.2, "breath": 1.0, "reach": 0.12, "move": 1.0, "block_cost": 1.0,
-		"ready": {"pos": Vector3(0.25, -0.2, -0.46), "dir": Vector3(-0.25, 0.85, -0.35)},
+		"ready": {"pos": Vector3(0.24, -0.22, -0.4), "dir": Vector3(0.05, 0.95, -0.3)},
 		"guard": {"pos": Vector3(0.16, -0.1, -0.46), "dir": Vector3(-0.97, 0.22, -0.1)},
 		"light": [
 			{"cut": "diag_r", "dmg": 20, "windup": 0.17, "strike": 0.12, "recover": 0.22, "cleave": 2, "stagger": 0.6},

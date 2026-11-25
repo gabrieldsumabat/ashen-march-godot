@@ -15,10 +15,10 @@ var off_hand_at := 0.0          # metres along the weapon for the left hand; 0 =
 var left_rest: Node3D           # where the left hand rests with a one-handed weapon
 var view: Node3D                # the camera, for the elbow hint below
 var elbow_hint_l := Vector3(-0.45, -0.5, -0.15)   # camera space: where a left forearm comes from
-var curl_deg := 95.0     # each finger joint, so the fingertips press into the palm
+var curl_deg := 80.0     # each finger joint, so the fingertips press into the palm
 var thumb_deg := 35.0    # the thumb closes over the index finger
-var grip_tilt := deg_to_rad(15.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
-var wrist_cock := deg_to_rad(35.0)  # wrist bent thumb-up: the forearm rises from below while the blade stays upright
+var grip_tilt := deg_to_rad(30.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
+var wrist_cock := deg_to_rad(10.0)  # wrist bent thumb-up: the forearm rises from below while the blade stays upright
 
 var _b := {}
 var _frame := {}   # per side: hand-local finger/knuckle frame, elbow offset, lower-arm relation

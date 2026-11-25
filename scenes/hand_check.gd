@@ -36,7 +36,7 @@ func _ready() -> void:
 	eye.add_child(hand)
 	var p: Dictionary = wdef.ready
 	var d: Vector3 = (p.dir as Vector3).normalized()
-	var from_elbow: Vector3 = (p.pos as Vector3) - ELBOW_R
+	var from_elbow: Vector3 = -ELBOW_R
 	var x := (from_elbow - d * from_elbow.dot(d)).normalized()
 	hand.transform = Transform3D(Basis(x, d, x.cross(d).normalized()).orthonormalized(), p.pos)
 	var sword := Weapons.make_model(wdef.model)

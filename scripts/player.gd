@@ -171,6 +171,8 @@ func equip(id: String) -> void:
 	GUARD_POSE = wdef.guard
 	sword = Weapons.make_model(wdef.model)
 	hand.add_child(sword)
+	if id == "axe":
+		sword.rotation.y = -PI * 0.5   # the head faces away from you, not along the knuckles
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	if arms_rig:
 		arms_rig.weapon = sword
@@ -190,8 +192,10 @@ var arms_rig: FPArms
 var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
 var left_rest: Node3D
 const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
-const OFF_HAND_GUARD := {"greatsword": 0.22}
-const ELBOW_R := Vector3(0.32, -0.6, 0.1)   # camera space: the elbow under the hand, so the forearm points ahead and the back of the hand faces you   # where the off hand goes while blocking
+const OFF_HAND_GUARD := {"greatsword": 0.22}   # where the off hand goes while blocking
+# the right forearm comes from out to the side and below the hand, so the knuckles point in
+# toward the middle of the view and the back of the fist faces you (as first-person melee games show it)
+const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow travels with it
 
 
 func _add_fp_arms() -> void:
@@ -759,7 +763,7 @@ func _apply_pose(p: Dictionary) -> void:
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	# the weapon rolls with the fist: its edge (an axe's head) points the way the knuckles do,
 	# straight on from the forearm, which comes up from below and to the side of the view
-	var from_elbow: Vector3 = (p.pos as Vector3) - ELBOW_R
+	var from_elbow: Vector3 = -ELBOW_R
 	var x := from_elbow - d * from_elbow.dot(d)
 	if x.length() < 0.05:
 		x = Vector3.UP.cross(d)
