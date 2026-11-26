@@ -61,7 +61,13 @@ func all_grids() -> Array[ItemGrid]:
 	return out
 
 
+## Into what you carry: first onto matching stacks in your belt or pack, then wherever there is
+## room, belt first.
 func add_carried(item: Item) -> bool:
+	for g in carry_grids():
+		g.top_up(item)
+		if item.count <= 0:
+			return true
 	for g in carry_grids():
 		if g.add(item):
 			return true

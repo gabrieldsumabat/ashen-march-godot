@@ -55,20 +55,29 @@ func find_spot(item: Item) -> Dictionary:
 	return {}
 
 
+## Tops up matching stacks here with as much of the item as they take (its count goes down by
+## what went in; 0 if it all did).
+func top_up(item: Item) -> void:
+	if not ItemDb.is_stackable(item.id) or not accepts(item):
+		return
+	for e in entries:
+		var other: Item = e.item
+		if other.can_stack_with(item) and other.room_in_stack() > 0:
+			var moved := mini(other.room_in_stack(), item.count)
+			other.count += moved
+			item.count -= moved
+			if item.count <= 0:
+				return
+
+
 ## Merges into matching stacks first, then places what is left. Returns false when it did not
 ## all fit; the item then keeps only the count that did not fit.
 func add(item: Item) -> bool:
 	if not accepts(item):
 		return false
-	if ItemDb.is_stackable(item.id):
-		for e in entries:
-			var other: Item = e.item
-			if other.can_stack_with(item) and other.room_in_stack() > 0:
-				var moved := mini(other.room_in_stack(), item.count)
-				other.count += moved
-				item.count -= moved
-				if item.count <= 0:
-					return true
+	top_up(item)
+	if item.count <= 0:
+		return true
 	var spot := find_spot(item)
 	if spot.is_empty():
 		return false

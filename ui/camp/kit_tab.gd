@@ -99,6 +99,16 @@ func _stash_column() -> Control:
 		screen.toast("+%d portions. The larder holds %d." % [int(p), int(camp.larder)], Palette.GOOD if p > 0 else Palette.TEXT_DIM)
 		_changed())
 	head.add_child(food)
+	var worth := camp.valuables_worth()
+	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, 13)
+	sell.disabled = int(worth.count) == 0
+	sell.tooltip_text = "Every valuable, each to whoever here pays most. Never food, tools, building stuff or arms, nor anything a quest asks for."
+	sell.pressed.connect(func() -> void:
+		var res := camp.sell_valuables()
+		Sounds.flat(screen, "coin", -6.0)
+		screen.toast("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD)
+		_changed())
+	head.add_child(sell)
 	var tidy := UiKit.button("Tidy", Palette.TEXT_DIM, 13)
 	tidy.pressed.connect(func() -> void:
 		camp.stash.tidy()

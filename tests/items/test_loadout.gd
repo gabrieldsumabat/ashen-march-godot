@@ -67,3 +67,13 @@ func when_coin_is_carried_then_the_carrier_view_counts_it_with_the_purse() -> vo
 	var l := _kit()
 	l.add_carried(Item.make("coin", 20))
 	expect_eq(l.carrier_view(15).coin, 35)
+
+
+func when_you_carry_something_you_already_have_a_stack_of_then_it_goes_onto_that_stack() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("leather_belt"), "belt")
+	l.equip(Item.make("rucksack"), "pack")
+	l.item_in("pack").contents.add(Item.make("bandage"))
+	expect(l.add_carried(Item.make("bandage")))
+	expect_eq(l.item_in("belt").contents.items().size(), 0, "not a new stack in the belt")
+	expect_eq(l.item_in("pack").contents.items()[0].count, 2, "onto the stack in the pack")
