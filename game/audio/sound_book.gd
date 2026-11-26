@@ -35,6 +35,7 @@ const ACTORS := {
 		"laugh": ["laugh1", "laugh2", "laugh4"],
 		"sigh": ["tired1", "tired2"],
 		"yawn": ["sleepy1", "sleepy2"],
+		"thanks": ["thankful1", "thankful2", "thankful3"],
 	}},
 	"yell1": {"pack": "yells", "lines": {
 		"effort": ["1yell1", "1yell9", "1yell15", "1yell16"],
@@ -75,7 +76,7 @@ const SOUNDS := {
 	"swing_light": [0.5, 4], "swing": [0.6, 4], "swing_heavy": [0.8, 4], "hit": [0.4, 4], "hitb": [0.4, 4], "mail": [0.4, 4],
 	"clang": [0.8, 4], "parry": [1.3, 4], "thud": [0.3, 4], "crack": [0.3, 3], "bodyfall": [0.5, 3], "bodyfall_mail": [0.5, 2],
 	"bodyfall_plate": [0.5, 2], "ui": [0.1, 2], "eat": [0.8, 2],
-	"drink": [0.8, 2], "whet": [0.9, 2], "find": [0.1, 2], "bell": [3.3, 1], "crow": [1.4, 3], "owl": [1.5, 3],
+	"drink": [0.8, 2], "whet": [0.9, 2], "find": [0.1, 2], "bell": [3.3, 1], "horn": [2.8, 2], "crow": [1.4, 3], "owl": [1.5, 3],
 	"thunder": [4.0, 2], "breath": [0.9, 3], "heart": [0.4, 2], "sting_out": [2.8, 1], "sting_dead": [2.8, 1], "sting_begin": [2.0, 1],
 	"howl": [3.6, 3], "bird": [1.2, 8], "cricket": [0.2, 2], "crackle": [0.08, 6],
 	"tabor": [0.3, 2], "drone": [8.6, 1], "lute": [5.0, 4],
@@ -118,6 +119,7 @@ static func recorded() -> Dictionary:
 			"kick": {"files": _files("impact/impactSoft_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
 			"cloth": {"files": _files("rpg/%s.ogg", ["cloth1", "cloth2", "clothBelt"]), "db": 2.0},
 			"rummage": {"files": _files("rpg/%s.ogg", ["cloth2", "cloth3", "clothBelt", "clothBelt2"]), "db": 4.0},
+			"rope_cut": {"files": _files("rpg/%s.ogg", ["knifeSlice", "knifeSlice2"]), "db": -3.0},
 			"coin": {"files": _files("rpg/%s.ogg", ["handleCoins"]), "db": -2.0},
 			"lock": {"files": _files("rpg/%s.ogg", ["metalLatch"]), "db": -2.0},
 			"open": {"files": _files("rpg/creak%d.ogg", [1, 2, 3]), "db": -2.0},
@@ -308,6 +310,15 @@ static func _sound(s: Synth, name: String) -> void:
 		"bell":
 			s.ring(0, 3.2, 392, Synth.BELL, 0.2 * v)
 			s.nz(0, 0.03, 2500, 900, 0.1 * v, "bandpass", 1)
+		"horn":
+			# a cow horn blown twice, the second call longer: a party coming in by a road
+			var f := s.rnd(165, 185)
+			for i in 2:
+				var t0 := i * 0.85
+				var d := 0.6 if i == 0 else 1.6
+				s.tn(t0, d, f * 0.97, f, 0.42 * v, "sawtooth", 0.1, 950, 1.3)
+				s.tn(t0, d, f * 1.97, f * 2.0, 0.12 * v, "sawtooth", 0.1, 1300, 1.0)
+				s.nz(t0, d, 700, 500, 0.035 * v, "bandpass", 1.0, 0.1)
 		"crow":
 			var f := s.rnd(520, 640)
 			for i in s.irnd(2, 4):

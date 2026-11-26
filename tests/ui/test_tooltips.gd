@@ -70,3 +70,19 @@ func when_armour_stops_a_blow_then_it_wears() -> void:
 	f._through_armour("chest", 50.0, "cut", true)
 	expect(mail.condition < 1.0)
 	f.free()
+
+
+func when_the_mouse_moves_from_one_item_to_another_then_the_tooltip_changes_with_it() -> void:
+	var g := ItemGrid.new(6, 4)
+	var a := Item.make("bandage")
+	var b := Item.make("bread")
+	g.place(a, 0, 0, false)
+	g.place(b, 3, 0, false)
+	var gv := GridView.new().setup(g, 40)
+	var over_a := gv._get_tooltip(Vector2(10, 10))
+	var over_b := gv._get_tooltip(Vector2(3 * 40 + 10, 10))
+	expect(over_a != "" and over_b != "", "both items have a tooltip")
+	expect_ne(over_a, over_b)
+	expect_eq(gv._get_tooltip(Vector2(5 * 40 + 10, 3 * 40 + 10)), "", "none over an empty cell")
+	expect(gv._make_custom_tooltip(over_b) != null, "it is made for the item under the mouse")
+	gv.free()

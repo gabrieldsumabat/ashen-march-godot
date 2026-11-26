@@ -80,10 +80,19 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
-func _make_custom_tooltip(_for_text: String) -> Object:
-	if _hover == null:
+## The tooltip follows the item under the mouse: Godot makes a new tooltip only when this text
+## changes, so it names the item (none over an empty cell).
+func _get_tooltip(at: Vector2) -> String:
+	var c := _cell_at(at)
+	var it := grid.item_at(c.x, c.y)
+	return "" if it == null else str(it.get_instance_id())
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	var it := instance_from_id(int(for_text)) as Item if for_text.is_valid_int() else null
+	if it == null:
 		return null
-	return ItemArt.tooltip(_hover, offer_for.call(_hover) if offer_for.is_valid() else "")
+	return ItemArt.tooltip(it, offer_for.call(it) if offer_for.is_valid() else "")
 
 
 # ------------------------------------------------------------------ drag and drop

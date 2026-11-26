@@ -1,10 +1,11 @@
 class_name Sounds
 extends RefCounted
 ## Plays the sound bank as the browser version's sound desk did: each sound placed in the world,
-## dulled with distance, behind your head and much more through a wall, with an echo that is the
-## open air outside and a stone room under a roof. Most sounds are baked (SoundBook); footfalls,
-## blows, cloth and coin are recorded (SoundBook.recorded). Footfalls take the ground they fall on
-## and a man's harness over them; each man keeps his own voice.
+## dulled with distance, and heard from where it can reach you (Hearing): round a corner from the
+## gap it comes through, muffled through a wall, duller the further behind your head it is; with an
+## echo that is the open air outside and a stone room under a roof. Most sounds are baked
+## (SoundBook); footfalls, blows, cloth, coin and voices are recorded (SoundBook.recorded).
+## Footfalls take the ground they fall on and a man's harness over them; each man keeps his voice.
 
 const DIR := "res://assets/sounds/%s_%d.wav"
 const WORLD := "World"
@@ -25,6 +26,21 @@ const CROUCHED_STEP_DB := -6.0
 const STEP_PACE_DB := 1.2
 ## The harness under a footfall, in dB against it.
 const RATTLE_DB := {"mail": -13.0, "plate": -11.0}
+## How a sound changes on its way to you (Hearing): come round a corner it loses some edge, through
+## a wall nearly all of it; behind your head it grows duller the further round it is, from a little
+## behind (BEHIND_FROM) to straight behind (BEHIND_HZ from x to y).
+const ROUND_HZ := 2600.0
+const ROUND_DB := -3.0
+const WALL_HZ := 700.0
+const WALL_DB := -9.0
+const BEHIND_FROM := 0.2
+const BEHIND_HZ := Vector2(6000.0, 1900.0)
+const BEHIND_DB := -3.0
+## The low-passes a muffled sound can go through, one bus each.
+const MUFFLES := [6000.0, 4000.0, 2600.0, 1900.0, 1200.0, 700.0]
+const HEARD_KEPT := 2000
+static var _heard := {}
+static var _heard_map: TileLayout = null
 
 static var _bank := {}
 static var _ready := false
@@ -101,30 +117,47 @@ static func gain(name: String) -> float:
 	return float(SoundBook.recorded().get(name, {}).get("db", 0.0))
 
 
-## A sound at a place in the world. reach: how far off it can be heard, in metres.
+## A sound at a place in the world. reach: how far off it can be heard, in metres. In a raid it is
+## heard from where it can reach you (Hearing): round a corner from the gap it comes through, or
+## muffled through a wall; and duller the further behind you it is.
 static func at(parent: Node, name: String, pos: Vector3, volume_db := 0.0, reach := 40.0, pitch := 1.0, bus := WORLD) -> void:
 	var s := stream(name)
 	if s == null or parent == null or not parent.is_inside_tree():
 		return
 	setup()
+	var place := pos
+	var cutoff := 0.0
+	var db := volume_db + gain(name) + randf_range(-1.0, 1.0)
+	if layout and listener and is_instance_valid(listener):
+		var h := _heard_from(pos, reach)
+		if h.is_empty():
+			return
+		match h.through:
+			"round":
+				place = Vector3(h.at.x, pos.y, h.at.y)
+				cutoff = ROUND_HZ
+				db += ROUND_DB
+			"wall":
+				cutoff = WALL_HZ
+				db += WALL_DB
+	var back := _behind(parent, place)
+	if back > BEHIND_FROM:
+		var k := (back - BEHIND_FROM) / (1.0 - BEHIND_FROM)
+		var c := lerpf(BEHIND_HZ.x, BEHIND_HZ.y, k)
+		cutoff = c if cutoff == 0.0 else minf(cutoff, c)
+		db += BEHIND_DB * k
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
-	p.bus = bus
-	p.volume_db = volume_db + gain(name) + randf_range(-1.0, 1.0)
+	p.bus = _muffled(bus, cutoff) if cutoff > 0.0 else bus
+	p.volume_db = db
 	p.max_distance = reach
 	p.unit_size = reach * 0.16
 	p.pitch_scale = pitch * randf_range(0.95, 1.05)
 	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 	p.attenuation_filter_cutoff_hz = 9000.0
 	p.attenuation_filter_db = -14.0
-	if _walled_off(pos):
-		p.attenuation_filter_cutoff_hz = 900.0
-		p.volume_db -= 6.0
-	elif _behind(parent, pos):
-		p.attenuation_filter_cutoff_hz = 3800.0
-		p.volume_db -= 1.5
 	parent.add_child(p)
-	p.global_position = pos
+	p.global_position = place
 	p.play()
 	p.finished.connect(p.queue_free)
 
@@ -154,24 +187,59 @@ static func _unplaced(parent: Node, name: String, bus: String, volume_db: float,
 	p.finished.connect(p.queue_free)
 
 
-static func _walled_off(pos: Vector3) -> bool:
-	if layout == null or listener == null or not is_instance_valid(listener):
-		return false
-	var a := Vector2(listener.global_position.x, listener.global_position.z)
-	var b := Vector2(pos.x, pos.z)
-	return a.distance_to(b) > 3.0 and not layout.sees(a, b)
+## Where a sound reaches you from (Hearing.heard_from), or {} if it is out of reach. The map does
+## not change, so the answer for a pair of tiles is kept.
+static func _heard_from(pos: Vector3, reach: float) -> Dictionary:
+	var ear := Vector2(listener.global_position.x, listener.global_position.z)
+	var source := Vector2(pos.x, pos.z)
+	if ear.distance_to(source) > reach:
+		return {}
+	if _heard_map != layout:
+		_heard.clear()
+		_heard_map = layout
+	var et := layout.to_tile(ear)
+	var st := layout.to_tile(source)
+	var key := Vector4i(et.x, et.y, st.x, st.y)
+	if not _heard.has(key):
+		if _heard.size() > HEARD_KEPT:
+			_heard.clear()
+		_heard[key] = Hearing.heard_from(layout, ear, source)
+	var h: Dictionary = _heard[key]
+	if h.through == "open":
+		return {"at": source, "distance": ear.distance_to(source), "through": "open"}
+	return h if float(h.distance) <= reach else {}
 
 
-## Behind your head a sound loses its edge: the cue that tells behind from in front.
-static func _behind(parent: Node, pos: Vector3) -> bool:
+## How far behind your head a sound is (Hearing.behind).
+static func _behind(parent: Node, pos: Vector3) -> float:
 	var cam := parent.get_viewport().get_camera_3d() if parent.get_viewport() else null
 	if cam == null:
-		return false
+		return 0.0
 	var to := pos - cam.global_position
-	to.y = 0.0
 	var ahead := -cam.global_transform.basis.z
-	ahead.y = 0.0
-	return to.length() > 2.0 and to.normalized().dot(ahead.normalized()) < -0.35
+	if Vector2(to.x, to.z).length() < 2.0:
+		return 0.0
+	return Hearing.behind(Vector2(ahead.x, ahead.z), Vector2(to.x, to.z))
+
+
+## The bus a muffled sound goes through: a low-pass at the nearest of MUFFLES, feeding the bus it
+## would have gone to (made the first time it is wanted).
+static func _muffled(base: String, cutoff: float) -> String:
+	var hz: float = MUFFLES[0]
+	for m: float in MUFFLES:
+		if absf(m - cutoff) < absf(hz - cutoff):
+			hz = m
+	var name := "%s %d Hz" % [base, int(hz)]
+	if AudioServer.get_bus_index(name) == -1:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, base)
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = hz
+		lp.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(i, lp)
+	return name
 
 
 ## What is underfoot at a place, as a footfall sounds.
@@ -227,9 +295,10 @@ static func step_layers(surface: String, kit := "") -> Array:
 
 
 ## A man's voice (SoundBook.voice_line). speaker: his own, kept by his number. boss: a captain's.
-static func voice(parent: Node, speaker: int, kind: String, pos: Vector3, boss := false, volume_db := 0.0) -> void:
+static func voice(parent: Node, speaker: int, kind: String, pos: Vector3, boss := false, volume_db := 0.0, reach := 0.0) -> void:
 	var line := SoundBook.voice_line(speaker, kind, boss)
-	var reach: float = {"alert": 70.0, "call": 80.0, "death": 60.0, "pain": 55.0, "roar": 90.0, "mutter": 22.0, "whistle": 30.0, "cough": 25.0, "sniff": 10.0}.get(kind, 40.0)
+	if reach <= 0.0:
+		reach = {"alert": 70.0, "call": 80.0, "death": 60.0, "pain": 55.0, "roar": 90.0, "mutter": 22.0, "whistle": 30.0, "cough": 25.0, "sniff": 10.0}.get(kind, 40.0)
 	at(parent, line.name, pos, volume_db, reach, float(line.pitch))
 
 

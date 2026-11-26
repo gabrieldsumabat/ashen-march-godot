@@ -126,6 +126,10 @@ func _ready() -> void:
 	_start_sound()
 	_apply_sky()
 	hud.show_map = _test_map
+	if _trace:
+		for k in captive_props:
+			var cp: Node3D = captive_props[k]
+			print("CAPTIVE %s at (%.0f, %.0f)" % [k, cp.global_position.x, cp.global_position.z])
 	if _test_free and not captive_props.is_empty():
 		var near: String = captive_props.keys()[0]
 		for k in captive_props:
@@ -278,6 +282,7 @@ func _physics_process(dt: float) -> void:
 		hud.say(e.text, e.severity, e.faction)
 	for b in director.drain_new_bands():
 		bridge.spawn(b)
+		_herald(b)
 	vitals.tick(dt * (2.0 if player.sprinting else 1.0))
 	player.stamina_regen_mult = vitals.breath_recovery_mult()
 	var drain := vitals.health_drain_per_second() * dt
@@ -573,6 +578,24 @@ func _free_captive(key: String) -> void:
 	cp.free_and_run(route)
 	var named := str(c.id) != ""
 	hud.say("%s is free and running for the way out. Get out alive to bring %s home." % [c.name, "him" if named else "them"], "quest" if named else "good", "")
+
+
+## A party coming in by a road is heard from that road, so you know which way trouble is coming:
+## the Host and the Order blow a horn, bandits shout to each other and laugh, wolves howl.
+const HERALD_REACH := 220.0
+
+
+func _herald(b: Warband) -> void:
+	var at := ground(b.pos.x, b.pos.y) + Vector3.UP * 1.6
+	match b.faction:
+		"host", "order":
+			Sounds.at(self, "horn", at, 2.0, HERALD_REACH)
+		"beasts":
+			Sounds.at(self, "howl", at, 0.0, HERALD_REACH)
+		_:
+			Sounds.voice(self, b.id, "call", at, false, 4.0, HERALD_REACH)
+			get_tree().create_timer(1.1).timeout.connect(func() -> void:
+				Sounds.voice(self, b.id + 1, "laugh", at + Vector3(1.5, 0, 0), false, 2.0, HERALD_REACH))
 
 
 func _nearest_exit_pos(from: Vector3) -> Vector3:

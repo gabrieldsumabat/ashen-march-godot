@@ -51,6 +51,12 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
+## A new tooltip whenever what is in the slot changes (none when it is empty).
+func _get_tooltip(_at: Vector2) -> String:
+	var it := item()
+	return "" if it == null else str(it.get_instance_id())
+
+
 func _make_custom_tooltip(_for_text: String) -> Object:
 	var it := item()
 	return ItemArt.tooltip(it) if it else null

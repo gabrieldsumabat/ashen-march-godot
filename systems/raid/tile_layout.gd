@@ -26,6 +26,8 @@ const ROCK := 15
 ## Locks live on containers here, so a door tile is a doorway.
 const SOLID := [false, false, false, false, true, true, true, false, false, true, true, false, false, false, false, true]
 const OPAQUE := [false, false, false, false, true, true, true, false, true, false, false, false, false, false, true, true]
+## What stops a sound: walls and rock. Trees, bushes and reeds hide a man but hardly hush him.
+const HUSHES := [false, false, false, false, true, true, false, false, false, false, false, false, false, false, false, true]
 const SPEED := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.6, 0.9, 1.0, 1.0, 0.72, 1.0, 1.0, 0.8, 1.0]
 
 var map_id := ""
@@ -145,14 +147,23 @@ func nearest_walkable(p: Vector2, max_tiles := 6) -> Vector2:
 
 ## Whether a line between two points passes no wall, tree or bush.
 func sees(a: Vector2, b: Vector2) -> bool:
+	return not _crosses(a, b, OPAQUE)
+
+
+## Whether a wall stands between two points, to stop a sound going straight from one to the other.
+func hushed(a: Vector2, b: Vector2) -> bool:
+	return _crosses(a, b, HUSHES)
+
+
+func _crosses(a: Vector2, b: Vector2, table: Array) -> bool:
 	var ta := to_tile(a)
 	var tb := to_tile(b)
 	var n := ceili(a.distance_to(b) / 0.5)
 	for i in range(1, n):
 		var t := to_tile(a.lerp(b, float(i) / n))
-		if t != ta and t != tb and OPAQUE[kind(t)]:
-			return false
-	return true
+		if t != ta and t != tb and table[kind(t)]:
+			return true
+	return false
 
 
 ## Whether someone about a body's width across can walk straight from a to b.

@@ -188,6 +188,14 @@ RPG Audio, `assets/kenney/`), each brought level with the rest by a gain in `Sou
 Enemy footfalls carry 45 m, louder than your own, panned at full strength and dulled when behind
 you. Footfalls play dry (no reverb) through a low-pass, about two a second at a walk.
 
+Where you hear a sound from (`systems/raid/hearing.gd`): with nothing between, from where it is;
+with a wall between, round by the way a man would walk, from the gap it comes through and as loud
+as that way is long; if the way round is much longer than the wall is thick, muffled through the
+wall. Trees and bushes hide a man but do not hush him. The further behind your head a sound is, the
+duller (a low-pass graded from your side to straight behind): that is what tells behind from in
+front. Muffled sounds go through filtered buses made as needed. A party arriving is heard from its
+road: a horn for the Host and the Order, shouting and laughter for bandits, a howl for wolves.
+
 Men's voices are recorded too (`SoundBook.ACTORS`): John Carroll's Warrior Voice Pack, one actor
 who speaks, and HaelDB's yells, four men who only cry out. Each of the eight men cries out (effort,
 hurt, pain, death) in his own voice, and speaks (alarms, taunts, "huh?", grumbling, laughter) in

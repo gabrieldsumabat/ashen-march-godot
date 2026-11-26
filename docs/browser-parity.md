@@ -26,7 +26,7 @@ the real thing").
 | Beasts: wolves (howls at dusk), boar, deer, hounds | Partial: wolves howl far off at dusk; no beasts in the raid yet |
 | The place: wind that gusts and whistles in walls, rain hiss and drops (drumming under a roof), fire breath and crackle, timbers creaking, birds by day, an owl at dusk | Ported (no rain, as in the browser) |
 | A drone and tabor under a fight; plucked notes at the end of a day or a death; a lute in the cellar | Ported |
-| Sound placed by distance, walls between, behind your head; open-air and stone-room echo | Ported (behind-your-head dulling not yet) |
+| Sound placed by distance, walls between, behind your head; open-air and stone-room echo | Ported, and better (2026-11-26): a sound with a wall in the way comes round by the way a man would walk, heard from the gap it comes through (`Hearing`); duller the further behind you; arriving parties heard from their road |
 
 ## 2. Raid
 

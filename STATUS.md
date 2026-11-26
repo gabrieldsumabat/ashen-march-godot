@@ -38,8 +38,9 @@ and set out when the journey's four needs are met.
   the place (wind, fire, water, birds, owl, the drone and tabor of a fight), the cellar's lute,
   stings. Recorded: men's voices (two CC0 packs: cries in each man's own voice, words from the
   actor who speaks, at each man's pitch), footfalls by ground, blows on flesh, mail and plate,
-  cloth, coin and creaks (Kenney, CC0). Enemy footfalls are heard 45 m off and placed left,
-  right and behind you.
+  cloth, coin and creaks (Kenney, CC0). Enemy footfalls are heard 45 m off; a sound with a wall in
+  the way comes round it from the gap it would come through, duller the further behind you it
+  is, and arriving parties are heard from their road.
 - **Inventory:** a full-screen Tarkov-style screen: you (body and equipment), your belt, pack
   and pouch, and the chest or body you search; a fallen man keeps everything he wore. Every item
   has its picture, drawn as the browser version drew it.
@@ -55,7 +56,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-323 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+334 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)

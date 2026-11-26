@@ -370,6 +370,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif is_on_floor() and phase != Phase.CHARGE and stamina >= JUMP_BREATH * 0.5:
 			spend(JUMP_BREATH)
 			velocity.y = 4.3
+			_jumped()
 
 
 # ------------------------------------------------------------------ actions
@@ -827,6 +828,14 @@ func _move(dt: float) -> void:
 	else:
 		velocity.y -= 14.0 * dt
 	move_and_slide()
+	if is_on_floor():
+		if _air_t >= LAND_AFTER:
+			_landed(_fall_speed)
+		_air_t = 0.0
+		_fall_speed = 0.0
+	else:
+		_air_t += dt
+		_fall_speed = maxf(_fall_speed, -velocity.y)
 	var eye := EYE - (0.55 if crouching else 0.0)
 	head.position.y = lerp(head.position.y, eye, 1.0 - pow(0.0001, dt))
 
@@ -1256,6 +1265,11 @@ func _ease_out(t: float) -> float:
 
 ## Your own footfalls: quieter crouched, louder running; mail and plate rattle as you go.
 func footfall(speed: float) -> void:
+	Sounds.step(self, global_position, _harness(), speed, true, crouching)
+
+
+## What your armour sounds like as you move: "plate", "mail" or "".
+func _harness() -> String:
 	var kit := ""
 	for slot in ["body", "legs"]:
 		var it: Item = worn.get(slot)
@@ -1265,7 +1279,32 @@ func footfall(speed: float) -> void:
 				kit = "plate"
 			elif id.contains("mail") and kit == "":
 				kit = "mail"
-	Sounds.step(self, global_position, kit, speed, true, crouching)
+	return kit
+
+
+const LAND_AFTER := 0.2        # seconds in the air before coming down counts as a landing
+const HARD_LANDING := 7.5      # m/s falling: you grunt as you hit the ground
+var _air_t := 0.0
+var _fall_speed := 0.0
+
+
+## Pushing off for a jump: a scuff of the feet and the gear on you shifting.
+func _jumped() -> void:
+	Sounds.step(self, global_position, _harness(), 4.5, true)
+	Sounds.near(self, "cloth", -14.0, 1.1, Sounds.STEPS)
+
+
+## Coming down: both feet, a soft thud the harder the fall, the head dipping with it.
+func _landed(fall: float) -> void:
+	var k := clampf((fall - 2.0) / 6.0, 0.0, 1.0)
+	Sounds.step(self, global_position, _harness(), 3.0 + 4.0 * k, true)
+	Sounds.near(self, "kick", lerpf(-18.0, -6.0, k), 0.8, Sounds.STEPS)
+	get_tree().create_timer(0.07).timeout.connect(func() -> void:
+		if is_instance_valid(self):
+			Sounds.step(self, global_position, "", 2.0 + 3.0 * k, true))
+	kick_rot += Vector2(-0.015 - 0.03 * k, 0.0)
+	if fall >= HARD_LANDING:
+		voice("oof", -6.0)
 
 
 var _breath_t := 0.0
