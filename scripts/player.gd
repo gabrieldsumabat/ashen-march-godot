@@ -13,7 +13,9 @@ extends Fighter
 const WALK := 3.0        # a steady pace, a little under the browser version's 3.25 m/s
 const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser version (hunger and thirst go twice as fast)
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
-const ARM_SLOW := 0.2    # each broken or ruined arm makes your blows this much slower
+const ARM_SLOW := 0.2    # a broken or ruined right arm makes your blows this much slower
+const ARM_WEAK := 0.15   # each bad arm takes this much off a blow and adds it to your recovery
+const LEFT_ARM_GUARD := 0.15   # seconds longer your guard takes to come up on a bad left arm
 const DODGE_BREATH := 6.0       # breath spent by a dodge, a jump, and each second of running
 const JUMP_BREATH := 5.0
 const RUN_BREATH := 4.5
@@ -42,6 +44,7 @@ var crouching := false
 var dodge_vel := Vector3.ZERO
 var dodge_t := 0.0
 var walk_vel := Vector3.ZERO
+var _guard_held := 0.0          # how long you have held your guard up for
 var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): set by the raid; it slows you (Burden)
 const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
 const DODGE_TIME := 0.3
@@ -425,9 +428,10 @@ func _start_light() -> bool:
 
 
 func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
-	if body:
-		speed *= 1.0 + ARM_SLOW * body.arms_bad()
-	var dmg := float(entry.dmg)
+	var arms := body.arms_bad() if body else 0
+	if body and body.arm_bad("right"):
+		speed *= 1.0 + ARM_SLOW   # as the browser version: a ruined right arm strikes a fifth slower
+	var dmg := float(entry.dmg) * (1.0 - ARM_WEAK * arms)
 	var item_pierce := false
 	if weapon_item and RIG_REF.has(weapon_id):
 		var own := weapon_item.def()
@@ -459,7 +463,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
 		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
 		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
-		"follow": (0.1 + 0.05 * float(wdef.get("weight", 1.0))) * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT,
+		"follow": (0.1 + 0.05 * float(wdef.get("weight", 1.0))) * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT * (1.0 + ARM_WEAK * arms),
 	}
 	var paths := fp_swings()
 	if paths.has(kind):
@@ -679,6 +683,18 @@ func on_stumble(t: float, push: Vector3) -> void:
 	kick_rot += Vector2(0.03, 0.0) * minf(t / 0.25, 1.6)
 
 
+## Your guard gives way (out of breath, smashed or shoved aside): the world lurches, sight dims,
+## steel jars, and the breath is knocked out of you.
+func on_guard_broken() -> void:
+	shake = maxf(shake, 0.9)
+	impact_flash = 1.0
+	kick_rot += Vector2(0.09, randf_range(-0.05, 0.05))
+	jolt_v += Vector3(randf_range(-0.3, 0.3), 0.4, 1.4)
+	Fx.sound(self, "clang", _guard_contact(), 2.0, 0.75)
+	Fx.sound(self, "thud", global_position + Vector3.UP * 1.2, 0.0)
+	voice("pain", -2.0)
+
+
 func on_parried(_heavy: bool) -> void:
 	# a clean parry: a crisp knock, a bright ring, more sparks, and the head barely moves
 	var side := _blow_side()
@@ -767,7 +783,10 @@ func _physics_process(dt: float) -> void:
 		return
 
 	if not bot:
-		raise_guard(Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0 and not frozen and not busy)
+		var wants_guard := Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0 and not frozen and not busy
+		_guard_held = _guard_held + dt if wants_guard else 0.0
+		# a bad left arm: the guard takes a moment longer to come up (the browser version's)
+		raise_guard(wants_guard and _guard_held >= (LEFT_ARM_GUARD if body and body.arm_bad("left") else 0.0))
 	_move(dt)
 	_swing(dt)
 	_camera_feel(dt)
@@ -778,6 +797,20 @@ func _wish_dir() -> Vector3:
 		return Vector3.ZERO
 	var v := bot_move if bot else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	return (transform.basis * Vector3(v.x, 0, v.y)).limit_length(1.0)
+
+
+## What your feet are doing in a swing, for GuardRules.footwork: "light", "heavy", "recover" or "".
+func _swing_kind() -> String:
+	match phase:
+		Phase.CHARGE:
+			return "heavy"
+		Phase.WINDUP, Phase.STRIKE, Phase.FOLLOW:
+			return "heavy" if swing.get("heavy", false) else "light"
+		Phase.PUSH:
+			return "light"
+		Phase.RECOVER:
+			return "recover"
+	return ""
 
 
 func _move(dt: float) -> void:
@@ -797,11 +830,8 @@ func _move(dt: float) -> void:
 		speed *= 0.5
 	if body:
 		speed *= maxf(0.4, 1.0 - LEG_SLOW * body.legs_bad())
-	match phase:
-		Phase.CHARGE:
-			speed *= 0.6
-		Phase.WINDUP, Phase.STRIKE, Phase.FOLLOW, Phase.PUSH:
-			speed *= 0.8
+	var backwards := _wish_dir().dot(Vector3(facing().x, 0, facing().z).normalized()) < -0.3
+	speed *= GuardRules.footwork(_swing_kind(), weapon_kg(), backwards)
 	if guard_up:
 		speed *= 0.7
 	if stagger_t > 0.0:

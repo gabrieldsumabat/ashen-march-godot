@@ -193,3 +193,13 @@ func when_a_body_is_kept_between_raids_then_its_hurts_come_back_the_same() -> vo
 	var again := Body.from_fractions(b.fractions())
 	expect_near(again.hp.left_arm, 30.0, 0.01)
 	expect_near(again.hp.chest, 85.0, 0.01)
+
+
+func when_one_arm_is_broken_then_only_that_side_is_bad() -> void:
+	var b := Body.new()
+	b.broken.left_arm = true
+	expect(b.arm_bad("left"))
+	expect_false(b.arm_bad("right"), "the right arm still swings at full speed")
+	b.hp.right_arm = 0.0
+	expect(b.arm_bad("right"), "a ruined arm is as bad as a broken one")
+	expect_eq(b.arms_bad(), 2)

@@ -39,6 +39,9 @@ var brawls: Brawls
 var _brawl_t := 0.0
 const BRAWL_EVERY := 0.5
 const ORDER_GUARD := 0.2       # how much better the Order's men are at guarding and parrying
+const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
+	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
+const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
 var _roles_t := 0.0
 const ROLES_EVERY := 1.0
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
@@ -74,12 +77,14 @@ func spawn(b: Warband) -> void:
 			list.append(null)
 			continue
 		var at: Vector2 = b.pos + FORMATION[i % FORMATION.size()]
+		if Raider.layout:
+			at = Raider.layout.nearest_walkable(at)   # nobody starts inside a wall
 		var r: Raider = Wolf.new() if FactionDb.is_beast(b.units[i]) else Raider.new()
 		r.kind = b.units[i]
 		r.target = player
 		r.engaged = false
 		r.role = roles[i]
-		r.kit = UnitKits.roll(r.kind, _dice, kit_overrides(b, r.kind))
+		r.kit = UnitKits.roll(r.kind, _dice, kit_overrides(b, r.kind, i))
 		if b.style != "":
 			r.shirt = GangStyles.colour(b.style)
 		elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):
@@ -97,9 +102,14 @@ func spawn(b: Warband) -> void:
 
 
 ## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's
-## (the Host's mail and helms).
-func kit_overrides(b: Warband, unit: String) -> Dictionary:
-	return GangStyles.kit_for(b.style, unit) if b.style != "" else UnitKits.faction_kit(b.faction, unit)
+## (the Host's mail and helms); a boss in mail and a helm, a lieutenant in a helm (index: his place).
+func kit_overrides(b: Warband, unit: String, index := -1) -> Dictionary:
+	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else UnitKits.faction_kit(b.faction, unit)
+	if index == 0 and b.leader_rank == "boss":
+		kit = kit.merged(BOSS_KIT, true)
+	elif index == 0 and b.leader_rank == "lieutenant":
+		kit = kit.merged(LIEUTENANT_KIT, true)
+	return kit
 
 
 ## A boss's or lieutenant's health, his name over his head; a gang's way of fighting; the sash of
@@ -119,6 +129,8 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 		hp_mult *= 0.75
 	r.max_health *= hp_mult
 	r.health = r.max_health
+	if i == 0 and b.leader_rank != "":
+		r.harden(b.leader_rank)
 	if b.style != "":
 		var s := GangStyles.style(b.style)
 		if not (r.T.heavy as Array).is_empty():
@@ -197,9 +209,10 @@ func _deal_roles(b: Warband, list: Array) -> void:
 		order.append(i)
 		score[i] = s
 	order.sort_custom(func(x: int, y: int) -> bool: return score[x] < score[y])
-	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order)
+	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain())
 	for i in order:
 		(list[i] as Raider).role = roles[i]
+	Formation.deal(order.map(func(i: int) -> Raider: return list[i]))
 
 
 ## A man who breaks and runs frees himself once he is out of sight; nothing may touch him after.

@@ -88,7 +88,7 @@ func _resolve_blow(_dist: float, _fwd: Vector3) -> void:
 		else:
 			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
 		var elite: bool = T.get("pool", "") == "elite"
-		var unblockable: bool = UNBLOCKABLE.has(String(ap.current_animation))
+		var unblockable: bool = atk_unblockable
 		var r := t.receive_blow(self, dmg_heavy if atk_heavy else dmg_light, zone, atk_heavy or elite, atk_heavy, false, -1.0, unblockable)
 		if r == "block" or r == "parry":
 			Fx.sound(self, "clang", sword.tip_point(), 0.0)
@@ -461,6 +461,8 @@ const FEINT := {"marauder": 0.15, "halberdier": 0.15, "raider": 0.15}
 var dmg_light := ATK_DMG
 var dmg_heavy := ATK_HEAVY_DMG
 var heavy_chance := 0.3
+var unblockable_chance := 0.0   # a boss: the share of his heavies no guard can stop (a red glint)
+var atk_unblockable := false
 
 
 func _ready() -> void:
@@ -550,6 +552,29 @@ func _ready() -> void:
 	loco_anim = idle_anim
 
 
+## A gang's boss or a lieutenant (WarbandBridge): harder to stop, to wear down and to get past.
+## A boss shrugs off light blows, has twice the breath, guards and parries far better, swings
+## more heavies and harder, and some of his heavies no guard can stop.
+func harden(rank: String) -> void:
+	match rank:
+		"boss":
+			poise = maxf(poise, 1.5)
+			max_stamina *= 2.0
+			skill = minf(0.95, skill + 0.25)
+			parry_skill = maxf(parry_skill, 0.5)
+			heavy_chance = maxf(heavy_chance, 0.45)
+			dmg_light *= 1.2
+			dmg_heavy *= 1.25
+			unblockable_chance = 0.3
+		"lieutenant":
+			poise = maxf(poise, 1.0)
+			max_stamina *= 1.4
+			skill = minf(0.9, skill + 0.12)
+			parry_skill = maxf(parry_skill, 0.35)
+			heavy_chance = maxf(heavy_chance, 0.35)
+	stamina = max_stamina
+
+
 func _orient_weapon() -> void:
 	## The weapon sits at one fixed angle in the hand, the angle that faces its edge forward in
 	## this stance (worked out by tools/author_anims.gd); the wrist in each attack does the rest.
@@ -613,7 +638,7 @@ func _abort_attack() -> void:
 func resists_stagger(power: float) -> bool:
 	if state != "attack" or not atk_heavy:
 		return false
-	if UNBLOCKABLE.has(String(ap.current_animation)):
+	if atk_unblockable:
 		return true
 	return power < 1.0
 
@@ -1032,7 +1057,10 @@ func _physics_process(dt: float) -> void:
 		var p := target as Player
 		# he sees your blow coming: his guard comes up by his skill, harder the more he is hurt (he
 		# is fighting for his life), or he steps back out of reach (GuardRules)
-		if p.phase == Player.Phase.WINDUP and p.phase_t < 0.05 and dist < 3.0 and read_swing != p.swing.hash():
+		# any wind-up he still has time to answer, from as far as your weapon reaches (a spear's thrust is
+		# quick and comes in chains: it often starts while he is still busy with his own swing)
+		var left: float = float(p.swing.get("windup", 0.0)) - p.phase_t
+		if p.phase == Player.Phase.WINDUP and left > REACT and dist < float(p.wdef.get("view_reach", 2.2)) + 1.0 and read_swing != p.swing.hash():
 			read_swing = p.swing.hash()
 			if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt()):
 				var lead: float = p.swing.windup - p.phase_t
@@ -1100,8 +1128,14 @@ func _physics_process(dt: float) -> void:
 		move = _keep_at(push, dist, fwd, right)
 	elif role == "wait":
 		move = _keep_at(WAIT_AT, dist, fwd, right)
+	elif role == "line":
+		move = _hold_line(fwd)
+	elif role == "captain" and line_guards > 0 and dist > reach + 0.6:
+		move = _behind_the_line(fwd)
 	else:
 		move = _press(dist, fwd, right)
+		if role == "captain":
+			move = move.limit_length(1.0)   # a captain comes on at a walk, never a run
 	# a bandit will not trade blows with a man who is ready for him: faced by a raised guard he
 	# gives ground and waits for a better moment; and anyone short of breath gives ground
 	if team.begins_with("bandits") and not boss_voice and target.guard_up and dist < float(T.reach) + 1.9 and backoff_t <= 0.0 and randf() < dt * 1.4:
@@ -1132,8 +1166,10 @@ func _physics_process(dt: float) -> void:
 	match role:
 		"wait":
 			allowed = alone
-		"hold":
+		"hold", "line":
 			allowed = dist <= reach + 0.5 or busy or alone
+		"captain":
+			allowed = dist <= reach + 0.5 or line_guards == 0 or alone
 		"flank":
 			allowed = flanked or busy or alone
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
@@ -1152,7 +1188,8 @@ func _physics_process(dt: float) -> void:
 		var anim: String = pool[randi() % pool.size()]
 		_play(anim, 0.25, 1.0)
 		# the tell: a shout, and for a heavy a glint along the blade
-		var no_block := UNBLOCKABLE.has(anim)
+		var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and randf() < unblockable_chance)
+		atk_unblockable = no_block
 		voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
 		if atk_heavy:
 			# the heavy's tell: the weapon flares (gold: block or parry it; red: unblockable, dodge)
@@ -1195,7 +1232,14 @@ const FLANK_RING := 3.2        # how wide he goes round
 const HOLD_FROM := 6.5         # where a holding man stands off
 const HOLD_CLOSE := 0.45       # m/s he closes while holding
 const WAIT_AT := 7.5
+const REACT := 0.05            # seconds he needs to answer a blow he sees coming
+const LINE_SPACING := 1.5     # metres between men in a line
+const LINE_GAP := 0.3         # a line stands this far outside its reach of you
+const CAPTAIN_BEHIND := 2.4   # a captain stands this far behind his line
 var push := HOLD_FROM          # a holding man's distance, closing
+var line_dir := Vector3.ZERO   # the way his line faces (Formation)
+var line_slot := 0.0           # his place along it, in men from the middle
+var line_guards := 0           # a captain: how many still stand in his line
 var _role_was := ""
 
 
@@ -1235,6 +1279,34 @@ func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vect
 	if dist < range_m - 0.6:
 		return -fwd * 0.6 + drift
 	return drift
+
+
+## In his place in the line (Formation): shoulder to shoulder with the others, walking in together
+## to just outside his reach, then holding there. Never a run.
+func _hold_line(fwd: Vector3) -> Vector3:
+	var d := line_dir if line_dir != Vector3.ZERO else fwd
+	var side := Vector3.UP.cross(d)
+	var spot := target.global_position - d * (float(T.reach) + LINE_GAP) + side * line_slot * LINE_SPACING
+	return _walk_to(spot)
+
+
+## A captain: behind the middle of his line, until you come near him, or the line falls.
+func _behind_the_line(fwd: Vector3) -> Vector3:
+	var d := line_dir if line_dir != Vector3.ZERO else fwd
+	return _walk_to(target.global_position - d * (float(T.reach) + LINE_GAP + CAPTAIN_BEHIND))
+
+
+## Walking (never running) to a place, round walls; a place inside a wall becomes the nearest open
+## ground.
+func _walk_to(spot: Vector3) -> Vector3:
+	if layout:
+		var open := layout.nearest_walkable(Vector2(spot.x, spot.z))
+		spot = Vector3(open.x, spot.y, open.y)
+	var to := spot - global_position
+	to.y = 0.0
+	if to.length() < 0.25:
+		return Vector3.ZERO
+	return _way_to(spot) * clampf(to.length() * 0.8, 0.25, 1.0)
 
 
 ## Face to face: in from range round what is in the way, then the footwork at the edge of reach.

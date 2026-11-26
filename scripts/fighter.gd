@@ -168,6 +168,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 		stamina = 0.0
 		stam_delay = GuardRules.BROKEN_WAIT
 		say("Guard beaten down")
+		on_guard_broken()
 		_take(damage * 0.5, zone, from, false, kind)
 		if not dead:
 			stagger(0.9)
@@ -199,6 +200,7 @@ const BROKEN_PUSH := 1.2      # times a blocked heavy's shove: sent staggering b
 
 func _broken_by(from: Fighter) -> void:
 	## all your breath gone, guard down, staggering backwards (harder from a heavier weapon)
+	on_guard_broken()
 	stamina = 0.0
 	stam_delay = GuardRules.BROKEN_WAIT
 	var away := global_position - from.global_position
@@ -368,6 +370,7 @@ func take_shove(from: Fighter, dir: Vector3) -> String:
 			raise_guard(false)
 			guarded = false
 			say("Guard shoved aside")
+			on_guard_broken()
 	var res := GuardRules.shove(from.carried_kg(), carried_kg(), guarded)
 	if res != "down" and resists_stagger(0.5):
 		say("Shoved, but keeps coming")
@@ -412,6 +415,11 @@ func on_blocked(_heavy: bool) -> void:
 
 func on_staggered(_t: float) -> void:
 	pass
+
+## The guard gives way: out of breath under a blow, smashed aside by a heavy, or shoved aside.
+func on_guard_broken() -> void:
+	pass
+
 
 func on_death(_killer: Fighter) -> void:
 	pass

@@ -28,12 +28,15 @@ var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 ## swings and keeps his guard up whenever he can: how long each guard lasts against each style).
 ## --style=<gang style> dresses and arms the waves as that bandit gang (GangStyles).
 ## --wolves: each wave is a pack of three wolves (one with --duel).
+## --boss: each wave is a gang boss (hardened, in mail) behind three men holding a line (Formation).
 var bot_style := "mixed"
 var report := false
 var foe_guards := false
 var style := ""         # --style=<gang style>: the waves are dressed and armed as that bandit gang (GangStyles)
 var faction := ""       # --faction=host: the waves are dressed and armed as that faction's men (UnitKits.FACTION_KITS)
 var wolves := false     # --wolves: each wave is a pack of three wolves (or one, with --duel)
+var boss := false       # --boss: each wave is a gang boss and three men holding a line before him
+var _formation_t := 0.0
 var _report_t := 0.0
 var _wave_began := 0.0
 
@@ -79,6 +82,9 @@ func _ready() -> void:
 			faction = a.substr(10)
 		elif a == "--wolves":
 			wolves = true
+		elif a == "--boss":
+			boss = true
+			style = "deserters" if style == "" else style
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -131,7 +137,9 @@ const WAVES := [
 func _spawn_wave() -> void:
 	wave += 1
 	var kinds: Array = []
-	if wolves:
+	if boss:
+		kinds = ["raider", "marauder", "marauder", "thrall"]
+	elif wolves:
 		kinds = ["wolf"] if duel else ["wolf", "wolf", "wolf"]
 	elif duel:
 		kinds = ["raider"]
@@ -148,7 +156,10 @@ func _spawn_wave() -> void:
 		r.kind = kinds[i]
 		r.target = player
 		if style != "":
-			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), GangStyles.kit_for(style, r.kind))
+			var over := GangStyles.kit_for(style, r.kind)
+			if boss and i == 0:
+				over = over.merged(WarbandBridge.BOSS_KIT, true)
+			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), over)
 			r.shirt = GangStyles.colour(style)
 		elif faction != "":
 			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), UnitKits.faction_kit(faction, r.kind))
@@ -163,6 +174,14 @@ func _spawn_wave() -> void:
 		# squad roles, as in Ashen March: the first presses you, the next works round your flank,
 		# any others hold back and wait for you to be busy
 		r.role = "press" if i == 0 else ("flank" if i == 1 else "hold")
+		if boss:
+			r.role = "captain" if i == 0 else "line"
+			if i == 0:
+				r.display_name = "Black Tom"
+				r.boss_voice = true
+				r.max_health *= 1.7
+				r.health = r.max_health
+				r.harden("boss")
 		var at := fight_at + Vector3(cos(a), 0, sin(a)) * d
 		r.global_position = ground(at.x, at.z) + Vector3(0, 0.1, 0)
 		r.died.connect(_on_enemy_died)
@@ -194,6 +213,11 @@ func _on_enemy_died(w: Fighter) -> void:
 func _physics_process(dt: float) -> void:
 	if bot:
 		_bot()
+	if boss:
+		_formation_t += dt
+		if _formation_t >= 1.0:
+			_formation_t = 0.0
+			Formation.deal(enemies())
 	if foe_guards:
 		for f in enemies():
 			_hold_guard(f as Raider)

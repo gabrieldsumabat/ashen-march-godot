@@ -92,6 +92,24 @@ static func guard_damage(attacker_kg: float, heavy: bool, guard: float, behind :
 	return (GUARD_HEAVY if heavy else GUARD_LIGHT) * weight * guard * (BEHIND if behind else 1.0) * (1.0 + BAD_ARM * arms_bad)
 
 
+# ------------------------------------------------------------------ footwork in a swing
+# A blow plants your feet: you slow to a shuffle while you swing, more for a heavy and a heavier
+# weapon, and backing away while you swing halves it again, so nobody fights walking backwards.
+
+const SWING_FEET := {"light": 0.45, "heavy": 0.25, "recover": 0.65}
+const FEET_PER_KG := 0.06          # less for each kg of weapon over an arming sword's
+const BACKING_AWAY := 0.5
+
+
+## Your pace in a swing, as a share of your walk. kind: "light", "heavy", "recover", or "" (not
+## swinging).
+static func footwork(kind: String, weapon_kg: float, backwards: bool) -> float:
+	if kind == "":
+		return 1.0
+	var k := float(SWING_FEET.get(kind, 1.0)) - FEET_PER_KG * maxf(0.0, weapon_kg - REFERENCE_KG)
+	return maxf(0.12, k) * (BACKING_AWAY if backwards else 1.0)
+
+
 # ------------------------------------------------------------------ breath coming back
 # Breath comes back once it has waited: a moment after a swing or a push, longer after a blow or a
 # shove taken on the guard (so a guard under blows that keep coming gets nothing back), longest

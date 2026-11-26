@@ -37,9 +37,11 @@ func when_a_party_flanks_then_one_presses_two_flank_and_the_rest_hold() -> void:
 	expect_eq(roles.count("hold"), 1)
 
 
-func when_a_party_holds_a_line_then_elites_press_and_fodder_hold() -> void:
+func when_a_party_holds_a_line_then_its_men_stand_in_it_and_a_leader_stays_behind() -> void:
 	var roles := StrategyBook.roles_for("line", ["halberdier", "marauder", "levy"], [true, true, true])
-	expect_eq(roles, ["press", "hold", "hold"] as Array[String])
+	expect_eq(roles, ["line", "line", "line"] as Array[String])
+	var led := StrategyBook.roles_for("line", ["raider", "marauder", "thrall"], [true, true, true], 0)
+	expect_eq(led, ["captain", "line", "line"] as Array[String])
 
 
 func when_a_member_is_dead_then_they_get_no_role() -> void:

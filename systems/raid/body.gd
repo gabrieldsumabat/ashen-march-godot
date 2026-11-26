@@ -135,6 +135,14 @@ func arms_bad() -> int:
 	return int(broken.left_arm or ruined("left_arm")) + int(broken.right_arm or ruined("right_arm"))
 
 
+## One arm ("left" or "right") broken or ruined (not while numbed): a bad right arm slows your
+## blows, a bad left arm your guard.
+func arm_bad(side: String) -> bool:
+	if numbed():
+		return false
+	return broken[side + "_arm"] or ruined(side + "_arm")
+
+
 ## How many legs are broken or ruined (none while numbed): each slows your feet.
 func legs_bad() -> int:
 	if numbed():

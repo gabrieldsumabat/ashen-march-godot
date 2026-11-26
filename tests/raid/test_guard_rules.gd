@@ -129,3 +129,17 @@ func when_blows_keep_coming_on_a_guard_then_it_gets_no_breath_back() -> void:
 func when_blows_stop_coming_then_breath_returns_sooner_than_after_a_break() -> void:
 	expect(GuardRules.SPENT_WAIT < GuardRules.BATTERED_WAIT)
 	expect(GuardRules.BATTERED_WAIT < GuardRules.BROKEN_WAIT)
+
+
+func when_you_swing_then_your_feet_slow_and_a_heavy_slows_them_most() -> void:
+	expect_eq(GuardRules.footwork("", 1.2, false), 1.0)
+	expect(GuardRules.footwork("heavy", 1.2, false) < GuardRules.footwork("light", 1.2, false))
+	expect(GuardRules.footwork("light", 1.2, false) < GuardRules.footwork("recover", 1.2, false))
+
+
+func when_you_back_away_while_swinging_then_you_go_at_half_the_pace() -> void:
+	expect_near(GuardRules.footwork("light", 1.2, true), GuardRules.footwork("light", 1.2, false) * 0.5, 0.001)
+
+
+func when_the_weapon_is_heavier_then_a_swing_slows_you_more() -> void:
+	expect(GuardRules.footwork("light", 3.0, false) < GuardRules.footwork("light", 1.2, false))

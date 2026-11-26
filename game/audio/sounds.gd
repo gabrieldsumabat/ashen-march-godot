@@ -38,6 +38,9 @@ const BEHIND_HZ := Vector2(6000.0, 1900.0)
 const BEHIND_DB := -3.0
 ## The low-passes a muffled sound can go through, one bus each.
 const MUFFLES := [6000.0, 4000.0, 2600.0, 1900.0, 1200.0, 700.0]
+## How near a placed sound is heard at full strength, as a share of its reach: past that it falls
+## away with distance (a fight 25 m off is some 17 dB down), so far fights sound far.
+const UNIT_SHARE := 0.07
 const HEARD_KEPT := 2000
 static var _heard := {}
 static var _heard_map: TileLayout = null
@@ -151,7 +154,7 @@ static func at(parent: Node, name: String, pos: Vector3, volume_db := 0.0, reach
 	p.bus = _muffled(bus, cutoff) if cutoff > 0.0 else bus
 	p.volume_db = db
 	p.max_distance = reach
-	p.unit_size = reach * 0.16
+	p.unit_size = reach * UNIT_SHARE
 	p.pitch_scale = pitch * randf_range(0.95, 1.05)
 	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 	p.attenuation_filter_cutoff_hz = 9000.0

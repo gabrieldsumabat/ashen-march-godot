@@ -97,8 +97,13 @@ func has_elite() -> bool:
 	return false
 
 
+## Its men's parts in a fight; a titled leader (a boss, a lieutenant, a notable) is the captain of a line.
 func roles() -> Array[String]:
-	return StrategyBook.roles_for(tactic, units, alive)
+	return StrategyBook.roles_for(tactic, units, alive, captain())
+
+
+func captain() -> int:
+	return 0 if title != "" and not alive.is_empty() and alive[0] else -1
 
 
 func engage_range() -> float:

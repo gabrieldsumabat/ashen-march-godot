@@ -94,6 +94,9 @@ static func blow_on(armour: String) -> String:
 	return {"mail": "on_mail", "plate": "on_plate"}.get(Sounds.kit_of(armour), "flesh")
 
 
+const FIGHT_REACH := 50.0      # metres a fight is heard (falling away with distance: Sounds.UNIT_SHARE)
+
+
 static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
 	if NOISY.has(kind):
 		Raider.hear(parent.get_tree(), at)
@@ -104,4 +107,4 @@ static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, p
 		if kind == "swoosh":
 			name = "swing_light" if pitch > 1.1 else ("swing_heavy" if pitch < 0.85 else "swing")
 			p = 1.0
-		Sounds.at(where, name, at, volume_db + float(layer[1]), 40.0, p)
+		Sounds.at(where, name, at, volume_db + float(layer[1]), FIGHT_REACH, p)

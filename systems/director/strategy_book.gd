@@ -13,6 +13,8 @@ extends RefCounted
 ## Tactics give every member a combat role for the 3D fighters (Raider.role):
 ##   press  closes in and attacks     flank  works round your side     hold  stands off, closing
 ##   wait   hangs back until a part falls to it (past four men, but for a rush)
+##   line   stands shoulder to shoulder with the others, walking in together (a line's men)
+##   captain  a line's leader: stays behind it, and comes in when you are near, busy, or it falls
 
 const STRATEGIES := {
 	"patrol_line": {"objective": "patrol", "tactic": "line", "label": "on patrol"},
@@ -93,31 +95,35 @@ static func tactic_of(strategy: String) -> String:
 	return STRATEGIES[strategy].tactic
 
 
-## One role per member (dead members get ""). Elites take the front.
-static func roles_for(tactic: String, units: Array, alive: Array) -> Array[String]:
+## One role per member (dead members get ""). Elites take the front. captain: the index of a
+## leader who stays behind his line (a boss or lieutenant), or -1.
+static func roles_for(tactic: String, units: Array, alive: Array, captain := -1) -> Array[String]:
 	var order := []
 	for i in units.size():
 		if alive[i]:
 			order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return FactionDb.is_elite(units[a]) and not FactionDb.is_elite(units[b]))
-	return roles_in_order(tactic, units, order)
+	return roles_in_order(tactic, units, order, captain)
 
 
 ## The roles dealt out down a line of members (indices into units), the first the one best placed
 ## to take the front: as the browser version did each second, so that when the man in front falls,
 ## tires or is beaten back, the parts move up.
-static func roles_in_order(tactic: String, units: Array, order: Array) -> Array[String]:
+static func roles_in_order(tactic: String, units: Array, order: Array, captain := -1) -> Array[String]:
 	var roles: Array[String] = []
 	roles.resize(units.size())
 	roles.fill("")
-	for n in order.size():
-		var i: int = order[n]
+	var n := 0
+	for i: int in order:
+		if i == captain:
+			roles[i] = "captain"   # whatever the tactic, the leader lets his men go first
+			continue
 		match tactic:
 			"rush":
 				roles[i] = "press"
 			"line":
-				roles[i] = "press" if n == 0 or FactionDb.is_elite(units[i]) else "hold"
+				roles[i] = "line"
 			"flank":
 				roles[i] = "press" if n == 0 else ("flank" if n <= 2 else "hold")
 			"skirmish":
@@ -126,6 +132,7 @@ static func roles_in_order(tactic: String, units: Array, order: Array) -> Array[
 				roles[i] = "press" if n == 0 else "hold"
 		if n >= MOST_IN_A_FIGHT and tactic != "rush":
 			roles[i] = "wait"   # more than four: the rest wait their turn
+		n += 1
 	return roles
 
 

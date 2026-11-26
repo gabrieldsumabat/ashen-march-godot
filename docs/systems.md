@@ -170,6 +170,14 @@ wolf's) within 80 m goes to feed on it for a minute (`FeedObjective`): wary, it 
 kill and comes for you if you come close. A "wolves" day brings two more packs. The Host's war
 hounds use the same body, in its collar, from tier 2 and with Ser Joss Harrow.
 
+**Lines and captains** (decided 2026-11-26): a line's men (`Formation`) stand shoulder to shoulder
+across the way to you and walk in together, each striking once you are in his reach; a party's
+leader (a boss, a lieutenant, a notable) is its captain: he stays behind his men and comes in when
+you are near him or his line has fallen, at a walk. A gang's boss is hardened (`Raider.harden`): in
+mail and a helm, he shrugs off light blows, has twice the breath, guards and parries far better,
+swings more and harder heavies, and a third of them cannot be blocked (a red glint); a lieutenant
+less so.
+
 **A strategy is an objective plus a tactic.** The objective moves the party; the tactic decides,
 once it fights, each member's role (press, flank or hold), how many may attack at once, how
 close you can come before it commits, and how easily it breaks.
@@ -220,6 +228,14 @@ knocked down (on his back, then up again: he cannot swing or guard meanwhile); a
 knocked back and staggered; heavier, a step at most; much heavier, unmoved. A raised guard braces
 him one step less but costs him breath, 25 times the weight ratio (15 to 40; the push costs you 18);
 with none left the guard is knocked aside and his breath is broken.
+
+**Footwork in a swing:** a blow plants your feet (`GuardRules.footwork`): 45% of your walk in a light,
+25% in a heavy, 65% while you recover, less with a heavier weapon, and half that again backing
+away, so nobody fights walking backwards. **Arms:** a bad right arm makes your blows a fifth
+slower, a bad left arm your guard 0.15 s slower to come up; each bad arm weakens your blows and
+lengthens your recovery by 15% and makes blocking cost more. Legs slow you; the head or chest
+lost is death. When your guard gives way (out of breath, smashed or shoved aside) the camera
+lurches as it does for a heavy on the guard.
 
 **Breath is shallow** (decided 2026-11-26): a bar of 50 (enemies 12.5 for a levy to 60 for a
 knight) that fills from empty in about four seconds at rest, slower with the guard up, a heavy load

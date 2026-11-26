@@ -218,6 +218,9 @@ func _keep_church(b: Warband) -> bool:
 	var a := _church_posts * 2.4
 	_church_posts += 1
 	b.post = clamp_to_map(church.pos + Vector2(cos(a), sin(a)) * float(church.get("radius", 8.0)) * 0.55)
+	var ground := MapDb.layout(raid.map_id)
+	if ground:
+		b.post = ground.nearest_walkable(b.post)   # never inside the church's walls
 	b.strategy = "hold_post"
 	b.tactic = "line"
 	b.set_objective("guard")

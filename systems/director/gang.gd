@@ -28,7 +28,7 @@ func called() -> String:
 
 ## How hard its boss is to kill: a gang that has grown has a bigger man at its head.
 func boss_hp_mult() -> float:
-	return minf(2.2, 1.3 + 0.03 * renown)
+	return minf(2.6, 1.6 + 0.03 * renown)
 
 
 ## How strong it is, to weigh off-map fights and who swallows whom.
