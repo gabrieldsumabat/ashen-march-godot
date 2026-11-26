@@ -33,16 +33,18 @@ static func has(unit: String) -> bool:
 	return KITS.has(unit)
 
 
-## slot -> Item for one man of this kind. Wearable items come worn.
-static func roll(unit: String, dice: Dice) -> Dictionary:
+## slot -> Item for one man of this kind. Wearable items come worn. overrides: slot -> choices that
+## replace his kind's (a bandit gang's style, GangStyles.kit_for).
+static func roll(unit: String, dice: Dice, overrides := {}) -> Dictionary:
 	var out := {}
 	var kit: Dictionary = KITS.get(unit, {})
 	for slot in Loadout.SLOTS:
-		if not kit.has(slot):
+		var choices: Array = overrides.get(slot, kit.get(slot, []))
+		if choices.is_empty():
 			continue
 		var ids := []
 		var weights := []
-		for choice in kit[slot]:
+		for choice in choices:
 			ids.append(choice[0])
 			weights.append(float(choice[1]))
 		var id := str(dice.pick_weighted(ids, weights))
@@ -53,6 +55,14 @@ static func roll(unit: String, dice: Dice) -> Dictionary:
 			it.condition = dice.range_f(WEAR.x, WEAR.y)
 		out[slot] = it
 	return out
+
+
+## What a kit weighs, in kg.
+static func weight_of(kit: Dictionary) -> float:
+	var kg := 0.0
+	for it in kit.values():
+		kg += (it as Item).weight()
+	return kg
 
 
 ## What a man of this kind carries on average, in kg (his kit by its odds): what slows him and

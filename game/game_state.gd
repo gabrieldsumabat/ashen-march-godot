@@ -71,15 +71,19 @@ func begin_raid(map_id: String, start_id: String) -> void:
 	raid = RaidSetup.create(opts)
 	party.start_raid(map_id, start_id)
 	director = RaidDirector.new(raid, campaign.world.presence_for_raid(map_id, campaign.day), Dice.new(raid_seed).fork("director"), party.size(), BUILT_UNITS)
+	director.gangs = campaign.world.gangs
 	director.populate()
 	get_tree().change_scene_to_file(RAID_SCENE)
 
 
 ## outcome: "extracted" or "died". Applies the raid, passes the night, saves, goes home.
-## wounds: the body as you left the raid (Body.fractions).
-func finish_raid(outcome: String, exit_id := "", wounds := {}) -> void:
+## wounds: the body as you left the raid (Body.fractions). killed_by: who killed you (Warband.who()).
+func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") -> void:
 	var host_id := party.host().id
 	var result := raid.result_for(host_id, outcome, exit_id)
+	result.killed_by = killed_by if outcome == "died" else ""
+	if director:
+		result.chronicle = director.chronicle.duplicate(true)
 	var lines := campaign.apply_raid_result(result)
 	campaign.take_wounds(wounds, outcome == "died")
 	party.mark_out(host_id, outcome)

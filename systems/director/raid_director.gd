@@ -24,6 +24,12 @@ const SPAWN_APART := 20.0             # hostile parties don't start on top of ea
 const FAR_FROM_PLAYERS := 40.0
 const ARRIVE_CLEAR := 45.0            # new parties come in by a way that is this far from players
 const NOTABLE_CHANCE := 0.5
+const BOSS_ABROAD := 0.15          # a gang's boss leads one of its parties this raid
+const LIEUTENANT_LEADS := 0.35     # a lieutenant leads a party
+const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
+const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
+const LEADER_ESCAPES := 0.45       # a beaten party's boss or lieutenant gets away from an off-map fight
+const HOLDING := 1.5               # how much harder men fight to hold their post
 
 var raid: RaidState
 var dice: Dice
@@ -42,6 +48,15 @@ var _notable_at := -1.0
 var _next_id := 1
 var _next_band_no := 1
 var _wants := {}                      # bandit band number -> what it came for
+var gangs: Gangs = null               # the campaign's bandit gangs (Gangs)
+var _named := {}                      # bosses and lieutenants on the map this raid
+var _feuds_told := {}
+## What happened that the campaign remembers (Gangs, CampaignDirector): who died and at whose
+## hand, and which parties got away.
+##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
+##     "by" (Warband.who(), or "player", or "")}
+##   {"kind": "left", "faction", "who", "haul", "breaking"}
+var chronicle: Array[Dictionary] = []
 
 
 ## presence: faction -> weight (CampaignDirector.presence_for_raid). spawnable: unit ids the 3D
@@ -60,10 +75,13 @@ func _init(raid_state: RaidState, presence_weights: Dictionary, dice_in: Dice, p
 # ------------------------------------------------------------------ setting up
 
 ## The parties already on the map when you arrive: more on harder maps and for bigger parties.
+## Without the campaign's gangs (tests, the arena) the director makes a fresh set.
 func populate() -> void:
+	if gangs == null:
+		gangs = Gangs.fresh(dice.fork("gangs"))
 	var boss: Dictionary = raid.map.get("boss", {})
 	if not boss.is_empty():
-		_add_boss_band(str(boss.id), boss.pos)
+		_add_hall_band(boss.pos)
 	var free_posts := dice.shuffled(post_points())
 	var count := 3 + raid.tier + (party_size - 1)
 	if raid.event == "muster":
@@ -117,8 +135,10 @@ func _roll_band() -> Warband:
 
 
 ## A party of a faction, from one of its templates for this tier; extra fodder for each extra
-## player in the party.
+## player in the party. Bandits come from the gangs unless a template is asked for.
 func make_band(faction: String, template_id := "") -> Warband:
+	if faction == "bandits" and template_id == "" and gangs and not gangs.list.is_empty():
+		return make_gang_band(_pick_gang())
 	var templates := _templates(faction)
 	if templates.is_empty():
 		return null
@@ -149,21 +169,32 @@ func make_band(faction: String, template_id := "") -> Warband:
 	return b
 
 
-func _add_boss_band(boss_id: String, at: Vector2) -> void:
-	var def: Dictionary = FactionDb.BOSSES.get(boss_id, {})
-	if def.is_empty() or not _can_build(def.unit):
+## Whoever holds the hall (the map's boss post) sits there with his guard: Black Tom while he
+## lives, then the boss of whichever gang holds it.
+func _add_hall_band(at: Vector2) -> void:
+	var g := gangs.hall_holder()
+	if g == null:
 		return
-	var b := Warband.new()
-	b.faction = def.faction
-	b.boss_id = boss_id
-	b.title = def.name
-	b.units.append(def.unit)
-	for u in def.guard:
-		if _can_build(u):
-			b.units.append(u)
-	for u in b.units:
-		b.alive.append(true)
-	b.band_no = 0
+	var b: Warband = null
+	if g.boss == Gangs.BLACK_TOM:
+		b = _boss_band("black_tom")
+	elif _can_build(Gang.BOSS_UNIT):
+		b = Warband.new()
+		b.faction = "bandits"
+		b.boss_id = g.who()
+		b.units.append(Gang.BOSS_UNIT)
+		for u in g.party_units(dice):
+			if _can_build(u):
+				b.units.append(u)
+		for u in b.units:
+			b.alive.append(true)
+	if b == null:
+		return
+	_join_gang(b, g)
+	b.title = g.boss
+	b.leader_rank = "boss"
+	b.in_hall = true
+	_named[g.boss] = true
 	b.aggression = 3
 	b.strategy = "hold_post"
 	b.tactic = "line"
@@ -172,6 +203,88 @@ func _add_boss_band(boss_id: String, at: Vector2) -> void:
 	b.pos = at
 	b.want = "silver"
 	_add(b)
+
+
+## A boss from FactionDb.BOSSES with his guard, or null if his body can't be built.
+func _boss_band(boss_id: String) -> Warband:
+	var def: Dictionary = FactionDb.BOSSES.get(boss_id, {})
+	if def.is_empty() or not _can_build(def.unit):
+		return null
+	var b := Warband.new()
+	b.faction = def.faction
+	b.boss_id = boss_id
+	b.units.append(def.unit)
+	for u in def.guard:
+		if _can_build(u):
+			b.units.append(u)
+	for u in b.units:
+		b.alive.append(true)
+	return b
+
+
+func _pick_gang() -> Gang:
+	var list := gangs.list
+	return dice.pick_weighted(list, list.map(func(g: Gang) -> float: return 1.0 + g.renown))
+
+
+## A party of a gang: men from its roster (more and better as it grows), its style's way of
+## fighting and what it comes for; now and then led by its boss or a lieutenant; bold, and some
+## of its parties out looking for you, if it holds a grudge against you.
+func make_gang_band(g: Gang) -> Warband:
+	var s := GangStyles.style(g.style)
+	var b := Warband.new()
+	b.faction = "bandits"
+	for u in g.party_units(dice):
+		if _can_build(u):
+			b.units.append(u)
+	if b.units.is_empty():
+		return null
+	var extra := _fodder_of(b.units)
+	for i in party_size - 1:
+		b.units.append(extra)
+	for u in b.units:
+		b.alive.append(true)
+	_join_gang(b, g)
+	b.aggression = int(s.aggression)
+	var strategies: Array = s.strategies
+	b.strategy = str(dice.pick_weighted(strategies.map(func(x: Array) -> String: return x[0]), strategies.map(func(x: Array) -> float: return float(x[1]))))
+	if g.has_grudge("player") and dice.chance(GRUDGE_HUNTS):
+		b.strategy = "manhunt"
+		b.hunt_point = players[0] if not players.is_empty() else hub()
+	b.tactic = StrategyBook.tactic_of(b.strategy)
+	b.set_objective(StrategyBook.objective_of(b.strategy))
+	b.want = str(dice.pick(s.wants))
+	_lead(b, g)
+	if g.has_grudge("player"):
+		b.aggression = 3
+	return b
+
+
+func _join_gang(b: Warband, g: Gang) -> void:
+	b.gang_id = g.id
+	b.band_no = g.id
+	b.gang_name = g.called()
+	b.style = g.style
+	b.morale = float(GangStyles.style(g.style).morale)
+
+
+## Now and then a gang's boss leads one of its parties (unless he keeps the hall), or one of his
+## lieutenants does; each named man at most once a raid.
+func _lead(b: Warband, g: Gang) -> void:
+	if not g.holds_hall and not _named.has(g.boss) and _can_build(Gang.BOSS_UNIT) and dice.chance(BOSS_ABROAD):
+		b.title = g.boss
+		b.leader_rank = "boss"
+		b.boss_id = g.who()
+		b.units[0] = Gang.BOSS_UNIT
+		b.aggression = maxi(b.aggression, 2)
+		_named[g.boss] = true
+		return
+	for l in g.lieutenants:
+		if not _named.has(l) and dice.chance(LIEUTENANT_LEADS):
+			b.title = l
+			b.leader_rank = "lieutenant"
+			_named[l] = true
+			return
 
 
 func _send_hunting_party() -> void:
@@ -250,6 +363,7 @@ func step() -> void:
 			b.objective.step(b, self)
 		if not b.bodily and b.has_dest and not b.engaged:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
+	_run_feuds()
 	_run_infighting()
 
 
@@ -305,7 +419,10 @@ func _arrive(b: Warband, announcement: String) -> void:
 	_add(b)
 	new_bands.append(b)
 	if announcement == "":
-		if b.objective_kind() == "loot":
+		var g := gangs.gang(b.gang_id) if gangs and b.gang_id >= 0 else null
+		if g and g.has_grudge("player"):
+			announcement = "Voices near %s: %s are up here, and they are looking for you." % [Wording.mid(way.name), b.called()]
+		elif b.objective_kind() == "loot":
 			announcement = "Voices near %s: %s have come up, looking for %s." % [Wording.mid(way.name), b.called(), FactionDb.seeking(b.want)]
 		else:
 			announcement = "A horn near %s: more of %s are coming in." % [Wording.mid(way.name), b.called()]
@@ -355,6 +472,51 @@ func _run_dusk() -> void:
 	say("The light is going. Whatever is out here with you is growing bolder.", "threat", "")
 
 
+## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
+func _run_feuds() -> void:
+	if raid.elapsed < INFIGHT_AFTER or gangs == null:
+		return
+	for b in bands:
+		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in ["leave", "feud"] or _holds_hall(b):
+			continue
+		var rival := nearest_rival(b)
+		if rival == null:
+			continue
+		b.set_objective("feud")
+		var key := "%d:%d" % [b.gang_id, rival.gang_id]
+		if not _feuds_told.has(key):
+			_feuds_told[key] = true
+			say("%s have caught wind of %s: there is bad blood between them." % [b.called(), rival.called()], "info", "")
+
+
+## The nearest party of a gang this party's gang holds a grudge against, within FEUD_SEEK.
+func nearest_rival(b: Warband) -> Warband:
+	var g := gangs.gang(b.gang_id) if gangs and b.gang_id >= 0 else null
+	if g == null or g.grudges.is_empty():
+		return null
+	var best: Warband = null
+	for o in bands:
+		if o.is_gone() or o == b or not g.has_grudge(o.who()):
+			continue
+		if o.pos.distance_to(b.pos) <= FEUD_SEEK and (best == null or o.pos.distance_to(b.pos) < best.pos.distance_to(b.pos)):
+			best = o
+	return best
+
+
+## The party that holds the hall (a gang's boss at the map's boss post).
+func _holds_hall(b: Warband) -> bool:
+	return b.in_hall
+
+
+## Two parties whose gangs have a grudge between them, either way.
+func feuding(a: Warband, b: Warband) -> bool:
+	if gangs == null:
+		return false
+	var ga := gangs.gang(a.gang_id) if a.gang_id >= 0 else null
+	var gb := gangs.gang(b.gang_id) if b.gang_id >= 0 else null
+	return (ga != null and ga.has_grudge(b.who())) or (gb != null and gb.has_grudge(a.who()))
+
+
 func _run_infighting() -> void:
 	if raid.elapsed < INFIGHT_AFTER:
 		return
@@ -366,29 +528,44 @@ func _run_infighting() -> void:
 			var b := bands[j]
 			if b.is_gone() or b.engaged or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
 				continue
-			if a.pos.distance_to(b.pos) > INFIGHT_RANGE or near_player(b.pos, FAR_FROM_PLAYERS):
+			var feud := feuding(a, b)
+			if not feud and (_holds_hall(a) or _holds_hall(b)):
+				continue   # nobody storms the hall but a gang with a grudge against whoever holds it
+			if a.pos.distance_to(b.pos) > INFIGHT_RANGE * (2.5 if feud else 1.0) or near_player(b.pos, FAR_FROM_PLAYERS):
 				continue
-			if dice.chance(INFIGHT_CHANCE):
+			if dice.chance(INFIGHT_CHANCE * (2.0 if feud else 1.0)):
 				resolve_fight(a, b)
 
 
 ## Two parties fight it out away from the players: the stronger usually wins and is bloodied,
-## and takes what the loser carried.
+## and takes what the loser carried. A beaten party's boss or lieutenant usually gets away; men holding a
+## post fight harder for it.
+## Men holding a post (a hall, a gate) fight harder for it.
+func _holding(b: Warband) -> float:
+	return HOLDING if b.objective_kind() == "guard" else 1.0
+
+
 func resolve_fight(a: Warband, b: Warband) -> Warband:
-	var sa := a.strength()
-	var sb := b.strength()
+	var sa := a.strength() * _holding(a)
+	var sb := b.strength() * _holding(b)
 	var winner := a if dice.chance(sa / maxf(0.01, sa + sb)) else b
 	var loser := b if winner == a else a
 	var cost := loser.strength() * 0.5
 	for i in loser.units.size():
-		loser.alive[i] = false
+		if i == 0 and loser.leader_rank != "" and dice.chance(LEADER_ESCAPES):
+			continue
+		if loser.kill(i):
+			_note_death(loser, i, winner.who())
+	if loser.alive_count() > 0:
+		loser.breaking = true   # the leader got away, and runs
 	winner.loot.append_array(loser.loot)
 	loser.loot.clear()
 	for i in range(winner.units.size() - 1, -1, -1):
 		if cost <= 0.0 or winner.alive_count() <= 1:
 			break
 		if winner.alive[i] and not FactionDb.is_elite(winner.units[i]):
-			winner.alive[i] = false
+			winner.kill(i)
+			_note_death(winner, i, loser.who())
 			cost -= float(FactionDb.UNITS[winner.units[i]].strength)
 	say("Steel rings out in the distance: %s are fighting %s." % [a.called(), b.called()], "info", "")
 	return winner
@@ -418,23 +595,36 @@ func report_engaged(band_id: int, engaged: bool) -> void:
 
 
 ## A member died. A player's kill brings an alarm for factions that answer for their dead, and
-## the fall of an elite may break the fodder's nerve.
-func report_death(band_id: int, index: int, by_player: bool, at: Vector2) -> void:
+## the fall of an elite may break the fodder's nerve. killer_band: the band whose man struck him
+## down, if it was not a player (-1 if nobody knows).
+func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer_band := -1) -> void:
 	var b := band(band_id)
 	if b == null or not b.kill(index):
 		return
+	var killer := band(killer_band)
+	_note_death(b, index, "player" if by_player else (killer.who() if killer else ""))
 	var was_elite := FactionDb.is_elite(b.units[index])
 	if by_player and FactionDb.FACTIONS[b.faction].answers_alarm and _alarm.is_empty():
 		_alarm = {"at": at, "faction": b.faction, "t": dice.range_f(ALARM_DELAY[0], ALARM_DELAY[1])}
 	if b.alive_count() == 0:
 		return
 	if was_elite and not b.has_elite() and b.aggression < 3:
-		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance)):
+		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance) * b.morale):
 			b.breaking = true
 			b.engaged = false
 			say("%s lose heart and run." % b.called(), "good", b.faction)
 			return
 	b.aggression = maxi(b.aggression, 2)
+
+
+func _note_death(b: Warband, index: int, by: String) -> void:
+	chronicle.append({"kind": "death", "faction": b.faction, "who": b.who(), "unit": b.units[index], "rank": b.rank_of(index),
+		"name": b.title if b.rank_of(index) != "" else "", "by": by})
+
+
+## A party walked off the map (LeaveObjective), with what it took.
+func note_left(b: Warband) -> void:
+	chronicle.append({"kind": "left", "faction": b.faction, "who": b.who(), "haul": b.haul, "breaking": b.breaking})
 
 
 # ------------------------------------------------------------------ helpers for objectives

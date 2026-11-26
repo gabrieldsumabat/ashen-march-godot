@@ -289,3 +289,14 @@ func when_all_medicine_goes_to_the_chest_then_the_stash_s_physic_goes_and_what_y
 	expect_eq(c.stash.count("bandage"), 0)
 	expect_eq(c.stash.count("herbs"), 3, "yarrow is for the herb bed and salves")
 	expect_eq(c.loadout.count_carried("bandage"), carried, "what you carry stays on you")
+
+
+func when_a_save_from_before_the_gangs_had_black_tom_dead_then_his_lieutenant_leads_and_hates_you() -> void:
+	var c := _camp()
+	c.flags.bosses["black_tom"] = true
+	var d := c.to_dict()
+	(d.world as Dictionary).erase("gangs")
+	var loaded := Campaign.from_dict(JSON.parse_string(JSON.stringify(d)))
+	var hall := loaded.world.gangs.hall_holder()
+	expect(hall.boss != Gangs.BLACK_TOM, hall.boss)
+	expect(hall.has_grudge("player"))

@@ -62,10 +62,9 @@ const BOSSES := {
 		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"], "hp_mult": 1.5},
 }
 
-## Named arrivals that may come in partway through a raid.
+## Named arrivals that may come in partway through a raid. (The bandits' named men are the gangs'
+## bosses and lieutenants: Gangs.)
 const NOTABLES := [
-	{"id": "wat_flayer", "name": "Wat the Flayer", "faction": "bandits", "unit": "raider", "with": ["marauder", "thrall"], "hp_mult": 1.6,
-		"say": "Word runs ahead of him: Wat the Flayer has come up to the ruins, with his knives and his friends."},
 	{"id": "ser_joss", "name": "Ser Joss Harrow", "faction": "host", "unit": "knight", "with": ["marauder", "levy"], "hp_mult": 1.2,
 		"say": "A banner on the road. Ser Joss Harrow has come in for the Duke, looking for whoever kills his men."},
 ]

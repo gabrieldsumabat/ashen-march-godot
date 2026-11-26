@@ -7,6 +7,7 @@ extends RefCounted
 ##   - bandits drift toward the map with the most left to take (their incentive)
 ##   - the Host grows bolder as the days pass (the threat)
 ##   - the Order of the White Hart reaches Dunmere on day ORDER_ARRIVES
+##   - the bandit gangs rise, feud, swallow each other and are replaced (Gangs)
 
 const KILL_DENT := 0.04
 const SEARCH_DENT := 0.02
@@ -19,12 +20,14 @@ const ORDER_ARRIVES := 8
 
 var influence := {}   # map id -> faction id -> 0..1
 var abundance := {}   # map id -> how much is left (1 = as found)
+var gangs := Gangs.new()
 
 
-func setup() -> void:
+func setup(dice: Dice = null) -> void:
 	for map_id in MapDb.ORDER:
 		influence[map_id] = (MapDb.get_map(map_id).presence as Dictionary).duplicate()
 		abundance[map_id] = 1.0
+	gangs.setup(dice if dice else Dice.new(1))
 
 
 func strength(map_id: String, faction_id: String) -> float:
@@ -61,17 +64,20 @@ func strongest_on(map_id: String, among: Array) -> String:
 	return best
 
 
-func on_raid(result: RaidResult, containers_searched: int) -> void:
+## What a raid did to the world. Returns lines to tell (the gangs' news).
+func on_raid(result: RaidResult, containers_searched: int, dice: Dice = null) -> Array[String]:
 	var m: Dictionary = influence.get(result.map_id, {})
 	for k in result.kills:
 		if m.has(k.faction):
 			m[k.faction] = maxf(0.05, float(m[k.faction]) - KILL_DENT)
 	abundance[result.map_id] = maxf(MIN_ABUNDANCE, abundance_of(result.map_id) - SEARCH_DENT * containers_searched)
+	return gangs.apply(result.chronicle, dice if dice else Dice.new(1))
 
 
 ## The world moves on overnight. Returns news for the camp's morning report.
-func advance_day(day: int) -> Array[String]:
+func advance_day(day: int, dice: Dice = null) -> Array[String]:
 	var news: Array[String] = []
+	news.append_array(gangs.advance_day(dice if dice else Dice.new(day)))
 	for map_id in MapDb.ORDER:
 		var base: Dictionary = MapDb.get_map(map_id).presence
 		for f in base:
@@ -104,7 +110,7 @@ func _richest_map() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"influence": influence.duplicate(true), "abundance": abundance.duplicate()}
+	return {"influence": influence.duplicate(true), "abundance": abundance.duplicate(), "gangs": gangs.to_dict()}
 
 
 func load_from(d: Dictionary) -> void:
@@ -115,3 +121,4 @@ func load_from(d: Dictionary) -> void:
 			if raw_inf.has(f):
 				influence[map_id][f] = clampf(float(raw_inf[f]), 0.0, 1.0)
 		abundance[map_id] = clampf(float(d.get("abundance", {}).get(map_id, 1.0)), MIN_ABUNDANCE, MAX_ABUNDANCE)
+	gangs.load_from(d.get("gangs", {}), Dice.new(1))

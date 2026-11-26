@@ -158,6 +158,7 @@ func _roll_own_raid() -> void:
 	Game.raid_seed = 7
 	Game.party.start_raid("dunmere", "south_ford")
 	Game.director = RaidDirector.new(Game.raid, camp.world.presence_for_raid("dunmere", camp.day), Dice.new(7), 1, Game.BUILT_UNITS)
+	Game.director.gangs = camp.world.gangs
 	Game.director.populate()
 
 
@@ -274,7 +275,7 @@ func _physics_process(dt: float) -> void:
 		if _end_t >= END_DELAY:
 			var outcome := ending
 			ending = "done"
-			Game.finish_raid(outcome, extract_exit, player.body.fractions())
+			Game.finish_raid(outcome, extract_exit, player.body.fractions(), bridge.killer_of(player.last_attacker) if outcome == "died" else "")
 		return
 	raid.advance(dt)
 	var me: Array[Vector2] = [Vector2(player.global_position.x, player.global_position.z)]

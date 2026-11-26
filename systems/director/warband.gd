@@ -10,6 +10,13 @@ const ARRIVE := 3.0
 var id := 0
 var faction := ""
 var band_no := -1            # bandits only: two different bands fight each other
+var gang_id := -1            # bandits only: the gang it belongs to (Gangs)
+var leader_rank := ""        # who leads it: "boss" (a gang's boss, a map boss), "lieutenant", or ""
+var gang_name := ""          # bandits only: the gang's name ("the Gallows Lot")
+var style := ""              # bandits only: how its gang fights (GangStyles)
+var morale := 1.0            # times the chance it breaks when its elite falls
+var feud := -1               # a gang it has a grudge against, if that gang is here
+var in_hall := false         # it holds the hall (the map's boss post)
 var template := ""
 var units: Array[String] = []
 var alive: Array[bool] = []
@@ -95,14 +102,28 @@ func engage_range() -> float:
 	return StrategyBook.engage_range(tactic, aggression)
 
 
-## How messages name the party: "Black Tom and his men", or the faction ("Hill Bandits").
+## How messages name the party: "Black Tom's men", its gang ("the Gallows Lot"), or its faction.
 func display_name() -> String:
-	return "%s and his men" % title if title != "" else FactionDb.faction_name(faction)
+	return Wording.sentence(called())
 
 
-## The party as named in the middle of a sentence: "Black Tom and his men", "the Hill Bandits".
+## The party as named in the middle of a sentence: "Black Tom's men", "the Gallows Lot", "the
+## Duke's Host".
 func called() -> String:
-	return "%s and his men" % title if title != "" else FactionDb.called(faction)
+	if title != "":
+		return "%s's men" % title
+	return gang_name if gang_name != "" else FactionDb.called(faction)
+
+
+## Who it is, for the chronicle of who killed whom: "player" is never a band; a gang's band is
+## "gang:<id>", anyone else its faction.
+func who() -> String:
+	return "gang:%d" % gang_id if gang_id >= 0 else faction
+
+
+## The rank of a member, for the chronicle: the leader (index 0) of a led party is its rank.
+func rank_of(index: int) -> String:
+	return leader_rank if index == 0 else ""
 
 
 ## Returns true if the member was alive.

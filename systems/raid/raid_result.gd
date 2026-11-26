@@ -13,6 +13,8 @@ var visited: Array = []          # zone ids
 var freed: Array = []            # [{"id", "name"}] captives you brought out
 var searched := 0                # containers this member opened (thins the map's loot)
 var minutes := 0.0
+var killed_by := ""               # who killed this member: a faction, "gang:<id>", or "" (Warband.who())
+var chronicle: Array = []        # what the raid's director saw happen (RaidDirector.chronicle)
 
 
 func survived() -> bool:

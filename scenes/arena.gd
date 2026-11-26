@@ -26,9 +26,11 @@ var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 ## land), --item=<weapon id> (a real weapon: its weight, guard and cost), --report (each fighter's
 ## health and breath every two seconds, and how long each kill took), --foe-guards (the foe never
 ## swings and keeps his guard up whenever he can: how long each guard lasts against each style).
+## --style=<gang style> dresses and arms the waves as that bandit gang (GangStyles).
 var bot_style := "mixed"
 var report := false
 var foe_guards := false
+var style := ""         # --style=<gang style>: the waves are dressed and armed as that bandit gang (GangStyles)
 var _report_t := 0.0
 var _wave_began := 0.0
 
@@ -68,6 +70,8 @@ func _ready() -> void:
 			report = true
 		elif a == "--foe-guards":
 			foe_guards = true
+		elif a.begins_with("--style="):
+			style = a.substr(8)
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -134,7 +138,11 @@ func _spawn_wave() -> void:
 		var r := Raider.new()
 		r.kind = kinds[i]
 		r.target = player
+		if style != "":
+			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), GangStyles.kit_for(style, r.kind))
+			r.shirt = GangStyles.colour(style)
 		add_child(r)
+		GangLooks.mark(r, style)
 		# they come out of the trees in a loose arc ahead of you
 		var a := -PI * 0.5 + randf_range(-1.1, 1.1)
 		var d := 3.5 if duel else randf_range(7.0, 10.0)

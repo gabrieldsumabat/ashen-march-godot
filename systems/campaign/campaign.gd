@@ -40,7 +40,7 @@ var wounds := {}                 # body part -> share of its health left (missin
 static func new_game(seed_value := 1) -> Campaign:
 	var c := Campaign.new()
 	var dice := Dice.new(seed_value)
-	c.world.setup()
+	c.world.setup(dice.fork("world"))
 	c.survivors.append({"name": "Maud", "joined": 1})
 	var names := dice.shuffled(VillagerNames.NAMES)
 	for i in STARTING_SURVIVORS:
@@ -310,7 +310,7 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 				lines.append("%s joins the survivors. Another mouth, another pair of hands." % f.name)
 		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
 	lines.append_array(quests.apply_raid(result, self))
-	world.on_raid(result, result.searched)
+	lines.append_array(world.on_raid(result, result.searched, Dice.new(hash([day, result.map_id, "gangs"]))))
 	return lines
 
 
@@ -356,7 +356,7 @@ func end_day(dice: Dice) -> Array[String]:
 		lines.append("The herb bed gave a %s this morning." % it.display_name().to_lower())
 	trade.new_day()
 	quests.roll_daily(self, dice.fork("daily"))
-	lines.append_array(world.advance_day(day))
+	lines.append_array(world.advance_day(day, dice.fork("world")))
 	_night_event(dice.fork("night"), lines)
 	if day == 3:
 		lines.append("A pedlar, Ysolde, has found the cellar. She can get things, and get rid of things.")
@@ -471,6 +471,8 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.trade.load_from(d.get("trade", {}))
 	c.quests.load_from(d.get("quests", {}))
 	c.world.load_from(d.get("world", {}))
+	if not (d.get("world", {}) as Dictionary).has("gangs") and (d.get("flags", {}) as Dictionary).get("bosses", {}).get("black_tom", false):
+		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))   # a save from before the gangs
 	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())
 	var raw_flags: Dictionary = d.get("flags", {})
 	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {})}

@@ -78,6 +78,9 @@ func spawn(b: Warband) -> void:
 		r.target = player
 		r.engaged = false
 		r.role = roles[i]
+		r.kit = UnitKits.roll(r.kind, _dice, kit_overrides(b, r.kind))
+		if b.style != "":
+			r.shirt = GangStyles.colour(b.style)
 		scene.add_child(r)
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)
@@ -90,21 +93,37 @@ func spawn(b: Warband) -> void:
 	bodies[b.id] = list
 
 
+## What a man of this party wears beyond his kind's usual kit: his gang's style.
+func kit_overrides(b: Warband, unit: String) -> Dictionary:
+	return GangStyles.kit_for(b.style, unit) if b.style != "" else {}
+
+
+## A boss's or lieutenant's health, his name over his head; a gang's way of fighting; the sash of
+## his side (his gang's colour for bandits).
 func _dress(r: Raider, b: Warband, i: int) -> void:
 	var hp_mult := 1.0
 	r.speaker = hash([b.id, i])
-	if i == 0 and b.boss_id != "":
-		hp_mult = float(FactionDb.BOSSES[b.boss_id].hp_mult)
+	var gang := director.gangs.gang(b.gang_id) if director.gangs and b.gang_id >= 0 else null
+	if i == 0 and b.leader_rank == "boss":
+		hp_mult = gang.boss_hp_mult() if gang else float(FactionDb.BOSSES.get(b.boss_id, {}).get("hp_mult", 1.5))
 		r.display_name = b.title
 		r.boss_voice = true
 	elif i == 0 and b.title != "":
-		hp_mult = 1.5
+		hp_mult = 1.3 if b.leader_rank == "lieutenant" else 1.5
 		r.display_name = b.title
 	if b.fever:
 		hp_mult *= 0.75
 	r.max_health *= hp_mult
 	r.health = r.max_health
-	var sash := Mats.flat(Palette.faction(b.faction))
+	if b.style != "":
+		var s := GangStyles.style(b.style)
+		if not (r.T.heavy as Array).is_empty():
+			r.heavy_chance = float(s.heavy)
+		r.T["feint"] = float(s.feint)
+		r.parry_skill = minf(0.9, r.parry_skill + float(s.parry))
+		r.pace *= float(s.pace)
+	GangLooks.mark(r, b.style)
+	var sash := Mats.flat(GangStyles.colour(b.style) if b.style != "" else Palette.faction(b.faction))
 	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), sash, Vector3(0, -0.02, 0), Blocky._front(r.skel))
 	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), sash, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
 	_pips[r] = Mats.pip(r, 2.45 if r.kind != "knight" else 2.7, Palette.AWARENESS.unaware)
@@ -320,10 +339,10 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	var at := Vector2(who.global_position.x, who.global_position.z)
 	var by_player := who.last_attacker == player
 	var unit := b.units[index]
-	director.report_death(band_id, index, by_player, at)
+	director.report_death(band_id, index, by_player, at, band_of(who.last_attacker))
 	if by_player:
 		raid.record_kill(0, unit, b.faction, b.boss_id if index == 0 else "")
-	_drop_body(b, index, who.global_position)
+	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
 	if is_instance_valid(_pips.get(who)):
 		(_pips[who] as Node).queue_free()
 	_pips.erase(who)
@@ -337,10 +356,12 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	killed.emit(b, index)
 
 
-func _drop_body(b: Warband, index: int, at3: Vector3) -> void:
+## A fallen man's body: his pockets, a boss's purse and keepsakes, a last man's band's haul, and the
+## kit he wore (kit: what he was dressed in; rolled afresh if he never had a body).
+func _drop_body(b: Warband, index: int, at3: Vector3, kit := {}) -> void:
 	var unit := b.units[index]
 	var items := LootRoller.roll(FactionDb.UNITS[unit].loot, raid.tier, _dice)
-	if index == 0 and b.boss_id != "":
+	if index == 0 and FactionDb.BOSSES.has(b.boss_id):
 		var boss: Dictionary = FactionDb.BOSSES[b.boss_id]
 		items.append_array(LootRoller.roll(boss.loot, raid.tier, _dice))
 		for extra in boss.extra:
@@ -349,8 +370,9 @@ func _drop_body(b: Warband, index: int, at3: Vector3) -> void:
 	if b.alive_count() == 0:
 		items.append_array(b.loot)
 		b.loot.clear()
-	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), FactionDb.faction_name(b.faction)]
-	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, UnitKits.roll(unit, _dice))
+	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), Wording.sentence(b.gang_name) if b.gang_name != "" else FactionDb.faction_name(b.faction)]
+	var gear: Dictionary = kit if not kit.is_empty() else UnitKits.roll(unit, _dice, kit_overrides(b, unit))
+	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, gear)
 	body_dropped.emit(id, at3)
 
 
@@ -359,7 +381,7 @@ func _drop_offstage_dead(b: Warband, list: Array) -> void:
 	for i in list.size():
 		var r: Raider = list[i]
 		if r and not r.dead and not b.alive[i]:
-			_drop_body(b, i, r.global_position)
+			_drop_body(b, i, r.global_position, r.kit)
 			if _pips.has(r):
 				_pips.erase(r)
 			_remove(r)
@@ -421,6 +443,24 @@ func _leader(list: Array) -> Raider:
 
 func _ground(p: Vector2) -> Vector3:
 	return scene.call("ground", p.x, p.y)
+
+
+## The band a fighter belongs to, or -1 (the player, or nobody).
+func band_of(f: Fighter) -> int:
+	if f == null:
+		return -1
+	for band_id in bodies:
+		if f in bodies[band_id]:
+			return band_id
+	return -1
+
+
+## Who struck a man down, as the chronicle names it (Warband.who(), or "player", or "").
+func killer_of(f: Fighter) -> String:
+	if f == player:
+		return "player"
+	var b := director.band(band_of(f))
+	return b.who() if b else ""
 
 
 ## The faction of the fighter under the crosshair, for the HUD (or "").
@@ -485,3 +525,4 @@ func _nearest_mate(r: Raider, list: Array) -> Raider:
 		if other != r and other != null and is_instance_valid(other) and not other.dead and other.global_position.distance_to(r.global_position) < 5.0:
 			return other
 	return null
+

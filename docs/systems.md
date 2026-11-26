@@ -117,9 +117,27 @@ The director generates and controls the factions, in the campaign and on the map
 | `strategy_book.gd` | Each faction's playbook: for each party make-up (lone elite, elite-led, fodder pack, lone, beasts), the strategies it may pick and how likely each is |
 | `unit_kits.gd` | What each kind of enemy wears and carries (weapon, helm, coat, leggings, belt, pack), so his body can be stripped of all of it; only the armoured kinds wear metal |
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
-| `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl. One small class each |
+| `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals and notables, makes everyone bolder at dusk, resolves fights between parties far from players |
 | `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the Order arrives on day 8 |
+| `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
+
+**Bandit gangs** (decided 2026-11-26): the bandits are four gangs, each with a name, a boss, one
+or two lieutenants, a style (`GangStyles`: who it fields, its kit, how it fights, what it comes
+for, its colour and the mark on its men's heads) and a renown. Black Tom's gang holds the Reeve's
+Hall at first; whoever holds it sits there with his guard. A gang grows by one for each party that
+gets off the map (two with a haul, three at most a raid) and shrinks by one for every three of
+its men killed; a big one slowly loses men overnight. Renown brings bigger parties, more elites
+and a tougher boss. A boss killed: his first lieutenant leads, and holds a grudge against the
+killer if it was you or another gang; a gang that kills another's lieutenant is owed one too. A
+gang left with no boss and no lieutenant is swallowed by the gang that broke it (which grows and
+takes the hall if it held it), or scatters if you broke it; a missing gang is replaced overnight.
+Gangs with a grudge seek each other out on the map (`FeudObjective`) and may fight it out in the
+hills overnight. A gang that wants your blood is savage and sends parties looking for you. The
+raid's director keeps a chronicle of who killed whom and which parties got away
+(`RaidDirector.chronicle`), which the campaign reads after the raid; what happens is told in the
+report. A beaten party's leader usually escapes an off-map fight; nobody storms the hall but a
+gang feuding with its holder.
 
 **A strategy is an objective plus a tactic.** The objective moves the party; the tactic decides,
 once it fights, each member's role (press, flank or hold), how many may attack at once, how

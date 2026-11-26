@@ -245,6 +245,9 @@ var view := 30.0               # metres he sees a standing man by day (FactionDb
 var skill := 0.5
 var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
 var weapon_def: Dictionary = {}  # the weapon his kind carries (UnitKits.main_weapon): its weight and guard, its cost to swing
+var kit: Dictionary = {}       # slot -> Item: what he was dressed in (UnitKits.roll); his load, weapon
+                               # and armour come from it, and his body drops it
+var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
 const TOP_PACE := 1.7          # his fastest, in SPEED, before his load takes its share
 var awareness := 0.0
 var sees_target := false
@@ -478,6 +481,13 @@ func _ready() -> void:
 	skill = float(unit.get("skill", skill))
 	load_kg = UnitKits.expected_load(kind)
 	weapon_def = ItemDb.def(UnitKits.main_weapon(kind)) if UnitKits.main_weapon(kind) != "" else {}
+	if not kit.is_empty():
+		load_kg = UnitKits.weight_of(kit)
+		if kit.has("weapon"):
+			weapon_def = (kit.weapon as Item).def()
+		if kit.has("body"):
+			armor = str((kit.body as Item).def().get("armor", armor))
+		helmed = kit.has("head") and int((kit.head as Item).def().get("cls", 0)) >= 2
 	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
 	var outfit: String = T.outfit
 	var weapon: String = T.weapon
@@ -501,6 +511,10 @@ func _ready() -> void:
 	# the block art style: a block body on the skeleton, coloured for the type
 	Blocky.hide_skins(model)
 	var look: Dictionary = (Blocky.LOOKS.get(kind, Blocky.LOOKS.levy) as Dictionary).duplicate()
+	if shirt.a > 0.0:
+		look["shirt"] = shirt
+		if kind != "thrall":
+			look["sleeve"] = shirt.darkened(0.12)
 	look["helmet"] = T.has("gear")
 	Blocky.body(skel, look)
 	if T.has("gear"):

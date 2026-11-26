@@ -38,7 +38,7 @@ func _start_new() -> void:
 				continue
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
-			if not (_near_player(a) or _near_player(b)) or _closest(a, b) > START_RANGE:
+			if not (_near_player(a) or _near_player(b)) or _closest(a, b) > START_RANGE * (2.0 if bridge.director.feuding(a, b) else 1.0):
 				continue
 			_set_upon(a, b)
 			_set_upon(b, a)

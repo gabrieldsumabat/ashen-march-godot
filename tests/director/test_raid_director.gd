@@ -228,3 +228,99 @@ func _first(d: RaidDirector, pred: Callable) -> Warband:
 
 func _shape(b: Warband) -> String:
 	return "%s %s %s %s" % [b.faction, ",".join(b.units), b.strategy, str(b.pos)]
+
+
+## A fresh party of a faction, added to the map at its heart.
+func _party_of(d: RaidDirector, faction: String) -> Warband:
+	var b := d.make_band(faction)
+	b.pos = d.hub()
+	d._add(b)
+	return b
+
+
+func when_one_party_kills_a_man_of_another_then_the_chronicle_names_who_did_it() -> void:
+	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var host := _party_of(d, "host")
+	var bandits := _party_of(d, "bandits")
+	d.report_death(host.id, 0, false, host.pos, bandits.id)
+	var e: Dictionary = d.chronicle[d.chronicle.size() - 1]
+	expect_eq(e.kind, "death")
+	expect_eq(e.faction, "host")
+	expect_eq(e.by, bandits.who())
+	d.report_death(bandits.id, 0, true, bandits.pos)
+	expect_eq(d.chronicle[d.chronicle.size() - 1].by, "player")
+
+
+func when_two_parties_fight_it_out_off_map_then_every_death_is_chronicled() -> void:
+	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var a := _party_of(d, "host")
+	var b := _party_of(d, "bandits")
+	var winner := d.resolve_fight(a, b)
+	var loser := b if winner == a else a
+	var losers := d.chronicle.filter(func(e: Dictionary) -> bool: return e.who == loser.who() and e.by == winner.who())
+	expect_eq(losers.size(), loser.units.size() - loser.alive_count(), "every man who fell, and only them")
+	expect(loser.alive_count() <= 1, "at most its leader gets away")
+
+
+func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> void:
+	var d := _director(4, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var b := _party_of(d, "bandits")
+	b.haul = 3
+	b.set_objective("leave")
+	for i in 200:
+		b.objective.step(b, d)
+		b.pos = b.pos.move_toward(b.dest, 5.0)
+		if b.left:
+			break
+	expect(b.left)
+	var e: Dictionary = d.chronicle[d.chronicle.size() - 1]
+	expect_eq([e.kind, e.who, e.haul], ["left", b.who(), 3])
+
+
+func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its_own() -> void:
+	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	for b in d.bands:
+		expect(b.gang_id >= 0, "every bandit party is a gang's")
+		expect_eq(b.band_no, b.gang_id)
+		expect(d.gangs.gang(b.gang_id) != null)
+	var same := d.make_gang_band(d.gangs.list[0])
+	var other := d.make_gang_band(d.gangs.list[0])
+	expect_false(FactionDb.are_hostile(same.faction, other.faction, same.band_no, other.band_no))
+
+
+func when_black_tom_is_dead_then_his_successor_holds_the_hall() -> void:
+	var raid := _raid(3)
+	var gangs := Gangs.fresh(Dice.new(3))
+	var tom := gangs.hall_holder()
+	gangs.apply([{"kind": "death", "faction": "bandits", "who": tom.who(), "unit": "raider", "rank": "boss", "name": Gangs.BLACK_TOM, "by": "player"}], Dice.new(1))
+	var d := RaidDirector.new(raid, MapDb.get_map("dunmere").presence, Dice.new(3))
+	d.gangs = gangs
+	d.populate()
+	var hall := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "guard" and b.leader_rank == "boss")
+	expect_eq(hall.size(), 1)
+	expect_eq(hall[0].title, tom.boss)
+	expect_eq(hall[0].boss_id, tom.who())
+
+
+func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
+	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var g := d.gangs.list[1]
+	g.grudges.append("player")
+	for i in 6:
+		expect_eq(d.make_gang_band(g).aggression, 3)
+
+
+func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
+	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var a := d.make_gang_band(d.gangs.list[1])
+	var b := d.make_gang_band(d.gangs.list[2])
+	d.gangs.list[1].grudges.append(d.gangs.list[2].who())
+	a.pos = d.hub()
+	b.pos = d.hub() + Vector2(40, 0)
+	d.bands.append(a)
+	d.bands.append(b)
+	d.raid.elapsed = RaidDirector.INFIGHT_AFTER + 1.0
+	expect_eq(d.nearest_rival(a), b)
+	expect(d.feuding(a, b) and d.feuding(b, a))
+	d.step()
+	expect(a.objective_kind() == "feud" or a.is_gone(), a.objective_kind())
