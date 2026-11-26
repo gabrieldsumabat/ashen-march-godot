@@ -16,3 +16,7 @@ assets/quaternius/
 # scratch
 *.bak
 *.tmp
+
+# Recorded voice packs as downloaded (about 50 MB of WAV): only tools/bake_voices.gd reads them.
+# The game plays the small mono copies it bakes into assets/voices/. See assets/CREDITS.md.
+assets/voices_src/

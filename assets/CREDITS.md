@@ -32,10 +32,13 @@ not required, but given here anyway.
 |---|---|---|
 | `kenney/impact/` | Kenney, *Impact Sounds* 1.0 (footsteps on grass, concrete, wood, snow; blows on metal, wood, flesh), https://kenney.nl/assets/impact-sounds | CC0 1.0 |
 | `kenney/rpg/` | Kenney, *RPG Audio* (footsteps, cloth, coins, latches, creaks, doors), https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| `voices/warrior/` | John Carroll, *Warrior Voice Pack* (66 of its 114 lines: attacks, hurts, deaths, alarms, grumbling, laughter), https://johncarroll.itch.io/warrior-voice-pack. Baked mono 22 kHz by `tools/bake_voices.gd` | CC0 1.0, as marked on its page (which asks that the pack itself not be resold) |
+| `voices/yells/` | HaelDB, *male grunt/yelling sounds* (55 of its 62 yells and grunts, four men), https://opengameart.org/content/male-gruntyelling-sounds. Baked the same way | CC0 1.0 (offered as OGA-BY 3.0 or CC0; used under CC0) |
 
-Downloaded 2026-11-26 (audio and licence files only; each pack's `License.txt` is beside its
-sounds). `SoundBook.recorded` says which file plays as which sound. The rest of the game's sound
-is made in code (`game/audio/`, baked to `sounds/`).
+Downloaded 2026-11-26 (audio and licence files only; each Kenney pack's `License.txt` is beside its
+sounds). `SoundBook.recorded` says which file plays as which sound, and `SoundBook.ACTORS` which
+voice line is which cry. The rest of the game's sound is made in code (`game/audio/`, baked to
+`sounds/`).
 
 The camp's serif face is Georgia, a font that ships with Windows, named in `ui/serif.tres`: the game
 ships no font file.
@@ -50,6 +53,7 @@ The bake tools read these. They are git-ignored, and the game never loads them.
 | `quaternius/base_characters/` | Quaternius, *Universal Base Characters* [Standard, free], https://quaternius.itch.io/universal-base-characters | - | 2026-11-25 |
 | `quaternius/animation_library_2/` | Quaternius, *Universal Animation Library 2* [Standard, free], https://quaternius.itch.io/universal-animation-library-2 | Jun 2026 | 2026-11-25 |
 | `mixamo/` | Adobe Mixamo, *Sword And Shield Pack* and *Pro Melee Axe Pack* (free with an Adobe account; usable in games, but the raw files must not be redistributed) | 30 fps FBX | 2026-11-25 |
+| `voices_src/warrior/`, `voices_src/yells/` | The two voice packs above, as downloaded (about 50 MB of WAV) | - | 2026-11-26 |
 
-To rebuild from them: `tools/bake_rig.gd` (the skeleton and library), `tools/bake_mixamo.gd` (the Mixamo
-clips), `tools/author_anims.gd` (our own moves).
+To rebuild from them: `tools/bake_voices.gd` (the voices), `tools/bake_rig.gd` (the skeleton and
+library), `tools/bake_mixamo.gd` (the Mixamo clips), `tools/author_anims.gd` (our own moves).

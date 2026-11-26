@@ -35,10 +35,11 @@ and set out when the journey's four needs are met.
   ruined limbs, the medicines that treat them, wounds carried home and healed overnight or by
   Brother Anselm. A body diagram on the HUD.
 - **Sound:** made in code as the browser version made it, baked once (`tools/bake_sounds.gd`):
-  men's voices (cries, shouts, talk, whistling), the place (wind, fire, water, birds, owl, the
-  drone and tabor of a fight), the cellar's lute, stings. Footfalls by ground, blows on flesh,
-  mail and plate, cloth, coin and creaks are recorded (Kenney, CC0). Enemy footfalls are heard
-  45 m off and placed left, right and behind you.
+  the place (wind, fire, water, birds, owl, the drone and tabor of a fight), the cellar's lute,
+  stings. Recorded: men's voices (two CC0 packs: cries in each man's own voice, words from the
+  actor who speaks, at each man's pitch), footfalls by ground, blows on flesh, mail and plate,
+  cloth, coin and creaks (Kenney, CC0). Enemy footfalls are heard 45 m off and placed left,
+  right and behind you.
 - **Inventory:** a full-screen Tarkov-style screen: you (body and equipment), your belt, pack
   and pouch, and the chest or body you search; a fallen man keeps everything he wore. Every item
   has its picture, drawn as the browser version drew it.
@@ -54,7 +55,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-318 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+323 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)

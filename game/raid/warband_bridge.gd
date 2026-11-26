@@ -446,7 +446,7 @@ func _remove(r: Raider) -> void:
 
 const CHATTER_EVERY := Vector2(6.0, 18.0)
 ## Each man's habit when he thinks nobody is listening, by his voice.
-const HABITS := ["whistle", "hum", "cough", "mutter", "sniff", "mutter", "hum", "whistle"]
+const HABITS := ["whistle", "mutter", "cough", "mutter", "sniff", "mutter", "cough", "whistle"]
 
 var _chatter_t := {}
 

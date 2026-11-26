@@ -253,7 +253,7 @@ func _through_armour(part: String, amount: float, kind: String, quiet: bool) -> 
 	return amount * (1.0 - prot)
 
 
-## A cry, a grunt, a shout (SoundBook.VOICE_KINDS), in this man's own voice.
+## A cry, a grunt, a shout (SoundBook.voice_line), in this man's own voice.
 func voice(kind: String, volume_db := 0.0) -> void:
 	Sounds.voice(get_parent(), speaker, kind, global_position + Vector3.UP * 1.6, boss_voice, volume_db)
 

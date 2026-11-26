@@ -21,7 +21,7 @@ the real thing").
 |---|---|
 | Footfalls by ground (grass, dirt, stone, wood, mud, water), with mail or plate rattle; enemies' footfalls heard before they are seen | Ported, and better: recorded footfalls and blows (Kenney, CC0), enemy steps heard 45 m off, full panning, dulled behind you |
 | Weapon swish by weight; blows on flesh, on mail, on plate; parry, crack of bone | Ported (flesh, mail and plate wired; parry and crack not yet wired to their moments) |
-| Voices: a buzz and breath through three mouth resonances, slid between vowels: cries, grunts, pain, death, alerts ("To me!"), taunts; each man his own pitch; muffled in a closed helm | Ported (eight men's voices and two captains'; no closed-helm muffling yet). Asked for next: recorded human voices speaking English (2026-11-26), waiting on a pack |
+| Voices: a buzz and breath through three mouth resonances, slid between vowels: cries, grunts, pain, death, alerts ("To me!"), taunts; each man his own pitch; muffled in a closed helm | Better: recorded human voices (2026-11-26: John Carroll's Warrior Voice Pack, which speaks, and HaelDB's four yelling men), eight men and two captains by pitch. No closed-helm muffling yet |
 | Idle sounds that give men away: talk through a wall, whistling, humming, a cough; two men talking | Ported |
 | Beasts: wolves (howls at dusk), boar, deer, hounds | Partial: wolves howl far off at dusk; no beasts in the raid yet |
 | The place: wind that gusts and whistles in walls, rain hiss and drops (drumming under a roof), fire breath and crackle, timbers creaking, birds by day, an owl at dusk | Ported (no rain, as in the browser) |

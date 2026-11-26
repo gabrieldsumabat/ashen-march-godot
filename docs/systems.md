@@ -188,16 +188,25 @@ RPG Audio, `assets/kenney/`), each brought level with the rest by a gain in `Sou
 Enemy footfalls carry 45 m, louder than your own, panned at full strength and dulled when behind
 you.
 
+Men's voices are recorded too (`SoundBook.ACTORS`): John Carroll's Warrior Voice Pack, one actor
+who speaks, and HaelDB's yells, four men who only cry out. Each of the eight men cries out (effort,
+hurt, pain, death) in his own voice, and speaks (alarms, taunts, "huh?", grumbling, laughter) in
+the words of the actor who speaks, played at his own pitch so the one actor makes several men.
+Only a cough, a sniff and a whistle are still made.
+
 | File | What it does |
 |---|---|
 | `synth.gd` | The raw stuff: filtered noise bursts, sliding tones, struck metal, rounded notes, plucked strings |
-| `voice.gd` | A voice: a buzz and breath through three mouth resonances, slid between vowels. Cries, grunts, alarms, talk through a wall, whistling, humming |
+| `voice.gd` | A made voice: a buzz and breath through three mouth resonances. Now only a man's cough, sniff and whistle, and the wolves' howl |
+| `wav_file.gd` | Reads a WAV as a pack shipped it, for `tools/bake_voices.gd`, which bakes the voice lines the game uses into small mono copies in `assets/voices/` |
 | `sound_book.gd` | Every sound the game makes: the made ones and how many variants (`tools/bake_sounds.gd` renders them to `assets/sounds/`), and the recorded ones and their files |
 | `sounds.gd` | Plays them: placed in the world, dulled through walls, a stone room's echo under a roof; footfalls by the ground underfoot; each man his own voice |
 | `ambience.gd` | The standing sound of a place: gusting wind, fire, water, birds, owl and crickets at dusk, creaking timbers, the drone and tabor of a fight, the cellar's lute |
 
 After changing `sound_book.gd`, rebake: `godot --headless --path . -s res://tools/bake_sounds.gd`
-(about 15 s). A test checks every sound is baked, heard and unclipped.
+(about 15 s), and `tools/bake_voices.gd` if `ACTORS` changed (it needs the packs in
+`assets/voices_src/`). Tests check every sound is baked, heard and unclipped, and that every man
+has a line for every cry.
 
 ## The campaign: `systems/campaign/`
 

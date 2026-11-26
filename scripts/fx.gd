@@ -81,7 +81,7 @@ const BANK := {
 	"on_plate": [["metal_ring", 0.0], ["clang", -6.0], ["punch", -9.0]],
 	"clang": [["metal_hit", 0.0], ["clang", -3.0]],
 	"thud": [["kick", 0.0], ["thud", -4.0]],
-	"grunt": [["man0_effort", 0.0]],
+	"grunt": [["v_warrior_effort", 0.0]],
 }
 
 

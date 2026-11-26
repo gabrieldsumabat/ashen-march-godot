@@ -200,13 +200,11 @@ static func step_layers(surface: String, kit := "") -> Array:
 	return layers
 
 
-## A man's voice. speaker: his own (0..MEN-1), kept by his number. boss: a captain's deep voice.
+## A man's voice (SoundBook.voice_line). speaker: his own, kept by his number. boss: a captain's.
 static func voice(parent: Node, speaker: int, kind: String, pos: Vector3, boss := false, volume_db := 0.0) -> void:
-	var name := ("boss%d_%s" if boss else "man%d_%s") % [posmod(speaker, SoundBook.BOSSES if boss else SoundBook.MEN), kind]
-	if boss and not SoundBook.BOSS_KINDS.has(kind):
-		name = "man%d_%s" % [posmod(speaker, SoundBook.MEN), kind]
-	var reach: float = {"alert": 70.0, "call": 80.0, "death": 60.0, "pain": 55.0, "roar": 90.0, "mutter": 22.0, "hum": 20.0, "whistle": 30.0, "cough": 25.0, "sniff": 10.0}.get(kind, 40.0)
-	at(parent, name, pos, volume_db, reach)
+	var line := SoundBook.voice_line(speaker, kind, boss)
+	var reach: float = {"alert": 70.0, "call": 80.0, "death": 60.0, "pain": 55.0, "roar": 90.0, "mutter": 22.0, "whistle": 30.0, "cough": 25.0, "sniff": 10.0}.get(kind, 40.0)
+	at(parent, line.name, pos, volume_db, reach, float(line.pitch))
 
 
 ## The harness a man wears, as it sounds: "mail", "plate" or none.
