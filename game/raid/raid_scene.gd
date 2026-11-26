@@ -44,6 +44,7 @@ var _test_face := 0.0
 var _test_still := false
 var _trace := false
 var _test_open := ""   # --open=<container id>: open it at once (Tab's kit view for "kit")
+var _test_smite := false   # --smite: every 4 s the nearest enemy falls to an unblockable blow (checks kills and bodies)
 
 
 ## For captures: --at=x,z puts you somewhere, --face=degrees turns you, --still keeps the
@@ -61,6 +62,8 @@ func _read_test_args() -> void:
 			_trace = true
 		elif a.begins_with("--open="):
 			_test_open = a.substr(7)
+		elif a == "--smite":
+			_test_smite = true
 
 
 func _ready() -> void:
@@ -316,6 +319,8 @@ func _physics_process(dt: float) -> void:
 func _each_second() -> void:
 	if _trace and int(raid.elapsed) % 5 == 0:
 		_print_trace()
+	if _test_smite and int(raid.elapsed) % 4 == 0:
+		_smite_nearest()
 	_apply_sky()
 	_refresh_exits()
 	for id in props:
@@ -342,6 +347,16 @@ func _print_trace() -> void:
 			continue
 		print("  band %d %-8s %-12s obj=%-6s tactic=%-8s agg=%d engaged=%s alive=%d pos=%s dest=%s" % [b.id, b.faction, b.template, b.objective_kind(),
 			b.tactic, b.aggression, str(b.engaged), b.alive_count(), str(Vector2i(b.pos)), str(Vector2i(b.dest)) if b.has_dest else "-"])
+
+
+func _smite_nearest() -> void:
+	var best: Fighter = null
+	for f in get_tree().get_nodes_in_group("fighters"):
+		if f != player and not f.dead and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+			best = f
+	if best:
+		best.receive_blow(player, 9999.0, "head", true, false, false, false, -1.0, true)
+		print("SMITE %s, %d kills, %d containers" % [best.display_name, raid.ledger(0).kills.size(), raid.containers.size()])
 
 
 func _apply_sky() -> void:

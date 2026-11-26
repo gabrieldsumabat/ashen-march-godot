@@ -41,6 +41,10 @@
 
 Changes are verified by running the game, not by asking the user to look.
 
+- **Logic tests (decided 2026-11-26):** every backend rule is a headless test named
+  `when_x_then_y`, written before the game logic uses it. Run `sh tools/test.sh`. See
+  [systems.md](systems.md).
+
 - **Bot fights:** `--bot` fights test waves on its own.
 - **Drills:**
   - `--drill=light|heavy` swings a weapon's chain in place.

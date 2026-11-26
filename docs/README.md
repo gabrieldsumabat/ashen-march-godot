@@ -12,6 +12,7 @@ exists today.
 | [story-and-progression.md](story-and-progression.md) | The premise, quests, a changing world, camp upgrades |
 | [art-and-tech.md](art-and-tech.md) | The art style, the engine, asset rules, and how the game is tested |
 | [roadmap.md](roadmap.md) | The order to build it in |
+| [systems.md](systems.md) | How the code is organised, system by system, and how it is tested |
 
 ## How to read them
 

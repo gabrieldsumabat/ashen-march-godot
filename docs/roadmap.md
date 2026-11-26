@@ -1,23 +1,27 @@
 # Roadmap
 
-The proposed build order. Each step should leave the game playable.
+The build order. Each step should leave the game playable.
 
 1. **Combat slice: mostly done.** Four weapons, blocking, the broken guard, six enemy types and
    squad tactics are all built.
-   - **Left to do:** rebuild the remaining cuts to the swing rules in [combat.md](combat.md),
-     carry over the limb wound penalties, and add the faction set.
-2. **One complete raid: next.** This proves the loop:
-   - a single map, with loot containers;
-   - a grid inventory with weight;
-   - extraction;
-   - death with gear loss.
-3. **The director.** Replace the test waves with groups that have objectives and react to you.
-4. **Camp and survival.** A stash, hunger and thirst, field healing, and the first camp
-   upgrades.
-5. **Traders and quests,** and a second faction.
-6. **More maps:** the three difficulty tiers, the world changing with the story, and night.
+   - **Left to do:** rebuild the remaining cuts to the swing rules in [combat.md](combat.md), and
+     carry over the limb wound penalties.
+2. **The playable demo: built (2026-11-26).** The browser version's systems, ported into the
+   five systems in [systems.md](systems.md), each tested headless:
+   - the camp: stash, kit, traders, quests, the journey;
+   - one complete raid on Dunmere: dynamic loot, exits by rule, captives, hunger and thirst,
+     extraction, gear lost on death;
+   - the director: factions with playbooks of strategies, parties with objectives and tactics,
+     alarms, looting rivals, arrivals, dusk, infighting; factions moving between days;
+   - the party session for drop-in co-op (logic only, no network yet).
+3. **Flesh out one system at a time (next).** The user's plan: take each system in turn. The
+   "Next steps" in [systems.md](systems.md) list what each one is missing.
+4. **More maps:** build St Osyth's Abbey and Aldric's Hold in 3D (their layouts and factions are
+   already in the data), then the world changing with the story, and night.
+5. **Camp depth:** crafting, camp upgrades, healing between raids, and the browser version's
+   gleaners and insurance.
+6. **Co-op over the network:** ENet transport for the party session.
 
-These decisions are needed before step 2 is far along (see [vision.md](vision.md)):
-- single player, co-op or PvP;
-- raid length;
-- ranged weapons.
+The browser version's systems not ported yet: skills that grow with use, camp modules and
+crafting, insurance, gleaners (sending a villager up), the boy's scavenging runs, saved kits,
+feints and yielding, and wolves (no body yet).

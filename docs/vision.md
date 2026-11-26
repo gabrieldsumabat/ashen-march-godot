@@ -43,15 +43,17 @@ into dangerous maps, fight and scavenge, and get out alive with what you found.
 - **Engine: Godot 4.7.2 (decided),** chosen so changes can be tested automatically. See
   [art-and-tech.md](art-and-tech.md).
 
+## Settled questions (decided 2026-11-26)
+
+1. **Players:** "This will be a single player with optional drop in coop on the hosts session."
+   The host's machine owns the raid; guests drop in, bring their own kit and keep what they
+   carry. See the Party System in [systems.md](systems.md).
+2. **Raid length:** "Raid length will depend on the map." Dunmere is 18 minutes, St Osyth's
+   Abbey 24, Aldric's Hold 30.
+3. **Ranged weapons:** "ranged weapons for the player will not be supported." Enemy archers stay
+   off the beginner maps (decided, from the browser version).
+
 ## Open questions
 
-1. **Single player, co-op or PvP? (open)** The browser version added co-op for 2–4 friends.
-   Networking shapes everything, so this is the biggest technical decision.
-   - **Proposed:** single player first, built so co-op can be added later.
-2. **Grounded or supernatural? (open)**
+1. **Grounded or supernatural? (open)**
    - **Proposed:** a light touch. The Ash cultists are strange but human, with no monsters.
-3. **How long is a raid? (open)**
-   - **Proposed:** 20–30 minutes.
-4. **Ranged weapons? (open)** Should the player have bows and crossbows, or should the game stay
-   melee-only? Either way, enemy archers stay off the beginner maps (decided, from the browser
-   version).

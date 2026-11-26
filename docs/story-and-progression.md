@@ -1,9 +1,33 @@
 # Story and progression
 
-## The premise (decided, from the browser version)
+## The premise (decided 2026-11-26)
 
-You are a villager who survived an army sacking your village. Gather what you can, and survive as
-long as you can against bandits, raiders and wildlife.
+> "We are going to adjust the story that you were a mercenary who lost a battle and fled into a
+> ruined village from the looting. Now you protected the survivors and forage for food in the
+> hopes that you all survive. The goal is to build up enough supplies to be able to survive a
+> long journey to safer lands."
+
+- **You:** a mercenary of the Grey Company, which broke at the river. You fled into Dunmere while
+  the Duke's Host and the hill bandits were looting it.
+- **The survivors:** Maud and a handful of villagers hiding in the alehouse cellar. Captives you
+  free in the ruins join them: more hands, and more mouths.
+- **The goal (built):** the journey south. You need provisions for every mouth for ten days on
+  the road, a medicine chest, a cart built in three stages, and a route past the Host's pickets.
+  When all four are met you can set out, which ends the campaign.
+- **The old premise (replaced):** a villager who survived the sack, lasting as long as possible.
+
+## The traders (decided 2026-11-26)
+
+The traders are fixed. Each is unlocked by time or by a quest: rescue them on the map once,
+ransom them, or beat the boss who holds them.
+
+| Trader | Who | Unlocked by |
+|---|---|---|
+| Maud | keeps the survivors | from the start |
+| Ysolde | pedlar | time: day 3 |
+| Osric | the smith, kept roped in his smithy by the Host | rescue |
+| Brother Anselm | infirmarer, held by the Order of the White Hart | ransom (200 silver) |
+| Sergeant Brand | your old quartermaster, Black Tom's prisoner | killing Black Tom |
 
 ## Story through repeatable maps
 
