@@ -120,9 +120,6 @@ func _on_enemy_died(w: Fighter) -> void:
 			var r := f as Raider
 			if r and r.T.get("pool", "") == "fodder" and randf() < 0.5:
 				r.flee()
-	if bot:
-		await get_tree().create_timer(1.6).timeout
-		get_viewport().get_texture().get_image().save_png("res://shots/death.png")
 	if enemies().is_empty() and not spawning and not player.dead:
 		spawning = true
 		await get_tree().create_timer(4.0).timeout
