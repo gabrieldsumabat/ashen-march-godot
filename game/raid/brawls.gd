@@ -1,0 +1,117 @@
+class_name Brawls
+extends RefCounted
+## Fights between hostile parties near you, played out in 3D. When two parties' fighters come
+## close, each turns on the nearest enemy of the other; when a foe falls they find the next.
+## Strike one of them and he turns on you instead. Far from you, the director settles such fights
+## on paper (RaidDirector.resolve_fight), so nothing is fought twice.
+
+const START_RANGE := 12.0
+const NEAR_PLAYER := 70.0
+const FOE_RANGE := 25.0
+const PROVOKED_RANGE := 8.0
+
+var bridge: WarbandBridge
+var fighting := {}   # band id -> true while it brawls with another party
+var _told := {}
+
+
+func _init(b: WarbandBridge) -> void:
+	bridge = b
+
+
+func step() -> void:
+	_start_new()
+	_keep_going()
+
+
+func is_brawling(band_id: int) -> bool:
+	return fighting.has(band_id)
+
+
+func _start_new() -> void:
+	var live := bridge.director.live_bands()
+	for i in live.size():
+		for j in range(i + 1, live.size()):
+			var a := live[i]
+			var b := live[j]
+			if a.breaking or b.breaking or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
+				continue
+			if fighting.has(a.id) and fighting.has(b.id):
+				continue
+			if not (_near_player(a) or _near_player(b)) or _closest(a, b) > START_RANGE:
+				continue
+			_set_upon(a, b)
+			_set_upon(b, a)
+			var key := "%d:%d" % [a.id, b.id]
+			if not _told.has(key):
+				_told[key] = true
+				bridge.director.say("%s and %s are at each other's throats." % [a.display_name(), b.display_name()], "info", "")
+
+
+func _set_upon(band: Warband, foes: Warband) -> void:
+	fighting[band.id] = true
+	bridge.director.report_engaged(band.id, true)
+	var their := bridge.members(foes)
+	for r in bridge.members(band):
+		var foe := _nearest(r, their)
+		if foe:
+			r.retarget(foe)
+			r.engage()
+
+
+## Keep each brawler on a living foe; the provoked turn on you; a party with no foes left goes
+## back to minding you (the bridge lets it go if you're far away).
+func _keep_going() -> void:
+	for band_id in fighting.keys():
+		var band := bridge.director.band(band_id)
+		if band == null or band.is_gone():
+			fighting.erase(band_id)
+			continue
+		var foes_left := false
+		for r in bridge.members(band):
+			if r.last_attacker == bridge.player and r.target != bridge.player and r.global_position.distance_to(bridge.player.global_position) < PROVOKED_RANGE:
+				r.retarget(bridge.player)
+				continue
+			if r.target == bridge.player:
+				continue
+			if r.target == null or not is_instance_valid(r.target) or r.target.dead:
+				var foe := _nearest_foe(r, band)
+				r.retarget(foe if foe else bridge.player)
+				if foe:
+					foes_left = true
+			else:
+				foes_left = true
+		if not foes_left:
+			fighting.erase(band_id)
+
+
+func _nearest_foe(r: Raider, band: Warband) -> Raider:
+	var candidates: Array[Raider] = []
+	for other in bridge.director.live_bands():
+		if other != band and FactionDb.are_hostile(band.faction, other.faction, band.band_no, other.band_no):
+			candidates.append_array(bridge.members(other))
+	var foe := _nearest(r, candidates)
+	return foe if foe and foe.global_position.distance_to(r.global_position) <= FOE_RANGE else null
+
+
+func _nearest(r: Raider, among: Array[Raider]) -> Raider:
+	var best: Raider = null
+	for o in among:
+		if best == null or o.global_position.distance_to(r.global_position) < best.global_position.distance_to(r.global_position):
+			best = o
+	return best
+
+
+func _closest(a: Warband, b: Warband) -> float:
+	var best := INF
+	for ra in bridge.members(a):
+		for rb in bridge.members(b):
+			best = minf(best, ra.global_position.distance_to(rb.global_position))
+	return best
+
+
+func _near_player(band: Warband) -> bool:
+	for r in bridge.members(band):
+		if r.global_position.distance_to(bridge.player.global_position) < NEAR_PLAYER:
+			return true
+	return false

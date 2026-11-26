@@ -31,6 +31,9 @@ var _pips := {}      # Raider -> MeshInstance3D
 var _lost := {}      # band id -> seconds the player has been out of reach
 var _routes := {}    # band id -> {"dest": Vector2, "points": Array[Vector2]}
 var _dice: Dice
+var brawls: Brawls
+var _brawl_t := 0.0
+const BRAWL_EVERY := 0.5
 
 
 func setup(raid_scene: Node3D, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
@@ -39,6 +42,7 @@ func setup(raid_scene: Node3D, dir: RaidDirector, raid_state: RaidState, you: Pl
 	raid = raid_state
 	player = you
 	_dice = Dice.new(raid.seed_value).fork("bodies")
+	brawls = Brawls.new(self)
 	Raider.tokens.clear()
 	Raider.max_attackers = 1
 	for b in director.bands:
@@ -91,6 +95,10 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	_brawl_t += dt
+	if _brawl_t >= BRAWL_EVERY:
+		_brawl_t = 0.0
+		brawls.step()
 	var rushing := false
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
@@ -155,6 +163,9 @@ func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
 
 
 func _watch_for_disengage(b: Warband, list: Array, dt: float) -> void:
+	if brawls.is_brawling(b.id):
+		_lost[b.id] = 0.0
+		return
 	var near := false
 	for r in list:
 		if r and not r.dead and r.global_position.distance_to(player.global_position) < DISENGAGE_DISTANCE:
@@ -235,7 +246,7 @@ func _drop_offstage_dead(b: Warband, list: Array) -> void:
 			_drop_body(b, i, r.global_position)
 			if _pips.has(r):
 				_pips.erase(r)
-			r.queue_free()
+			_remove(r)
 			list[i] = null
 
 
@@ -245,7 +256,7 @@ func _leave(b: Warband, list: Array) -> void:
 		var r: Raider = list[i]
 		if r and not r.dead and r.global_position.distance_to(player.global_position) > LEAVE_UNSEEN:
 			_pips.erase(r)
-			r.queue_free()
+			_remove(r)
 			list[i] = null
 
 
@@ -268,11 +279,21 @@ func _update_pips(b: Warband, list: Array) -> void:
 		if b.breaking or r.state == "flee":
 			state = "breaking"
 		elif r.engaged:
-			state = "hostile"
+			# fighting you: red; fighting someone else: amber, an opening
+			state = "hostile" if r.target == player else "wary"
 		elif d < maxf(r.notice_range, 4.0) * 1.8:
 			state = "wary"
 		pip.material_override = Mats.glow(Palette.AWARENESS[state])
 		pip.rotation.y += 0.05
+
+
+## A party's living bodies.
+func members(b: Warband) -> Array[Raider]:
+	var out: Array[Raider] = []
+	for r in bodies.get(b.id, []):
+		if r and is_instance_valid(r) and not r.dead:
+			out.append(r)
+	return out
 
 
 func _leader(list: Array) -> Raider:
@@ -293,3 +314,14 @@ func faction_of(f: Fighter) -> String:
 			var b := director.band(band_id)
 			return b.faction if b else ""
 	return ""
+
+
+## Takes a body out of the world. Anyone fighting him turns back to you first, so no fighter is
+## left aiming at something that no longer exists.
+func _remove(r: Raider) -> void:
+	for list in bodies.values():
+		for other in list:
+			if other and is_instance_valid(other) and other != r and other.target == r:
+				other.retarget(player)
+	_pips.erase(r)
+	r.queue_free()

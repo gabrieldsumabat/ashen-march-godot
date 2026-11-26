@@ -92,10 +92,12 @@ sight, savage ones never break. Blood and dusk raise it.
 
 **3D side:** `game/raid/warband_bridge.gd` gives parties bodies (Raiders in faction sashes),
 walks them in formation along planned routes, engages them when one notices you, reports
-positions, fights and deaths back, and turns the dead into bodies to search.
+positions, fights and deaths back, and turns the dead into bodies to search. `brawls.gd` plays out
+fights between hostile parties within 70 m of you: each fighter turns on the nearest enemy of the
+other party, and anyone you strike turns on you. Their pips go amber while they fight someone else.
 
-**Next steps:** fights between factions near the player played out in 3D (now only resolved when
-far away); wolves need a body; feints and yielding from the browser version; the Ash cultists.
+**Next steps:** tune how often parties clash (the green, where looters and patrols meet, can turn
+bloody fast); wolves need a body; feints and yielding from the browser version; the Ash cultists.
 
 ## 4. Party System (co-op): `systems/party/`
 

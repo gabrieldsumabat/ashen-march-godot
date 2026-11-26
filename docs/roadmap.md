@@ -18,10 +18,10 @@ The build order. Each step should leave the game playable.
    "Next steps" in [systems.md](systems.md) list what each one is missing.
 4. **More maps:** build St Osyth's Abbey and Aldric's Hold in 3D (their layouts and factions are
    already in the data), then the world changing with the story, and night.
-5. **Camp depth:** crafting, camp upgrades, healing between raids, and the browser version's
-   gleaners and insurance.
+5. **Camp depth:** the camp works and crafting are ported (five works, seven recipes); still to
+   come are healing between raids and the browser version's gleaners and insurance.
 6. **Co-op over the network:** ENet transport for the party session.
 
-The browser version's systems not ported yet: skills that grow with use, camp modules and
-crafting, insurance, gleaners (sending a villager up), the boy's scavenging runs, saved kits,
-feints and yielding, and wolves (no body yet).
+The browser version's systems not ported yet: skills that grow with use, the hearth, rain butt,
+pell and boy's perch works, insurance, gleaners (sending a villager up), the boy's scavenging runs,
+saved kits, feints and yielding, and wolves (no body yet).

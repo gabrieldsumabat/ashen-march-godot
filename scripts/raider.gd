@@ -128,11 +128,13 @@ const POOL_SIZE := {"fodder": 1, "elite": 1}
 static var max_attackers := 1
 
 
+## Tokens are counted per target, so two factions fighting each other near you don't take turns
+## with the blades aimed at you. (In the arena everyone's target is you, as before.)
 static func take_token(r: Raider) -> bool:
 	tokens = tokens.filter(func(x): return is_instance_valid(x) and not x.dead)
 	if r in tokens:
 		return true
-	if tokens.size() >= max_attackers:
+	if _holders(r.target) >= max_attackers:
 		return false
 	tokens.append(r)
 	return true
@@ -142,10 +144,22 @@ static func release_token(r: Raider) -> void:
 	tokens.erase(r)
 
 
+static func _holders(t: Fighter) -> int:
+	return tokens.filter(func(x): return is_instance_valid(x) and not x.dead and x.target == t).size()
+
+
 func is_waiting() -> bool:
 	if self in Raider.tokens:
 		return false
-	return Raider.tokens.filter(func(x): return is_instance_valid(x) and not x.dead).size() >= max_attackers
+	return _holders(target) >= max_attackers
+
+
+## Turn on someone else (the director's bridge uses this when factions clash near you).
+func retarget(t: Fighter) -> void:
+	if t == target:
+		return
+	release_token(self)
+	target = t
 
 
 # ------------------------------------------------------------------ director control

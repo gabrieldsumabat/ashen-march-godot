@@ -27,8 +27,11 @@ and set out when the journey's four needs are met.
   standing levels, daily stock limits, barter.
 - **Director:** four factions with playbooks; every party has a strategy (objective + tactic)
   chosen by its faction and make-up. Patrols, guards, looters who strip containers before you,
-  hunters answering alarms, arrivals by the roads, notables, dusk boldness, infighting far from
-  you. Between days, factions recover, bandits drift toward the richest map, the Order arrives.
+  hunters answering alarms, arrivals by the roads, notables, dusk boldness. Hostile parties fight
+  each other: played out in 3D near you, settled on paper far away. Between days, factions
+  recover, bandits drift toward the richest map, the Order arrives.
+- **Camp works:** five works to build in the cellar (food goes further, fewer night raids, more
+  stash, a herb bed, a workbench) and seven things to make.
 - **Party (co-op):** the session rules for drop-in co-op on the host's session and a validated
   message format. No network transport yet; the demo runs a party of one through it.
 - **UI:** colour drives every interaction: green you can, amber at a cost, red you can't, gold
@@ -36,7 +39,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-208 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+225 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -77,8 +80,8 @@ camps with tents and fires, the green's well and gallows, and a forest ring.
 
 - **Demo:**
   - Only Dunmere is built in 3D; the Abbey and the Hold exist as data and show "Not built yet".
-  - Parties of different factions near you both attack you rather than each other; their fights
-    are only resolved when far from you.
+  - Parties clash often around the green, where looters and patrols meet: in one test five
+    enemies fell to each other in the first 40 seconds. Untuned.
   - Wolves have no body, so they never appear in the 3D raid.
   - Enemies fighting you chase you in a straight line and can catch on walls inside buildings.
   - Hits to the head from behind are brutal (a Host halberdier took 94 health): the arena's
