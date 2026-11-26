@@ -190,6 +190,7 @@ func _tending() -> Control:
 	b.pressed.connect(func() -> void:
 		if camp.tend_all():
 			screen.toast("He works in silence. It hurts, and then it does not.", Palette.GOOD)
+			Game.save()
 			screen.refresh())
 	return b
 
