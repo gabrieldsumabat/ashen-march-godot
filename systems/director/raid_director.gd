@@ -30,6 +30,9 @@ const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
 const LEADER_ESCAPES := 0.45       # a beaten party's boss or lieutenant gets away from an off-map fight
 const HOLDING := 1.5               # how much harder men fight to hold their post
+const GATE_INSIDE := 5.0           # metres inside a way out that a party holding it stands
+const GATE_HOLD_RANGE := 9.0       # how near its post a party must be for the gate to be held
+const GATE_CLEAR_OF_START := 30.0  # no party holds a gate this near the road you came in by
 
 var raid: RaidState
 var dice: Dice
@@ -97,7 +100,11 @@ func populate() -> void:
 				b.tactic = StrategyBook.tactic_of(b.strategy)
 			else:
 				b.post = free_posts.pop_back()
-		b.pos = b.post if b.objective_kind() == "guard" else _spawn_point(b)
+		if b.objective_kind() == "gate":
+			b.gate = free_gate(b)
+			if b.gate != "":
+				b.post = gate_post(b.gate)
+		b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
 		_add(b)
 	if raid.event == "hunt":
 		_send_hunting_party()
@@ -354,6 +361,7 @@ func step() -> void:
 	_run_alarm()
 	_run_arrivals()
 	_run_dusk()
+	_update_held()
 	for b in bands:
 		if b.is_gone():
 			continue
@@ -542,12 +550,12 @@ func _run_infighting() -> void:
 ## post fight harder for it.
 ## Men holding a post (a hall, a gate) fight harder for it.
 func _holding(b: Warband) -> float:
-	return HOLDING if b.objective_kind() == "guard" else 1.0
+	return HOLDING if b.objective_kind() in ["guard", "gate"] else 1.0
 
 
 func resolve_fight(a: Warband, b: Warband) -> Warband:
-	var sa := a.strength() * _holding(a)
-	var sb := b.strength() * _holding(b)
+	var sa := a.strength() * _holding(a) * FactionDb.drill(a.faction)
+	var sb := b.strength() * _holding(b) * FactionDb.drill(b.faction)
 	var winner := a if dice.chance(sa / maxf(0.01, sa + sb)) else b
 	var loser := b if winner == a else a
 	var cost := loser.strength() * 0.5
@@ -628,6 +636,45 @@ func note_left(b: Warband) -> void:
 
 
 # ------------------------------------------------------------------ helpers for objectives
+
+## A way out for a party to hold: the nearest one nobody else holds, never the road you came in by
+## (you would walk into them). "" if there is none.
+func free_gate(b: Warband) -> String:
+	var taken := {}
+	for o in bands:
+		if o != b and not o.is_gone() and o.gate != "":
+			taken[o.gate] = true
+	var start_pos := Vector2.INF
+	for s in raid.map.get("starts", []):
+		if s.id == raid.start_id:
+			start_pos = s.pos
+	var best := ""
+	var best_d := INF
+	for e in raid.map.get("exits", []):
+		if taken.has(e.id) or e.id == raid.start_id or (start_pos != Vector2.INF and e.pos.distance_to(start_pos) < GATE_CLEAR_OF_START):
+			continue
+		var d: float = e.pos.distance_to(b.pos)
+		if d < best_d:
+			best_d = d
+			best = e.id
+	return best
+
+
+## Where a party holding a gate stands: a few metres inside it.
+func gate_post(exit_id: String) -> Vector2:
+	for e in raid.map.get("exits", []):
+		if e.id == exit_id:
+			return clamp_to_map(e.pos + (hub() - e.pos).normalized() * GATE_INSIDE)
+	return hub()
+
+
+## Which ways out are held this second: by whom, for the exits' lights (RaidState.exit_state).
+func _update_held() -> void:
+	raid.held_exits = {}
+	for b in bands:
+		if not b.is_gone() and b.gate != "" and b.objective_kind() == "gate" and b.pos.distance_to(b.post) <= GATE_HOLD_RANGE:
+			raid.held_exits[b.gate] = b.faction
+
 
 func say(text: String, severity: String, faction: String) -> void:
 	events.append({"text": Wording.sentence(text), "severity": severity, "faction": faction})

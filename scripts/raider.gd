@@ -515,10 +515,12 @@ func _ready() -> void:
 		look["shirt"] = shirt
 		if kind != "thrall":
 			look["sleeve"] = shirt.darkened(0.12)
-	look["helmet"] = T.has("gear")
+	look["helmet"] = T.has("gear") or Armour.covers_head(kit)
 	Blocky.body(skel, look)
 	if T.has("gear"):
 		Armour.dress(skel, T.gear)
+	elif not kit.is_empty():
+		Armour.from_kit(skel, kit)
 	# sword in the right hand
 	var grip := BoneAttachment3D.new()
 	grip.bone_name = "hand_r"

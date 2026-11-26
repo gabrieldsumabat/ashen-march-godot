@@ -26,6 +26,16 @@ const KITS := {
 		"weapon": [["greatsword", 0.7], ["longsword", 0.3]], "head": [["great_helm", 0.5], ["bascinet", 0.5]], "body": [["plate_harness", 0.5], ["brigandine", 0.5]],
 		"legs": [["plate_greaves", 0.5], ["mail_chausses", 0.5]], "belt": [["baldric", 0.4], ["pouch_belt", 0.6]]},
 }
+## What a faction's men wear over their kind's usual kit: the Duke's Host are the best armed men in
+## the ruins, in mail and helms. slot -> [[item, weight]], as KITS.
+const FACTION_KITS := {
+	"host": {
+		"marauder": {"weapon": [["bearded_axe", 1.0]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]], "head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]],
+			"legs": [["padded_chausses", 0.7], ["", 0.3]], "belt": [["leather_belt", 1.0]]},
+		"raider": {"weapon": [["arming_sword", 0.8], ["falchion", 0.2]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]],
+			"legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["pouch_belt", 1.0]]},
+	},
+}
 const WEAR := Vector2(0.25, 0.8)
 
 
@@ -55,6 +65,11 @@ static func roll(unit: String, dice: Dice, overrides := {}) -> Dictionary:
 			it.condition = dice.range_f(WEAR.x, WEAR.y)
 		out[slot] = it
 	return out
+
+
+## A faction's kit for one of its men, over his kind's (FACTION_KITS): slot -> choices.
+static func faction_kit(faction: String, unit: String) -> Dictionary:
+	return FACTION_KITS.get(faction, {}).get(unit, {})
 
 
 ## What a kit weighs, in kg.

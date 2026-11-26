@@ -31,6 +31,7 @@ var bot_style := "mixed"
 var report := false
 var foe_guards := false
 var style := ""         # --style=<gang style>: the waves are dressed and armed as that bandit gang (GangStyles)
+var faction := ""       # --faction=host: the waves are dressed and armed as that faction's men (UnitKits.FACTION_KITS)
 var _report_t := 0.0
 var _wave_began := 0.0
 
@@ -72,6 +73,8 @@ func _ready() -> void:
 			foe_guards = true
 		elif a.begins_with("--style="):
 			style = a.substr(8)
+		elif a.begins_with("--faction="):
+			faction = a.substr(10)
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -141,6 +144,9 @@ func _spawn_wave() -> void:
 		if style != "":
 			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), GangStyles.kit_for(style, r.kind))
 			r.shirt = GangStyles.colour(style)
+		elif faction != "":
+			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), UnitKits.faction_kit(faction, r.kind))
+			r.shirt = Color(str(FactionDb.FACTIONS[faction].get("livery", "808080")))
 		add_child(r)
 		GangLooks.mark(r, style)
 		# they come out of the trees in a loose arc ahead of you

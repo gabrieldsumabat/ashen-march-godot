@@ -142,6 +142,16 @@ Traders put a price on the boss of a gang that grows strong (renown 6; `systems/
 trader it hurts most posts a quest to kill whoever leads it when you find him, paid in silver and
 goods; it is withdrawn if the gang is swallowed or scatters. The Raid tab lists the gangs.
 
+**The Duke's Host** (decided 2026-11-26): small squads of two or three, no levies (a man-at-arms
+and an axeman, a halberdier and an axeman, two men-at-arms and an axeman; a knight and a halberdier
+from tier 2), the best armed in the ruins (`UnitKits.FACTION_KITS`: mail and helms) in red livery.
+They hold a post, hold a gate (`HoldGateObjective`: a way out they stand on shows amber, "held by
+the Duke's Host", and stays open; never the road you came in by) or walk between posts. Drilled
+(`FactionDb.drill`), they beat a bandit party off the map more often than not (58 to 75% against
+new gangs). The Host starts strong and grows every day; every man it loses on a map, to anyone,
+drains it there, and half of that goes to the gangs and the Order on that map. Every man's kit is
+drawn on him (`Armour.from_kit`): his helm or coif, mail, brigandine, plates or leather.
+
 **A strategy is an objective plus a tactic.** The objective moves the party; the tactic decides,
 once it fights, each member's role (press, flank or hold), how many may attack at once, how
 close you can come before it commits, and how easily it breaks.

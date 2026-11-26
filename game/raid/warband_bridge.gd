@@ -81,6 +81,8 @@ func spawn(b: Warband) -> void:
 		r.kit = UnitKits.roll(r.kind, _dice, kit_overrides(b, r.kind))
 		if b.style != "":
 			r.shirt = GangStyles.colour(b.style)
+		elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):
+			r.shirt = Color(str(FactionDb.FACTIONS[b.faction].livery))
 		scene.add_child(r)
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)
@@ -93,9 +95,10 @@ func spawn(b: Warband) -> void:
 	bodies[b.id] = list
 
 
-## What a man of this party wears beyond his kind's usual kit: his gang's style.
+## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's
+## (the Host's mail and helms).
 func kit_overrides(b: Warband, unit: String) -> Dictionary:
-	return GangStyles.kit_for(b.style, unit) if b.style != "" else {}
+	return GangStyles.kit_for(b.style, unit) if b.style != "" else UnitKits.faction_kit(b.faction, unit)
 
 
 ## A boss's or lieutenant's health, his name over his head; a gang's way of fighting; the sash of

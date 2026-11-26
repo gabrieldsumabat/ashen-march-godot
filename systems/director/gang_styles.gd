@@ -17,7 +17,7 @@ extends RefCounted
 const STYLES := {
 	"brutes": {
 		"names": ["the Gallows Lot", "the Hammermen", "the Butcher's Boys"],
-		"colour": "7a2a24", "mark": "band", "roster": [["marauder", 3.0], ["thrall", 2.0]], "elite": "raider",
+		"colour": "5c3a1e", "mark": "band", "roster": [["marauder", 3.0], ["thrall", 2.0]], "elite": "raider",
 		"strategies": [["pillage", 3.0], ["scavenge", 1.0]],
 		"heavy": 0.55, "feint": 0.0, "parry": 0.0, "pace": 0.95, "aggression": 2, "morale": 0.4, "wants": ["iron"],
 		"kits": {

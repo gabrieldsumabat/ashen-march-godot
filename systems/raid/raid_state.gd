@@ -19,6 +19,7 @@ var containers := {}       # id -> RaidContainer
 var road_open := ""        # the one road exit rolled open this raid
 var captives := {}         # key -> {"key", "id", "name", "pos", "freed_by"}
 var spent := {}            # quest items that no longer turn up (QuestLog.spent_items)
+var held_exits := {}       # exit id -> the faction whose party stands on it (RaidDirector)
 var ledgers := {}          # member id -> {"kills": [], "visited": [], "freed": []}
 var turned := {}           # keys turned in a lock this raid: each stays there, and opens every
                            # lock of its own on the map (a room of chests, the tunnel beyond)
@@ -55,7 +56,15 @@ func is_over() -> bool:
 
 ## carrier: {"coin": int, "keys": [ids], "heavy": bool} (Loadout.carrier_view).
 ## state: "open" (green), "conditional" (amber: open at a price) or "closed" (red).
+## A way out that a party holds stays open but shows amber: you can go, if you get past them.
 func exit_state(exit_id: String, carrier: Dictionary) -> Dictionary:
+	var st := _exit_by_rule(exit_id, carrier)
+	if held_exits.has(exit_id) and st.state != "closed":
+		return {"state": "conditional", "reason": "%s; held by %s" % [st.reason, FactionDb.called(str(held_exits[exit_id]))]}
+	return st
+
+
+func _exit_by_rule(exit_id: String, carrier: Dictionary) -> Dictionary:
 	var e := MapDb.exit_def(map_id, exit_id)
 	if e.is_empty():
 		return {"state": "closed", "reason": "No such way out"}

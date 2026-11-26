@@ -20,7 +20,7 @@ const MAPS := {
 	"dunmere": {
 		"name": "Dunmere", "sub": "the burned village", "tier": 1, "minutes": 18, "built": true, "layout": "dunmere",
 		"blurb": "The village your company fled into. Bandits strip it house by house; the Host's tithe-takers camp in the east wood.",
-		"presence": {"host": 0.45, "bandits": 0.7, "order": 0.0, "beasts": 0.25},
+		"presence": {"host": 0.55, "bandits": 0.7, "order": 0.0, "beasts": 0.25},
 		"starts": [
 			{"id": "south_ford", "name": "The South Ford", "at": Vector2i(60, 113)},
 			{"id": "charcoal_trail", "name": "The Charcoal Trail", "at": Vector2i(6, 70)},

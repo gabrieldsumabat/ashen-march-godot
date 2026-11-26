@@ -84,3 +84,73 @@ static func _sphere(r: float, h: float) -> SphereMesh:
 	s.rings = 4
 	s.is_hemisphere = false
 	return s
+
+
+## What a man's kit shows on him (UnitKits), for the kinds without a fixed suit: his helm or coif,
+## his mail, brigandine, plates or leather jack, his mail or plate leggings.
+static func from_kit(skel: Skeleton3D, kit: Dictionary) -> void:
+	var iron := Sword.crunchy(Color(0.36, 0.35, 0.33), 16, 0.6, 1.0)
+	iron.metallic = 0.55
+	iron.roughness = 0.55
+	var mail := Sword.crunchy(Color(0.43, 0.43, 0.42), 16, 0.6, 1.0)
+	mail.metallic = 0.45
+	mail.roughness = 0.7
+	var black := Sword.crunchy(Color(0.16, 0.15, 0.15), 16, 0.6, 1.0)
+	black.metallic = 0.6
+	var leather := Sword.crunchy(Color(0.3, 0.21, 0.14))
+	var padding := Sword.crunchy(Color(0.62, 0.56, 0.44))
+	var B := func(bone: String, size: Vector3, mat: Material, at: Vector3) -> void:
+		Blocky.box_on(skel, bone, size, mat, at)
+	match _id(kit, "head"):
+		"coif":
+			B.call("Head", Vector3(0.29, 0.08, 0.29), padding, Vector3(0, 0.26, -0.01))
+			B.call("Head", Vector3(0.29, 0.24, 0.05), padding, Vector3(0, 0.15, -0.13))
+		"nasal_helm":
+			B.call("Head", Vector3(0.28, 0.11, 0.28), iron, Vector3(0, 0.27, 0))
+			B.call("Head", Vector3(0.04, 0.13, 0.03), iron, Vector3(0, 0.15, 0.15))
+		"kettle_helm":
+			B.call("Head", Vector3(0.28, 0.12, 0.28), iron, Vector3(0, 0.27, 0))
+			B.call("Head", Vector3(0.42, 0.03, 0.42), iron, Vector3(0, 0.22, 0))
+		"bascinet":
+			B.call("Head", Vector3(0.3, 0.32, 0.3), iron, Vector3(0, 0.14, 0))
+			B.call("Head", Vector3(0.22, 0.03, 0.02), Armour._dark(), Vector3(0, 0.15, 0.155))
+		"great_helm":
+			B.call("Head", Vector3(0.3, 0.34, 0.3), black, Vector3(0, 0.12, 0))
+			B.call("Head", Vector3(0.24, 0.03, 0.02), Armour._dark(), Vector3(0, 0.15, 0.155))
+	match _id(kit, "body"):
+		"mail_hauberk":
+			B.call("spine_03", Vector3(0.46, 0.32, 0.3), mail, Vector3(0, 0.1, 0))
+			B.call("spine_01", Vector3(0.4, 0.26, 0.28), mail, Vector3(0, 0.06, 0))
+			for s in ["l", "r"]:
+				B.call("upperarm_" + s, Vector3(0.17, 0.22, 0.17), mail, Vector3(0, -0.06, 0))
+		"brigandine":
+			B.call("spine_03", Vector3(0.44, 0.3, 0.28), leather, Vector3(0, 0.1, 0))
+			B.call("spine_01", Vector3(0.38, 0.22, 0.26), leather, Vector3(0, 0.08, 0))
+			for s in ["l", "r"]:
+				B.call("upperarm_" + s, Vector3(0.16, 0.12, 0.16), iron, Vector3(0, 0.02, 0))
+		"plate_harness":
+			B.call("spine_03", Vector3(0.48, 0.38, 0.32), black, Vector3(0, 0.1, 0))
+			B.call("spine_01", Vector3(0.42, 0.26, 0.3), black, Vector3(0, 0.08, 0))
+		"leather_jack":
+			B.call("spine_03", Vector3(0.44, 0.3, 0.28), leather, Vector3(0, 0.1, 0))
+	match _id(kit, "legs"):
+		"mail_chausses":
+			for s in ["l", "r"]:
+				B.call("thigh_" + s, Vector3(0.18, 0.3, 0.18), mail, Vector3(0, -0.2, 0))
+		"plate_greaves":
+			for s in ["l", "r"]:
+				B.call("calf_" + s, Vector3(0.16, 0.3, 0.16), black, Vector3(0, -0.2, 0))
+
+
+## Whether a kit covers the head (a helm or a coif): the hair goes under it.
+static func covers_head(kit: Dictionary) -> bool:
+	return _id(kit, "head") != ""
+
+
+## A metal helm, not a coif: no gang mark goes over it.
+static func helmed(kit: Dictionary) -> bool:
+	return _id(kit, "head") in ["nasal_helm", "kettle_helm", "bascinet", "great_helm"]
+
+
+static func _id(kit: Dictionary, slot: String) -> String:
+	return (kit[slot] as Item).id if kit.has(slot) else ""

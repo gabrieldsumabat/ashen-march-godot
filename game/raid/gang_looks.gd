@@ -13,7 +13,7 @@ const BLOCKS := {
 
 
 static func mark(r: Raider, style: String) -> void:
-	if style == "" or r.T.has("gear"):
+	if style == "" or r.T.has("gear") or Armour.helmed(r.kit):
 		return
 	var mat := Mats.flat(GangStyles.colour(style).lightened(0.08))
 	var front := Blocky._front(r.skel)

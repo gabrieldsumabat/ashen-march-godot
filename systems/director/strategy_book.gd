@@ -24,6 +24,7 @@ const STRATEGIES := {
 	"pillage": {"objective": "loot", "tactic": "rush", "label": "pillaging"},
 	"manhunt": {"objective": "hunt", "tactic": "flank", "label": "hunting"},
 	"prowl": {"objective": "prowl", "tactic": "rush", "label": "prowling"},
+	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
 }
 
 ## attackers: how many may swing at once (a savage party one more). crowd: how near you may come
@@ -38,9 +39,9 @@ const TACTICS := {
 
 const BOOK := {
 	"host": {
-		"elite_led": [["patrol_line", 3.0], ["hold_post", 2.0], ["sweep_flank", 2.0]],
-		"fodder_pack": [["patrol_rush", 3.0], ["pillage", 1.0]],
-		"lone_elite": [["hold_post", 3.0], ["patrol_line", 1.0]],
+		"elite_led": [["hold_post", 3.0], ["hold_gate", 2.0], ["patrol_line", 3.0]],
+		"fodder_pack": [["patrol_line", 2.0], ["hold_gate", 1.0]],
+		"lone_elite": [["hold_post", 2.0], ["hold_gate", 1.0]],
 		"lone": [["patrol_line", 1.0]],
 	},
 	"bandits": {

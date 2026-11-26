@@ -17,6 +17,7 @@ var style := ""              # bandits only: how its gang fights (GangStyles)
 var morale := 1.0            # times the chance it breaks when its elite falls
 var feud := -1               # a gang it has a grudge against, if that gang is here
 var in_hall := false         # it holds the hall (the map's boss post)
+var gate := ""               # the way out it holds (HoldGateObjective)
 var template := ""
 var units: Array[String] = []
 var alive: Array[bool] = []

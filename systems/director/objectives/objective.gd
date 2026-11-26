@@ -22,6 +22,8 @@ static func make(objective_kind: String) -> Objective:
 			return ProwlObjective.new()
 		"feud":
 			return FeudObjective.new()
+		"gate":
+			return HoldGateObjective.new()
 	push_error("unknown objective " + objective_kind)
 	return PatrolObjective.new()
 
