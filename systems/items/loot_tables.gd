@@ -1,0 +1,34 @@
+class_name LootTables
+extends RefCounted
+## What each kind of container, body and corpse can hold.
+##   rolls: [min, max] items drawn
+##   items: [id, weight, min count, max count, min tier, max tier]  (id "" = nothing)
+## Tier 1 is the beginner map, 3 the expert one.
+
+const TABLES := {
+	"chest": {"rolls": [2, 4], "items": [["coin", 6, 15, 60], ["silver_ring", 2], ["goblet", 1.5], ["candlestick", 2], ["rosary", 2], ["spice", 1], ["silk", 0.8], ["falchion", 1], ["tincture", 0.6], ["comb", 1], ["amber", 0.8, 1, 1, 2], ["psalter", 0.3, 1, 1, 2], ["saffron", 0.4, 1, 1, 2], ["leather_belt", 0.8]]},
+	"crate": {"rolls": [1, 3], "items": [["bandage", 4, 1, 2], ["salve", 2], ["poultice", 1], ["splint", 1.2], ["salt_pork", 3], ["bread", 3, 1, 2], ["ale", 2.5], ["nails", 3, 1, 3], ["iron_ingot", 2], ["tallow", 2], ["hatchet", 1], ["timber", 3, 1, 2], ["cloth", 3, 1, 3], ["rope", 1.5], ["grain", 1.2], ["leather", 1.2], ["pitch", 1], ["charcoal", 1.5, 1, 3], ["waterskin", 1]]},
+	"sack": {"rolls": [1, 2], "items": [["bread", 4, 1, 2], ["turnip", 4, 1, 3], ["salt_pork", 2], ["tallow", 2], ["nails", 2], ["coin", 2, 3, 15], ["rosary", 1], ["grain", 2], ["cloth", 2, 1, 2], ["herbs", 1], ["apple", 3, 1, 3], ["dried_fish", 2, 1, 2], ["cheese", 1.5], ["", 2]]},
+	"barrel": {"rolls": [1, 2], "items": [["ale", 4, 1, 2], ["salt_pork", 3], ["dried_fish", 3, 1, 3], ["apple", 3, 1, 4], ["grain", 2], ["pitch", 1], ["cheese", 1.5], ["", 2]]},
+	"rack": {"rolls": [1, 2], "items": [["hatchet", 3], ["spear", 2], ["falchion", 1.5], ["arming_sword", 1], ["bearded_axe", 1, 1, 1, 2], ["coif", 1.5], ["nasal_helm", 1.2], ["kettle_helm", 1, 1, 1, 2], ["gambeson", 1], ["whetstone", 1], ["boar_spear", 0.6, 1, 1, 2]]},
+	"armoury": {"rolls": [2, 3], "items": [["arming_sword", 2], ["longsword", 1.2], ["greatsword", 0.5, 1, 1, 3], ["bearded_axe", 1.5], ["boar_spear", 1], ["mail_hauberk", 0.8], ["brigandine", 0.6, 1, 1, 3], ["kettle_helm", 1.5], ["bascinet", 0.7], ["great_helm", 0.25, 1, 1, 3], ["mail_chausses", 0.8], ["plate_greaves", 0.3, 1, 1, 3], ["whetstone", 1.5], ["pouch_belt", 0.8]]},
+	"toolbox": {"rolls": [2, 3], "items": [["nails", 4, 2, 5], ["hammer", 1.5], ["saw", 1], ["tongs", 1], ["needle", 1.2], ["whetstone", 1.5], ["flint", 1.5], ["rope", 2], ["pitch", 1.5], ["leather", 2], ["iron_ingot", 2, 1, 2], ["charcoal", 2, 1, 3], ["timber", 2, 1, 2]]},
+	"desk": {"rolls": [1, 3], "items": [["coin", 3, 10, 40], ["dispatch", 2], ["writ", 0.4, 1, 1, 2], ["rosary", 1], ["tallow", 2], ["psalter", 0.5, 1, 1, 2], ["silver_ring", 0.8], ["comb", 0.8], ["keyring", 0.3, 1, 1, 2], ["", 2]]},
+	"medchest": {"rolls": [2, 3], "items": [["bandage", 4, 1, 3], ["ligature", 2.5], ["salve", 3], ["poultice", 2], ["splint", 2], ["willow", 3, 1, 3], ["tincture", 1], ["surgeon_roll", 0.5], ["herbs", 2, 1, 3], ["honey", 1], ["cloth", 2, 1, 3]]},
+	"altar": {"rolls": [1, 3], "items": [["candlestick", 3], ["rosary", 3], ["goblet", 2], ["chalice", 0.8, 1, 1, 2], ["gold_cross", 0.4, 1, 1, 2], ["psalter", 0.8], ["reliquary", 0.5], ["coin", 2, 5, 30], ["tallow", 2, 1, 3]]},
+	"coffer": {"rolls": [3, 5], "items": [["coin", 5, 60, 200], ["silver_ring", 2], ["amber", 2], ["chalice", 1, 1, 1, 2], ["gold_cross", 0.8, 1, 1, 2], ["silver_dish", 1.2], ["saffron", 1.2], ["silk", 1.5], ["spice", 1.5], ["psalter", 0.8], ["tapestry", 0.5], ["writ", 0.6], ["goblet", 2], ["reliquary", 0.8]]},
+	"cache": {"rolls": [2, 3], "items": [["coin", 4, 20, 80], ["silver_ring", 2], ["amber", 1.5], ["tincture", 1], ["spice", 1], ["comb", 1], ["goblet", 1], ["whetstone", 1]]},
+	"remains": {"rolls": [1, 2], "items": [["coin", 4, 2, 20], ["rosary", 2], ["bandage", 2], ["hatchet", 1], ["silver_ring", 1], ["bread", 1], ["cloth", 2, 1, 2], ["rope", 1], ["willow", 1], ["", 2]]},
+	"woodpile": {"rolls": [2, 3], "items": [["timber", 5, 1, 3], ["nails", 1, 1, 3], ["charcoal", 1, 1, 2]]},
+	"herbpatch": {"rolls": [1, 2], "items": [["herbs", 3, 1, 3], ["willow", 1, 1, 2]]},
+	"cartwreck": {"rolls": [1, 2], "items": [["wheel", 2], ["timber", 3, 1, 2], ["nails", 2, 1, 3], ["rope", 1.5], ["iron_ingot", 1]]},
+	"pockets_poor": {"rolls": [0, 2], "items": [["coin", 4, 1, 9], ["bread", 3], ["turnip", 2], ["bandage", 1], ["tallow", 1], ["nails", 1], ["rosary", 1], ["ale", 1], ["cloth", 1], ["apple", 2], ["willow", 1]]},
+	"pockets": {"rolls": [1, 3], "items": [["coin", 5, 5, 25], ["bandage", 3], ["bread", 2], ["ale", 2], ["salt_pork", 2], ["salve", 1.5], ["splint", 0.7], ["silver_ring", 0.6], ["spice", 0.3], ["tally", 4, 1, 2], ["cloth", 1], ["rope", 0.5], ["ligature", 1], ["dispatch", 0.5], ["whetstone", 0.6], ["cheese", 1]]},
+	"pockets_rich": {"rolls": [2, 4], "items": [["coin", 5, 20, 70], ["bandage", 2, 1, 2], ["poultice", 2], ["tincture", 1], ["silver_ring", 1.5], ["goblet", 1], ["spice", 1], ["tally", 4, 2, 4], ["ligature", 1.5], ["amber", 0.8], ["dispatch", 1], ["whetstone", 1], ["keyring", 0.25]]},
+	"wolf": {"rolls": [1, 1], "items": [["wolf_pelt", 1]]},
+	"none": {"rolls": [0, 0], "items": [["", 1]]},
+}
+
+
+static func has(table_id: String) -> bool:
+	return TABLES.has(table_id)

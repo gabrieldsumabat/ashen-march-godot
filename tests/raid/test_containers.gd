@@ -1,0 +1,62 @@
+extends TestCase
+
+const NOBODY := {"coin": 0, "keys": [], "heavy": false}
+
+
+func _raid() -> RaidState:
+	return RaidSetup.create({"map_id": "dunmere", "seed": 4, "start_id": "south_ford"})
+
+
+func when_one_member_is_searching_then_another_cannot_open_it() -> void:
+	var r := _raid()
+	expect(r.open_container("c1_sack", 0, NOBODY).ok)
+	expect_false(r.open_container("c1_sack", 1, NOBODY).ok)
+
+
+func when_the_searcher_releases_it_then_another_can_open_it() -> void:
+	var r := _raid()
+	r.open_container("c1_sack", 0, NOBODY)
+	r.release_container("c1_sack", 0)
+	expect(r.open_container("c1_sack", 1, NOBODY).ok)
+
+
+func when_locked_and_no_key_is_carried_then_it_will_not_open() -> void:
+	var res := _raid().open_container("strongroom_coffer", 0, NOBODY)
+	expect_false(res.ok)
+	expect(str(res.reason).contains("Reeve's Key"))
+
+
+func when_the_key_opens_a_lock_then_it_stays_open_for_everyone() -> void:
+	var r := _raid()
+	expect(r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false}).ok)
+	r.release_container("strongroom_coffer", 0)
+	expect(r.open_container("strongroom_coffer", 1, NOBODY).ok)
+
+
+func when_someone_dies_then_a_body_can_be_searched_for_what_they_carried() -> void:
+	var r := _raid()
+	var body_id := r.add_body(Vector2(3, 3), [Item.make("falchion"), Item.make("coin", 12)], "Marauder")
+	var res := r.open_container(body_id, 0, NOBODY)
+	expect(res.ok)
+	expect_eq((res.grid as ItemGrid).count("coin"), 12)
+
+
+func when_a_captive_is_freed_twice_then_only_the_first_counts() -> void:
+	var r := _raid()
+	expect(r.free_captive("osric", 0))
+	expect_false(r.free_captive("osric", 1))
+	expect_eq(r.ledger(0).freed.size(), 1)
+
+
+func when_a_member_dies_then_freed_captives_do_not_come_home() -> void:
+	var r := _raid()
+	r.free_captive("osric", 0)
+	expect(r.result_for(0, "died").freed.is_empty())
+	expect_eq(r.result_for(0, "extracted", "old_road").freed[0].id, "osric")
+
+
+func when_a_zone_is_entered_again_then_it_is_recorded_once() -> void:
+	var r := _raid()
+	expect(r.record_visit(0, "smithy"))
+	expect_false(r.record_visit(0, "smithy"))
+	expect_eq(r.ledger(0).visited, ["smithy"])

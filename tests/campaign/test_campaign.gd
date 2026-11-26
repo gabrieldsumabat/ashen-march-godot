@@ -1,0 +1,143 @@
+extends TestCase
+
+
+func _camp() -> Campaign:
+	return Campaign.new_game(1)
+
+
+func _result(outcome: String) -> RaidResult:
+	var r := RaidResult.new()
+	r.map_id = "dunmere"
+	r.outcome = outcome
+	r.exit_id = "old_road"
+	return r
+
+
+func when_a_new_game_starts_then_you_are_armed_and_maud_is_with_you() -> void:
+	var c := _camp()
+	expect_eq(c.loadout.item_in("weapon").id, "arming_sword")
+	expect_eq(c.survivors[0].name, "Maud")
+	expect_eq(c.mouths(), Campaign.STARTING_SURVIVORS + 2)
+
+
+func when_food_is_stored_then_it_leaves_the_stash_and_fills_the_larder() -> void:
+	var c := _camp()
+	var pork := Item.make("salt_pork")
+	c.stash.add(pork)
+	var before := c.larder
+	expect_near(c.store_food(pork, c.stash), 2.0, 0.001)
+	expect_near(c.larder, before + 2.0, 0.001)
+	expect_false(c.stash.has_item(pork))
+
+
+func when_something_that_is_not_food_is_stored_then_nothing_happens() -> void:
+	var c := _camp()
+	var ring := Item.make("silver_ring")
+	c.stash.add(ring)
+	expect_near(c.store_food(ring, c.stash), 0.0, 0.0001)
+	expect(c.stash.has_item(ring))
+
+
+func when_a_half_used_pot_goes_in_the_medicine_chest_then_it_counts_half() -> void:
+	var c := _camp()
+	var pot := Item.make("poultice")
+	pot.uses = 1
+	c.stash.add(pot)
+	expect_near(c.store_medicine(pot, c.stash), 1.0, 0.001)
+
+
+func when_night_falls_with_enough_food_then_everyone_eats_one_portion() -> void:
+	var c := _camp()
+	c.larder = 20.0
+	c.end_day(Dice.new(5))
+	expect_eq(c.day, 2)
+	# the night itself may cost or bring a little, so only the meal is certain
+	expect(c.larder <= 20.0 - c.mouths() + 2.0 and c.larder >= 20.0 - c.mouths() - 3.0)
+	expect_eq(c.hungry_days, 0)
+
+
+func when_the_larder_runs_dry_for_days_then_a_survivor_leaves() -> void:
+	var c := _camp()
+	var before := c.survivors.size()
+	for i in Campaign.HUNGRY_DAYS_BEFORE_LOSS:
+		c.larder = 0.0
+		c.end_day(Dice.new(100 + i))
+	expect_eq(c.survivors.size(), before - 1)
+
+
+func when_you_die_in_a_raid_then_your_gear_is_gone_but_the_pouch_stays() -> void:
+	var c := _camp()
+	c.loadout.pouch.add(Item.make("silver_ring"))
+	c.apply_raid_result(_result("died"))
+	expect_eq(c.loadout.item_in("weapon"), null)
+	expect_eq(c.loadout.pouch.count("silver_ring"), 1)
+	expect_eq(c.stats.died, 1)
+
+
+func when_you_extract_with_silver_then_it_is_banked() -> void:
+	var c := _camp()
+	c.loadout.add_carried(Item.found("coin", 40))
+	c.apply_raid_result(_result("extracted"))
+	expect_eq(c.coin, 190)
+	expect_eq(c.loadout.coin_carried(), 0)
+
+
+func when_you_leave_by_the_ferry_then_the_toll_is_paid_from_the_purse() -> void:
+	var c := _camp()
+	var r := _result("extracted")
+	r.toll = 30
+	c.apply_raid_result(r)
+	expect_eq(c.coin, 120)
+
+
+func when_a_villager_is_brought_out_then_they_join_the_survivors() -> void:
+	var c := _camp()
+	var r := _result("extracted")
+	r.freed = [{"id": "", "name": "Agnes"}]
+	var before := c.mouths()
+	c.apply_raid_result(r)
+	expect_eq(c.mouths(), before + 1)
+
+
+func when_osric_is_brought_out_then_he_is_marked_rescued_and_not_placed_again() -> void:
+	var c := _camp()
+	var r := _result("extracted")
+	r.freed = [{"id": "osric", "name": "Osric the smith"}]
+	c.apply_raid_result(r)
+	expect(c.flags.rescued.has("osric"))
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 1, "rescued": c.flags.rescued})
+	expect_false(raid.captives.has("osric"))
+
+
+func when_a_reward_does_not_fit_then_it_waits_in_the_overflow() -> void:
+	var c := _camp()
+	c.stash = ItemGrid.new(1, 1)
+	c.stash.add(Item.make("silver_ring"))
+	c.receive(Item.make("goblet"))
+	expect_eq(c.overflow.size(), 1)
+	c.stash = ItemGrid.new(3, 3)
+	expect_eq(c.clear_overflow(), 1)
+
+
+func when_saved_and_loaded_then_the_campaign_comes_back() -> void:
+	var c := _camp()
+	c.day = 7
+	c.coin = 333
+	c.quests.done["m_teeth"] = true
+	c.flags.route_known = true
+	c.journey.cart_stage = 1
+	var copy := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	expect_eq(copy.day, 7)
+	expect_eq(copy.coin, 333)
+	expect(copy.quests.is_done("m_teeth"))
+	expect(copy.flags.get("route_known", false))
+	expect_eq(copy.journey.cart_stage, 1)
+	expect_eq(copy.loadout.item_in("weapon").id, "arming_sword")
+	expect_eq(copy.survivors.size(), c.survivors.size())
+
+
+func when_a_save_has_absurd_numbers_then_they_are_clamped() -> void:
+	var c := Campaign.from_dict({"day": -5, "coin": -100, "cart_stage": 99})
+	expect_eq(c.day, 1)
+	expect_eq(c.coin, 0)
+	expect_eq(c.journey.cart_stage, Journey.CART_STAGES.size())

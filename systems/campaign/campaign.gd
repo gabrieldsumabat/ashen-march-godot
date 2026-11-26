@@ -1,0 +1,271 @@
+class_name Campaign
+extends RefCounted
+## The whole campaign between raids: you, the survivors in the cellar, the stash, the larder,
+## the traders and quests, the factions, and the journey you are building toward.
+## Story (decided 2026-11-26): you were a mercenary of the Grey Company. The company lost a battle
+## and you fled into a ruined village being looted. Now you protect its survivors and forage, until
+## there is enough to survive a long journey to safer lands.
+
+const STASH_W := 10
+const STASH_H := 24
+const PORTIONS_PER_MOUTH := 1.0
+const HUNGRY_DAYS_BEFORE_LOSS := 3
+const STARTING_SURVIVORS := 4   # besides Maud
+const CAMP_RAID_CHANCE := 0.1
+
+var day := 1
+var coin := 150
+var larder := 12.0
+var medicine := 0.0
+var stash := ItemGrid.new(STASH_W, STASH_H)
+var overflow: Array[Item] = []   # rewards that didn't fit, waiting for room
+var loadout := Loadout.new()
+var survivors: Array = []        # [{"name", "joined"}]
+var hungry_days := 0
+var trade := TradeBook.new()
+var quests := QuestLog.new()
+var world := CampaignDirector.new()
+var journey := Journey.new()
+var flags := {"rescued": {}, "bosses": {}}
+var stats := {"raids": 0, "extracted": 0, "died": 0, "kills": 0, "freed": 0}
+var journal: Array[String] = []
+var departed := false
+
+
+static func new_game(seed_value := 1) -> Campaign:
+	var c := Campaign.new()
+	var dice := Dice.new(seed_value)
+	c.world.setup()
+	c.survivors.append({"name": "Maud", "joined": 1})
+	var names := dice.shuffled(VillagerNames.NAMES)
+	for i in STARTING_SURVIVORS:
+		c.survivors.append({"name": names[i], "joined": 1})
+	c.loadout.equip(Item.make("arming_sword"), "weapon")
+	c.loadout.equip(Item.make("gambeson"), "body")
+	c.loadout.equip(Item.make("rope_belt"), "belt")
+	c.loadout.equip(Item.make("sack"), "pack")
+	c.loadout.add_carried(Item.make("bandage", 2))
+	c.loadout.add_carried(Item.make("salve"))
+	for pair in [["hatchet", 1], ["coif", 1], ["bandage", 3], ["ligature", 1], ["bread", 2], ["turnip", 2], ["ale", 1], ["waterskin", 1], ["willow", 2]]:
+		c.stash.add(Item.make(pair[0], pair[1]))
+	c.quests.roll_daily(c, dice.fork("daily1"))
+	c.note("The Grey Company broke at the river. You ran with the rest, and stopped running in Dunmere.")
+	return c
+
+
+func mouths() -> int:
+	return survivors.size() + 1
+
+
+func days_of_food() -> float:
+	return larder / (mouths() * PORTIONS_PER_MOUTH)
+
+
+func note(text: String) -> void:
+	journal.append("Day %d: %s" % [day, text])
+	if journal.size() > 80:
+		journal.pop_front()
+
+
+## Puts an item in the stash, or in the overflow if there's no room, so nothing is ever lost.
+func receive(item: Item) -> void:
+	if not stash.add(item):
+		overflow.append(item)
+
+
+func clear_overflow() -> int:
+	var placed := 0
+	for it in overflow.duplicate():
+		if stash.add(it):
+			overflow.erase(it)
+			placed += 1
+	return placed
+
+
+# ------------------------------------------------------------------ the larder and medicine chest
+
+static func portions_in(item: Item) -> float:
+	return float(item.def().get("portions", 0)) * item.count
+
+
+static func medicine_in(item: Item) -> float:
+	var d := item.def()
+	var per := float(d.get("medicine", 0))
+	if d.has("pool"):
+		return per * float(item.uses) / float(d.pool)
+	return per * item.count
+
+
+## Moves food from a grid into the larder. Returns portions added (0 if it isn't food).
+func store_food(item: Item, from: ItemGrid) -> float:
+	var p := portions_in(item)
+	if p <= 0.0 or not from.remove(item):
+		return 0.0
+	larder += p
+	return p
+
+
+func store_medicine(item: Item, from: ItemGrid) -> float:
+	var m := medicine_in(item)
+	if m <= 0.0 or item.category() != "med" or not from.remove(item):
+		return 0.0
+	medicine += m
+	return m
+
+
+func store_all_food() -> float:
+	var total := 0.0
+	for it in stash.items():
+		if it.category() == "food" and portions_in(it) > 0.0:
+			total += store_food(it, stash)
+	return total
+
+
+# ------------------------------------------------------------------ after a raid
+
+## Applies how a raid went: gear lost or brought home, silver banked, quest progress, rescued
+## captives joining the camp. Returns lines for the summary screen.
+func apply_raid_result(result: RaidResult) -> Array[String]:
+	var lines: Array[String] = []
+	stats.raids += 1
+	stats.kills += result.kills.size()
+	for k in result.kills:
+		if str(k.get("boss", "")) != "":
+			flags.bosses[k.boss] = true
+	if result.outcome == "died":
+		stats.died += 1
+		loadout.lose_all_but_pouch()
+		lines.append("You fell. They carried you back, but everything you had on you is gone.")
+		note("I did not come back on my own feet.")
+	else:
+		stats.extracted += 1
+		var banked := bank_coins()
+		if banked > 0:
+			lines.append("%d silver counted into the purse." % banked)
+		if result.toll > 0:
+			coin = maxi(0, coin - result.toll)
+			lines.append("Paid %d silver for the way out." % result.toll)
+		for f in result.freed:
+			stats.freed += 1
+			if str(f.id) != "":
+				flags.rescued[f.id] = true
+				lines.append("%s is free and back at the cellar." % f.name)
+			else:
+				survivors.append({"name": f.name, "joined": day})
+				lines.append("%s joins the survivors. Another mouth, another pair of hands." % f.name)
+		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
+	lines.append_array(quests.apply_raid(result, self))
+	world.on_raid(result, result.searched)
+	return lines
+
+
+## Silver found in a raid goes into the purse.
+func bank_coins() -> int:
+	var got := 0
+	for g in loadout.all_grids():
+		got += g.count("coin")
+		g.take("coin", g.count("coin"))
+	coin += got
+	return got
+
+
+# ------------------------------------------------------------------ the night
+
+const QUIET_NIGHTS := ["A quiet night. Rain on the trapdoor.", "Someone cried in their sleep. No one said who.",
+	"Maud told the story of the miller's wife and the bishop. Even you laughed.", "Frost on the inside of the trapdoor by morning.",
+	"Wind in the chimney stack all night, like a host passing.", "A fox barked on the green half the night."]
+
+
+## Everyone eats, the world moves, and a new day starts. Returns the morning report.
+func end_day(dice: Dice) -> Array[String]:
+	var lines: Array[String] = []
+	day += 1
+	var need := mouths() * PORTIONS_PER_MOUTH
+	if larder >= need:
+		larder -= need
+		hungry_days = 0
+		lines.append("Everyone ate. %d portions left: %.1f days." % [int(larder), days_of_food()])
+	else:
+		larder = 0.0
+		hungry_days += 1
+		lines.append("The larder ran out. Nobody ate their fill.")
+		if hungry_days >= HUNGRY_DAYS_BEFORE_LOSS and survivors.size() > 1:
+			var gone: Dictionary = survivors.pop_back()
+			hungry_days = 0
+			lines.append("%s left in the night, to take their chances on the road alone." % gone.name)
+	if larder < mouths() * 2:
+		lines.append("Food is short.")
+	trade.new_day()
+	quests.roll_daily(self, dice.fork("daily"))
+	lines.append_array(world.advance_day(day))
+	_night_event(dice.fork("night"), lines)
+	if day == 3:
+		lines.append("A pedlar, Ysolde, has found the cellar. She can get things, and get rid of things.")
+	for l in lines:
+		note(l)
+	return lines
+
+
+func _night_event(dice: Dice, lines: Array[String]) -> void:
+	var r := dice.range_f(0.0, 1.0)
+	if r < CAMP_RAID_CHANCE:
+		var food := minf(larder, 3.0)
+		var silver := mini(coin, 25)
+		larder -= food
+		coin -= silver
+		lines.append("Men found the cellar door in the night. They took %d portions and %d silver before you drove them off." % [int(food), silver])
+	elif r < CAMP_RAID_CHANCE + 0.1 and survivors.size() > STARTING_SURVIVORS + 1:
+		larder += 2.0
+		lines.append("The folk you brought out went foraging at dawn and came back with two portions.")
+	elif r < CAMP_RAID_CHANCE + 0.17 and larder >= 1.0:
+		larder -= 1.0
+		lines.append("Rats in the larder. One portion spoiled.")
+	else:
+		lines.append(str(dice.pick(QUIET_NIGHTS)))
+
+
+# ------------------------------------------------------------------ saving
+
+func to_dict() -> Dictionary:
+	var over := []
+	for it in overflow:
+		over.append(it.to_dict())
+	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
+		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
+		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "cart_stage": journey.cart_stage,
+		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed}
+
+
+## Rebuilds a campaign from a save. Every value is checked: a save file is outside data.
+static func from_dict(d: Dictionary) -> Campaign:
+	var c := Campaign.new()
+	c.day = clampi(int(d.get("day", 1)), 1, 100000)
+	c.coin = clampi(int(d.get("coin", 0)), 0, 10000000)
+	c.larder = clampf(float(d.get("larder", 0.0)), 0.0, 100000.0)
+	c.medicine = clampf(float(d.get("medicine", 0.0)), 0.0, 100000.0)
+	c.hungry_days = clampi(int(d.get("hungry_days", 0)), 0, 100)
+	if d.get("stash") is Dictionary:
+		c.stash.load_from(d.stash)
+	for raw in d.get("overflow", []):
+		var it := Item.from_dict(raw) if raw is Dictionary else null
+		if it:
+			c.overflow.append(it)
+	if d.get("loadout") is Dictionary:
+		c.loadout.load_from(d.loadout)
+	for s in d.get("survivors", []):
+		if s is Dictionary and str(s.get("name", "")) != "":
+			c.survivors.append({"name": str(s.name).left(24), "joined": int(s.get("joined", 1))})
+	c.trade.load_from(d.get("trade", {}))
+	c.quests.load_from(d.get("quests", {}))
+	c.world.load_from(d.get("world", {}))
+	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())
+	var raw_flags: Dictionary = d.get("flags", {})
+	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {})}
+	if raw_flags.get("route_known", false):
+		c.flags.route_known = true
+	for k in c.stats:
+		c.stats[k] = maxi(0, int(d.get("stats", {}).get(k, 0)))
+	for line in d.get("journal", []):
+		c.journal.append(str(line).left(400))
+	c.departed = bool(d.get("departed", false))
+	return c

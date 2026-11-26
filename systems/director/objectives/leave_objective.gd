@@ -1,0 +1,17 @@
+class_name LeaveObjective
+extends Objective
+## Makes for the nearest way out and leaves the map, taking whatever it carries.
+
+
+func _init() -> void:
+	kind = "leave"
+
+
+func step(band: Warband, dir: RaidDirector) -> void:
+	if not band.has_dest:
+		band.send(dir.nearest_way_out(band.pos), Warband.HURRY if band.breaking else Warband.WALK)
+		return
+	if band.arrived():
+		band.left = true
+		if dir.near_player(band.pos, 60.0):
+			dir.say("%s are away down the road%s." % [band.display_name(), " with what they took" if band.haul > 0 else ""], "info", band.faction)

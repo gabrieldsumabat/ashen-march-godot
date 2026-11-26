@@ -1,0 +1,104 @@
+class_name FactionDb
+extends RefCounted
+## The factions, the units they field, the party templates they send, and the bosses.
+## Every faction is hostile to every other and to the player. Bandit bands are their own: two
+## bands that meet will fight.
+##   aggression: 0 timid, 1 wary (warns you off, fights if you close in), 2 bold (fights on
+##               sight), 3 savage (never breaks). Blood and dusk raise it.
+##   wants:      what the faction's looting bands come for (see WANTS)
+## Units map onto the 3D roster in Raider.TYPES; "built" says whether a body exists yet.
+
+const UNITS := {
+	"levy": {"name": "Levy", "pool": "fodder", "strength": 1.0, "loot": "pockets_poor", "built": true},
+	"thrall": {"name": "Thrall", "pool": "fodder", "strength": 1.4, "loot": "pockets_poor", "built": true},
+	"marauder": {"name": "Marauder", "pool": "fodder", "strength": 2.0, "loot": "pockets", "built": true},
+	"raider": {"name": "Raider", "pool": "elite", "strength": 3.5, "loot": "pockets", "built": true},
+	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "loot": "pockets_rich", "built": true},
+	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "loot": "pockets_rich", "built": true},
+	"wolf": {"name": "Wolf", "pool": "fodder", "strength": 1.2, "loot": "wolf", "built": false},
+}
+
+const FACTIONS := {
+	"host": {"name": "The Duke's Host", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver", "iron"],
+		"blurb": "The army that broke your company and burned the village. Drilled, and they come looking for their dead.",
+		"templates": [
+			{"id": "picket", "units": ["marauder", "levy"], "tiers": [1, 3], "weight": 3.0},
+			{"id": "tithe_takers", "units": ["raider", "levy", "levy"], "tiers": [1, 3], "weight": 2.0},
+			{"id": "sergeants_squad", "units": ["halberdier", "marauder", "levy"], "tiers": [1, 3], "weight": 1.5},
+			{"id": "household", "units": ["knight", "halberdier"], "tiers": [2, 3], "weight": 1.0},
+		]},
+	"bandits": {"name": "Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
+		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
+		"templates": [
+			{"id": "pickers", "units": ["thrall", "levy"], "tiers": [1, 3], "weight": 3.0},
+			{"id": "band", "units": ["marauder", "thrall", "thrall"], "tiers": [1, 3], "weight": 2.0},
+			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
+			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
+		]},
+	"order": {"name": "Order of the White Hart", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver"],
+		"blurb": "Knights who came to claim the March for their abbey. They fight in formation and give no quarter.",
+		"templates": [
+			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
+			{"id": "brothers", "units": ["halberdier", "marauder", "marauder"], "tiers": [1, 3], "weight": 2.0},
+		]},
+	"beasts": {"name": "Wolves", "aggression": 1, "answers_alarm": false, "infights": false, "wants": [],
+		"blurb": "They follow every war. They circle closer as the light goes.",
+		"templates": [{"id": "pack", "units": ["wolf", "wolf", "wolf"], "tiers": [1, 3], "weight": 1.0}]},
+}
+
+const ORDER := ["host", "bandits", "order", "beasts"]
+
+## What a looting band takes, by what it came for.
+const WANTS := {
+	"food": {"label": "food", "categories": ["food"]},
+	"iron": {"label": "iron", "categories": ["weapon", "head", "body", "legs", "mat", "tool"]},
+	"silver": {"label": "silver", "categories": ["valuable"]},
+	"physic": {"label": "physic", "categories": ["med"]},
+}
+
+const BOSSES := {
+	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "raider", "guard": ["marauder", "thrall"],
+		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"], "hp_mult": 1.5},
+}
+
+## Named arrivals that may come in partway through a raid.
+const NOTABLES := [
+	{"id": "wat_flayer", "name": "Wat the Flayer", "faction": "bandits", "unit": "raider", "with": ["marauder", "thrall"], "hp_mult": 1.6,
+		"say": "Word runs ahead of him: Wat the Flayer has come up to the ruins, with his knives and his friends."},
+	{"id": "ser_joss", "name": "Ser Joss Harrow", "faction": "host", "unit": "knight", "with": ["marauder", "levy"], "hp_mult": 1.2,
+		"say": "A banner on the road. Ser Joss Harrow has come in for the Duke, looking for whoever kills his men."},
+]
+
+
+static func unit_name(unit_id: String) -> String:
+	return UNITS.get(unit_id, {}).get("name", unit_id)
+
+
+static func faction_name(faction_id: String) -> String:
+	return FACTIONS.get(faction_id, {}).get("name", faction_id)
+
+
+static func boss_name(boss_id: String) -> String:
+	return BOSSES.get(boss_id, {}).get("name", boss_id)
+
+
+static func is_elite(unit_id: String) -> bool:
+	return UNITS.get(unit_id, {}).get("pool", "") == "elite"
+
+
+static func strength_of(units: Array) -> float:
+	var s := 0.0
+	for u in units:
+		s += float(UNITS.get(u, {}).get("strength", 1.0))
+	return s
+
+
+## band ids matter only for factions that fight among themselves.
+static func are_hostile(faction_a: String, faction_b: String, band_a := -1, band_b := -1) -> bool:
+	if faction_a != faction_b:
+		return true
+	return FACTIONS.get(faction_a, {}).get("infights", false) and band_a != band_b
+
+
+static func item_wanted(want: String, item: Item) -> bool:
+	return item.category() in WANTS.get(want, {}).get("categories", [])

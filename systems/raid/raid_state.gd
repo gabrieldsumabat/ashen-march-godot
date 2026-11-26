@@ -1,0 +1,182 @@
+class_name RaidState
+extends RefCounted
+## One raid in progress: the clock, what every container holds, which exits are open, the
+## captives, and what each party member has done. Built by RaidSetup; the host owns it.
+
+const DUSK_SHARE := 0.6   # dusk falls 60% of the way through the raid
+
+var map_id: String
+var map: Dictionary
+var tier := 1
+var day := 1
+var seed_value := 0
+var start_id := ""
+var weather := "overcast"
+var event := "none"
+var duration := 0.0
+var elapsed := 0.0
+var containers := {}       # id -> RaidContainer
+var road_open := ""        # the one road exit rolled open this raid
+var captives := {}         # key -> {"key", "id", "name", "pos", "freed_by"}
+var ledgers := {}          # member id -> {"kills": [], "visited": [], "freed": []}
+var _bodies := 0
+
+
+func advance(dt: float) -> void:
+	elapsed = minf(duration, elapsed + dt)
+
+
+func time_left() -> float:
+	return maxf(0.0, duration - elapsed)
+
+
+func dusk_at() -> float:
+	return duration * DUSK_SHARE
+
+
+func is_dusk() -> bool:
+	return elapsed >= dusk_at()
+
+
+func is_over() -> bool:
+	return elapsed >= duration
+
+
+# ------------------------------------------------------------------ exits
+
+## carrier: {"coin": int, "keys": [ids], "heavy": bool} (Loadout.carrier_view).
+## state: "open" (green), "conditional" (amber: open at a price) or "closed" (red).
+func exit_state(exit_id: String, carrier: Dictionary) -> Dictionary:
+	var e := MapDb.exit_def(map_id, exit_id)
+	if e.is_empty():
+		return {"state": "closed", "reason": "No such way out"}
+	match str(e.rule):
+		"boss_road":
+			return {"state": "open", "reason": "Always open, past the boss"}
+		"road":
+			if exit_id == road_open:
+				return {"state": "open", "reason": "Open today"}
+			return {"state": "closed", "reason": "Blocked today"}
+		"toll":
+			var cost := int(e.cost)
+			if int(carrier.get("coin", 0)) >= cost:
+				return {"state": "conditional", "reason": "Costs %d silver" % cost}
+			return {"state": "closed", "reason": "Needs %d silver" % cost}
+		"key":
+			if str(e.key) in carrier.get("keys", []):
+				return {"state": "open", "reason": "Your key opens it"}
+			return {"state": "closed", "reason": "Needs the %s" % ItemDb.display_name(str(e.key))}
+		"dusk":
+			if is_dusk():
+				return {"state": "open", "reason": "Open after dusk"}
+			return {"state": "closed", "reason": "Opens at dusk"}
+		"no_heavy":
+			if carrier.get("heavy", false):
+				return {"state": "closed", "reason": "Too heavy to wade"}
+			return {"state": "open", "reason": "No heavy armour"}
+	return {"state": "closed", "reason": "Unknown rule"}
+
+
+func can_extract(exit_id: String, carrier: Dictionary) -> bool:
+	return exit_state(exit_id, carrier).state != "closed"
+
+
+func toll_for(exit_id: String) -> int:
+	var e := MapDb.exit_def(map_id, exit_id)
+	return int(e.get("cost", 0)) if str(e.get("rule", "")) == "toll" else 0
+
+
+# ------------------------------------------------------------------ containers
+
+func container(container_id: String) -> RaidContainer:
+	return containers.get(container_id)
+
+
+## Opening takes the container for this member until released, so two players can't both
+## have their hands in it. A lock opens for a carried key and then stays open.
+func open_container(container_id: String, member_id: int, carrier: Dictionary) -> Dictionary:
+	var c := container(container_id)
+	if c == null:
+		return {"ok": false, "reason": "Nothing there"}
+	if c.claimed_by != -1 and c.claimed_by != member_id:
+		return {"ok": false, "reason": "Someone is already searching it"}
+	if c.is_locked():
+		if not c.lock_key in carrier.get("keys", []):
+			return {"ok": false, "reason": "Locked: needs the %s" % ItemDb.display_name(c.lock_key)}
+		c.unlocked = true
+	c.claimed_by = member_id
+	c.searched = true
+	var mine: Array = _ledger(member_id).searched
+	if not container_id in mine:
+		mine.append(container_id)
+	return {"ok": true, "reason": "", "grid": c.grid}
+
+
+func release_container(container_id: String, member_id: int) -> void:
+	var c := container(container_id)
+	if c and c.claimed_by == member_id:
+		c.claimed_by = -1
+
+
+## A body left where someone fell, searchable like any container.
+func add_body(at: Vector2, items: Array[Item], label: String) -> String:
+	_bodies += 1
+	var body_id := "body_%d" % _bodies
+	var c := RaidContainer.make(body_id, "body", at)
+	c.label = label
+	LootRoller.fill(c.grid, items)
+	containers[body_id] = c
+	return body_id
+
+
+# ------------------------------------------------------------------ captives
+
+func free_captive(key: String, member_id: int) -> bool:
+	var c: Dictionary = captives.get(key, {})
+	if c.is_empty() or int(c.freed_by) != -1:
+		return false
+	c.freed_by = member_id
+	_ledger(member_id).freed.append({"id": c.id, "name": c.name})
+	return true
+
+
+# ------------------------------------------------------------------ what each member did
+
+func record_kill(member_id: int, unit: String, faction: String, boss_id := "") -> void:
+	_ledger(member_id).kills.append({"unit": unit, "faction": faction, "boss": boss_id})
+
+
+## Returns true the first time a member enters a zone.
+func record_visit(member_id: int, zone_id: String) -> bool:
+	var seen: Array = _ledger(member_id).visited
+	if zone_id == "" or zone_id in seen:
+		return false
+	seen.append(zone_id)
+	return true
+
+
+func ledger(member_id: int) -> Dictionary:
+	return _ledger(member_id)
+
+
+func _ledger(member_id: int) -> Dictionary:
+	if not ledgers.has(member_id):
+		ledgers[member_id] = {"kills": [], "visited": [], "freed": [], "searched": []}
+	return ledgers[member_id]
+
+
+## outcome: "extracted", "died" or "left". Only an extraction brings freed captives home.
+func result_for(member_id: int, outcome: String, exit_id := "") -> RaidResult:
+	var r := RaidResult.new()
+	var l := _ledger(member_id)
+	r.member_id = member_id
+	r.map_id = map_id
+	r.outcome = outcome
+	r.exit_id = exit_id
+	r.toll = toll_for(exit_id) if outcome == "extracted" else 0
+	r.kills = l.kills.duplicate(true)
+	r.visited = l.visited.duplicate()
+	r.freed = l.freed.duplicate(true) if outcome == "extracted" else []
+	r.searched = l.searched.size()
+	r.minutes = elapsed / 60.0
+	return r

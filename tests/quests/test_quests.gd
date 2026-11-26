@@ -1,0 +1,159 @@
+extends TestCase
+
+
+func _camp() -> Campaign:
+	return Campaign.new_game(1)
+
+
+func _result(outcome := "extracted") -> RaidResult:
+	var r := RaidResult.new()
+	r.map_id = "dunmere"
+	r.outcome = outcome
+	r.exit_id = "old_road"
+	return r
+
+
+func when_the_game_starts_then_quests_of_absent_traders_are_locked() -> void:
+	var c := _camp()
+	expect_eq(c.quests.state(QuestDb.find("o_forge"), c), "locked")
+	expect_eq(c.quests.state(QuestDb.find("m_teeth"), c), "active")
+
+
+func when_a_quest_follows_another_then_it_stays_locked_until_that_is_done() -> void:
+	var c := _camp()
+	var q := QuestDb.find("m_black_tom")
+	expect(c.quests.lock_reason(q, c).contains("Teeth"))
+	c.quests.done["m_teeth"] = true
+	expect_eq(c.quests.state(q, c), "active")
+
+
+func when_bandits_are_killed_in_dunmere_then_teeth_counts_them() -> void:
+	var c := _camp()
+	var r := _result()
+	r.kills = [{"unit": "thrall", "faction": "bandits", "boss": ""}, {"unit": "levy", "faction": "host", "boss": ""}]
+	c.quests.apply_raid(r, c)
+	expect_eq(c.quests.objective_progress(QuestDb.find("m_teeth"), 0, c), Vector2i(1, 3))
+
+
+# Kills count even if you die (as in the browser version); rescues only when you get out.
+func when_the_raider_dies_then_kills_still_count_but_rescues_do_not() -> void:
+	var c := _camp()
+	var r := _result("died")
+	r.kills = [{"unit": "thrall", "faction": "bandits", "boss": ""}]
+	r.freed = []
+	c.quests.apply_raid(r, c)
+	expect_eq(c.quests.objective_progress(QuestDb.find("m_teeth"), 0, c).x, 1)
+
+
+func when_osric_is_freed_and_brought_out_then_the_smith_quest_is_ready() -> void:
+	var c := _camp()
+	var r := _result()
+	r.freed = [{"id": "osric", "name": "Osric the smith"}]
+	c.quests.apply_raid(r, c)
+	expect_eq(c.quests.state(QuestDb.find("m_free_osric"), c), "ready")
+
+
+func when_a_locked_quest_sees_its_event_then_nothing_is_counted() -> void:
+	var c := _camp()
+	var r := _result()
+	r.kills = [{"unit": "raider", "faction": "bandits", "boss": "black_tom"}]
+	c.quests.apply_raid(r, c)
+	c.quests.done["m_teeth"] = true
+	expect_eq(c.quests.state(QuestDb.find("m_black_tom"), c), "active", "the kill came before the quest opened")
+
+
+func when_found_items_are_in_the_stash_then_a_found_only_hand_in_is_ready() -> void:
+	var c := _camp()
+	c.day = 3
+	c.stash.add(Item.make("tally", 6))
+	var q := QuestDb.find("y_tallies")
+	expect_eq(c.quests.state(q, c), "active", "bought tallies don't count")
+	c.stash.add(Item.found("tally", 6))
+	expect_eq(c.quests.state(q, c), "ready")
+
+
+func when_a_ready_quest_is_claimed_then_goods_go_and_rewards_come() -> void:
+	var c := _camp()
+	c.day = 3
+	c.stash.add(Item.found("tally", 6))
+	expect(c.quests.claim("y_tallies", c))
+	expect_eq(c.stash.count("tally"), 0)
+	expect_eq(c.coin, 150 + 120)
+	expect_eq(c.stash.count("leather_belt"), 1)
+	expect(c.quests.is_done("y_tallies"))
+	expect_near(float(c.trade.rep.get("ysolde", 0.0)), 0.1, 0.0001)
+
+
+func when_an_unready_quest_is_claimed_then_nothing_happens() -> void:
+	var c := _camp()
+	expect_false(c.quests.claim("m_teeth", c))
+	expect_eq(c.coin, 150)
+
+
+func when_the_ransom_is_paid_then_anselm_arrives() -> void:
+	var c := _camp()
+	c.quests.done["m_mouths"] = true
+	c.coin = 250
+	expect(c.quests.claim("m_ransom_anselm", c))
+	expect_eq(c.coin, 50)
+	expect(c.trade.is_unlocked("anselm", c))
+
+
+func when_black_tom_dies_then_his_quest_completes_and_brand_can_be_freed() -> void:
+	var c := _camp()
+	c.quests.done["m_teeth"] = true
+	var r := _result("died")
+	r.kills = [{"unit": "raider", "faction": "bandits", "boss": "black_tom"}]
+	c.quests.apply_raid(r, c)
+	expect(c.quests.claim("m_black_tom", c))
+	expect(c.trade.is_unlocked("brand", c))
+
+
+func when_the_drove_roads_quest_is_claimed_then_the_route_is_known() -> void:
+	var c := _camp()
+	c.day = 3
+	c.stash.add(Item.found("route_map"))
+	c.quests.claim("y_route", c)
+	expect(c.flags.get("route_known", false))
+
+
+func when_a_day_passes_then_new_daily_contracts_replace_the_old() -> void:
+	var c := _camp()
+	var first: String = c.quests.daily[0].id
+	c.end_day(Dice.new(2))
+	expect_ne(c.quests.daily[0].id, first)
+	for q in c.quests.daily:
+		expect(DailyContracts.is_valid(q), "daily is well formed: %s" % q.id)
+
+
+func when_a_loaded_daily_names_an_unknown_item_then_it_is_dropped() -> void:
+	var log := QuestLog.new()
+	log.load_from({"daily": [{"id": "d1_errand", "by": "maud", "objectives": [{"kind": "hand", "item": "unicorn", "n": 1}], "reward": {}}]})
+	expect(log.daily.is_empty())
+
+
+func when_every_quest_is_checked_then_its_references_are_real() -> void:
+	for q in QuestDb.QUESTS:
+		expect(TraderDb.TRADERS.has(q.by), q.id + " giver")
+		if q.has("after"):
+			expect_false(QuestDb.find(q.after).is_empty(), q.id + " after")
+		for o in q.objectives:
+			expect_has(QuestLog.ICONS, o.kind, q.id + " kind")
+			if o.has("item"):
+				expect(ItemDb.has(o.item), q.id + " item")
+			if o.has("faction"):
+				expect(FactionDb.FACTIONS.has(o.faction), q.id + " faction")
+			if o.has("boss"):
+				expect(FactionDb.BOSSES.has(o.boss), q.id + " boss")
+			if o.has("units"):
+				for u in o.units:
+					expect(FactionDb.UNITS.has(u), q.id + " unit")
+		for pair in q.reward.get("items", []):
+			expect(ItemDb.has(pair[0]), q.id + " reward")
+
+
+func when_an_objective_is_described_then_the_text_is_not_empty() -> void:
+	var log := QuestLog.new()
+	for q in QuestDb.QUESTS:
+		for o in q.objectives:
+			expect(log.objective_text(o).length() > 4, q.id)

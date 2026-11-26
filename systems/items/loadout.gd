@@ -1,0 +1,178 @@
+class_name Loadout
+extends RefCounted
+## What you wear and carry into a raid. The secure pouch is the one thing a death doesn't take.
+
+const SLOTS := ["weapon", "head", "body", "legs", "belt", "pack"]
+const POUCH_W := 2
+const POUCH_H := 2
+
+var slots := {}
+var pouch := ItemGrid.new(POUCH_W, POUCH_H)
+
+
+func _init() -> void:
+	for s in SLOTS:
+		slots[s] = null
+
+
+static func slot_for(item: Item) -> String:
+	var cat := item.category()
+	return cat if cat in SLOTS else ""
+
+
+func can_equip(item: Item, slot: String) -> bool:
+	return slot in SLOTS and slot_for(item) == slot
+
+
+## Returns whatever was in the slot before (or null). Refuses a wrong slot by returning the
+## item itself, so nothing is ever lost.
+func equip(item: Item, slot: String) -> Item:
+	if not can_equip(item, slot):
+		return item
+	var before: Item = slots[slot]
+	slots[slot] = item
+	return before
+
+
+func unequip(slot: String) -> Item:
+	var it: Item = slots.get(slot)
+	slots[slot] = null
+	return it
+
+
+func item_in(slot: String) -> Item:
+	return slots.get(slot)
+
+
+## Belt first (quick to reach), then the pack. The pouch is filled only by hand.
+func carry_grids() -> Array[ItemGrid]:
+	var out: Array[ItemGrid] = []
+	for s in ["belt", "pack"]:
+		var it: Item = slots[s]
+		if it and it.contents:
+			out.append(it.contents)
+	return out
+
+
+func all_grids() -> Array[ItemGrid]:
+	var out := carry_grids()
+	out.append(pouch)
+	return out
+
+
+func add_carried(item: Item) -> bool:
+	for g in carry_grids():
+		if g.add(item):
+			return true
+	return false
+
+
+func count_carried(item_id: String) -> int:
+	var n := 0
+	for it in all_items():
+		if it.id == item_id:
+			n += it.count
+	return n
+
+
+func has_key(key_id: String) -> bool:
+	return count_carried(key_id) > 0
+
+
+func keys_carried() -> Array[String]:
+	var out: Array[String] = []
+	for it in all_items():
+		if it.category() == "key" and not it.id in out:
+			out.append(it.id)
+	return out
+
+
+func coin_carried() -> int:
+	return count_carried("coin")
+
+
+func armor_class() -> String:
+	var body: Item = slots.body
+	return body.def().get("armor", "none") if body else "none"
+
+
+func wears_heavy() -> bool:
+	for s in ["head", "body", "legs"]:
+		var it: Item = slots[s]
+		if it and it.def().get("heavy", false):
+			return true
+	return false
+
+
+func weapon_rig() -> String:
+	var w: Item = slots.weapon
+	return w.def().get("rig", "") if w else ""
+
+
+## Everything worn or carried, including what is inside packs, belts and key rings.
+func all_items() -> Array[Item]:
+	var out: Array[Item] = []
+	for s in SLOTS:
+		if slots[s]:
+			_collect(slots[s], out)
+	for it in pouch.items():
+		_collect(it, out)
+	return out
+
+
+func _collect(it: Item, out: Array[Item]) -> void:
+	out.append(it)
+	if it.contents:
+		for inner in it.contents.items():
+			_collect(inner, out)
+
+
+func total_weight() -> float:
+	var w := pouch.total_weight()
+	for s in SLOTS:
+		if slots[s]:
+			w += (slots[s] as Item).weight()
+	return w
+
+
+func total_value() -> float:
+	var v := pouch.total_value()
+	for s in SLOTS:
+		if slots[s]:
+			v += (slots[s] as Item).value()
+	return v
+
+
+## What the context for exit rules needs to know about you.
+func carrier_view(purse := 0) -> Dictionary:
+	return {"coin": coin_carried() + purse, "keys": keys_carried(), "heavy": wears_heavy()}
+
+
+## A death: everything but the pouch is gone. Returns what was lost.
+func lose_all_but_pouch() -> Array[Item]:
+	var lost: Array[Item] = []
+	for s in SLOTS:
+		if slots[s]:
+			lost.append(slots[s])
+			slots[s] = null
+	return lost
+
+
+func to_dict() -> Dictionary:
+	var d := {"pouch": pouch.to_dict(), "slots": {}}
+	for s in SLOTS:
+		if slots[s]:
+			d.slots[s] = (slots[s] as Item).to_dict()
+	return d
+
+
+func load_from(d: Dictionary) -> void:
+	for s in SLOTS:
+		slots[s] = null
+		var raw: Variant = d.get("slots", {}).get(s)
+		if raw is Dictionary:
+			var it := Item.from_dict(raw)
+			if it and can_equip(it, s):
+				slots[s] = it
+	if d.get("pouch") is Dictionary:
+		pouch.load_from(d.pouch)

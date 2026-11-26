@@ -1,0 +1,69 @@
+extends TestCase
+
+
+func _kit() -> Loadout:
+	var l := Loadout.new()
+	l.equip(Item.make("hatchet"), "weapon")
+	l.equip(Item.make("rope_belt"), "belt")
+	l.equip(Item.make("sack"), "pack")
+	return l
+
+
+func when_an_item_goes_in_the_wrong_slot_then_it_is_refused_and_returned() -> void:
+	var l := Loadout.new()
+	var bread := Item.make("bread")
+	expect_eq(l.equip(bread, "head"), bread)
+	expect_eq(l.item_in("head"), null)
+
+
+func when_equipping_over_an_item_then_the_old_one_is_handed_back() -> void:
+	var l := _kit()
+	var old := l.equip(Item.make("arming_sword"), "weapon")
+	expect_eq(old.id, "hatchet")
+	expect_eq(l.weapon_rig(), "sword")
+
+
+func when_loot_is_carried_then_it_goes_in_the_belt_before_the_pack() -> void:
+	var l := _kit()
+	l.add_carried(Item.make("bandage"))
+	expect_eq(l.item_in("belt").contents.count("bandage"), 1)
+
+
+func when_a_key_is_on_a_key_ring_then_it_still_counts_as_carried() -> void:
+	var l := _kit()
+	var ring := Item.make("keyring")
+	ring.contents.add(Item.make("reeve_key"))
+	l.add_carried(ring)
+	expect(l.has_key("reeve_key"))
+	expect_has(l.keys_carried(), "reeve_key")
+
+
+func when_wearing_mail_then_the_loadout_is_heavy_and_armoured() -> void:
+	var l := _kit()
+	l.equip(Item.make("mail_hauberk"), "body")
+	expect(l.wears_heavy())
+	expect_eq(l.armor_class(), "armored")
+
+
+func when_the_wearer_dies_then_only_the_pouch_is_kept() -> void:
+	var l := _kit()
+	l.pouch.add(Item.make("silver_ring"))
+	var lost := l.lose_all_but_pouch()
+	expect_eq(lost.size(), 3)
+	expect_eq(l.all_items().size(), 1)
+	expect_eq(l.pouch.count("silver_ring"), 1)
+
+
+func when_saved_and_loaded_then_the_kit_comes_back() -> void:
+	var l := _kit()
+	l.item_in("pack").contents.add(Item.found("bread", 2))
+	var copy := Loadout.new()
+	copy.load_from(l.to_dict())
+	expect_eq(copy.item_in("weapon").id, "hatchet")
+	expect_eq(copy.item_in("pack").contents.count("bread", true), 2)
+
+
+func when_coin_is_carried_then_the_carrier_view_counts_it_with_the_purse() -> void:
+	var l := _kit()
+	l.add_carried(Item.make("coin", 20))
+	expect_eq(l.carrier_view(15).coin, 35)

@@ -1,0 +1,479 @@
+class_name RaidDirector
+extends RefCounted
+## Controls the factions during a raid. Nobody simply stands where they were put: every party
+## has an objective from its strategy, and the director gives it its next errand once a second.
+##   - parties are rolled from the campaign's faction presence on the map
+##   - the Host and the Order answer for their dead: a while after a kill, the nearest of their
+##     parties comes hunting from where it happened
+##   - looting parties compete with you for the containers
+##   - more parties come in by the roads as the clock runs down, and some days a notable
+##   - at dusk every party grows bolder
+##   - hostile parties that meet far from any player fight it out
+## The 3D scene gives parties bodies, reports where they are and whether they are fighting,
+## and reads their orders (dest, speed, roles). Parties without bodies are moved here.
+
+const STEP := 1.0
+const ARRIVAL_FIRST := [80.0, 140.0]
+const ARRIVAL_GAP := [110.0, 190.0]
+const ARRIVALS_STOP := 100.0          # no new parties in the last 100 s
+const ALARM_DELAY := [12.0, 26.0]
+const INFIGHT_RANGE := 12.0
+const FAR_FROM_PLAYERS := 40.0
+const ARRIVE_CLEAR := 45.0            # new parties come in by a way that is this far from players
+const NOTABLE_CHANCE := 0.5
+
+var raid: RaidState
+var dice: Dice
+var presence := {}
+var party_size := 1
+var spawnable: Array = []
+var bands: Array[Warband] = []
+var players: Array[Vector2] = []
+var events: Array[Dictionary] = []
+var new_bands: Array[Warband] = []
+var _acc := 0.0
+var _next_arrival := 0.0
+var _alarm := {}
+var _dusk_told := false
+var _notable_at := -1.0
+var _next_id := 1
+var _next_band_no := 1
+var _wants := {}                      # bandit band number -> what it came for
+
+
+## presence: faction -> weight (CampaignDirector.presence_for_raid). spawnable: unit ids the 3D
+## scene can build; empty means any (tests).
+func _init(raid_state: RaidState, presence_weights: Dictionary, dice_in: Dice, party_n := 1, spawnable_units: Array = []) -> void:
+	raid = raid_state
+	presence = presence_weights
+	dice = dice_in
+	party_size = maxi(1, party_n)
+	spawnable = spawnable_units
+	_next_arrival = dice.range_f(ARRIVAL_FIRST[0], ARRIVAL_FIRST[1])
+	if dice.chance(NOTABLE_CHANCE):
+		_notable_at = raid.duration * dice.range_f(0.25, 0.6)
+
+
+# ------------------------------------------------------------------ setting up
+
+## The parties already on the map when you arrive: more on harder maps and for bigger parties.
+func populate() -> void:
+	var boss: Dictionary = raid.map.get("boss", {})
+	if not boss.is_empty():
+		_add_boss_band(str(boss.id), boss.pos)
+	var free_posts := dice.shuffled(post_points())
+	var count := 3 + raid.tier + (party_size - 1)
+	if raid.event == "muster":
+		count += 1
+	for i in count:
+		var b := _roll_band()
+		if b == null:
+			continue
+		if b.objective_kind() == "guard":
+			if free_posts.is_empty():
+				b.strategy = "patrol_line" if b.faction != "bandits" else "scavenge"
+				b.set_objective(StrategyBook.objective_of(b.strategy))
+				b.tactic = StrategyBook.tactic_of(b.strategy)
+			else:
+				b.post = free_posts.pop_back()
+		b.pos = b.post if b.objective_kind() == "guard" else clamp_to_map(dice.pick(patrol_points()) + Vector2(dice.range_f(-6, 6), dice.range_f(-6, 6)))
+		_add(b)
+	if raid.event == "hunt":
+		_send_hunting_party()
+	if raid.event == "fever":
+		for b in bands:
+			b.fever = true
+		say("Camp fever among them: they are weaker today.", "good", "")
+
+
+func _roll_band() -> Warband:
+	var factions := []
+	var weights := []
+	for f in presence:
+		if float(presence[f]) > 0.0 and not _templates(f).is_empty():
+			factions.append(f)
+			weights.append(float(presence[f]))
+	var faction: Variant = dice.pick_weighted(factions, weights)
+	if faction == null:
+		return null
+	return make_band(str(faction))
+
+
+## A party of a faction, from one of its templates for this tier; extra fodder for each extra
+## player in the party.
+func make_band(faction: String, template_id := "") -> Warband:
+	var templates := _templates(faction)
+	if templates.is_empty():
+		return null
+	var t: Dictionary = {}
+	for cand in templates:
+		if cand.id == template_id:
+			t = cand
+	if t.is_empty():
+		t = dice.pick_weighted(templates, templates.map(func(x: Dictionary) -> float: return x.weight))
+	var b := Warband.new()
+	b.faction = faction
+	b.template = t.id
+	for u in t.units:
+		b.units.append(u)
+	var extra_unit := _fodder_of(t.units)
+	for i in party_size - 1:
+		b.units.append(extra_unit)
+	for u in b.units:
+		b.alive.append(true)
+	b.aggression = int(FactionDb.FACTIONS[faction].aggression)
+	b.strategy = StrategyBook.choose(faction, b.units, dice)
+	b.tactic = StrategyBook.tactic_of(b.strategy)
+	b.set_objective(StrategyBook.objective_of(b.strategy))
+	if faction == "bandits":
+		b.band_no = _next_band_no
+		_next_band_no += 1
+	b.want = _want_for(b)
+	return b
+
+
+func _add_boss_band(boss_id: String, at: Vector2) -> void:
+	var def: Dictionary = FactionDb.BOSSES.get(boss_id, {})
+	if def.is_empty() or not _can_build(def.unit):
+		return
+	var b := Warband.new()
+	b.faction = def.faction
+	b.boss_id = boss_id
+	b.title = def.name
+	b.units.append(def.unit)
+	for u in def.guard:
+		if _can_build(u):
+			b.units.append(u)
+	for u in b.units:
+		b.alive.append(true)
+	b.band_no = 0
+	b.aggression = 3
+	b.strategy = "hold_post"
+	b.tactic = "line"
+	b.set_objective("guard")
+	b.post = at
+	b.pos = at
+	b.want = "silver"
+	_add(b)
+
+
+func _send_hunting_party() -> void:
+	var b := make_band("host")
+	if b == null:
+		return
+	b.strategy = "manhunt"
+	b.tactic = "flank"
+	b.set_objective("hunt")
+	var far := patrol_points()
+	b.pos = far[0]
+	b.hunt_point = far[far.size() - 1]
+	_add(b)
+	say("A hunting party is walking the ground end to end.", "threat", "host")
+
+
+func _add(b: Warband) -> void:
+	b.id = _next_id
+	_next_id += 1
+	bands.append(b)
+
+
+func _templates(faction: String) -> Array:
+	var out := []
+	for t in FactionDb.FACTIONS.get(faction, {}).get("templates", []):
+		if raid.tier < int(t.tiers[0]) or raid.tier > int(t.tiers[1]):
+			continue
+		if t.units.all(func(u: String) -> bool: return _can_build(u)):
+			out.append(t)
+	return out
+
+
+func _can_build(unit: String) -> bool:
+	return spawnable.is_empty() or unit in spawnable
+
+
+func _fodder_of(units: Array) -> String:
+	for u in units:
+		if not FactionDb.is_elite(u):
+			return u
+	return units[0]
+
+
+## Every bandit band comes for one thing; parties of the same band share it.
+func _want_for(b: Warband) -> String:
+	var wants: Array = FactionDb.FACTIONS[b.faction].wants
+	if wants.is_empty():
+		return ""
+	if b.band_no >= 0:
+		if not _wants.has(b.band_no):
+			_wants[b.band_no] = dice.pick(wants)
+		return _wants[b.band_no]
+	return str(dice.pick(wants))
+
+
+# ------------------------------------------------------------------ running
+
+func tick(dt: float, player_positions: Array[Vector2]) -> void:
+	players = player_positions
+	_acc += dt
+	while _acc >= STEP:
+		_acc -= STEP
+		step()
+
+
+func step() -> void:
+	_run_alarm()
+	_run_arrivals()
+	_run_dusk()
+	for b in bands:
+		if b.is_gone():
+			continue
+		if b.breaking and b.objective_kind() != "leave":
+			b.set_objective("leave")
+		if not b.engaged:
+			b.objective.step(b, self)
+		if not b.bodily and b.has_dest and not b.engaged:
+			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
+	_run_infighting()
+
+
+func _run_alarm() -> void:
+	if _alarm.is_empty():
+		return
+	_alarm.t -= STEP
+	if _alarm.t > 0.0:
+		return
+	var at: Vector2 = _alarm.at
+	var faction: String = _alarm.faction
+	_alarm = {}
+	var best: Warband = null
+	for b in bands:
+		if b.is_gone() or b.faction != faction or b.engaged or b.objective_kind() == "guard" or b.boss_id != "":
+			continue
+		if best == null or b.pos.distance_to(at) < best.pos.distance_to(at):
+			best = b
+	if best == null:
+		return
+	best.set_objective("hunt")
+	best.hunt_point = at
+	best.aggression = 3
+	say("A horn, short and angry. %s know one of theirs is down, and where." % FactionDb.faction_name(faction), "threat", faction)
+
+
+func _run_arrivals() -> void:
+	if raid.time_left() < ARRIVALS_STOP:
+		return
+	_next_arrival -= STEP
+	if _next_arrival <= 0.0:
+		var progress := raid.elapsed / maxf(1.0, raid.duration)
+		var live := bands.filter(func(x: Warband) -> bool: return not x.is_gone()).size()
+		_next_arrival = dice.range_f(ARRIVAL_GAP[0], ARRIVAL_GAP[1]) * (1.0 - 0.25 * progress) * (1.6 if live > 9 else 1.0)
+		var b := _roll_band()
+		if b:
+			_arrive(b, "")
+	if _notable_at >= 0.0 and raid.elapsed >= _notable_at:
+		_notable_at = -1.0
+		_arrive_notable()
+
+
+func _arrive(b: Warband, announcement: String) -> void:
+	var way := _quiet_way_in()
+	if way.is_empty():
+		return
+	b.pos = way.pos
+	if b.objective_kind() == "guard":
+		b.strategy = "patrol_line"
+		b.tactic = "line"
+		b.set_objective("patrol")
+	b.aggression = maxi(b.aggression, 2 if b.faction != "bandits" else 1)
+	_add(b)
+	new_bands.append(b)
+	if announcement == "":
+		if b.objective_kind() == "loot":
+			announcement = "Voices by %s: %s have come up, after %s." % [way.name, b.display_name(), FactionDb.WANTS[b.want].label]
+		else:
+			announcement = "A horn from %s. More of %s are coming in." % [way.name, b.display_name()]
+	say(announcement, "threat", b.faction)
+
+
+func _arrive_notable() -> void:
+	var options := FactionDb.NOTABLES.filter(func(n: Dictionary) -> bool:
+		return float(presence.get(n.faction, 0.0)) > 0.0 and _can_build(n.unit))
+	var n: Dictionary = dice.pick(options) if not options.is_empty() else {}
+	if n.is_empty():
+		return
+	var b := Warband.new()
+	b.faction = n.faction
+	b.title = n.name
+	b.boss_id = ""
+	b.units.append(n.unit)
+	for u in n.with:
+		b.units.append(u)
+	for u in b.units:
+		b.alive.append(true)
+	b.aggression = 3
+	b.strategy = "manhunt"
+	b.tactic = "flank"
+	b.set_objective("hunt")
+	b.hunt_point = players[0] if not players.is_empty() else hub()
+	b.band_no = _next_band_no if b.faction == "bandits" else -1
+	_next_band_no += 1
+	_arrive(b, n.say)
+
+
+func _quiet_way_in() -> Dictionary:
+	var ways := []
+	for list_name in ["starts", "exits"]:
+		for e in raid.map.get(list_name, []):
+			if not near_player(e.pos, ARRIVE_CLEAR):
+				ways.append({"pos": e.pos, "name": e.name})
+	return dice.pick(ways) if not ways.is_empty() else {}
+
+
+func _run_dusk() -> void:
+	if _dusk_told or not raid.is_dusk():
+		return
+	_dusk_told = true
+	for b in bands:
+		b.aggression = mini(3, b.aggression + 1)
+	say("The light is going. Whatever is out here with you is growing bolder.", "threat", "")
+
+
+func _run_infighting() -> void:
+	for i in bands.size():
+		var a := bands[i]
+		if a.is_gone() or a.engaged or near_player(a.pos, FAR_FROM_PLAYERS):
+			continue
+		for j in range(i + 1, bands.size()):
+			var b := bands[j]
+			if b.is_gone() or b.engaged or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
+				continue
+			if a.pos.distance_to(b.pos) > INFIGHT_RANGE or near_player(b.pos, FAR_FROM_PLAYERS):
+				continue
+			resolve_fight(a, b)
+
+
+## Two parties fight it out away from the players: the stronger usually wins and is bloodied,
+## and takes what the loser carried.
+func resolve_fight(a: Warband, b: Warband) -> Warband:
+	var sa := a.strength()
+	var sb := b.strength()
+	var winner := a if dice.chance(sa / maxf(0.01, sa + sb)) else b
+	var loser := b if winner == a else a
+	var cost := loser.strength() * 0.5
+	for i in loser.units.size():
+		loser.alive[i] = false
+	winner.loot.append_array(loser.loot)
+	loser.loot.clear()
+	for i in range(winner.units.size() - 1, -1, -1):
+		if cost <= 0.0 or winner.alive_count() <= 1:
+			break
+		if winner.alive[i] and not FactionDb.is_elite(winner.units[i]):
+			winner.alive[i] = false
+			cost -= float(FactionDb.UNITS[winner.units[i]].strength)
+	say("Steel rings out in the distance: %s and %s are at each other." % [a.display_name(), b.display_name()], "info", "")
+	return winner
+
+
+# ------------------------------------------------------------------ what the scene tells us
+
+func band(band_id: int) -> Warband:
+	for b in bands:
+		if b.id == band_id:
+			return b
+	return null
+
+
+func report_position(band_id: int, at: Vector2) -> void:
+	var b := band(band_id)
+	if b:
+		b.pos = at
+
+
+func report_engaged(band_id: int, engaged: bool) -> void:
+	var b := band(band_id)
+	if b:
+		b.engaged = engaged
+		if not engaged:
+			b.has_dest = false
+
+
+## A member died. A player's kill brings an alarm for factions that answer for their dead, and
+## the fall of an elite may break the fodder's nerve.
+func report_death(band_id: int, index: int, by_player: bool, at: Vector2) -> void:
+	var b := band(band_id)
+	if b == null or not b.kill(index):
+		return
+	var was_elite := FactionDb.is_elite(b.units[index])
+	if by_player and FactionDb.FACTIONS[b.faction].answers_alarm and _alarm.is_empty():
+		_alarm = {"at": at, "faction": b.faction, "t": dice.range_f(ALARM_DELAY[0], ALARM_DELAY[1])}
+	if b.alive_count() == 0:
+		return
+	if was_elite and not b.has_elite() and b.aggression < 3:
+		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance)):
+			b.breaking = true
+			b.engaged = false
+			say("%s lose heart and run." % b.display_name(), "good", b.faction)
+			return
+	b.aggression = maxi(b.aggression, 2)
+
+
+# ------------------------------------------------------------------ helpers for objectives
+
+func say(text: String, severity: String, faction: String) -> void:
+	events.append({"text": text, "severity": severity, "faction": faction})
+
+
+func drain_events() -> Array[Dictionary]:
+	var out := events.duplicate()
+	events.clear()
+	return out
+
+
+func drain_new_bands() -> Array[Warband]:
+	var out := new_bands.duplicate()
+	new_bands.clear()
+	return out
+
+
+func near_player(at: Vector2, radius: float) -> bool:
+	for p in players:
+		if p.distance_to(at) <= radius:
+			return true
+	return false
+
+
+func patrol_points() -> Array:
+	return raid.map.anchors.patrol
+
+
+func post_points() -> Array:
+	return raid.map.anchors.posts
+
+
+func hub() -> Vector2:
+	return raid.map.anchors.hub
+
+
+func nearest_way_out(from: Vector2) -> Vector2:
+	var best := from
+	var best_d := INF
+	for list_name in ["exits", "starts"]:
+		for e in raid.map.get(list_name, []):
+			var d := from.distance_to(e.pos)
+			if d < best_d:
+				best_d = d
+				best = e.pos
+	return best
+
+
+func clamp_to_map(at: Vector2) -> Vector2:
+	var half := float(raid.map.half_size) - 4.0
+	return Vector2(clampf(at.x, -half, half), clampf(at.y, -half, half))
+
+
+func live_bands() -> Array[Warband]:
+	var out: Array[Warband] = []
+	for b in bands:
+		if not b.is_gone():
+			out.append(b)
+	return out

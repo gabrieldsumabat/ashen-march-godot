@@ -1,0 +1,153 @@
+class_name ItemDb
+extends RefCounted
+## Every item the game knows. Sizes are grid cells (w × h), weight is kg, value is silver.
+## Optional keys:
+##   stack     how many share one cell          cond      wears (condition 0..1)
+##   pool      uses in one item (pots, skins)   box       [w, h]: it holds a grid of its own
+##   only      the one category a box accepts   rig       first-person weapon (Weapons.ALL)
+##   armor     body armour class for Fighter.armor ("none", "armored", "super")
+##   heavy     too heavy for the cliff path     portions  larder portions when stored at camp
+##   medicine  points for the journey's medicine chest
+##   heal      health restored per use in a raid           energy / water  restored when eaten
+##   quest     cannot be sold                   raw       cannot be eaten (only stored)
+## Player ranged weapons are not in the game (decided 2026-11-26).
+
+const CATEGORIES := ["weapon", "head", "body", "legs", "pack", "belt", "case", "med", "food", "mat", "tool", "valuable", "key", "quest"]
+
+const ITEMS := {
+	# ---------------------------------------------------------------- weapons
+	"hatchet": {"name": "Hatchet", "cat": "weapon", "w": 1, "h": 2, "value": 28, "weight": 1.1, "cond": true, "rig": "axe",
+		"desc": "Meant for kindling."},
+	"bearded_axe": {"name": "Bearded Axe", "cat": "weapon", "w": 1, "h": 3, "value": 110, "weight": 1.8, "cond": true, "rig": "axe",
+		"desc": "The beard hooks a shield rim or a man's neck."},
+	"falchion": {"name": "Falchion", "cat": "weapon", "w": 1, "h": 3, "value": 90, "weight": 1.3, "cond": true, "rig": "sword",
+		"desc": "A butcher's cleaver that went to war."},
+	"arming_sword": {"name": "Arming Sword", "cat": "weapon", "w": 1, "h": 3, "value": 140, "weight": 1.2, "cond": true, "rig": "sword",
+		"desc": "Quick, balanced, honest steel. Your company's issue."},
+	"spear": {"name": "Short Spear", "cat": "weapon", "w": 1, "h": 4, "value": 62, "weight": 1.6, "cond": true, "rig": "spear",
+		"desc": "Reach wins fights."},
+	"boar_spear": {"name": "Boar Spear", "cat": "weapon", "w": 1, "h": 4, "value": 130, "weight": 1.9, "cond": true, "rig": "spear",
+		"desc": "Lugs behind the head stop a charging beast, or a man."},
+	"longsword": {"name": "Longsword", "cat": "weapon", "w": 1, "h": 4, "value": 260, "weight": 1.6, "cond": true, "rig": "greatsword",
+		"desc": "Two-handed. Guards as well as it cuts."},
+	"greatsword": {"name": "Greatsword", "cat": "weapon", "w": 1, "h": 5, "value": 380, "weight": 3.0, "cond": true, "rig": "greatsword",
+		"desc": "Two-handed. Slow, wide and final."},
+	# ---------------------------------------------------------------- armour
+	"coif": {"name": "Padded Coif", "cat": "head", "w": 2, "h": 2, "value": 22, "weight": 0.5, "cond": true, "desc": "Quilted linen. Better than hair."},
+	"nasal_helm": {"name": "Nasal Helm", "cat": "head", "w": 2, "h": 2, "value": 70, "weight": 1.3, "cond": true, "desc": "An old iron cap with a bar for the nose."},
+	"kettle_helm": {"name": "Kettle Helm", "cat": "head", "w": 2, "h": 2, "value": 110, "weight": 1.6, "cond": true, "desc": "A broad-brimmed iron hat."},
+	"bascinet": {"name": "Bascinet", "cat": "head", "w": 2, "h": 2, "value": 290, "weight": 2.4, "cond": true, "desc": "Close steel. You hear your own breath."},
+	"great_helm": {"name": "Great Helm", "cat": "head", "w": 2, "h": 2, "value": 420, "weight": 3.2, "cond": true, "desc": "A steel bucket with a slit."},
+	"leather_jack": {"name": "Leather Jack", "cat": "body", "w": 2, "h": 2, "value": 30, "weight": 2.0, "cond": true, "armor": "none", "desc": "Boiled hide, cracked at the seams."},
+	"gambeson": {"name": "Gambeson", "cat": "body", "w": 2, "h": 3, "value": 75, "weight": 3.0, "cond": true, "armor": "none", "desc": "Thirty layers of linen. Turns a lazy cut."},
+	"mail_hauberk": {"name": "Mail Hauberk", "cat": "body", "w": 2, "h": 3, "value": 280, "weight": 10.0, "cond": true, "armor": "armored", "heavy": true, "desc": "Riveted rings. Proof against edges."},
+	"brigandine": {"name": "Brigandine", "cat": "body", "w": 2, "h": 3, "value": 360, "weight": 8.0, "cond": true, "armor": "armored", "desc": "Steel plates riveted inside canvas."},
+	"plate_harness": {"name": "Plate Harness", "cat": "body", "w": 2, "h": 3, "value": 900, "weight": 15.0, "cond": true, "armor": "super", "heavy": true, "desc": "White harness. A fortune, and a slow way to walk."},
+	"padded_chausses": {"name": "Padded Chausses", "cat": "legs", "w": 2, "h": 2, "value": 35, "weight": 1.5, "cond": true, "desc": "Quilted leggings."},
+	"mail_chausses": {"name": "Mail Chausses", "cat": "legs", "w": 2, "h": 2, "value": 160, "weight": 5.0, "cond": true, "desc": "Ring-mail leggings."},
+	"plate_greaves": {"name": "Plate Greaves", "cat": "legs", "w": 2, "h": 2, "value": 320, "weight": 6.0, "cond": true, "heavy": true, "desc": "Steel for the shins and knees."},
+	# ---------------------------------------------------------------- carrying
+	"sack": {"name": "Grain Sack", "cat": "pack", "w": 2, "h": 2, "value": 12, "weight": 0.4, "box": [3, 3], "desc": "Holds 3×3."},
+	"satchel": {"name": "Satchel", "cat": "pack", "w": 2, "h": 2, "value": 55, "weight": 0.8, "box": [4, 4], "desc": "Holds 4×4."},
+	"rucksack": {"name": "Rucksack", "cat": "pack", "w": 3, "h": 3, "value": 150, "weight": 1.4, "box": [5, 5], "desc": "Holds 5×5."},
+	"pack_frame": {"name": "Pack Frame", "cat": "pack", "w": 3, "h": 3, "value": 320, "weight": 2.5, "box": [6, 6], "desc": "Holds 6×6."},
+	"rope_belt": {"name": "Rope Belt", "cat": "belt", "w": 2, "h": 1, "value": 6, "weight": 0.2, "box": [3, 1], "desc": "Three things can hang from it."},
+	"leather_belt": {"name": "Leather Belt", "cat": "belt", "w": 2, "h": 1, "value": 30, "weight": 0.4, "box": [4, 1], "desc": "Four loops."},
+	"pouch_belt": {"name": "Soldier's Belt", "cat": "belt", "w": 2, "h": 1, "value": 110, "weight": 0.8, "box": [4, 2], "desc": "Pouches front and back."},
+	"baldric": {"name": "Quartermaster's Harness", "cat": "belt", "w": 2, "h": 2, "value": 260, "weight": 1.2, "box": [5, 2], "desc": "Belt, baldric and five pouches."},
+	"keyring": {"name": "Key Ring", "cat": "case", "w": 1, "h": 1, "value": 120, "weight": 0.1, "box": [3, 2], "only": "key", "desc": "Six keys in the space of one."},
+	# ---------------------------------------------------------------- medicine
+	"bandage": {"name": "Linen Bandage", "cat": "med", "w": 1, "h": 1, "value": 14, "weight": 0.1, "stack": 3, "heal": 10, "medicine": 1, "desc": "Stops a light bleed."},
+	"ligature": {"name": "Leather Ligature", "cat": "med", "w": 1, "h": 1, "value": 22, "weight": 0.1, "stack": 2, "heal": 15, "medicine": 1, "desc": "A strap and a stick to twist it."},
+	"salve": {"name": "Goose-grease Salve", "cat": "med", "w": 1, "h": 1, "value": 18, "weight": 0.2, "pool": 3, "heal": 12, "medicine": 2, "desc": "Three dabs, a little health each."},
+	"poultice": {"name": "Yarrow Poultice", "cat": "med", "w": 1, "h": 1, "value": 45, "weight": 0.3, "pool": 3, "heal": 25, "medicine": 3, "desc": "Three good mendings."},
+	"splint": {"name": "Splint", "cat": "med", "w": 1, "h": 2, "value": 30, "weight": 0.4, "heal": 20, "medicine": 1, "desc": "Sets a broken arm or leg."},
+	"surgeon_roll": {"name": "Surgeon's Roll", "cat": "med", "w": 1, "h": 2, "value": 160, "weight": 0.4, "pool": 3, "heal": 45, "medicine": 4, "desc": "Needle, gut and lancet."},
+	"willow": {"name": "Willow Bark", "cat": "med", "w": 1, "h": 1, "value": 6, "weight": 0.05, "stack": 4, "heal": 4, "medicine": 1, "desc": "Chewed, it dulls pain."},
+	"tincture": {"name": "Poppy Tincture", "cat": "med", "w": 1, "h": 1, "value": 70, "weight": 0.1, "pool": 2, "heal": 20, "medicine": 2, "desc": "Two swallows."},
+	# ---------------------------------------------------------------- food and drink
+	"bread": {"name": "Black Bread", "cat": "food", "w": 1, "h": 1, "value": 5, "weight": 0.3, "stack": 3, "portions": 1, "energy": 20, "water": -3, "desc": "Dense as a brick."},
+	"turnip": {"name": "Turnips", "cat": "food", "w": 1, "h": 1, "value": 3, "weight": 0.4, "stack": 4, "portions": 1, "energy": 10, "water": 3, "desc": "Dug from a trampled field."},
+	"apple": {"name": "Apples", "cat": "food", "w": 1, "h": 1, "value": 3, "weight": 0.2, "stack": 4, "portions": 1, "energy": 8, "water": 8, "desc": "Windfalls, bruised and sweet."},
+	"cheese": {"name": "Hard Cheese", "cat": "food", "w": 1, "h": 1, "value": 14, "weight": 0.5, "portions": 2, "energy": 30, "water": -5, "desc": "A wheel-end, rind like bark."},
+	"dried_fish": {"name": "Dried Eels", "cat": "food", "w": 1, "h": 1, "value": 8, "weight": 0.2, "stack": 3, "portions": 1, "energy": 22, "water": -8, "desc": "Fen eels, split and smoked."},
+	"salt_pork": {"name": "Salt Pork", "cat": "food", "w": 1, "h": 1, "value": 14, "weight": 0.5, "portions": 2, "energy": 35, "water": -12, "desc": "Keeps for a whole journey."},
+	"venison": {"name": "Venison", "cat": "food", "w": 1, "h": 1, "value": 16, "weight": 0.8, "stack": 3, "portions": 3, "energy": 25, "water": 0, "desc": "Fresh meat."},
+	"grain": {"name": "Sack of Barley", "cat": "food", "w": 1, "h": 2, "value": 14, "weight": 2.5, "portions": 4, "raw": true, "desc": "Cannot be eaten raw. Four portions once Maud has it."},
+	"honey": {"name": "Honeycomb", "cat": "food", "w": 1, "h": 1, "value": 30, "weight": 0.3, "portions": 1, "energy": 18, "water": 0, "medicine": 1, "desc": "Sweet, and good on a wound."},
+	"waterskin": {"name": "Waterskin", "cat": "food", "w": 1, "h": 2, "value": 12, "weight": 1.0, "pool": 3, "energy": 0, "water": 40, "desc": "Three long drinks. Refilled at camp."},
+	"ale": {"name": "Small Ale", "cat": "food", "w": 1, "h": 1, "value": 9, "weight": 0.5, "stack": 2, "energy": 5, "water": 22, "desc": "Wets the throat."},
+	# ---------------------------------------------------------------- materials and tools
+	"timber": {"name": "Seasoned Timber", "cat": "mat", "w": 1, "h": 2, "value": 6, "weight": 1.5, "stack": 4, "desc": "Unburnt wood. The cart is built of this."},
+	"nails": {"name": "Handful of Nails", "cat": "mat", "w": 1, "h": 1, "value": 8, "weight": 0.2, "stack": 6, "desc": "Pulled from burnt timbers."},
+	"iron_ingot": {"name": "Iron Bloom", "cat": "mat", "w": 1, "h": 1, "value": 30, "weight": 1.5, "stack": 3, "desc": "The smith always wants iron."},
+	"cloth": {"name": "Linen Scraps", "cat": "mat", "w": 1, "h": 1, "value": 5, "weight": 0.1, "stack": 6, "desc": "Clean enough to boil into bandages."},
+	"rope": {"name": "Hemp Rope", "cat": "mat", "w": 1, "h": 2, "value": 10, "weight": 0.6, "stack": 2, "desc": "Lashings, traces, a cart's cover."},
+	"herbs": {"name": "Yarrow", "cat": "mat", "w": 1, "h": 1, "value": 8, "weight": 0.05, "stack": 6, "medicine": 1, "desc": "Staunches blood."},
+	"leather": {"name": "Cured Hide", "cat": "mat", "w": 2, "h": 1, "value": 14, "weight": 0.8, "stack": 2, "desc": "Straps, harness, shoe-soles."},
+	"pitch": {"name": "Pot of Pitch", "cat": "mat", "w": 1, "h": 1, "value": 9, "weight": 0.6, "desc": "Seals a barrel or a cart's bed."},
+	"charcoal": {"name": "Charcoal", "cat": "mat", "w": 1, "h": 1, "value": 4, "weight": 0.3, "stack": 4, "desc": "Osric's forge eats it."},
+	"tallow": {"name": "Tallow Candles", "cat": "mat", "w": 1, "h": 1, "value": 6, "weight": 0.2, "stack": 4, "desc": "Light for the cellar."},
+	"flint": {"name": "Flint and Steel", "cat": "mat", "w": 1, "h": 1, "value": 12, "weight": 0.1, "desc": "Fire, when you want it."},
+	"whetstone": {"name": "Whetstone", "cat": "tool", "w": 1, "h": 1, "value": 20, "weight": 0.3, "pool": 4, "desc": "Puts an edge back on a weapon."},
+	"hammer": {"name": "Claw Hammer", "cat": "tool", "w": 1, "h": 2, "value": 25, "weight": 0.8, "desc": "Building needs one."},
+	"saw": {"name": "Frame Saw", "cat": "tool", "w": 1, "h": 3, "value": 35, "weight": 1.0, "desc": "For anything bigger than a shelf."},
+	"tongs": {"name": "Smith's Tongs", "cat": "tool", "w": 1, "h": 2, "value": 30, "weight": 0.9, "desc": "Osric lost his when the forge was taken."},
+	"needle": {"name": "Needle and Awl", "cat": "tool", "w": 1, "h": 1, "value": 20, "weight": 0.05, "desc": "Leatherwork and wound-work."},
+	"wheel": {"name": "Cart Wheel", "cat": "mat", "w": 2, "h": 2, "value": 60, "weight": 6.0, "desc": "Iron-shod. The cart needs two."},
+	# ---------------------------------------------------------------- valuables
+	"coin": {"name": "Silver Pennies", "cat": "valuable", "w": 1, "h": 1, "value": 1, "weight": 0.01, "stack": 200, "desc": "Counted into your purse when you get out."},
+	"tally": {"name": "Muster Tally", "cat": "valuable", "w": 1, "h": 1, "value": 8, "weight": 0.05, "stack": 10, "desc": "Proof of a dead soldier of the Host."},
+	"silver_ring": {"name": "Silver Ring", "cat": "valuable", "w": 1, "h": 1, "value": 60, "weight": 0.05, "desc": "Still warm, or you imagine it."},
+	"rosary": {"name": "Wooden Rosary", "cat": "valuable", "w": 1, "h": 1, "value": 18, "weight": 0.05, "desc": "Prayed smooth."},
+	"comb": {"name": "Ivory Comb", "cat": "valuable", "w": 1, "h": 1, "value": 55, "weight": 0.05, "desc": "Walrus ivory, carved with hounds."},
+	"amber": {"name": "Amber Beads", "cat": "valuable", "w": 1, "h": 1, "value": 75, "weight": 0.05, "desc": "Baltic amber on a silk cord."},
+	"candlestick": {"name": "Pewter Candlestick", "cat": "valuable", "w": 1, "h": 2, "value": 45, "weight": 0.8, "desc": "From someone's table."},
+	"goblet": {"name": "Silver Goblet", "cat": "valuable", "w": 1, "h": 1, "value": 95, "weight": 0.4, "desc": "Dented. Still silver."},
+	"spice": {"name": "Pouch of Pepper", "cat": "valuable", "w": 1, "h": 1, "value": 85, "weight": 0.1, "desc": "Worth more than the man who carried it."},
+	"saffron": {"name": "Saffron", "cat": "valuable", "w": 1, "h": 1, "value": 160, "weight": 0.05, "desc": "A fistful."},
+	"silk": {"name": "Bolt of Silk", "cat": "valuable", "w": 2, "h": 1, "value": 130, "weight": 0.6, "desc": "Come a long way to end up here."},
+	"wolf_pelt": {"name": "Wolf Pelt", "cat": "valuable", "w": 2, "h": 2, "value": 70, "weight": 1.5, "desc": "Stinks. Sells."},
+	"reliquary": {"name": "Reliquary", "cat": "valuable", "w": 2, "h": 1, "value": 240, "weight": 1.0, "desc": "A saint's finger bone in gilt."},
+	"psalter": {"name": "Illuminated Psalter", "cat": "valuable", "w": 1, "h": 2, "value": 260, "weight": 0.8, "desc": "A year of a monk's life in blue and gold."},
+	"chalice": {"name": "Gold Chalice", "cat": "valuable", "w": 1, "h": 2, "value": 340, "weight": 0.9, "desc": "Mass was said with this."},
+	"gold_cross": {"name": "Altar Cross", "cat": "valuable", "w": 1, "h": 2, "value": 380, "weight": 1.2, "desc": "Gilt, with garnets."},
+	"silver_dish": {"name": "Silver Dish", "cat": "valuable", "w": 2, "h": 2, "value": 240, "weight": 1.5, "desc": "A lord's table service."},
+	"tapestry": {"name": "Tapestry", "cat": "valuable", "w": 2, "h": 3, "value": 300, "weight": 3.0, "desc": "A hunt in wool and silk."},
+	"dispatch": {"name": "Host Dispatch", "cat": "valuable", "w": 1, "h": 1, "value": 45, "weight": 0.02, "desc": "Orders, counts, a list of villages."},
+	"writ": {"name": "Ducal Writ", "cat": "valuable", "w": 1, "h": 2, "value": 150, "weight": 0.05, "desc": "The Duke's seal on it."},
+	# ---------------------------------------------------------------- quest items
+	"tithe_ledger": {"name": "Tithe Ledger", "cat": "quest", "w": 1, "h": 2, "value": 150, "weight": 0.6, "quest": true, "desc": "Who owed what in Dunmere. Proof of whose land this is."},
+	"company_colours": {"name": "Grey Company Colours", "cat": "quest", "w": 2, "h": 1, "value": 80, "weight": 0.8, "quest": true, "desc": "Your company's banner, taken as a trophy."},
+	"tom_seal": {"name": "Black Tom's Seal", "cat": "quest", "w": 1, "h": 1, "value": 200, "weight": 0.1, "quest": true, "desc": "Proof the bandit captain is dead."},
+	"route_map": {"name": "Drover's Route Map", "cat": "quest", "w": 1, "h": 1, "value": 120, "weight": 0.05, "quest": true, "desc": "The old drove roads south, past the Host's pickets."},
+	# ---------------------------------------------------------------- keys
+	"reeve_key": {"name": "Reeve's Key", "cat": "key", "w": 1, "h": 1, "value": 90, "weight": 0.05, "desc": "Opens the strongroom of the Reeve's Hall."},
+	"undercroft_key": {"name": "Undercroft Key", "cat": "key", "w": 1, "h": 1, "value": 70, "weight": 0.05, "desc": "Opens the undercroft by the tithe barn, and the tunnel beyond."},
+	"sacristy_key": {"name": "Sacristy Key", "cat": "key", "w": 1, "h": 1, "value": 180, "weight": 0.05, "desc": "Opens the sacristy of the abbey church."},
+	"postern_key": {"name": "Postern Key", "cat": "key", "w": 1, "h": 1, "value": 260, "weight": 0.05, "desc": "Opens the postern gate of the Hold."},
+}
+
+
+static func has(id: String) -> bool:
+	return ITEMS.has(id)
+
+
+static func def(id: String) -> Dictionary:
+	return ITEMS.get(id, {})
+
+
+static func display_name(id: String) -> String:
+	return def(id).get("name", id)
+
+
+static func category(id: String) -> String:
+	return def(id).get("cat", "")
+
+
+static func stack_size(id: String) -> int:
+	return int(def(id).get("stack", 1))
+
+
+static func is_stackable(id: String) -> bool:
+	return stack_size(id) > 1

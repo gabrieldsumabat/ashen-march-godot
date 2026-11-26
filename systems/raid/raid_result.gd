@@ -1,0 +1,18 @@
+class_name RaidResult
+extends RefCounted
+## How one party member's raid ended, handed to their campaign afterwards.
+
+var member_id := 0
+var map_id := ""
+var outcome := "died"            # "extracted", "died" or "left"
+var exit_id := ""
+var toll := 0                    # silver owed to whoever let you out (paid from your purse at home)
+var kills: Array = []            # [{"unit", "faction", "boss"}]
+var visited: Array = []          # zone ids
+var freed: Array = []            # [{"id", "name"}] captives you brought out
+var searched := 0                # containers this member opened (thins the map's loot)
+var minutes := 0.0
+
+
+func survived() -> bool:
+	return outcome != "died"

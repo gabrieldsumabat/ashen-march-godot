@@ -1,0 +1,58 @@
+extends TestCase
+
+const NOBODY := {"coin": 0, "keys": [], "heavy": false}
+
+
+func _raid() -> RaidState:
+	return RaidSetup.create({"map_id": "dunmere", "seed": 9, "start_id": "south_ford", "minutes": 10.0})
+
+
+func when_the_exit_runs_past_the_boss_then_it_is_always_open() -> void:
+	expect_eq(_raid().exit_state("old_road", NOBODY).state, "open")
+
+
+func when_a_road_was_not_rolled_open_then_it_is_closed() -> void:
+	var r := _raid()
+	for e in r.map.exits:
+		if e.rule == "road" and e.id != r.road_open:
+			expect_eq(r.exit_state(e.id, NOBODY).state, "closed", e.id)
+
+
+func when_the_toll_can_be_paid_then_the_exit_is_conditional() -> void:
+	var r := _raid()
+	expect_eq(r.exit_state("ferry", {"coin": 30, "keys": [], "heavy": false}).state, "conditional")
+	expect_eq(r.exit_state("ferry", {"coin": 29, "keys": [], "heavy": false}).state, "closed")
+
+
+func when_the_key_is_carried_then_the_tunnel_opens() -> void:
+	var r := _raid()
+	expect_eq(r.exit_state("undercroft_tunnel", NOBODY).state, "closed")
+	expect_eq(r.exit_state("undercroft_tunnel", {"coin": 0, "keys": ["undercroft_key"], "heavy": false}).state, "open")
+
+
+func when_dusk_has_not_fallen_then_the_drovers_gate_is_shut() -> void:
+	var r := _raid()
+	expect_false(r.can_extract("drovers_gate", NOBODY))
+	r.advance(r.dusk_at())
+	expect(r.can_extract("drovers_gate", NOBODY))
+
+
+func when_wearing_heavy_armour_then_the_mill_race_is_closed() -> void:
+	var r := _raid()
+	expect(r.can_extract("mill_race", NOBODY))
+	expect_false(r.can_extract("mill_race", {"coin": 0, "keys": [], "heavy": true}))
+
+
+func when_extracting_by_the_ferry_then_the_toll_is_owed() -> void:
+	var r := _raid()
+	expect_eq(r.result_for(0, "extracted", "ferry").toll, 30)
+	expect_eq(r.result_for(0, "extracted", "old_road").toll, 0)
+
+
+func when_the_clock_runs_out_then_the_raid_is_over() -> void:
+	var r := _raid()
+	r.advance(599.0)
+	expect_false(r.is_over())
+	r.advance(5.0)
+	expect(r.is_over())
+	expect_near(r.time_left(), 0.0, 0.001)
