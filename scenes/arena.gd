@@ -12,6 +12,7 @@ var duel := false
 var force_heavy := false   # testing: every enemy attack is a heavy
 var passive := false   # bot stands still and only watches (tests enemy reach)
 var turtle := false    # bot stands still with its guard always up (tests blocking)
+var drill := ""        # "light" or "heavy": no enemies, the bot swings the chain in place (for review)
 var start_weapon := "sword"
 var bot_next := 0.0
 var bot_guard_until := 0.0
@@ -36,6 +37,10 @@ func _ready() -> void:
 			turtle = true
 		elif a == "--heavy":
 			force_heavy = true
+		elif a.begins_with("--drill="):
+			# review mode: no enemies; the bot swings its weapon's whole chain in place
+			bot = true
+			drill = a.substr(8)
 		elif a == "--duel":
 			duel = true
 		elif a.begins_with("--weapon="):
@@ -64,7 +69,8 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud.player = player
 	layer.add_child(hud)
-	_spawn_wave()
+	if drill == "":
+		_spawn_wave()
 
 
 func enemies() -> Array:
@@ -137,6 +143,9 @@ func _physics_process(_dt: float) -> void:
 
 func _bot() -> void:
 	## A crude fighter standing in for you, so fights can run and be logged unattended.
+	if drill != "":
+		_drill()
+		return
 	var foes := enemies()
 	if player.dead or foes.is_empty():
 		player.bot_move = Vector2.ZERO
@@ -173,3 +182,18 @@ func _bot() -> void:
 		var heavy := randf() < 0.2
 		bot_release = t + (0.6 if heavy else 0.05)
 		bot_next = t + (randf_range(0.25, 0.4) if randf() < 0.6 else randf_range(0.8, 1.4))
+
+func _drill() -> void:
+	## Swing the weapon's chain in place on a steady beat, so each attack can be captured cleanly:
+	## lights chain one into the next; heavies are held to full charge.
+	player.bot_move = Vector2.ZERO
+	player.bot_has_look = false
+	var t := Fighter.now()
+	if bot_release > 0.0 and t > bot_release:
+		bot_release = -1.0
+		player.release_attack()
+	var ready := player.phase == Player.Phase.READY or player.phase == Player.Phase.RECOVER
+	if ready and bot_release < 0.0 and t > bot_next:
+		player.press_attack()
+		bot_release = t + (0.75 if drill == "heavy" else 0.05)
+		bot_next = t + 0.35

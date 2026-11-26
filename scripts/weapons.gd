@@ -31,7 +31,8 @@ const ALL := {
 			{"cut": "diag_l", "dmg": 30, "windup": 0.22, "strike": 0.13, "recover": 0.28, "cleave": 1, "stagger": 0.9, "pierce": true},
 			{"cut": "over", "dmg": 34, "windup": 0.24, "strike": 0.13, "recover": 0.3, "cleave": 1, "stagger": 1.0, "pierce": true}],
 		"heavy": [
-			{"cut": "over", "dmg": 55, "windup": 0.2, "strike": 0.15, "recover": 0.36, "cleave": 1, "stagger": 1.8, "pierce": true}],
+			{"cut": "over", "dmg": 55, "windup": 0.2, "strike": 0.15, "recover": 0.36, "cleave": 1, "stagger": 1.8, "pierce": true},
+			{"cut": "right_heavy", "dmg": 48, "windup": 0.2, "strike": 0.15, "recover": 0.36, "cleave": 2, "stagger": 1.6, "pierce": true}],
 		"push_attack": {"cut": "diag_r", "dmg": 22, "windup": 0.12, "strike": 0.12, "recover": 0.26, "cleave": 1, "stagger": 0.8},
 	},
 	"spear": {
@@ -52,10 +53,10 @@ const ALL := {
 		"guard": {"pos": Vector3(0.16, -0.12, -0.55), "dir": Vector3(-0.95, 0.25, -0.1)},
 		"light": [
 			{"cut": "right", "dmg": 26, "windup": 0.24, "strike": 0.16, "recover": 0.3, "cleave": 4, "stagger": 0.9},
-			{"cut": "left_heavy", "dmg": 26, "windup": 0.22, "strike": 0.16, "recover": 0.3, "cleave": 4, "stagger": 0.9},
+			{"cut": "left", "dmg": 26, "windup": 0.22, "strike": 0.16, "recover": 0.3, "cleave": 4, "stagger": 0.9},
 			{"cut": "diag_r", "dmg": 28, "windup": 0.22, "strike": 0.15, "recover": 0.3, "cleave": 3, "stagger": 1.0}],
 		"heavy": [
-			{"cut": "right", "dmg": 40, "windup": 0.2, "strike": 0.18, "recover": 0.4, "cleave": 6, "stagger": 1.6},
+			{"cut": "right_heavy", "dmg": 40, "windup": 0.2, "strike": 0.18, "recover": 0.4, "cleave": 6, "stagger": 1.6},
 			{"cut": "over", "dmg": 60, "windup": 0.2, "strike": 0.17, "recover": 0.4, "cleave": 2, "stagger": 2.0, "pierce": true}],
 		"push_attack": {"cut": "left_heavy", "dmg": 20, "windup": 0.14, "strike": 0.15, "recover": 0.3, "cleave": 4, "stagger": 0.9},
 	},
