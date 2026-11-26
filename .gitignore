@@ -9,6 +9,10 @@ shots/
 # from them: keep this repository private, or remove mixamo_lib.res before publishing.)
 assets/mixamo/
 
+# Quaternius source packs (models and 4K textures, about 400 MB): only the bake tools read them.
+# The game runs on the light rig baked from them (assets/rig/, tools/bake_rig.gd). See assets/CREDITS.md.
+assets/quaternius/
+
 # scratch
 *.bak
 *.tmp
