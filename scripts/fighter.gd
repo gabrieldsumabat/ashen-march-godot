@@ -54,6 +54,9 @@ var hitbox_rids: Array[RID] = []   # so our own blade passes through our own bod
 var last_event := ""
 var last_event_at := -100.0
 var body: Body = null          # seven parts with their own health (Body); null: one pool of health
+var speaker := randi() % 8      # whose voice (Sounds.voice): each man keeps his own
+var boss_voice := false
+var _stride := 0.0
 var worn := {}                 # with a body: "head", "body", "legs" -> the armour Item on each
 var _dice := Dice.new(randi())
 
@@ -84,6 +87,7 @@ func tick_fighter(dt: float) -> void:
 	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)
 	iframes = max(0.0, iframes - dt)
+	_footfalls(dt)
 	if body:
 		body.tick(dt)
 		_sync_health()
@@ -248,6 +252,30 @@ func _through_armour(part: String, amount: float, kind: String, quiet: bool) -> 
 	if prot > 0.6 and not quiet:
 		say("It glances off the helm" if slot == "head" else "The armour turns it")
 	return amount * (1.0 - prot)
+
+
+## A cry, a grunt, a shout (SoundBook.VOICE_KINDS), in this man's own voice.
+func voice(kind: String, volume_db := 0.0) -> void:
+	Sounds.voice(get_parent(), speaker, kind, global_position + Vector3.UP * 1.6, boss_voice, volume_db)
+
+
+## Footfalls on whatever is underfoot, quicker and longer the faster he goes.
+func _footfalls(dt: float) -> void:
+	if dead or not is_on_floor():
+		return
+	var v := Vector2(velocity.x, velocity.z).length()
+	if v < 0.6:
+		_stride = 0.0
+		return
+	_stride += v * dt
+	var step_len := 0.7 + 0.12 * v
+	if _stride >= step_len:
+		_stride -= step_len
+		footfall(v)
+
+
+func footfall(speed: float) -> void:
+	Sounds.step(get_parent(), global_position, Sounds.kit_of(armor), -8.0 + speed * 1.6)
 
 
 func _die(from: Fighter) -> void:

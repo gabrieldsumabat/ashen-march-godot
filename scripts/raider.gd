@@ -372,14 +372,14 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	engage()
 	if resists_stagger(last_hit_power):
 		# he takes the wound but the blow keeps coming
-		Fx.sound(self, "grunt", global_position + Vector3.UP * 1.6, -6.0, 0.8)
+		voice("oof")
 		if zone == "leg":
 			leg_hurt_t = 5.0
 		elif zone == "arm":
 			arm_hurt_t = 5.0
 		say("Unflinching")
 		return
-	Fx.sound(self, "grunt", global_position + Vector3.UP * 1.6, -2.0, randf_range(0.85, 1.1))
+	voice("pain" if heavy else "oof")
 	# wounds that change the fight (Ashen March): a cut leg limps, a cut arm swings slower
 	if zone == "leg":
 		leg_hurt_t = 5.0
@@ -472,9 +472,12 @@ func on_death(killer: Fighter) -> void:
 	_set_state("dead")
 	collision_layer = 0
 	collision_mask = LAYER_WORLD
-	Fx.sound(self, "grunt", global_position + Vector3.UP * 1.6, 2.0, 0.7)
+	voice("death")
 	# stagger a beat on the killing blow, then the body goes slack
 	_play("mx/hit_gut", 0.06, 1.0)
+	get_tree().create_timer(0.6).timeout.connect(func() -> void:
+		if is_instance_valid(self):
+			Sounds.at(get_parent(), "bodyfall" + ("_" + Sounds.kit_of(armor) if Sounds.kit_of(armor) != "" else ""), global_position, 0.0, 30.0))
 	await get_tree().create_timer(0.22).timeout
 	if is_instance_valid(self):
 		_ragdoll((global_position - killer.global_position).normalized() if killer else -facing())
@@ -796,7 +799,7 @@ func _physics_process(dt: float) -> void:
 		_play(anim, 0.25, 1.0)
 		# the tell: a shout, and for a heavy a glint along the blade
 		var no_block := UNBLOCKABLE.has(anim)
-		Fx.sound(self, "grunt", global_position + Vector3.UP * 1.6, 8.0 if no_block else (4.0 if atk_heavy else 0.0), 0.55 if no_block else (0.7 if atk_heavy else 0.95))
+		voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
 		if atk_heavy:
 			# the heavy's tell: the weapon flares (gold: block or parry it; red: unblockable, dodge)
 			glint = OmniLight3D.new()

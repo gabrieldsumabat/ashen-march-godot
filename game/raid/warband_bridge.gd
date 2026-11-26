@@ -78,9 +78,11 @@ func spawn(b: Warband) -> void:
 
 func _dress(r: Raider, b: Warband, i: int) -> void:
 	var hp_mult := 1.0
+	r.speaker = hash([b.id, i])
 	if i == 0 and b.boss_id != "":
 		hp_mult = float(FactionDb.BOSSES[b.boss_id].hp_mult)
 		r.display_name = b.title
+		r.boss_voice = true
 	elif i == 0 and b.title != "":
 		hp_mult = 1.5
 		r.display_name = b.title
@@ -100,6 +102,7 @@ func _physics_process(dt: float) -> void:
 		_brawl_t = 0.0
 		brawls.step()
 	_forget_freed()
+	_chatter(dt)
 	var rushing := false
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
@@ -199,10 +202,11 @@ func _watch_for_disengage(b: Warband, list: Array, dt: float) -> void:
 	director.report_engaged(b.id, false)
 
 
-func _on_noticed(_who: Raider, band_id: int) -> void:
+func _on_noticed(who: Raider, band_id: int) -> void:
 	var b := director.band(band_id)
 	if b == null or b.engaged:
 		return
+	who.voice("roar" if who.boss_voice else "alert", 4.0)
 	director.report_engaged(band_id, true)
 	var roles := b.roles()
 	var list: Array = bodies.get(band_id, [])
@@ -341,3 +345,47 @@ func _remove(r: Raider) -> void:
 				other.retarget(player)
 	_pips.erase(r)
 	r.queue_free()
+
+
+# ------------------------------------------------------------------ what you hear before you see them
+
+const CHATTER_EVERY := Vector2(6.0, 18.0)
+## Each man's habit when he thinks nobody is listening, by his voice.
+const HABITS := ["whistle", "hum", "cough", "mutter", "sniff", "mutter", "hum", "whistle"]
+
+var _chatter_t := {}
+
+
+## The small sounds men make when nobody is listening: talk (and an answer, if a fellow stands
+## near), a tune through the teeth, a cough. They tell you where a man is before you see him.
+func _chatter(dt: float) -> void:
+	for b: Warband in director.bands:
+		if b.engaged:
+			continue
+		var list: Array = bodies.get(b.id, [])
+		for r in list:
+			if r == null or not is_instance_valid(r) or r.dead or r.engaged:
+				continue
+			var left: float = _chatter_t.get(r, _dice.range_f(CHATTER_EVERY.x, CHATTER_EVERY.y)) - dt
+			if left > 0.0:
+				_chatter_t[r] = left
+				continue
+			_chatter_t[r] = _dice.range_f(CHATTER_EVERY.x, CHATTER_EVERY.y)
+			if r.global_position.distance_to(player.global_position) > 45.0:
+				continue
+			var mate := _nearest_mate(r, list)
+			if mate and _dice.chance(0.5):
+				r.voice("mutter")
+				get_tree().create_timer(_dice.range_f(0.9, 1.6)).timeout.connect(func() -> void:
+					if is_instance_valid(mate) and not mate.dead:
+						mate.voice(str(_dice.pick(["mutter", "mutter", "laugh", "hmph"]))))
+			else:
+				var habit: String = HABITS[posmod(r.speaker, HABITS.size())]
+				r.voice(habit if _dice.chance(0.6) else str(_dice.pick(["cough", "sniff", "yawn", "sigh", "huh"])))
+
+
+func _nearest_mate(r: Raider, list: Array) -> Raider:
+	for other in list:
+		if other != r and other != null and is_instance_valid(other) and not other.dead and other.global_position.distance_to(r.global_position) < 5.0:
+			return other
+	return null

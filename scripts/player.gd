@@ -700,6 +700,7 @@ func on_staggered(_t: float) -> void:
 
 
 func on_hurt(heavy: bool, _zone: String) -> void:
+	voice("pain" if heavy else "oof")
 	if _zone == "leg":
 		leg_hurt_t = 4.0   # a cut leg slows you for a while
 	shake = 0.45 if heavy else 0.3
@@ -709,6 +710,7 @@ func on_hurt(heavy: bool, _zone: String) -> void:
 
 
 func on_death(_k: Fighter) -> void:
+	voice("death")
 	sweep.end()
 	hurt_flash = 1.0
 
@@ -717,6 +719,7 @@ func on_death(_k: Fighter) -> void:
 
 func _physics_process(dt: float) -> void:
 	tick_fighter(dt)
+	_winded(dt)
 	dodge_cd = max(0.0, dodge_cd - dt)
 	dodge_reset -= dt
 	if dodge_reset <= 0.0:
@@ -1237,3 +1240,28 @@ func _ease_in(t: float) -> float:
 
 func _ease_out(t: float) -> float:
 	return 1.0 - (1.0 - t) * (1.0 - t)
+
+
+## Your own footfalls: quieter crouched, louder running; mail and plate rattle as you go.
+func footfall(speed: float) -> void:
+	var kit := ""
+	for slot in ["body", "legs"]:
+		var it: Item = worn.get(slot)
+		if it:
+			var id := it.id
+			if id.contains("plate") or id == "brigandine":
+				kit = "plate"
+			elif id.contains("mail") and kit == "":
+				kit = "mail"
+	Sounds.step(get_parent(), global_position, kit, (-16.0 if crouching else -10.0) + speed * 1.4)
+
+
+var _breath_t := 0.0
+
+
+## Winded, you hear yourself breathe.
+func _winded(dt: float) -> void:
+	_breath_t -= dt
+	if stamina < max_stamina * 0.15 and _breath_t <= 0.0 and not dead:
+		_breath_t = 1.4
+		Sounds.flat(self, "breath", -8.0)

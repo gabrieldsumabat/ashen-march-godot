@@ -17,6 +17,7 @@ var _overlay: Control
 
 func _ready() -> void:
 	camp = Game.campaign
+	_cellar_sound()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tab="):
 			tab = a.substr(6)
@@ -276,6 +277,7 @@ func item_menu(it: Item, source: Object) -> void:
 		if not offer.is_empty():
 			add.call("Sell to %s for %d" % [TraderDb.get_trader(offer.trader).name, offer.price], func() -> void:
 				var paid := camp.trade.sell(offer.trader, it, from_grid, camp)
+				Sounds.flat(self, "coin", -6.0)
 				toast("Sold for %d silver." % paid, Palette.GOLD))
 	menu.id_pressed.connect(func(i: int) -> void:
 		actions[i].call()
@@ -303,3 +305,10 @@ func wanted_ids() -> Dictionary:
 			if o.kind == "hand":
 				out[o.item] = true
 	return out
+
+
+## The cellar: the hearth, the wind kept outside, and now and then somebody's lute.
+func _cellar_sound() -> void:
+	var amb := Ambience.new()
+	amb.state_of = func() -> Dictionary: return {"hollow": 1.0, "shelter": 1.0, "fire": 0.8, "wind": 0.25}
+	add_child(amb)

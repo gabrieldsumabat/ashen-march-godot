@@ -8,21 +8,25 @@ nothing the browser did should be missing or worse (see the browser-version memo
 Each row is **Ported**, **Partial** (the idea is there, the browser's version of it isn't), or
 **Missing**. The browser file is named so the rule can be read and ported as it is.
 
-## 1. Sound (`audio.js`): missing almost entirely
+## 1. Sound (`audio.js`): ported 2026-11-26
 
 The browser made every sound in code (oscillators and filtered noise), placed in the world, with
-echo outdoors and in stone rooms. The Godot version has five synthesised combat sounds.
+echo outdoors and in stone rooms. The Godot version now makes them the same way: `game/audio/`
+(Synth, Voice, SoundBook) bakes the bank once with `tools/bake_sounds.gd`; Sounds places them;
+Ambience is the standing sound of a place. Still missing: beasts (there are none yet), voices in
+a closed helm, and the browser's rain (it had none either: "nothing made here sounded enough like
+the real thing").
 
 | Browser | Godot |
 |---|---|
-| Footfalls by ground (grass, dirt, stone, wood, mud, water), with mail or plate rattle; enemies' footfalls heard before they are seen | Missing |
-| Weapon swish by weight; blows on flesh, on mail, on plate; parry, crack of bone | Partial (swish, flesh, clang, thud) |
-| Voices: a buzz and breath through three mouth resonances, slid between vowels: cries, grunts, pain, death, alerts ("To me!"), taunts; each man his own pitch; muffled in a closed helm | Missing (a wordless grunt) |
-| Idle sounds that give men away: talk through a wall, whistling, humming, a cough; two men talking | Missing |
-| Beasts: wolves (howls at dusk), boar, deer, hounds | Missing |
-| The place: wind that gusts and whistles in walls, rain hiss and drops (drumming under a roof), fire breath and crackle, timbers creaking, birds by day, an owl at dusk | Missing |
-| A drone and tabor under a fight; plucked notes at the end of a day or a death; a lute in the cellar | Missing |
-| Sound placed by distance, walls between, behind your head; open-air and stone-room echo | Missing |
+| Footfalls by ground (grass, dirt, stone, wood, mud, water), with mail or plate rattle; enemies' footfalls heard before they are seen | Ported |
+| Weapon swish by weight; blows on flesh, on mail, on plate; parry, crack of bone | Ported (in the bank; mail, parry and crack not yet wired to their moments) |
+| Voices: a buzz and breath through three mouth resonances, slid between vowels: cries, grunts, pain, death, alerts ("To me!"), taunts; each man his own pitch; muffled in a closed helm | Ported (eight men's voices and two captains'; no closed-helm muffling yet) |
+| Idle sounds that give men away: talk through a wall, whistling, humming, a cough; two men talking | Ported |
+| Beasts: wolves (howls at dusk), boar, deer, hounds | Partial: wolves howl far off at dusk; no beasts in the raid yet |
+| The place: wind that gusts and whistles in walls, rain hiss and drops (drumming under a roof), fire breath and crackle, timbers creaking, birds by day, an owl at dusk | Ported (no rain, as in the browser) |
+| A drone and tabor under a fight; plucked notes at the end of a day or a death; a lute in the cellar | Ported |
+| Sound placed by distance, walls between, behind your head; open-air and stone-room echo | Ported (behind-your-head dulling not yet) |
 
 ## 2. Raid
 
@@ -87,6 +91,7 @@ echo outdoors and in stone rooms. The Godot version has five synthesised combat 
 | Browser | Godot |
 |---|---|
 | Traders, standing, barter, quests, daily contracts, the journey | Ported (with the new story's traders) |
+| The browser's quest chains (about 30) | **Decided 2026-11-26: rewrite them for the new story**, keeping the browser's mechanics: chains, level gates, kills with a kind of weapon, building a work, coming home alive N times |
 | Works: kitchen, door, shelves, herb bed, bench | Ported |
 | Works: hearth (wounds mend faster overnight), rain butt (wake watered), pell (train a weapon skill each night), the boy's perch (Wat scavenges for silver; gleaners sooner) | Missing |
 | Crafting that takes nights (up to three jobs at once), ale from grain | Partial: all crafting is at once |
@@ -116,8 +121,7 @@ echo outdoors and in stone rooms. The Godot version has five synthesised combat 
 
 ## Order proposed
 
-1. **Sound**: asked for three times. Footfalls by ground, the place (wind in the trees, fire, rain,
-   birds), voices for men and beasts, placed in the world with echo.
+1. **Sound**: done 2026-11-26 (see section 1 for what is left).
 2. **Raid feel**: timed searching, yielding, noise and sight, dropping things, the HUD marks and
    quest tracker, the reckoning map.
 3. **Character**: skills, level, carrying weight, hunger between raids.

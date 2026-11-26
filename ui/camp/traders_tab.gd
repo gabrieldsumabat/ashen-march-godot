@@ -125,6 +125,7 @@ func _stock_row(i: int, e: Array) -> Control:
 	buy.tooltip_text = why
 	buy.pressed.connect(func() -> void:
 		if camp.trade.buy(chosen, i, camp):
+			Sounds.flat(screen, "coin", -6.0)
 			screen.toast("Bought %s." % ItemDb.display_name(e[0]), Palette.GOOD)
 			Game.save()
 		screen.refresh())
@@ -147,6 +148,7 @@ func _sell_column() -> Control:
 	gv.item_activated.connect(func(it: Item, _v: GridView) -> void:
 		var paid := camp.trade.sell(chosen, it, camp.stash, camp)
 		if paid > 0:
+			Sounds.flat(screen, "coin", -6.0)
 			screen.toast("Sold %s for %d silver." % [it.display_name(), paid], Palette.GOLD)
 			Game.save()
 		else:

@@ -37,7 +37,7 @@ static func seconds(item: Item) -> float:
 	return float(item.def().get("use", 3.0 if item.category() == "food" else 2.0))
 
 
-## Returns {"ok", "used_up", "text"}.
+## Returns {"ok", "used_up", "text", "sound"} (the sound: what it sounds like to use: SoundBook).
 static func use(item: Item, vitals: Vitals, body: Body, weapon: Item = null) -> Dictionary:
 	var why := problem(item, body, weapon)
 	if why != "":
@@ -45,6 +45,7 @@ static func use(item: Item, vitals: Vitals, body: Body, weapon: Item = null) -> 
 	var d := item.def()
 	var spent := 1
 	var text := ""
+	var sound := "cloth"
 	if d.has("fx"):
 		var r := body.treat(d.fx, float(item.uses))
 		spent = int(r.spent)
@@ -52,9 +53,11 @@ static func use(item: Item, vitals: Vitals, body: Body, weapon: Item = null) -> 
 	elif item.id == "whetstone":
 		weapon.condition = minf(1.0, weapon.condition + 0.3)
 		text = "The edge comes back."
+		sound = "whet"
 	else:
 		vitals.restore(float(d.get("energy", 0)), float(d.get("water", 0)))
 		text = "You drink." if float(d.get("water", 0)) > 10.0 else "You eat."
+		sound = "drink" if float(d.get("water", 0)) > 10.0 else "eat"
 	var used_up := false
 	if d.has("pool"):
 		item.uses -= spent
@@ -62,7 +65,7 @@ static func use(item: Item, vitals: Vitals, body: Body, weapon: Item = null) -> 
 	else:
 		item.count -= 1
 		used_up = item.count <= 0
-	return {"ok": true, "used_up": used_up, "text": text}
+	return {"ok": true, "used_up": used_up, "text": text, "sound": sound}
 
 
 ## What a quick-use number would use from what you carry: {"item", "grid"} or {"why"}.

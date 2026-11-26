@@ -123,6 +123,7 @@ func _ready() -> void:
 	loot.closed.connect(_on_loot_closed)
 	loot.used.connect(_on_item_used)
 	_opening_lines()
+	_start_sound()
 	_apply_sky()
 	hud.show_map = _test_map
 	if _test_free and not captive_props.is_empty():
@@ -323,7 +324,7 @@ func _each_second() -> void:
 
 ## --trace: one line per party every five seconds, for checking the director from the console.
 func _print_trace() -> void:
-	print("RAID t=%.0f hp=%.0f at=%s" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z)))])
+	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
 	for b in director.bands:
 		if b.is_gone():
 			continue
@@ -399,9 +400,13 @@ func _update_target() -> void:
 			var state := ContainerProp.state_of(c, wanted)
 			var verb := "Unlock and search" if state == "locked" else "Search"
 			target = {"kind": "container", "id": id, "label": "%s: %s" % [verb, c.label], "colour": Palette.CONTAINER[state]}
-	for key in captive_props:
-		var cp: CaptiveProp = captive_props[key]
-		if not is_instance_valid(cp) or cp.freed:
+	for key in captive_props.keys():
+		var held: Variant = captive_props[key]
+		if not is_instance_valid(held):
+			captive_props.erase(key)   # got away: gone from the map
+			continue
+		var cp := held as CaptiveProp
+		if cp.freed:
 			continue
 		var score := _aim_score(eye, fwd, cp.global_position + Vector3(0, 0.6, 0))
 		if score < best:
@@ -458,11 +463,14 @@ func _interact() -> void:
 	var res := raid.open_container(target.id, 0, camp.loadout.carrier_view(camp.coin))
 	if not res.ok:
 		hud.say(res.reason, "threat", "")
+		Sounds.flat(self, "lock", -6.0)
 		return
+	Sounds.at(self, "open", player.global_position + player.facing(), -4.0, 20.0)
 	_open_window(raid.container(target.id))
 
 
 func _open_window(c: RaidContainer) -> void:
+	Sounds.flat(self, "cloth", -10.0)
 	player.frozen = true
 	player.raise_guard(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -490,6 +498,8 @@ func _refresh_gear() -> void:
 
 
 func _on_item_used(res: Dictionary) -> void:
+	if res.ok:
+		Sounds.flat(self, str(res.get("sound", "cloth")), -6.0)
 	hud.say(str(res.text), "good" if res.ok else "info", "")
 
 
@@ -608,6 +618,7 @@ func _finish(outcome: String) -> void:
 	if ending != "":
 		return
 	ending = outcome
+	Sounds.flat(self, "sting_out" if outcome == "extracted" else "sting_dead", -4.0)
 	_end_t = 0.0
 	player.frozen = true
 	if loot.visible:
@@ -619,3 +630,56 @@ func _zone_name(zone_id: String) -> String:
 		if z.id == zone_id:
 			return z.name
 	return zone_id
+
+
+# ------------------------------------------------------------------ sound
+
+const WIND := {"clear": 0.35, "overcast": 0.55, "rain": 0.7, "fog": 0.25}
+
+var ambience: Ambience
+var _water_spots: Array[Vector2] = []
+var _hit_t := -100.0
+
+
+func _start_sound() -> void:
+	Sounds.setup()
+	Sounds.layout = MapDb.layout(raid.map_id)
+	Sounds.listener = player
+	var layout := Sounds.layout
+	for y in layout.height:
+		for x in layout.width:
+			var k := layout.kind(Vector2i(x, y))
+			if k == TileLayout.WATER or k == TileLayout.DEEP:
+				_water_spots.append(layout.tile_centre(Vector2i(x, y)))
+	ambience = Ambience.new()
+	ambience.state_of = _sound_state
+	for f in world.flames:
+		ambience.fire_spots.append(f[0])
+	add_child(ambience)
+	player.wounded.connect(func(_part: String, _what: String) -> void: _hit_t = raid.elapsed)
+	Sounds.flat(self, "sting_begin", -6.0)
+
+
+## What the place sounds like from where you stand, for the ambience.
+func _sound_state() -> Dictionary:
+	var here := Vector2(player.global_position.x, player.global_position.z)
+	var fire_d := INF
+	for f in world.flames:
+		fire_d = minf(fire_d, here.distance_to(Vector2(f[0].x, f[0].z)))
+	var water_d := INF
+	for w in _water_spots:
+		water_d = minf(water_d, here.distance_to(w))
+	var tension := 1.0 if raid.elapsed - _hit_t < 5.0 else 0.0
+	for b: Warband in director.bands:
+		if b.engaged and b.pos.distance_to(here) < 40.0:
+			tension = 1.0
+	var k := raid.elapsed / maxf(1.0, raid.duration)
+	return {
+		"shelter": 1.0 if world.roofed.has(Sounds.layout.to_tile(here)) else 0.0,
+		"fire": clampf(1.0 - (fire_d - 1.5) / 12.0, 0.0, 1.0),
+		"water": clampf(1.0 - (water_d - 2.0) / 14.0, 0.0, 1.0),
+		"tension": tension,
+		"dusk": clampf((k - 0.45) / 0.4, 0.0, 1.0),
+		"wind": float(WIND.get(raid.weather, 0.5)),
+		"rain": 0.6 if raid.weather == "rain" else 0.0,
+	}

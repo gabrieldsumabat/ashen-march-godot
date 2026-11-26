@@ -165,6 +165,22 @@ every enemy (white unaware, amber watching you, red fighting you, green running)
 **Next steps:** a settings screen; tooltips that compare gear; sounds tied to the colours'
 meanings (a chime for gold, a horn for red).
 
+## Sound: `game/audio/`
+
+As the browser version made it (its audio.js): nothing recorded, every sound built from
+oscillators and filtered noise.
+
+| File | What it does |
+|---|---|
+| `synth.gd` | The raw stuff: filtered noise bursts, sliding tones, struck metal, rounded notes, plucked strings |
+| `voice.gd` | A voice: a buzz and breath through three mouth resonances, slid between vowels. Cries, grunts, alarms, talk through a wall, whistling, humming |
+| `sound_book.gd` | Every sound the game makes and how many variants. `tools/bake_sounds.gd` renders them to `assets/sounds/` |
+| `sounds.gd` | Plays them: placed in the world, dulled through walls, a stone room's echo under a roof; footfalls by the ground underfoot; each man his own voice |
+| `ambience.gd` | The standing sound of a place: gusting wind, fire, water, birds, owl and crickets at dusk, creaking timbers, the drone and tabor of a fight, the cellar's lute |
+
+After changing `sound_book.gd`, rebake: `godot --headless --path . -s res://tools/bake_sounds.gd`
+(about 15 s). A test checks every sound is baked, heard and unclipped.
+
 ## The campaign: `systems/campaign/`
 
 `campaign.gd` holds everything between raids: the day, silver, the stash, your kit, the

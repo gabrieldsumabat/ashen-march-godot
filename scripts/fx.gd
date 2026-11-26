@@ -75,7 +75,19 @@ static func sparks(parent: Node, at: Vector3, dir: Vector3, amount := 22) -> voi
 	p.get_tree().create_timer(0.8).timeout.connect(p.queue_free)
 
 
+## The browser version's sounds (Sounds, baked from SoundBook) where there is one for this kind;
+## the old synthesised ones otherwise.
+const BANK := {"swoosh": "swing", "flesh": "hit", "clang": "clang", "thud": "thud", "grunt": "man0_effort"}
+
+
 static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
+	if BANK.has(kind):
+		var name: String = BANK[kind]
+		if kind == "swoosh":
+			name = "swing_light" if pitch > 1.1 else ("swing_heavy" if pitch < 0.85 else "swing")
+		if Sounds.stream(name) != null:
+			Sounds.at(parent.get_parent() if parent.get_parent() else parent, name, at, volume_db, 40.0)
+			return
 	var s := AudioStreamPlayer3D.new()
 	s.stream = _synth(kind)
 	s.volume_db = volume_db

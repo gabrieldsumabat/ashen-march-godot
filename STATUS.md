@@ -34,6 +34,9 @@ and set out when the journey's four needs are met.
 - **Body:** seven parts with their own health, as in the browser version: bleeds, broken and
   ruined limbs, the medicines that treat them, wounds carried home and healed overnight or by
   Brother Anselm. A body diagram on the HUD.
+- **Sound:** made in code as the browser version made it, baked once (`tools/bake_sounds.gd`):
+  footfalls by ground and armour, blows, men's voices (cries, shouts, talk, whistling), the place
+  (wind, fire, water, birds, owl, the drone and tabor of a fight), the cellar's lute, stings.
 - **Inventory:** a full-screen Tarkov-style screen: you (body and equipment), your belt, pack
   and pouch, and the chest or body you search; a fallen man keeps everything he wore. Every item
   has its picture, drawn as the browser version drew it.
@@ -46,7 +49,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-277 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+291 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
