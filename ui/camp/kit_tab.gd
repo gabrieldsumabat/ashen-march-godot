@@ -78,19 +78,13 @@ func _kit_column() -> Control:
 	return scroll
 
 
-## Puts a scroll back where it was before a redraw (once its content has its size), then keeps
-## track of it in memo[key].
+## Puts a scroll back where it was before a redraw, before it is drawn (UiKit.restore_scroll), then
+## keeps track of it in memo[key].
 static func keep_scroll(scroll: ScrollContainer, memo: Dictionary, key: String) -> void:
-	scroll.ready.connect(func() -> void:
-		var tree := scroll.get_tree()
-		await tree.process_frame
-		await tree.process_frame
-		if not is_instance_valid(scroll) or not scroll.is_inside_tree():
-			return
-		scroll.scroll_vertical = int(memo.get(key, 0))
+	UiKit.restore_scroll(scroll, int(memo.get(key, 0)), func() -> void:
 		scroll.get_v_scroll_bar().value_changed.connect(func(v: float) -> void:
 			if scroll.is_inside_tree():
-				memo[key] = int(v)), CONNECT_ONE_SHOT)
+				memo[key] = int(v)))
 
 
 ## Your wounds from the last raid, healing: a third each night you eat; Brother Anselm mends

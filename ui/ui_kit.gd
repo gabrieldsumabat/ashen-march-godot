@@ -68,6 +68,21 @@ static func spacer() -> Control:
 	return c
 
 
+## Scrolls to `to` as soon as the content is laid out, before it is drawn, so a redrawn page does
+## not show at the top for a moment; tries a few layouts in case the content is still growing,
+## then calls `then`.
+static func restore_scroll(scroll: ScrollContainer, to: int, then := Callable()) -> void:
+	var holder := []
+	holder.append(func() -> void:
+		scroll.scroll_vertical = to
+		holder.append(true)
+		if scroll.scroll_vertical >= to or holder.size() > 4:
+			scroll.sort_children.disconnect(holder[0])
+			if then.is_valid():
+				then.call())
+	scroll.sort_children.connect(holder[0])
+
+
 static func clear(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
