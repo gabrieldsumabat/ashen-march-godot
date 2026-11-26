@@ -123,14 +123,16 @@ const ATK_HEAVY_DMG := 48.0
 static var tokens: Array = []
 const MAX_TOKENS := 2
 const POOL_SIZE := {"fodder": 1, "elite": 1}
-const MAX_ATTACKERS := 1   # one blade at a time: fights are a back-and-forth, not a mob
+## One blade at a time: fights are a back-and-forth, not a mob. A rushing party (the director's
+## "rush" tactic) raises it to two.
+static var max_attackers := 1
 
 
 static func take_token(r: Raider) -> bool:
 	tokens = tokens.filter(func(x): return is_instance_valid(x) and not x.dead)
 	if r in tokens:
 		return true
-	if tokens.size() >= MAX_ATTACKERS:
+	if tokens.size() >= max_attackers:
 		return false
 	tokens.append(r)
 	return true
@@ -143,7 +145,53 @@ static func release_token(r: Raider) -> void:
 func is_waiting() -> bool:
 	if self in Raider.tokens:
 		return false
-	return Raider.tokens.filter(func(x): return is_instance_valid(x) and not x.dead).size() >= MAX_ATTACKERS
+	return Raider.tokens.filter(func(x): return is_instance_valid(x) and not x.dead).size() >= max_attackers
+
+
+# ------------------------------------------------------------------ director control
+# In a raid the director moves a party until one of them notices you (engaged = false). In the
+# arena everyone starts engaged.
+signal noticed(who: Raider)
+var engaged := true
+var order_pos := Vector3.ZERO
+var has_order := false
+var order_speed := 1.4
+var notice_range := 14.0
+
+
+func engage() -> void:
+	if engaged or dead:
+		return
+	engaged = true
+	next_attack = now() + randf_range(0.8, 1.6)
+	noticed.emit(self)
+
+
+func disengage() -> void:
+	if dead or not engaged:
+		return
+	engaged = false
+	release_token(self)
+
+
+## Walk toward the director's order and watch for the target: in front of him and within
+## notice_range, or anywhere close, and he commits.
+func _follow_order(dt: float) -> void:
+	var v := Vector3.ZERO
+	if has_order:
+		var to := order_pos - global_position
+		to.y = 0.0
+		if to.length() > 0.6:
+			v = to.normalized() * order_speed
+			rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-5.0 * dt))
+	_idle_move(v, dt)
+	if target == null or target.dead or notice_range <= 0.0:
+		return
+	var to_t := target.global_position - global_position
+	var d := to_t.length()
+	var ahead := (-global_transform.basis.z).dot(to_t / maxf(d, 0.01))
+	if d < notice_range and (ahead > -0.2 or d < notice_range * 0.35):
+		engage()
 
 
 var kind := "raider"
@@ -307,6 +355,7 @@ func resists_stagger(power: float) -> bool:
 
 
 func on_hurt(heavy: bool, zone: String) -> void:
+	engage()
 	if resists_stagger(last_hit_power):
 		# he takes the wound but the blow keeps coming
 		Fx.sound(self, "grunt", global_position + Vector3.UP * 1.6, -6.0, 0.8)
@@ -466,6 +515,9 @@ func _physics_process(dt: float) -> void:
 	if dead:
 		velocity = Vector3.ZERO
 		move_and_slide()
+		return
+	if not engaged and state != "flee":
+		_follow_order(dt)
 		return
 	if target == null or target.dead:
 		_idle_move(Vector3.ZERO, dt)

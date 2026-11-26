@@ -95,8 +95,9 @@ func engage_range() -> float:
 	return StrategyBook.engage_range(tactic, aggression)
 
 
+## How messages name the party: "Black Tom and his men", or the faction ("Hill Bandits").
 func display_name() -> String:
-	return title if title != "" else FactionDb.faction_name(faction)
+	return "%s and his men" % title if title != "" else FactionDb.faction_name(faction)
 
 
 ## Returns true if the member was alive.

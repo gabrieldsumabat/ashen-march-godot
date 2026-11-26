@@ -18,6 +18,9 @@ const ARRIVAL_GAP := [110.0, 190.0]
 const ARRIVALS_STOP := 100.0          # no new parties in the last 100 s
 const ALARM_DELAY := [12.0, 26.0]
 const INFIGHT_RANGE := 12.0
+const INFIGHT_AFTER := 90.0           # nobody is at each other's throats in the first minutes
+const INFIGHT_CHANCE := 0.25          # per second that two hostile parties stand close
+const SPAWN_APART := 20.0             # hostile parties don't start on top of each other
 const FAR_FROM_PLAYERS := 40.0
 const ARRIVE_CLEAR := 45.0            # new parties come in by a way that is this far from players
 const NOTABLE_CHANCE := 0.5
@@ -76,7 +79,7 @@ func populate() -> void:
 				b.tactic = StrategyBook.tactic_of(b.strategy)
 			else:
 				b.post = free_posts.pop_back()
-		b.pos = b.post if b.objective_kind() == "guard" else clamp_to_map(dice.pick(patrol_points()) + Vector2(dice.range_f(-6, 6), dice.range_f(-6, 6)))
+		b.pos = b.post if b.objective_kind() == "guard" else _spawn_point(b)
 		_add(b)
 	if raid.event == "hunt":
 		_send_hunting_party()
@@ -84,6 +87,20 @@ func populate() -> void:
 		for b in bands:
 			b.fever = true
 		say("Camp fever among them: they are weaker today.", "good", "")
+
+
+## A patrol anchor clear of any hostile party, if one can be found in a few tries.
+func _spawn_point(b: Warband) -> Vector2:
+	var p := Vector2.ZERO
+	for attempt in 8:
+		p = clamp_to_map(dice.pick(patrol_points()) + Vector2(dice.range_f(-6, 6), dice.range_f(-6, 6)))
+		var clear := true
+		for o in bands:
+			if FactionDb.are_hostile(b.faction, o.faction, b.band_no, o.band_no) and o.pos.distance_to(p) < SPAWN_APART:
+				clear = false
+		if clear:
+			return p
+	return p
 
 
 func _roll_band() -> Warband:
@@ -339,6 +356,8 @@ func _run_dusk() -> void:
 
 
 func _run_infighting() -> void:
+	if raid.elapsed < INFIGHT_AFTER:
+		return
 	for i in bands.size():
 		var a := bands[i]
 		if a.is_gone() or a.engaged or near_player(a.pos, FAR_FROM_PLAYERS):
@@ -349,7 +368,8 @@ func _run_infighting() -> void:
 				continue
 			if a.pos.distance_to(b.pos) > INFIGHT_RANGE or near_player(b.pos, FAR_FROM_PLAYERS):
 				continue
-			resolve_fight(a, b)
+			if dice.chance(INFIGHT_CHANCE):
+				resolve_fight(a, b)
 
 
 ## Two parties fight it out away from the players: the stronger usually wins and is bloodied,

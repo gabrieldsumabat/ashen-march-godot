@@ -261,8 +261,9 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())
 	var raw_flags: Dictionary = d.get("flags", {})
 	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {})}
-	if raw_flags.get("route_known", false):
-		c.flags.route_known = true
+	for flag in ["route_known", "intro_seen"]:
+		if raw_flags.get(flag, false):
+			c.flags[flag] = true
 	for k in c.stats:
 		c.stats[k] = maxi(0, int(d.get("stats", {}).get(k, 0)))
 	for line in d.get("journal", []):

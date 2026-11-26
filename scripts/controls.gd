@@ -22,6 +22,7 @@ func _ready() -> void:
 	_key("slot_throw", KEY_5)
 	_key("swap_last", KEY_Q)
 	_key("interact", KEY_E)
+	_key("inventory", KEY_TAB)
 	_key("weapon_special", KEY_R)
 	_key("ability", KEY_F)
 	_key("tag", KEY_T)

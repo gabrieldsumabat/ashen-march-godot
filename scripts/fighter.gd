@@ -40,6 +40,7 @@ const ARMOR_MULT := {
 var health := 100.0
 var stamina := 100.0
 var stam_delay := 0.0
+var stamina_regen_mult := 1.0   # hunger and thirst slow breath recovery in a raid (Vitals)
 var guard_up := false
 var guard_since := -100.0
 var stagger_t := 0.0
@@ -73,7 +74,7 @@ func tick_fighter(dt: float) -> void:
 	if stam_delay > 0.0:
 		stam_delay -= dt
 	else:
-		stamina = min(max_stamina, stamina + (24.0 * (0.4 if guard_up else 1.0)) * dt)
+		stamina = min(max_stamina, stamina + (24.0 * (0.4 if guard_up else 1.0)) * stamina_regen_mult * dt)
 	stagger_t = max(0.0, stagger_t - dt)
 	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)

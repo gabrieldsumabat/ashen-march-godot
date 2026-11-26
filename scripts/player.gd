@@ -121,6 +121,8 @@ const CUTS := {
 
 # bot hooks
 var bot := false
+var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
+var frozen := false          # a window is open: no looking, moving or fighting
 var bot_move := Vector2.ZERO
 var bot_look_at := Vector3.ZERO
 var bot_has_look := false
@@ -311,7 +313,7 @@ func _add_arm() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if bot:
+	if bot or frozen:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= e.relative.x * MOUSE_SENS
@@ -322,7 +324,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif e.is_action_pressed("restart") or (dead and e.is_action_pressed("weapon_special")):
+	elif arena_controls and (e.is_action_pressed("restart") or (dead and e.is_action_pressed("weapon_special"))):
 		Raider.tokens.clear()
 		get_tree().reload_current_scene()
 		return
@@ -334,9 +336,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		release_attack()
 	elif e.is_action_pressed("guard"):
 		cancel_into_guard()
-	elif e.is_action_pressed("swap_last") and phase == Phase.READY and last_weapon != "":
+	elif arena_controls and e.is_action_pressed("swap_last") and phase == Phase.READY and last_weapon != "":
 		equip(last_weapon)
-	elif phase == Phase.READY and _weapon_key(e) != "":
+	elif arena_controls and phase == Phase.READY and _weapon_key(e) != "":
 		var w := _weapon_key(e)
 		if w != weapon_id:
 			equip(w)
@@ -710,13 +712,15 @@ func _physics_process(dt: float) -> void:
 		return
 
 	if not bot:
-		raise_guard(Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0)
+		raise_guard(Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0 and not frozen)
 	_move(dt)
 	_swing(dt)
 	_camera_feel(dt)
 
 
 func _wish_dir() -> Vector3:
+	if frozen:
+		return Vector3.ZERO
 	var v := bot_move if bot else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	return (transform.basis * Vector3(v.x, 0, v.y)).limit_length(1.0)
 

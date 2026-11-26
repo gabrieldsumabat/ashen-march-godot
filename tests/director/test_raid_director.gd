@@ -145,8 +145,37 @@ func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> v
 	b.post = b.pos
 	d._add(a)
 	d._add(b)
-	d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
+	d.raid.advance(RaidDirector.INFIGHT_AFTER)
+	for i in 60:
+		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
 	expect(a.is_gone() != b.is_gone(), "exactly one party survives")
+
+
+func when_the_raid_has_just_begun_then_parties_do_not_fight_yet() -> void:
+	var d := RaidDirector.new(_raid(), {"host": 1.0}, Dice.new(2))
+	var a := d.make_band("host", "household")
+	var b := d.make_band("bandits", "pickers")
+	a.set_objective("guard")
+	b.set_objective("guard")
+	a.pos = Vector2(-50, 50)
+	a.post = a.pos
+	b.pos = Vector2(-48, 50)
+	b.post = b.pos
+	d._add(a)
+	d._add(b)
+	for i in 30:
+		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
+		d.raid.advance(1.0)
+	expect_false(a.is_gone() or b.is_gone())
+
+
+func when_populated_then_hostile_parties_start_apart() -> void:
+	for s in 10:
+		var d := _director(s)
+		for a in d.bands:
+			for b in d.bands:
+				if a != b and a.objective_kind() != "guard" and b.objective_kind() != "guard" and FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
+					expect(a.pos.distance_to(b.pos) >= RaidDirector.INFIGHT_RANGE, "seed %d: %s and %s start %.1fm apart" % [s, a.faction, b.faction, a.pos.distance_to(b.pos)])
 
 
 func when_hostile_parties_meet_near_a_player_then_the_director_leaves_the_fight_to_the_scene() -> void:

@@ -5,13 +5,14 @@ config_version=5
 
 config/name="Ashen March"
 config/description="First-person medieval extraction survival."
-run/main_scene="res://scenes/arena.tscn"
+run/main_scene="res://scenes/camp.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
 Shot="*res://tools/shot.gd"
 Controls="*res://scripts/controls.gd"
+Game="*res://game/game_state.gd"
 
 [display]
 

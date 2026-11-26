@@ -1,0 +1,300 @@
+class_name CampScreen
+extends Control
+## The cellar between raids. A top bar of meters (day, silver, mouths, food, medicine, journey),
+## five tabs, a toast line for feedback, and overlays for the raid summary and morning report.
+
+const TABS := [["kit", "Kit & Stash", "pack"], ["traders", "Traders", "coin"], ["quests", "Quests", "flag"],
+	["journey", "Journey", "wheel"], ["raid", "Go Up", "door"]]
+
+var camp: Campaign
+var tab := "kit"
+var _bar: HBoxContainer
+var _tabs: HBoxContainer
+var _body: MarginContainer
+var _toast: Label
+var _overlay: Control
+
+
+func _ready() -> void:
+	camp = Game.campaign
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tab="):
+			tab = a.substr(6)
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Palette.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var root := UiKit.vbox(8)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 16
+	root.offset_right = -16
+	root.offset_top = 12
+	root.offset_bottom = -12
+	add_child(root)
+	var bar_panel := UiKit.panel(Palette.PANEL)
+	_bar = UiKit.hbox(18)
+	bar_panel.add_child(_bar)
+	root.add_child(bar_panel)
+	_tabs = UiKit.hbox(6)
+	root.add_child(_tabs)
+	_body = MarginContainer.new()
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(_body)
+	_toast = UiKit.label("", 15, Palette.TEXT_DIM)
+	root.add_child(_toast)
+	refresh()
+	if not Game.summary.is_empty():
+		show_summary(Game.summary)
+		Game.summary = {}
+	elif not camp.flags.get("intro_seen", false):
+		show_intro()
+
+
+func refresh() -> void:
+	_build_bar()
+	_build_tabs()
+	UiKit.clear(_body)
+	var page: Control
+	match tab:
+		"kit":
+			page = KitTab.new(self)
+		"traders":
+			page = TradersTab.new(self)
+		"quests":
+			page = QuestsTab.new(self)
+		"journey":
+			page = JourneyTab.new(self)
+		_:
+			page = RaidTab.new(self)
+	_body.add_child(page)
+
+
+func toast(text: String, col := Palette.TEXT_DIM) -> void:
+	_toast.text = text
+	_toast.add_theme_color_override("font_color", col)
+
+
+func _build_bar() -> void:
+	UiKit.clear(_bar)
+	_bar.add_child(UiKit.label("ASHEN MARCH", 20, Palette.EMBER))
+	_stat("sun", "Day %d" % camp.day, Palette.TEXT)
+	_stat("coin", "%d silver" % camp.coin, Palette.GOLD)
+	_stat("hand", "%d mouths" % camp.mouths(), Palette.TEXT)
+	var days := camp.days_of_food()
+	_stat("bowl", "%d portions · %.1f days" % [int(camp.larder), days], Palette.meter(days / 4.0))
+	var need_med := camp.journey.medicine_needed(camp)
+	_stat("cross", "Medicine %d/%d" % [int(camp.medicine), need_med], Palette.meter(camp.medicine / float(need_med)))
+	var ready := 0
+	var r := camp.journey.readiness(camp)
+	for v in r.values():
+		if v.x >= v.y:
+			ready += 1
+	_stat("wheel", "Journey %d/%d" % [ready, r.size()], Palette.meter(ready / float(r.size())))
+	_bar.add_child(UiKit.spacer())
+	var wait := UiKit.button("Wait a day", Palette.TEXT_DIM, 13)
+	wait.tooltip_text = "Stay in the cellar. Everyone still eats."
+	wait.pressed.connect(func() -> void:
+		show_report("The day passes in the cellar", Game.wait_a_day(), Palette.TEXT))
+	_bar.add_child(wait)
+	var fresh := UiKit.button("New game", Palette.BAD, 13)
+	fresh.pressed.connect(_confirm_new_game)
+	_bar.add_child(fresh)
+
+
+func _stat(icon: String, text: String, col: Color) -> void:
+	var h := UiKit.hbox(5)
+	h.add_child(Icons.Glyph.new(icon, col, 18))
+	h.add_child(UiKit.label(text, 15, col))
+	_bar.add_child(h)
+
+
+func _build_tabs() -> void:
+	UiKit.clear(_tabs)
+	var ready_quests := 0
+	for q in camp.quests.all_quests():
+		if camp.quests.state(q, camp) == "ready":
+			ready_quests += 1
+	for t in TABS:
+		var label: String = t[1]
+		if t[0] == "quests" and ready_quests > 0:
+			label += "  (%d ready)" % ready_quests
+		var accent: Color = Palette.EMBER if tab == t[0] else Palette.BORDER
+		if t[0] == "quests" and ready_quests > 0 and tab != "quests":
+			accent = Palette.GOOD
+		var b := UiKit.button(label, accent, 16)
+		b.icon = null
+		b.custom_minimum_size = Vector2(170, 38)
+		var id: String = t[0]
+		b.pressed.connect(func() -> void:
+			tab = id
+			toast("")
+			refresh())
+		_tabs.add_child(b)
+
+
+# ------------------------------------------------------------------ overlays
+
+func _open_overlay(title: String, title_col: Color) -> VBoxContainer:
+	if _overlay:
+		_overlay.queue_free()
+	_overlay = ColorRect.new()
+	(_overlay as ColorRect).color = Color(0, 0, 0, 0.72)
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(center)
+	var p := UiKit.panel(Palette.PANEL, title_col)
+	p.custom_minimum_size = Vector2(720, 0)
+	center.add_child(p)
+	var v := UiKit.vbox(8)
+	p.add_child(v)
+	v.add_child(UiKit.label(title, 24, title_col))
+	return v
+
+
+func _close_button(v: VBoxContainer, text := "Carry on") -> void:
+	var b := UiKit.button(text, Palette.EMBER, 16)
+	b.pressed.connect(func() -> void:
+		_overlay.queue_free()
+		_overlay = null
+		refresh())
+	v.add_child(b)
+
+
+func show_summary(s: Dictionary) -> void:
+	var lived: bool = s.outcome == "extracted"
+	var v := _open_overlay("You got out by %s" % s.exit if lived else "You fell in %s" % s.map, Palette.GOOD if lived else Palette.BAD)
+	var facts := UiKit.hbox(20)
+	facts.add_child(_fact("hourglass", "%.0f min" % s.minutes, Palette.TEXT))
+	facts.add_child(_fact("skull", "%d felled" % s.kills, Palette.TEXT))
+	facts.add_child(_fact("chain", "%d freed" % s.freed, Palette.GOOD if s.freed > 0 else Palette.TEXT_DIM))
+	v.add_child(facts)
+	for line in s.lines:
+		var col := Palette.GOLD if str(line).contains(" of ") or str(line).contains("done") else Palette.TEXT
+		v.add_child(UiKit.label(str(line), 15, col, true))
+	v.add_child(UiKit.label("The night", 18, Palette.EMBER))
+	for line in s.morning:
+		v.add_child(UiKit.label(str(line), 14, Palette.TEXT_DIM, true))
+	_close_button(v)
+
+
+func show_report(title: String, lines: Array, col: Color) -> void:
+	var v := _open_overlay(title, col)
+	for line in lines:
+		v.add_child(UiKit.label(str(line), 15, Palette.TEXT_DIM, true))
+	_close_button(v)
+
+
+func show_intro() -> void:
+	var v := _open_overlay("The Grey Company broke at the river", Palette.EMBER)
+	for line in ["You ran with the rest, and stopped running in Dunmere. The village was already burning; the Duke's Host had been through it, and the hill bandits were picking over what was left.",
+			"Under the alehouse, Maud and a handful of villagers were hiding in the cellar. You had a sword and they had nothing. So you stayed.",
+			"Go up into the ruins. Bring back food for the larder, medicine for the chest, timber and iron for a cart. When there is enough to feed everyone on a long road, you can lead them south to safer lands.",
+			"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it."]:
+		v.add_child(UiKit.label(line, 15, Palette.TEXT, true))
+	camp.flags.intro_seen = true
+	Game.save()
+	_close_button(v, "Begin")
+
+
+func _fact(icon: String, text: String, col: Color) -> Control:
+	var h := UiKit.hbox(5)
+	h.add_child(Icons.Glyph.new(icon, col, 20))
+	h.add_child(UiKit.label(text, 16, col))
+	return h
+
+
+func _confirm_new_game() -> void:
+	var v := _open_overlay("Start a new campaign?", Palette.BAD)
+	v.add_child(UiKit.label("Everything in this campaign will be lost.", 15, Palette.TEXT))
+	var h := UiKit.hbox(10)
+	var yes := UiKit.button("Start over", Palette.BAD)
+	yes.pressed.connect(func() -> void:
+		Game.new_game()
+		camp = Game.campaign
+		_overlay.queue_free()
+		_overlay = null
+		refresh()
+		show_intro())
+	h.add_child(yes)
+	var no := UiKit.button("Keep playing", Palette.GOOD)
+	no.pressed.connect(func() -> void:
+		_overlay.queue_free()
+		_overlay = null)
+	h.add_child(no)
+	v.add_child(h)
+
+
+# ------------------------------------------------------------------ item actions (right-click)
+
+## The actions for an item wherever it is: equip, move, store in the larder or chest, sell.
+func item_menu(it: Item, source: Object) -> void:
+	var menu := PopupMenu.new()
+	add_child(menu)
+	var actions: Array[Callable] = []
+	var add := func(text: String, fn: Callable) -> void:
+		menu.add_item(text)
+		actions.append(fn)
+	var from_grid: ItemGrid = (source as GridView).grid if source is GridView else null
+	var slot := Loadout.slot_for(it)
+	if source is SlotView:
+		add.call("Take off (to stash)", func() -> void:
+			if (source as SlotView).take_out(it):
+				camp.receive(it))
+	elif slot != "":
+		add.call("Equip", func() -> void:
+			from_grid.remove(it)
+			var old := camp.loadout.equip(it, slot)
+			if old:
+				camp.receive(old))
+	if from_grid == camp.stash:
+		add.call("Carry it (to belt or pack)", func() -> void:
+			if from_grid.remove(it) and not camp.loadout.add_carried(it):
+				camp.stash.add(it)
+				toast("No room in your belt or pack.", Palette.BAD))
+	elif from_grid != null:
+		add.call("Put in the stash", func() -> void:
+			if from_grid.remove(it):
+				camp.receive(it))
+	if from_grid and Campaign.portions_in(it) > 0.0:
+		add.call("Put in the larder (+%d portions)" % int(Campaign.portions_in(it)), func() -> void:
+			camp.store_food(it, from_grid)
+			toast("The larder holds %d portions." % int(camp.larder), Palette.GOOD))
+	if from_grid and it.category() == "med" and Campaign.medicine_in(it) > 0.0:
+		add.call("Put in the medicine chest (+%.1f)" % Campaign.medicine_in(it), func() -> void:
+			camp.store_medicine(it, from_grid)
+			toast("The medicine chest holds %d." % int(camp.medicine), Palette.GOOD))
+	if from_grid:
+		var offer := camp.trade.best_offer(it, camp)
+		if not offer.is_empty():
+			add.call("Sell to %s for %d" % [TraderDb.get_trader(offer.trader).name, offer.price], func() -> void:
+				var paid := camp.trade.sell(offer.trader, it, from_grid, camp)
+				toast("Sold for %d silver." % paid, Palette.GOLD))
+	menu.id_pressed.connect(func(i: int) -> void:
+		actions[i].call()
+		Game.save()
+		refresh())
+	menu.popup_hide.connect(menu.queue_free)
+	menu.position = Vector2i(get_global_mouse_position())
+	menu.popup()
+
+
+func offer_text(it: Item) -> String:
+	var offer := camp.trade.best_offer(it, camp)
+	if offer.is_empty():
+		return "Nobody here will buy it"
+	return "%s pays %d" % [TraderDb.get_trader(offer.trader).name, offer.price]
+
+
+## Items a quest that is active right now still needs, to star them in grids.
+func wanted_ids() -> Dictionary:
+	var out := {}
+	for q in camp.quests.all_quests():
+		if camp.quests.state(q, camp) != "active":
+			continue
+		for o in q.objectives:
+			if o.kind == "hand":
+				out[o.item] = true
+	return out

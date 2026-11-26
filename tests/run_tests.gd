@@ -24,8 +24,8 @@ func _initialize() -> void:
 	var failed: Array[String] = []
 	for path in _test_files("res://tests"):
 		var script: GDScript = load(path)
-		if script == null:
-			failed.append("%s: does not load" % path)
+		if script == null or not script.can_instantiate():
+			failed.append("%s: does not compile" % path)
 			continue
 		for test_name in _test_names(script):
 			if filter != "" and not (filter in path or filter in test_name):

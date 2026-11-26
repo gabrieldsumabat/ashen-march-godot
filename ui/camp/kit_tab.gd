@@ -1,0 +1,117 @@
+class_name KitTab
+extends HBoxContainer
+## Your kit on the left (slots, belt, pack, the secure pouch), the stash on the right. Drag items
+## between them; right-click for actions; double-click sends an item across.
+
+var screen: CampScreen
+var camp: Campaign
+
+
+func _init(s: CampScreen) -> void:
+	screen = s
+	camp = s.camp
+	add_theme_constant_override("separation", 18)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_kit_column())
+	add_child(_stash_column())
+
+
+func _kit_column() -> Control:
+	var col := UiKit.vbox(10)
+	col.add_child(UiKit.label("What you take up", 18, Palette.EMBER))
+	var slots := GridContainer.new()
+	slots.columns = 3
+	slots.add_theme_constant_override("h_separation", 8)
+	slots.add_theme_constant_override("v_separation", 8)
+	for s in ["weapon", "head", "body", "legs", "belt", "pack"]:
+		var box := UiKit.vbox(2)
+		box.add_child(UiKit.label(s.capitalize(), 12, Palette.TEXT_DIM))
+		var sv := SlotView.new().setup(camp.loadout, s, Vector2(110, 110))
+		sv.offer_for = screen.offer_text
+		sv.changed.connect(_changed)
+		sv.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
+		box.add_child(sv)
+		slots.add_child(box)
+	col.add_child(slots)
+	var belt := camp.loadout.item_in("belt")
+	var pack := camp.loadout.item_in("pack")
+	if belt:
+		col.add_child(_grid_block("Belt: quick to reach", belt.contents, Palette.TEXT_DIM))
+	if pack:
+		col.add_child(_grid_block("Pack", pack.contents, Palette.TEXT_DIM))
+	col.add_child(_grid_block("Secure pouch: kept if you fall", camp.loadout.pouch, Palette.GOLD))
+	var facts := "Carrying %.1f kg · worth %d silver at risk" % [camp.loadout.total_weight(), int(camp.loadout.total_value() - camp.loadout.pouch.total_value())]
+	col.add_child(UiKit.label(facts, 13, Palette.TEXT_DIM))
+	if camp.loadout.wears_heavy():
+		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", 13, Palette.WARN))
+	if camp.loadout.item_in("weapon") == null:
+		col.add_child(UiKit.label("You have no weapon.", 14, Palette.BAD))
+	return col
+
+
+func _stash_column() -> Control:
+	var col := UiKit.vbox(8)
+	var head := UiKit.hbox(8)
+	head.add_child(UiKit.label("Stash", 18, Palette.EMBER))
+	head.add_child(UiKit.spacer())
+	var food := UiKit.button("All food to the larder", Palette.GOOD, 13)
+	food.pressed.connect(func() -> void:
+		var p := camp.store_all_food()
+		screen.toast("+%d portions. The larder holds %d." % [int(p), int(camp.larder)], Palette.GOOD if p > 0 else Palette.TEXT_DIM)
+		_changed())
+	head.add_child(food)
+	var tidy := UiKit.button("Tidy", Palette.TEXT_DIM, 13)
+	tidy.pressed.connect(func() -> void:
+		camp.stash.tidy()
+		_changed())
+	head.add_child(tidy)
+	col.add_child(head)
+	if not camp.overflow.is_empty():
+		var over := UiKit.hbox(8)
+		over.add_child(UiKit.label("%d items waiting for room" % camp.overflow.size(), 14, Palette.WARN))
+		var place := UiKit.button("Place them", Palette.WARN, 13)
+		place.pressed.connect(func() -> void:
+			camp.clear_overflow()
+			_changed())
+		over.add_child(place)
+		col.add_child(over)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(10 * 36 + 16, 640)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var gv := _grid_view(camp.stash, 36)
+	scroll.add_child(gv)
+	col.add_child(scroll)
+	col.add_child(UiKit.label("Right-click: actions · Double-click: send across · Star: a quest wants it · Green dot: found in raid", 12, Palette.TEXT_FAINT))
+	return col
+
+
+func _grid_block(title: String, g: ItemGrid, col: Color) -> Control:
+	var v := UiKit.vbox(3)
+	v.add_child(UiKit.label(title, 13, col))
+	v.add_child(_grid_view(g, 38))
+	return v
+
+
+func _grid_view(g: ItemGrid, cell: int) -> GridView:
+	var gv := GridView.new().setup(g, cell)
+	gv.wanted = screen.wanted_ids()
+	gv.offer_for = screen.offer_text
+	gv.changed.connect(_changed)
+	gv.item_context.connect(func(it: Item, v: GridView) -> void: screen.item_menu(it, v))
+	gv.item_activated.connect(_send_across)
+	return gv
+
+
+func _send_across(it: Item, v: GridView) -> void:
+	if v.grid == camp.stash:
+		if v.grid.remove(it) and not camp.loadout.add_carried(it):
+			camp.stash.add(it)
+			screen.toast("No room in your belt or pack.", Palette.BAD)
+	elif v.grid.remove(it):
+		camp.receive(it)
+	_changed()
+
+
+func _changed() -> void:
+	Game.save()
+	screen.refresh()
