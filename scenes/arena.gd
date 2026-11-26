@@ -71,7 +71,8 @@ func _ready() -> void:
 	player.equip(start_weapon)
 	if drill_only != "":
 		player.wdef = player.wdef.duplicate()
-		player.wdef.light = (player.wdef.light as Array).filter(func(e): return e.cut == drill_only)
+		var key := "heavy" if drill == "heavy" else "light"
+		player.wdef[key] = (player.wdef[key] as Array).filter(func(e): return e.cut == drill_only)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = HUD.new()
@@ -205,5 +206,7 @@ func _drill() -> void:
 	var ready := player.phase == Player.Phase.READY or player.phase == Player.Phase.RECOVER
 	if ready and bot_release < 0.0 and t > bot_next:
 		player.press_attack()
-		bot_release = t + (0.75 if drill == "heavy" else 0.05)
-		bot_next = t + 0.35
+		# the clock is real time, so a slowed game (--slow) holds and spaces its swings for longer
+		var slow := maxf(Engine.time_scale, 0.01)
+		bot_release = t + (0.75 if drill == "heavy" else 0.05) / slow
+		bot_next = t + 0.35 / slow

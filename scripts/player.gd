@@ -104,10 +104,11 @@ const CUTS := {
 		{"pos": Vector3(-0.5, 0.06, -0.18), "dir": Vector3(-0.75, 0.45, 0.5)},
 		{"pos": Vector3(-0.08, -0.02, -0.6), "dir": Vector3(0.1, 0.12, -1.0)},
 		{"pos": Vector3(0.45, -0.18, -0.3), "dir": Vector3(0.95, -0.1, 0.25)}],
-	"left_heavy": [
-		{"pos": Vector3(-0.38, 0.12, 0.0), "dir": Vector3(-0.8, 0.4, 0.55)},
-		{"pos": Vector3(0.0, 0.0, -0.66), "dir": Vector3(0.1, 0.15, -1.0)},
-		{"pos": Vector3(0.5, -0.2, -0.28), "dir": Vector3(0.95, -0.15, 0.2)}],
+	"left_heavy": [  # built like diag_l, wider and more level: a low sweep from the far left, the
+		# pommel leading and the blade angled back behind it, coming round past the hand after the blow
+		{"pos": Vector3(-0.58, 0.0, -0.4), "dir": Vector3(-0.8, 0.3, -0.5)},
+		{"pos": Vector3(-0.02, -0.1, -0.6), "dir": Vector3(-0.65, 0.4, -0.65)},
+		{"pos": Vector3(0.58, -0.28, -0.3), "dir": Vector3(0.65, -0.2, -0.75)}],
 	"right_heavy": [  # the mirror of left_heavy: from the right shoulder, across to low left
 		{"pos": Vector3(0.38, 0.12, 0.0), "dir": Vector3(0.8, 0.4, 0.55)},
 		{"pos": Vector3(0.0, 0.0, -0.66), "dir": Vector3(-0.1, 0.15, -1.0)},
@@ -470,6 +471,15 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 			var k2 := (kk as Dictionary).duplicate()
 			k2.q = Quaternion(d1, (k2.dir as Vector3).normalized()) * q1
 			kb.append(k2)
+		# the follow-through's end: as the blade comes round past the hand the fist turns with the
+		# forearm too, so the wrist finishes in line instead of bent across it
+		var k_end: Dictionary = kb[2]
+		var d2: Vector3 = (k_end.dir as Vector3).normalized()
+		var along2 := (k_end.pos as Vector3) - SHOULDER
+		var kx2 := along2 - d2 * along2.dot(d2)
+		if kx2.length() > 0.05:
+			kx2 = kx2.normalized()
+			k_end.q = Basis(kx2, d2, kx2.cross(d2).normalized()).get_rotation_quaternion()
 		swing.keys = kb
 	swing.roll = _strike_roll()
 	hits_this_swing = 0
@@ -826,7 +836,13 @@ func _swing(dt: float) -> void:
 			var drawn := (swing.keys[0] as Dictionary).duplicate()
 			# drawn back a little further while held (not toward the face), trembling with the strain
 			drawn.pos = drawn.pos + Vector3(0.04, 0.05, 0.03) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
-			_apply_pose(_lerp_pose(pose_from, drawn, _ease_out(minf(phase_t / 0.25, 1.0))))
+			var e := _ease_out(minf(phase_t / 0.25, 1.0))
+			var held := _lerp_pose(pose_from, drawn, e)
+			# a heavy that starts on the other side from the light wind-up it grew out of crosses low
+			# in front of the chest, not over the top of the view
+			if (pose_from.pos as Vector3).x * (drawn.pos as Vector3).x < 0.0:
+				held.pos = (held.pos as Vector3) + Vector3(0.0, -0.3, -0.12) * sin(PI * e)
+			_apply_pose(held)
 			if not attack_held and phase_t >= 0.2:
 				_release_heavy()
 		Phase.STRIKE:
@@ -970,7 +986,7 @@ func _apply_pose(p: Dictionary) -> void:
 var _roll := 0.0                  # the weapon's turn in the fist, about its blade axis (radians)
 var settle_t := 0.0               # easing out of a cancelled swing into the guard
 const SETTLE_TIME := 0.12
-const BACKHANDS := {"diag_l": true, "left": true}   # backhand cuts: the blade turns over in the hand to face out
+const BACKHANDS := {"diag_l": true, "left": true, "left_heavy": true}   # backhand cuts: one grip held through the cut, wrist in line
 const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
 
 
