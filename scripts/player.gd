@@ -1265,7 +1265,7 @@ func footfall(speed: float) -> void:
 				kit = "plate"
 			elif id.contains("mail") and kit == "":
 				kit = "mail"
-	Sounds.step(self, global_position, kit, (-20.0 if crouching else -14.0) + speed * 1.2, true)
+	Sounds.step(self, global_position, kit, speed, true, crouching)
 
 
 var _breath_t := 0.0

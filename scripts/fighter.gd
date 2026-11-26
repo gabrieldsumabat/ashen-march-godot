@@ -258,23 +258,27 @@ func voice(kind: String, volume_db := 0.0) -> void:
 	Sounds.voice(get_parent(), speaker, kind, global_position + Vector3.UP * 1.6, boss_voice, volume_db)
 
 
+const STEP_CADENCE := 1.4
+const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
+
+
 ## Footfalls on whatever is underfoot, quicker and longer the faster he goes.
 func _footfalls(dt: float) -> void:
 	if dead or not is_on_floor():
 		return
 	var v := Vector2(velocity.x, velocity.z).length()
 	if v < 0.6:
-		_stride = 0.0
+		_stride = 0.6   # setting off, the first step comes at once
 		return
-	_stride += v * dt
-	var step_len := 0.7 + 0.12 * v
-	if _stride >= step_len:
-		_stride -= step_len
+	# steps a second: about two at a walk, a little more at a run (the stride lengthens with speed)
+	_stride += (STEP_CADENCE + STEP_CADENCE_PACE * v) * dt
+	if _stride >= 1.0:
+		_stride -= 1.0
 		footfall(v)
 
 
 func footfall(speed: float) -> void:
-	Sounds.step(get_parent(), global_position, Sounds.kit_of(armor), -2.0 + speed * 1.2)
+	Sounds.step(get_parent(), global_position, Sounds.kit_of(armor), speed)
 
 
 func _die(from: Fighter) -> void:

@@ -104,11 +104,11 @@ static var _recorded := {}
 static func recorded() -> Dictionary:
 	if _recorded.is_empty():
 		_recorded = {
-			"foot_grass": {"files": _files("impact/footstep_grass_%03d.ogg", [0, 1, 2, 3, 4]), "db": 3.0},
-			"foot_stone": {"files": _files("impact/footstep_concrete_%03d.ogg", [0, 1, 2, 3, 4]), "db": 3.0},
-			"foot_wood": {"files": _files("impact/footstep_wood_%03d.ogg", [0, 1, 2, 3, 4]), "db": -1.0},
-			"foot_dirt": {"files": _files("rpg/footstep%02d.ogg", [0, 1, 3, 6, 7]), "db": -2.0},
-			"foot_snow": {"files": _files("impact/footstep_snow_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
+			"foot_grass": {"files": _files("impact/footstep_grass_%03d.ogg", [0, 1, 2, 3, 4]), "db": 0.0},
+			"foot_stone": {"files": _files("impact/footstep_concrete_%03d.ogg", [0, 1, 2, 3, 4]), "db": -1.0},
+			"foot_wood": {"files": _files("impact/footstep_wood_%03d.ogg", [0, 1, 2, 3, 4]), "db": -5.0},
+			"foot_dirt": {"files": _files("rpg/footstep%02d.ogg", [0, 1, 3, 6, 7]), "db": -6.0},
+			"foot_snow": {"files": _files("impact/footstep_snow_%03d.ogg", [0, 1, 2, 3, 4]), "db": -5.0},
 			"punch": {"files": _files("impact/impactPunch_heavy_%03d.ogg", [0, 1, 2, 3, 4]) + _files("impact/impactPunch_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -6.0},
 			"metal_hit": {"files": _files("impact/impactMetal_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": 0.0},
 			"metal_ring": {"files": _files("impact/impactMetal_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": 0.0},

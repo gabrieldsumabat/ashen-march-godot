@@ -10,10 +10,21 @@ const DIR := "res://assets/sounds/%s_%d.wav"
 const WORLD := "World"
 const UI := "Interface"
 const AMBIENCE := "Ambience"
+## Footfalls have a bus of their own, dry (no echo: the place's reverb on every step read as a
+## slapback), and a low-pass takes the click and hiss off the recordings, so a step is a soft
+## weight on the ground rather than a crack.
+const STEPS := "Steps"
+const STEP_SOFTEN_HZ := 2600.0
 ## How far off a man's footfalls carry, in metres: you hear him coming before you see him.
 const STEP_REACH := 45.0
+## How loud footfalls are: yours quietly, under you, and quieter still crouched; another man's
+## louder, so you can hear where he is. Each is louder the faster he goes (dB per m/s).
+const OWN_STEP_DB := -21.0
+const THEIR_STEP_DB := -9.0
+const CROUCHED_STEP_DB := -6.0
+const STEP_PACE_DB := 1.2
 ## The harness under a footfall, in dB against it.
-const RATTLE_DB := {"mail": -9.0, "plate": -7.0}
+const RATTLE_DB := {"mail": -13.0, "plate": -11.0}
 
 static var _bank := {}
 static var _ready := false
@@ -39,6 +50,15 @@ static func setup() -> void:
 		echo.wet = 0.12
 		echo.dry = 1.0
 		AudioServer.add_bus_effect(world, echo)
+	if AudioServer.get_bus_index(STEPS) == -1:
+		AudioServer.add_bus()
+		var steps := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(steps, STEPS)
+		AudioServer.set_bus_send(steps, "Master")
+		var soften := AudioEffectLowPassFilter.new()
+		soften.cutoff_hz = STEP_SOFTEN_HZ
+		soften.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(steps, soften)
 	var master := AudioServer.get_bus_index("Master")
 	if AudioServer.get_bus_effect_count(master) == 0:
 		var limit := AudioEffectCompressor.new()
@@ -82,14 +102,14 @@ static func gain(name: String) -> float:
 
 
 ## A sound at a place in the world. reach: how far off it can be heard, in metres.
-static func at(parent: Node, name: String, pos: Vector3, volume_db := 0.0, reach := 40.0, pitch := 1.0) -> void:
+static func at(parent: Node, name: String, pos: Vector3, volume_db := 0.0, reach := 40.0, pitch := 1.0, bus := WORLD) -> void:
 	var s := stream(name)
 	if s == null or parent == null or not parent.is_inside_tree():
 		return
 	setup()
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
-	p.bus = WORLD
+	p.bus = bus
 	p.volume_db = volume_db + gain(name) + randf_range(-1.0, 1.0)
 	p.max_distance = reach
 	p.unit_size = reach * 0.16
@@ -115,8 +135,8 @@ static func flat(parent: Node, name: String, volume_db := 0.0, pitch := 1.0) -> 
 
 
 ## A sound you make yourself, close by: your own footfalls. It takes the place's echo.
-static func near(parent: Node, name: String, volume_db := 0.0, pitch := 1.0) -> void:
-	_unplaced(parent, name, WORLD, volume_db, pitch * randf_range(0.95, 1.05))
+static func near(parent: Node, name: String, volume_db := 0.0, pitch := 1.0, bus := WORLD) -> void:
+	_unplaced(parent, name, bus, volume_db, pitch * randf_range(0.95, 1.05))
 
 
 static func _unplaced(parent: Node, name: String, bus: String, volume_db: float, pitch: float) -> void:
@@ -172,15 +192,21 @@ static func surface_at(pos: Vector3) -> String:
 	return "dirt"
 
 
-## A footfall on whatever is underfoot. kit: "mail" or "plate", the harness you hear over it, before
-## you see the man. own: your own, heard close by rather than placed.
-static func step(parent: Node, pos: Vector3, kit := "", volume_db := 0.0, own := false) -> void:
+## A footfall on whatever is underfoot, as fast as he is going (m/s). kit: "mail" or "plate", the
+## harness you hear over it, before you see the man. own: your own, heard close by rather than placed.
+static func step(parent: Node, pos: Vector3, kit := "", speed := 1.5, own := false, crouched := false) -> void:
+	var loud := step_db(speed, own, crouched) + randf_range(-1.5, 1.5)
 	for layer in step_layers(surface_at(pos), kit):
-		var db: float = volume_db + float(layer[1])
+		var db: float = loud + float(layer[1])
 		if own:
-			near(parent, layer[0], db, layer[2])
+			near(parent, layer[0], db, layer[2], STEPS)
 		else:
-			at(parent, layer[0], pos, db, STEP_REACH, layer[2])
+			at(parent, layer[0], pos, db, STEP_REACH, layer[2], STEPS)
+
+
+## How loud a footfall is, in dB (before distance): see OWN_STEP_DB and THEIR_STEP_DB.
+static func step_db(speed: float, own: bool, crouched := false) -> float:
+	return (OWN_STEP_DB if own else THEIR_STEP_DB) + speed * STEP_PACE_DB + (CROUCHED_STEP_DB if crouched else 0.0)
 
 
 ## What a footfall is made of: [[sound, dB, pitch], ...]. Recorded steps where there is a

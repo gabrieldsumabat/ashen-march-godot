@@ -120,3 +120,23 @@ func when_a_voice_line_is_baked_then_it_is_small_and_mono() -> void:
 				var head := f.get_buffer(44)
 				expect_eq(head.decode_u16(22), 1, "%s mono" % line)
 				expect_eq(head.decode_u32(24), 22050, "%s 22 kHz" % line)
+
+
+func when_you_walk_then_your_own_footfalls_are_well_under_a_man_walking_near_you() -> void:
+	expect(Sounds.step_db(3.5, true) < Sounds.step_db(1.8, false) - 8.0)
+
+
+func when_you_crouch_then_your_footfalls_are_quieter() -> void:
+	expect(Sounds.step_db(2.0, true, true) < Sounds.step_db(2.0, true) - 4.0)
+
+
+func when_a_man_runs_then_his_footfalls_are_louder_than_when_he_walks() -> void:
+	expect(Sounds.step_db(4.5, false) > Sounds.step_db(1.5, false))
+
+
+func when_footfalls_play_then_they_are_softened_and_have_no_echo() -> void:
+	Sounds.setup()
+	var steps := AudioServer.get_bus_index(Sounds.STEPS)
+	expect(steps >= 0, "a Steps bus")
+	expect_eq(String(AudioServer.get_bus_send(steps)), "Master", "not through the world's reverb")
+	expect(AudioServer.get_bus_effect(steps, 0) is AudioEffectLowPassFilter, "softened")

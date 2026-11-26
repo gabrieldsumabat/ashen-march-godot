@@ -186,7 +186,7 @@ Most of it as the browser version made it (its audio.js): built from oscillators
 noise. Footfalls, blows, cloth, coin and creaks are recorded (Kenney's CC0 Impact Sounds and
 RPG Audio, `assets/kenney/`), each brought level with the rest by a gain in `SoundBook.recorded`.
 Enemy footfalls carry 45 m, louder than your own, panned at full strength and dulled when behind
-you.
+you. Footfalls play dry (no reverb) through a low-pass, about two a second at a walk.
 
 Men's voices are recorded too (`SoundBook.ACTORS`): John Carroll's Warrior Voice Pack, one actor
 who speaks, and HaelDB's yells, four men who only cry out. Each of the eight men cries out (effort,
