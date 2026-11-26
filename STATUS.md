@@ -2,6 +2,9 @@
 
 Last updated 2026-11-26.
 
+The design docs in `docs/` describe what the game is meant to become; this file says what
+exists today.
+
 Ashen March is a first-person medieval melee game in Godot 4.7.2. The plan is Vermintide-style
 combat inside a Tarkov-style extraction loop, with survival needs and many factions. Each weapon
 has its own set of attacks.
