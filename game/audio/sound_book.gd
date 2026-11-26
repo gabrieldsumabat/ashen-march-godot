@@ -117,6 +117,7 @@ static func recorded() -> Dictionary:
 			"fall": {"files": _files("impact/impactSoft_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": -5.0},
 			"kick": {"files": _files("impact/impactSoft_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
 			"cloth": {"files": _files("rpg/%s.ogg", ["cloth1", "cloth2", "clothBelt"]), "db": 2.0},
+			"rummage": {"files": _files("rpg/%s.ogg", ["cloth2", "cloth3", "clothBelt", "clothBelt2"]), "db": 4.0},
 			"coin": {"files": _files("rpg/%s.ogg", ["handleCoins"]), "db": -2.0},
 			"lock": {"files": _files("rpg/%s.ogg", ["metalLatch"]), "db": -2.0},
 			"open": {"files": _files("rpg/creak%d.ogg", [1, 2, 3]), "db": -2.0},

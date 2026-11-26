@@ -144,7 +144,7 @@ func _ready() -> void:
 	if _test_open == "kit":
 		_open_window(null)
 	elif _test_open != "" and raid.open_container(_test_open, 0, camp.loadout.carrier_view(camp.coin)).ok:
-		_open_window(raid.container(_test_open))
+		_search(raid.container(_test_open))
 
 
 func _roll_own_raid() -> void:
@@ -465,8 +465,19 @@ func _interact() -> void:
 		hud.say(res.reason, "threat", "")
 		Sounds.flat(self, "lock", -6.0)
 		return
-	Sounds.at(self, "open", player.global_position + player.facing(), -4.0, 20.0)
-	_open_window(raid.container(target.id))
+	_search(raid.container(target.id))
+
+
+## Opening something to search it: a lid lifts on its hinge; a body or a sack is gone through by
+## hand, a rustle and another as the hands go deeper.
+func _search(c: RaidContainer) -> void:
+	var at := player.global_position + player.facing()
+	if c.by_hand():
+		Sounds.at(self, "rummage", at, -2.0, 20.0)
+		get_tree().create_timer(0.35).timeout.connect(func() -> void: Sounds.at(self, "rummage", at, -5.0, 20.0))
+	else:
+		Sounds.at(self, "open", at, -4.0, 20.0)
+	_open_window(c)
 
 
 func _open_window(c: RaidContainer) -> void:

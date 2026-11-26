@@ -60,3 +60,10 @@ func when_a_zone_is_entered_again_then_it_is_recorded_once() -> void:
 	expect(r.record_visit(0, "smithy"))
 	expect_false(r.record_visit(0, "smithy"))
 	expect_eq(r.ledger(0).visited, ["smithy"])
+
+
+func when_a_body_or_a_sack_is_searched_then_it_is_by_hand_and_a_chest_has_a_lid() -> void:
+	for k in ["body", "courier", "remains", "sack"]:
+		expect(RaidContainer.make("x", k, Vector2.ZERO).by_hand(), k)
+	for k in ["chest", "coffer", "armoury"]:
+		expect_false(RaidContainer.make("x", k, Vector2.ZERO).by_hand(), k)

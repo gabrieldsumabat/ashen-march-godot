@@ -15,6 +15,9 @@ const LABELS := {
 	"toolbox": "Tool Chest", "cache": "Disturbed Earth", "remains": "Old Remains", "woodpile": "Woodpile",
 	"herbpatch": "Yarrow Patch", "cartwreck": "Wrecked Cart", "courier": "Dead Courier", "body": "Body",
 }
+## Searched by hand: no lid to lift, you go through his clothes or the sack (it sounds of cloth and
+## leather, not a hinge).
+const BY_HAND := ["body", "courier", "remains", "sack", "herbpatch"]
 
 var id: String
 var kind: String
@@ -59,6 +62,10 @@ func put_gear(slot: String, item: Item) -> bool:
 		return false
 	gear[slot] = item
 	return true
+
+
+func by_hand() -> bool:
+	return BY_HAND.has(kind)
 
 
 func is_locked() -> bool:
