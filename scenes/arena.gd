@@ -27,11 +27,13 @@ var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 ## health and breath every two seconds, and how long each kill took), --foe-guards (the foe never
 ## swings and keeps his guard up whenever he can: how long each guard lasts against each style).
 ## --style=<gang style> dresses and arms the waves as that bandit gang (GangStyles).
+## --wolves: each wave is a pack of three wolves (one with --duel).
 var bot_style := "mixed"
 var report := false
 var foe_guards := false
 var style := ""         # --style=<gang style>: the waves are dressed and armed as that bandit gang (GangStyles)
 var faction := ""       # --faction=host: the waves are dressed and armed as that faction's men (UnitKits.FACTION_KITS)
+var wolves := false     # --wolves: each wave is a pack of three wolves (or one, with --duel)
 var _report_t := 0.0
 var _wave_began := 0.0
 
@@ -75,6 +77,8 @@ func _ready() -> void:
 			style = a.substr(8)
 		elif a.begins_with("--faction="):
 			faction = a.substr(10)
+		elif a == "--wolves":
+			wolves = true
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -127,7 +131,9 @@ const WAVES := [
 func _spawn_wave() -> void:
 	wave += 1
 	var kinds: Array = []
-	if duel:
+	if wolves:
+		kinds = ["wolf"] if duel else ["wolf", "wolf", "wolf"]
+	elif duel:
 		kinds = ["raider"]
 	else:
 		var spec: Dictionary = WAVES[(wave - 1) % WAVES.size()]
@@ -138,7 +144,7 @@ func _spawn_wave() -> void:
 	print("WAVE %d: %s" % [wave, ", ".join(kinds)])
 	_wave_began = Fighter.now()
 	for i in kinds.size():
-		var r := Raider.new()
+		var r: Raider = Wolf.new() if FactionDb.is_beast(kinds[i]) else Raider.new()
 		r.kind = kinds[i]
 		r.target = player
 		if style != "":

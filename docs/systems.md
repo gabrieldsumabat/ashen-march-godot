@@ -117,7 +117,7 @@ The director generates and controls the factions, in the campaign and on the map
 | `strategy_book.gd` | Each faction's playbook: for each party make-up (lone elite, elite-led, fodder pack, lone, beasts), the strategies it may pick and how likely each is |
 | `unit_kits.gd` | What each kind of enemy wears and carries (weapon, helm, coat, leggings, belt, pack), so his body can be stripped of all of it; only the armoured kinds wear metal |
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
-| `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud. One small class each |
+| `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud, hold a gate, feed. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals and notables, makes everyone bolder at dusk, resolves fights between parties far from players |
 | `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the Order arrives on day 8 |
 | `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
@@ -158,6 +158,17 @@ Wary at first (they warn you off), they close ranks when you kill one of theirs 
 party grows bold) but stay at the church. Their men guard and parry better and wear white
 surcoats with a hart. Killed by them, you keep your kit; they keep the silver you carried and a
 third of your purse as ransom (`Campaign.ransomed`).
+
+**Wolves** (decided 2026-11-26): packs of three start at the map's dens (Dunmere has three, where
+the browser version had them) and prowl closer as the light goes. A wolf (`scripts/wolf.gd`, a
+Raider with a block body, a gait that rocks front to back, and a voice from the synth) is quick and
+cannot guard; one holds your eye in front while the rest go for your back; a wolf you face circles
+instead of biting unless you are busy swinging or reeling; it crouches, lunges and bites at the
+legs, then backs off; it smells a bleeding man from 30 m. Two of a pack dead, or Old Greymane (a
+notable, three times as hard to kill), and the rest run. A pack that smells a fresh body (not a
+wolf's) within 80 m goes to feed on it for a minute (`FeedObjective`): wary, it growls over the
+kill and comes for you if you come close. A "wolves" day brings two more packs. The Host's war
+hounds use the same body, in its collar, from tier 2 and with Ser Joss Harrow.
 
 **A strategy is an objective plus a tactic.** The objective moves the party; the tactic decides,
 once it fights, each member's role (press, flank or hold), how many may attack at once, how

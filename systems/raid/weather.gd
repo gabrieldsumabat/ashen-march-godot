@@ -20,8 +20,9 @@ const EVENTS := {
 	"fever": {"name": "Camp fever", "text": "Sickness among them. They are weaker for it."},
 	"hunt": {"name": "A hunting party", "text": "A band is walking the ground end to end."},
 	"taken": {"name": "Folk taken", "text": "More villagers were roped and marched in last night. They can be cut loose."},
+	"wolves": {"name": "Wolves", "text": "A pack has come down out of the high wood. Expect them where you do not expect men."},
 }
-const EVENT_WEIGHTS := {"none": 32.0, "muster": 13.0, "fever": 13.0, "hunt": 13.0, "taken": 15.0}
+const EVENT_WEIGHTS := {"none": 32.0, "muster": 13.0, "fever": 13.0, "hunt": 13.0, "taken": 15.0, "wolves": 12.0}
 
 
 static func for_day(map_id: String, day: int) -> String:

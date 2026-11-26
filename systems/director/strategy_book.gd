@@ -23,7 +23,7 @@ const STRATEGIES := {
 	"scavenge": {"objective": "loot", "tactic": "skirmish", "label": "scavenging"},
 	"pillage": {"objective": "loot", "tactic": "rush", "label": "pillaging"},
 	"manhunt": {"objective": "hunt", "tactic": "flank", "label": "hunting"},
-	"prowl": {"objective": "prowl", "tactic": "rush", "label": "prowling"},
+	"prowl": {"objective": "prowl", "tactic": "flank", "label": "prowling"},
 	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
 }
 

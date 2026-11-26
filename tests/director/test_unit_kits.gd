@@ -15,7 +15,7 @@ func when_any_kit_names_an_item_then_it_exists_and_fits_its_slot() -> void:
 
 func when_a_built_unit_is_listed_then_it_has_a_kit_with_a_weapon() -> void:
 	for unit in FactionDb.UNITS:
-		if FactionDb.UNITS[unit].get("built", false):
+		if FactionDb.UNITS[unit].get("built", false) and not FactionDb.is_beast(unit):
 			expect(UnitKits.has(unit), unit)
 			expect(UnitKits.KITS[unit].has("weapon"), unit + " weapon")
 

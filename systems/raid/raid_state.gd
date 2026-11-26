@@ -165,6 +165,7 @@ func add_body(at: Vector2, items: Array[Item], label: String, gear := {}) -> Str
 	var body_id := "body_%d" % _bodies
 	var c := RaidContainer.make(body_id, "body", at)
 	c.label = label
+	c.born = elapsed
 	c.gear = gear
 	LootRoller.fill(c.grid, items)
 	containers[body_id] = c

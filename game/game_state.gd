@@ -7,7 +7,7 @@ const SAVE_PATH := "user://ashen_march.json"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
 ## The units the 3D raid can give bodies to (wolves have none yet).
-const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight"]
+const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "wolf", "hound"]
 
 var campaign: Campaign
 var party: Party

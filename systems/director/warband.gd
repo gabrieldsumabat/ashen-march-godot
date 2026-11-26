@@ -18,6 +18,8 @@ var morale := 1.0            # times the chance it breaks when its elite falls
 var feud := -1               # a gang it has a grudge against, if that gang is here
 var in_hall := false         # it holds the hall (the map's boss post)
 var gate := ""               # the way out it holds (HoldGateObjective)
+var feeding := ""            # wolves: the body they are feeding on (FeedObjective)
+var hp_mult := 1.0           # a notable's: how much harder he is to kill
 var template := ""
 var units: Array[String] = []
 var alive: Array[bool] = []
@@ -112,7 +114,7 @@ func display_name() -> String:
 ## Duke's Host".
 func called() -> String:
 	if title != "":
-		return "%s's men" % title
+		return "%s's %s" % [title, "pack" if faction == "beasts" else "men"]
 	return gang_name if gang_name != "" else FactionDb.called(faction)
 
 

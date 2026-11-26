@@ -74,7 +74,7 @@ func spawn(b: Warband) -> void:
 			list.append(null)
 			continue
 		var at: Vector2 = b.pos + FORMATION[i % FORMATION.size()]
-		var r := Raider.new()
+		var r: Raider = Wolf.new() if FactionDb.is_beast(b.units[i]) else Raider.new()
 		r.kind = b.units[i]
 		r.target = player
 		r.engaged = false
@@ -113,7 +113,7 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 		r.display_name = b.title
 		r.boss_voice = true
 	elif i == 0 and b.title != "":
-		hp_mult = 1.3 if b.leader_rank == "lieutenant" else 1.5
+		hp_mult = 1.3 if b.leader_rank == "lieutenant" else (b.hp_mult if b.hp_mult > 1.0 else 1.5)
 		r.display_name = b.title
 	if b.fever:
 		hp_mult *= 0.75
@@ -132,6 +132,11 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 	if b.faction == "order":   # defensive: quick to raise a guard, good at turning a blow
 		r.skill = minf(0.95, r.skill + ORDER_GUARD)
 		r.parry_skill = minf(0.9, r.parry_skill + ORDER_GUARD)
+	if r is Wolf:
+		if b.faction != "beasts":
+			(r as Wolf).collar(Palette.faction(b.faction))   # a war hound wears its side's collar
+		_pips[r] = Mats.pip(r, 1.3, Palette.AWARENESS.unaware)
+		return
 	var sash := Mats.flat(GangStyles.colour(b.style) if b.style != "" else Palette.faction(b.faction))
 	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), sash, Vector3(0, -0.02, 0), Blocky._front(r.skel))
 	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), sash, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
@@ -298,9 +303,15 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 			r.engage()
 	match stance:
 		0:
-			director.say("%s have seen you: they %s." % [b.called(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
+			if b.faction == "beasts":
+				director.say("%s have your scent, and come on, spreading out." % b.called(), "threat", b.faction)
+			else:
+				director.say("%s have seen you: they %s." % [b.called(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
 		1:
-			director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(WARNINGS)], "info", b.faction)
+			if b.faction == "beasts":
+				director.say("%s lift their heads from the dead and growl: they will not give up the kill." % b.called(), "info", b.faction)
+			else:
+				director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(WARNINGS)], "info", b.faction)
 		2:
 			director.say("%s back off with their hands wide. \"%s\"" % [b.called(), _dice.pick(PLEAS)], "info", b.faction)
 	_alert_kin(b, who)

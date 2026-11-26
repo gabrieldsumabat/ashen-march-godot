@@ -50,6 +50,7 @@ const MAPS := {
 			{"id": "", "name": "", "at": Vector2i(25, 90)},
 		],
 		"boss": {"id": "black_tom", "at": Vector2i(55, 27)},
+		"dens": [{"at": Vector2i(17, 50)}, {"at": Vector2i(103, 110)}, {"at": Vector2i(32, 110)}],
 	},
 	"abbey": {
 		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "half_size": 70.0,

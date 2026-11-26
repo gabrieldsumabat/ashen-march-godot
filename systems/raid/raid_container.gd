@@ -25,6 +25,7 @@ var label: String
 var where := ""                   # where it is, for the log: "at the Smithy", "in a cottage"
 var pos: Vector2
 var grid: ItemGrid
+var born := 0.0                    # when it came to be (a body: when the man fell), in raid seconds
 var lock_key := ""
 var unlocked := false
 var claimed_by := -1      # the party member searching it right now (one at a time)

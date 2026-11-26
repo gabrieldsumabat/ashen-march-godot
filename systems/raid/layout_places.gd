@@ -19,7 +19,7 @@ static func build(layout: TileLayout, entry: Dictionary) -> Dictionary:
 			out.camps.append({"id": b.id, "pos": b.pos})
 	out.zones = _zones(layout, entry.get("zone_ids", {}))
 	out.containers = _containers(layout, entry, out.buildings, out.zones)
-	for list_name in ["starts", "exits", "captives"]:
+	for list_name in ["starts", "exits", "captives", "dens"]:
 		for e in out.get(list_name, []):
 			e.pos = _at(layout, e.at)
 	if out.get("boss", {}).has("at"):

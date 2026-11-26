@@ -8,7 +8,8 @@ extends RefCounted
 ##   wants:      what the faction's looting bands come for (see WANTS)
 ##   drill:      times its strength when a fight is settled off the map (drilled men win more often)
 ##   livery:     the colour its men wear
-## Units map onto the 3D roster in Raider.TYPES; "built" says whether a body exists yet.
+## Units map onto the 3D roster in Raider.TYPES (beasts onto Wolf); "built" says whether a body
+## exists yet; "beast": it bites rather than carrying a weapon.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 
 const UNITS := {
@@ -18,7 +19,8 @@ const UNITS := {
 	"raider": {"name": "Raider", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true},
 	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.6, "loot": "pockets_rich", "built": true},
 	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
-	"wolf": {"name": "Wolf", "pool": "fodder", "strength": 1.2, "view": 40.0, "skill": 0.5, "loot": "wolf", "built": false},
+	"wolf": {"name": "Wolf", "pool": "fodder", "strength": 1.2, "view": 40.0, "skill": 0.5, "loot": "wolf", "built": true, "beast": true},
+	"hound": {"name": "War Hound", "pool": "fodder", "strength": 1.3, "view": 40.0, "skill": 0.5, "loot": "", "built": true, "beast": true},
 }
 
 const FACTIONS := {
@@ -29,6 +31,7 @@ const FACTIONS := {
 			{"id": "halberd_pair", "units": ["halberdier", "marauder"], "tiers": [1, 3], "weight": 2.0},
 			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "household", "units": ["knight", "halberdier"], "tiers": [2, 3], "weight": 1.0},
+			{"id": "kennel", "units": ["raider", "hound", "hound"], "tiers": [2, 3], "weight": 1.0},
 		]},
 	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
@@ -44,7 +47,7 @@ const FACTIONS := {
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
 			{"id": "brothers", "units": ["halberdier", "marauder", "marauder"], "tiers": [1, 3], "weight": 2.0},
 		]},
-	"beasts": {"name": "Wolves", "called": "the wolves", "aggression": 1, "answers_alarm": false, "infights": false, "wants": [],
+	"beasts": {"name": "Wolves", "called": "the wolves", "aggression": 2, "answers_alarm": false, "infights": false, "wants": [],
 		"blurb": "They follow every war. They circle closer as the light goes.",
 		"templates": [{"id": "pack", "units": ["wolf", "wolf", "wolf"], "tiers": [1, 3], "weight": 1.0}]},
 }
@@ -67,8 +70,10 @@ const BOSSES := {
 ## Named arrivals that may come in partway through a raid. (The bandits' named men are the gangs'
 ## bosses and lieutenants: Gangs.)
 const NOTABLES := [
-	{"id": "ser_joss", "name": "Ser Joss Harrow", "faction": "host", "unit": "knight", "with": ["marauder", "levy"], "hp_mult": 1.2,
+	{"id": "ser_joss", "name": "Ser Joss Harrow", "faction": "host", "unit": "knight", "with": ["hound", "hound", "marauder"], "hp_mult": 1.2,
 		"say": "A banner on the road. Ser Joss Harrow has come in for the Duke, looking for whoever kills his men."},
+	{"id": "greymane", "name": "Old Greymane", "faction": "beasts", "unit": "wolf", "with": ["wolf", "wolf"], "hp_mult": 3.0,
+		"say": "A howl deeper than the rest. Old Greymane is down from the hill."},
 ]
 
 
@@ -92,6 +97,10 @@ static func seeking(want: String) -> String:
 
 static func boss_name(boss_id: String) -> String:
 	return BOSSES.get(boss_id, {}).get("name", boss_id)
+
+
+static func is_beast(unit_id: String) -> bool:
+	return UNITS.get(unit_id, {}).get("beast", false)
 
 
 static func is_elite(unit_id: String) -> bool:

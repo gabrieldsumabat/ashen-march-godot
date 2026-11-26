@@ -30,6 +30,9 @@ const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
 const LEADER_ESCAPES := 0.45       # a beaten party's boss or lieutenant gets away from an off-map fight
 const HOLDING := 1.5               # how much harder men fight to hold their post
+const PACK_BREAKS := 2             # wolves dead before the rest of the pack runs
+const SMELL := 80.0                # metres a pack smells a fresh body from
+const FRESH := 150.0               # seconds a body stays fresh to a wolf
 const GATE_INSIDE := 5.0           # metres inside a way out that a party holding it stands
 const GATE_HOLD_RANGE := 9.0       # how near its post a party must be for the gate to be held
 const GATE_CLEAR_OF_START := 30.0  # no party holds a gate this near the road you came in by
@@ -55,6 +58,8 @@ var gangs: Gangs = null               # the campaign's bandit gangs (Gangs)
 var _named := {}                      # bosses and lieutenants on the map this raid
 var _feuds_told := {}
 var _church_posts := 0
+var eaten := {}                        # bodies the wolves have fed on (FeedObjective)
+var _feeding_told := {}
 ## What happened that the campaign remembers (Gangs, CampaignDirector): who died and at whose
 ## hand, and which parties got away.
 ##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
@@ -105,14 +110,31 @@ func populate() -> void:
 			b.gate = free_gate(b)
 			if b.gate != "":
 				b.post = gate_post(b.gate)
-		b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
+		if b.faction == "beasts":
+			b.pos = _den()
+		else:
+			b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
 		_add(b)
+	if raid.event == "wolves":
+		for i in 2:
+			var pack := make_band("beasts")
+			if pack:
+				pack.pos = _den()
+				_add(pack)
 	if raid.event == "hunt":
 		_send_hunting_party()
 	if raid.event == "fever":
 		for b in bands:
 			b.fever = true
 		say("Camp fever is going round their camps: everyone you meet up here is weaker today.", "good", "")
+
+
+## Where a pack starts: one of the map's dens in the woods, or anywhere if it has none.
+func _den() -> Vector2:
+	var dens: Array = raid.map.get("dens", [])
+	if dens.is_empty():
+		return clamp_to_map(dice.pick(patrol_points()))
+	return clamp_to_map(dice.pick(dens).pos + Vector2(dice.range_f(-3, 3), dice.range_f(-3, 3)))
 
 
 ## A patrol anchor clear of any hostile party, if one can be found in a few tries.
@@ -408,6 +430,7 @@ func step() -> void:
 		if not b.bodily and b.has_dest and not b.engaged:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
 	_run_feuds()
+	_run_feeding()
 	_run_infighting()
 
 
@@ -482,6 +505,7 @@ func _arrive_notable() -> void:
 	var b := Warband.new()
 	b.faction = n.faction
 	b.title = n.name
+	b.hp_mult = float(n.get("hp_mult", 1.0))
 	b.boss_id = ""
 	b.units.append(n.unit)
 	for u in n.with:
@@ -531,6 +555,34 @@ func _run_feuds() -> void:
 		if not _feuds_told.has(key):
 			_feuds_told[key] = true
 			say("%s have caught wind of %s: there is bad blood between them." % [b.called(), rival.called()], "info", "")
+
+
+## Prowling packs that smell a fresh body go to feed on it (FeedObjective).
+func _run_feeding() -> void:
+	for b in bands:
+		if b.is_gone() or b.faction != "beasts" or b.engaged or b.breaking or b.objective_kind() != "prowl":
+			continue
+		var body := _fresh_body(b.pos)
+		if body == null:
+			continue
+		b.feeding = body.id
+		b.hunt_point = body.pos
+		b.aggression = 1
+		b.set_objective("feed")
+		if near_player(body.pos, 60.0) and not _feeding_told.has(b.id):
+			_feeding_told[b.id] = true
+			say("%s have found the dead, and are feeding." % b.called(), "info", b.faction)
+
+
+## The nearest body that fell lately and the wolves have not had, within SMELL (never a wolf's).
+func _fresh_body(at: Vector2) -> RaidContainer:
+	var best: RaidContainer = null
+	for c: RaidContainer in raid.containers.values():
+		if c.kind != "body" or eaten.has(c.id) or raid.elapsed - c.born > FRESH or c.label.begins_with(FactionDb.unit_name("wolf")):
+			continue
+		if c.pos.distance_to(at) <= SMELL and (best == null or c.pos.distance_to(at) < best.pos.distance_to(at)):
+			best = c
+	return best
 
 
 ## The nearest party of a gang this party's gang holds a grudge against, within FEUD_SEEK.
@@ -653,6 +705,11 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	if by_player and b.faction == "order":
 		_close_ranks()
 	if b.alive_count() == 0:
+		return
+	if b.faction == "beasts" and (b.units.size() - b.alive_count() >= PACK_BREAKS or (index == 0 and b.title != "")):
+		b.breaking = true   # wolves: two of the pack dead, or the old wolf who led it, and the rest run
+		b.engaged = false
+		say("%s break off and slink away into the trees." % b.called(), "good", b.faction)
 		return
 	if was_elite and not b.has_elite() and b.aggression < 3:
 		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance) * b.morale):
