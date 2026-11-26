@@ -141,7 +141,11 @@ you were, then searches the corners round about, and gives up ("hmph").
 
 **Blocking** (`systems/raid/guard_rules.gd`): a blocked blow lands like a hit, as in
 Vermintide: you are shoved back and stunned for about half a second (longer for a heavy or a
-heavier weapon, shorter if your own weapon is heavy enough to brace with).
+heavier weapon, shorter if your own weapon is heavy enough to brace with). **Breath**: a swing
+costs the swinger breath by his weapon's stamina figure (ItemDb "stam"), a heavy 1.65 times it and a
+light three quarters; enemies pay it too. A blocked blow takes breath from the blocker: 12 for a
+light, 26 for a heavy, times the attacker's weapon weight against an arming sword's (0.6 to 2.5),
+times how well the blocker's weapon guards (ItemDb "guard"), twice from behind.
 
 **3D side:** `game/raid/warband_bridge.gd` gives parties bodies (Raiders in faction sashes),
 walks them in formation along planned routes, turns the party on you when one is sure of you, reports

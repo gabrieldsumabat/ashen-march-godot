@@ -63,3 +63,30 @@ static func give_ground_chance(hurt: float) -> float:
 ## How much longer he waits for his next swing.
 static func patience(hurt: float) -> float:
 	return 1.0 + (0.8 if hurt >= WARY_HURT else 0.0)
+
+
+# ------------------------------------------------------------------ breath: swinging and guarding
+# A swing costs the swinger breath by his weapon (ItemDb "stam"), a heavy more than twice a light.
+# A blocked blow takes breath from the blocker: a heavy more than twice a light, more from a
+# heavier weapon (its weight against an arming sword's), more from the side or behind or with a
+# bad arm, and less behind a weapon that guards well (ItemDb "guard": 0.65 a longsword, 1.2 a
+# hatchet).
+
+const LIGHT_SWING := 0.75
+const HEAVY_SWING := 1.65
+const GUARD_LIGHT := 12.0
+const GUARD_HEAVY := 26.0
+const REFERENCE_KG := 1.2      # an arming sword
+const BEHIND := 2.0
+const BAD_ARM := 0.25
+
+
+## Breath a swing costs, from the weapon's stamina figure.
+static func swing_cost(weapon_stam: float, heavy: bool) -> float:
+	return weapon_stam * (HEAVY_SWING if heavy else LIGHT_SWING)
+
+
+## Breath a blocked blow takes from the blocker.
+static func guard_damage(attacker_kg: float, heavy: bool, guard: float, behind := false, arms_bad := 0) -> float:
+	var weight := clampf(attacker_kg / REFERENCE_KG, 0.6, 2.5)
+	return (GUARD_HEAVY if heavy else GUARD_LIGHT) * weight * guard * (BEHIND if behind else 1.0) * (1.0 + BAD_ARM * arms_bad)

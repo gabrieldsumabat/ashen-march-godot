@@ -443,8 +443,9 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		dmg *= 1.3
 		riposte_t = 0.0
 		say("Riposte")
-	# breath (Ashen March): every swing costs breath; out of breath, you swing slow and leave yourself open
-	var cost := (BREATH_HEAVY if heavy else BREATH_LIGHT) * float(wdef.get("breath", 1.0))
+	# breath: every swing costs it, by the weapon (GuardRules), a heavy more than twice a light; out of
+	# breath, you swing slow and leave yourself open
+	var cost := GuardRules.swing_cost(_weapon_stam(), heavy)
 	if heavy and phase == Phase.WINDUP:
 		stamina = minf(max_stamina, stamina + last_cost)   # a charged heavy replaces the light it grew from
 	if stamina < cost:
@@ -527,8 +528,7 @@ func _release_heavy() -> void:
 
 
 const SHIELD := 25.0   # a push, or a heavy blocked; breath is a 100-point bar
-const BREATH_LIGHT := 8.0
-const BREATH_HEAVY := 18.0
+const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
 var last_cost := 0.0
 const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
 const STRIKE_WEIGHT := 0.9    # the cut itself is quick
@@ -663,6 +663,19 @@ func on_blocked(heavy: bool) -> void:
 
 func weapon_weight() -> float:
 	return float(wdef.get("weight", 1.0))
+
+
+func weapon_kg() -> float:
+	return float(weapon_item.def().weight) if weapon_item else super()
+
+
+func guard_factor() -> float:
+	return float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
+
+
+## What a swing of the weapon in hand costs, before light or heavy (ItemDb "stam").
+func _weapon_stam() -> float:
+	return float(weapon_item.def().get("stam", UNARMED_STAM)) if weapon_item else UNARMED_STAM * float(wdef.get("breath", 1.0))
 
 
 func on_stumble(t: float, push: Vector3) -> void:

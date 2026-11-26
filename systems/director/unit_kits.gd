@@ -65,3 +65,14 @@ static func expected_load(unit: String) -> float:
 			if choice[0] != "":
 				kg += float(ItemDb.def(choice[0]).weight) * float(choice[1])
 	return kg
+
+
+## The weapon a man of this kind most likely carries: what he swings and guards with.
+static func main_weapon(unit: String) -> String:
+	var best := ""
+	var odds := -1.0
+	for choice: Array in KITS.get(unit, {}).get("weapon", []):
+		if float(choice[1]) > odds and choice[0] != "":
+			best = choice[0]
+			odds = float(choice[1])
+	return best

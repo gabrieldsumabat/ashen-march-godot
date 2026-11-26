@@ -165,8 +165,9 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			on_blocked(true)
 			_broken_by(from)
 			return "guardbreak"
-		# half a shield for a light blow, a whole one for a heavy; twice that from behind
-		var cost := (25.0 if heavy else 12.5) * (1.0 if front else 2.0) * (1.0 + 0.25 * (body.arms_bad() if body else 0))
+		# a blocked blow takes breath (GuardRules): a heavy more than a light, a heavier weapon more,
+		# twice from behind, more with a bad arm, less behind a weapon that guards well
+		var cost := GuardRules.guard_damage(from.weapon_kg(), heavy, guard_factor(), not front, body.arms_bad() if body else 0)
 		if stamina >= cost:
 			spend(cost)
 			say("Blocked" if front else "Blocked from behind")
@@ -339,6 +340,16 @@ func on_parried(_heavy: bool) -> void:
 ## How heavy the weapon in hand is (1 = an arming sword): heavier weapons knock a blocker about
 ## more, and brace their own wielder's guard better.
 func weapon_weight() -> float:
+	return 1.0
+
+
+## The weapon in hand's weight in kg: how much breath its blows take from a guard (GuardRules).
+func weapon_kg() -> float:
+	return GuardRules.REFERENCE_KG * weapon_weight()
+
+
+## How well the weapon in hand guards, as a multiple of what a blocked blow costs (ItemDb "guard").
+func guard_factor() -> float:
 	return 1.0
 
 

@@ -42,3 +42,39 @@ func when_a_man_is_badly_hurt_then_he_fights_harder_to_save_his_life() -> void:
 
 func when_any_man_blocks_then_he_never_blocks_every_blow() -> void:
 	expect(GuardRules.block_chance(1.0, 1.0) <= GuardRules.MOST_BLOCK)
+
+
+func when_a_heavy_is_swung_then_it_costs_more_than_twice_a_light() -> void:
+	expect(GuardRules.swing_cost(11.0, true) > GuardRules.swing_cost(11.0, false) * 2.0)
+
+
+func when_a_heavier_weapon_is_swung_then_it_costs_more_breath() -> void:
+	var sword := float(ItemDb.def("arming_sword").stam)
+	var great := float(ItemDb.def("greatsword").stam)
+	expect(GuardRules.swing_cost(great, false) > GuardRules.swing_cost(sword, false))
+
+
+func when_a_heavy_is_blocked_then_it_takes_more_than_twice_the_breath_of_a_light() -> void:
+	expect(GuardRules.guard_damage(1.2, true, 1.0) > GuardRules.guard_damage(1.2, false, 1.0) * 2.0)
+
+
+func when_a_heavier_weapon_is_blocked_then_it_takes_more_breath() -> void:
+	var sword := float(ItemDb.def("arming_sword").weight)
+	var great := float(ItemDb.def("greatsword").weight)
+	expect(GuardRules.guard_damage(great, false, 1.0) > GuardRules.guard_damage(sword, false, 1.0) * 2.0)
+
+
+func when_a_weapon_guards_well_then_blocking_with_it_costs_less() -> void:
+	var longsword := float(ItemDb.def("longsword").guard)
+	var hatchet := float(ItemDb.def("hatchet").guard)
+	expect(GuardRules.guard_damage(1.2, false, longsword) < GuardRules.guard_damage(1.2, false, hatchet))
+
+
+func when_a_blow_is_blocked_from_behind_then_it_takes_twice_the_breath() -> void:
+	expect_near(GuardRules.guard_damage(1.2, false, 1.0, true), GuardRules.guard_damage(1.2, false, 1.0) * 2.0, 0.001)
+
+
+func when_each_kind_of_man_is_armed_then_his_weapon_is_a_real_one() -> void:
+	for unit in ["levy", "thrall", "marauder", "raider", "halberdier", "knight"]:
+		expect(ItemDb.has(UnitKits.main_weapon(unit)), unit)
+	expect_eq(UnitKits.main_weapon("knight"), "greatsword")

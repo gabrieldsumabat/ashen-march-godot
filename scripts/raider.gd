@@ -244,6 +244,7 @@ const NOISE_REACH := 24.0      # a fight is heard this far off
 var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
 var skill := 0.5
 var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
+var weapon_def: Dictionary = {}  # the weapon his kind carries (UnitKits.main_weapon): its weight and guard, its cost to swing
 const TOP_PACE := 1.7          # his fastest, in SPEED, before his load takes its share
 var awareness := 0.0
 var sees_target := false
@@ -476,6 +477,7 @@ func _ready() -> void:
 	view = float(unit.get("view", view))
 	skill = float(unit.get("skill", skill))
 	load_kg = UnitKits.expected_load(kind)
+	weapon_def = ItemDb.def(UnitKits.main_weapon(kind)) if UnitKits.main_weapon(kind) != "" else {}
 	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
 	var outfit: String = T.outfit
 	var weapon: String = T.weapon
@@ -678,6 +680,14 @@ func on_blocked(_heavy: bool) -> void:
 
 func weapon_weight() -> float:
 	return float(T.get("weight", 1.0))
+
+
+func weapon_kg() -> float:
+	return float(weapon_def.get("weight", super()))
+
+
+func guard_factor() -> float:
+	return float(weapon_def.get("guard", 1.0))
 
 
 func on_stumble(t: float, push: Vector3) -> void:
@@ -1047,6 +1057,7 @@ func _physics_process(dt: float) -> void:
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
 	if allowed and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
 		atk_heavy = randf() < heavy_chance and not (T.heavy as Array).is_empty()   # a levy has no heavy
+		spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))   # his swing costs him breath too
 		atk_feint = randf() < float(T.get("feint", 0.0))
 		# the held beat at the top: a little longer for heavies, never quite the same twice
 		# heavies hold at the top for a long beat; lights barely pause
