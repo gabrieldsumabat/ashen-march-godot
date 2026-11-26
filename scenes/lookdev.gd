@@ -29,8 +29,8 @@ func _ready() -> void:
 	_forest()
 	_grass()
 	_rocks()
-	_person("Male_Peasant", "Superhero_Male_FullBody", "Idle_FoldArms", CLEARING + Vector3(1.7, 0, -0.6), 230.0)
-	_person("Male_Ranger", "Superhero_Male_FullBody", "Idle_Shield", CLEARING + Vector3(-1.5, 0, -1.2), 150.0)
+	_person("levy", "", "Idle_FoldArms", CLEARING + Vector3(1.7, 0, -0.6), 230.0)
+	_person("raider", "", "Idle_Shield", CLEARING + Vector3(-1.5, 0, -1.2), 150.0)
 	_campfire(CLEARING)
 	_camera()
 
@@ -388,47 +388,16 @@ func _rocks() -> void:
 
 # ------------------------------------------------------------------ stand-ins for people and props
 
-const Q := "res://assets/quaternius/"
-const OUTFITS := Q + "outfits_fantasy/Exports/glTF (Godot-Unreal)/Outfits/"
-const BODIES := Q + "base_characters/Base Characters/Godot - UE/"
-const ANIMS := Q + "animation_library_2/Unreal-Godot/UAL2_Standard.glb"
-var _anim_lib: AnimationLibrary
-
-
-func _person(outfit: String, body: String, anim: String, at: Vector3, yaw_deg: float) -> Node3D:
-	## A Quaternius outfit over a base body, all on the shared skeleton, playing a library animation.
-	var root: Node3D = load(OUTFITS + outfit + ".gltf").instantiate()
-	root.position = ground(at.x, at.z)
+func _person(look: String, _unused: String, anim: String, at: Vector3, yaw_deg: float) -> Node3D:
+	## A block-style figure on the shared rig, playing a library animation.
+	var built := CharacterModel.build()
+	var root: Node3D = built[0]
+	var skel: Skeleton3D = built[1]
+	var ap: AnimationPlayer = built[2]
+	root.position = Vector3(at.x, block_top(at.x, at.z), at.z)
 	root.rotation_degrees.y = yaw_deg
 	add_child(root)
-	var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0]
-	# take the head (and the rest of the body) from the base character, bound to the outfit's skeleton
-	var base: Node = load(BODIES + body + ".gltf").instantiate()
-	for mi in base.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh and m.skin and m.mesh.get_surface_count() == 1 and m.name.begins_with("SuperHero"):
-			m.mesh = _head_only(m.mesh, m.skin)  # the outfit supplies everything below the neck
-		m.owner = null
-		m.get_parent().remove_child(m)
-		skel.add_child(m)
-		m.transform = Transform3D()
-		m.skeleton = NodePath("..")
-	base.free()
-	# animation: borrow the library's clips; the track paths match because the skeletons do
-	if _anim_lib == null:
-		var lib_scene: Node = load(ANIMS).instantiate()
-		var src: AnimationPlayer = lib_scene.find_children("*", "AnimationPlayer", true, false)[0]
-		_anim_lib = src.get_animation_library(src.get_animation_library_list()[0])
-		_anim_lib_root_path = src.get_node(src.root_node).get_path_to(lib_scene.find_children("*", "Skeleton3D", true, false)[0])
-		lib_scene.free()
-	# the library's tracks address "Armature/Skeleton3D:<bone>"
-	skel.name = "Skeleton3D"
-	var holder := skel.get_parent()
-	holder.name = "Armature"
-	var ap := AnimationPlayer.new()
-	root.add_child(ap)
-	ap.root_node = ap.get_path_to(holder.get_parent())
-	ap.add_animation_library("", _anim_lib)
+	Blocky.body(skel, Blocky.LOOKS.get(look, Blocky.LOOKS.levy))
 	if ap.has_animation(anim):
 		ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
 		ap.play(anim)
@@ -436,45 +405,6 @@ func _person(outfit: String, body: String, anim: String, at: Vector3, yaw_deg: f
 	else:
 		print("missing animation ", anim)
 	return root
-
-
-var _anim_lib_root_path := NodePath()
-var _head_cache := {}
-
-
-func _head_only(mesh: Mesh, skin: Skin) -> ArrayMesh:
-	## Keep only triangles whose vertices are mostly bound to the head or neck.
-	if _head_cache.has(mesh):
-		return _head_cache[mesh]
-	var keep_bones := {}
-	for i in skin.get_bind_count():
-		var bn := String(skin.get_bind_name(i))
-		if bn == "Head" or bn == "neck_01":
-			keep_bones[i] = true
-	var arr := mesh.surface_get_arrays(0)
-	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var per := bones.size() / (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var head_vert := PackedByteArray()
-	head_vert.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-	for v in head_vert.size():
-		var w := 0.0
-		for k in per:
-			if keep_bones.has(bones[v * per + k]):
-				w += weights[v * per + k]
-		head_vert[v] = 1 if w > 0.5 else 0
-	var new_idx := PackedInt32Array()
-	for t in range(0, idx.size(), 3):
-		if head_vert[idx[t]] and head_vert[idx[t + 1]] and head_vert[idx[t + 2]]:
-			new_idx.append_array([idx[t], idx[t + 1], idx[t + 2]])
-	arr[Mesh.ARRAY_INDEX] = new_idx
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	out.surface_set_material(0, mesh.surface_get_material(0))
-	_head_cache[mesh] = out
-	return out
-
 
 func _villager(at: Vector3, yaw_deg: float) -> void:
 	## Placeholder until real characters are in: a hooded figure for scale and palette.

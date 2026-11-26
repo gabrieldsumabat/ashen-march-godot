@@ -16,8 +16,42 @@ static var _au: AnimationLibrary
 static var _heads := {}
 
 
-## Returns [root, skeleton, animation_player].
-static func build(outfit: String, body := "Superhero_Male_FullBody") -> Array:
+const RIG := "res://assets/rig/rig.tscn"           # the bare skeleton (tools/bake_rig.gd)
+const RIG_LIB := "res://assets/rig/ual2_lib.res"    # the animation library's clips
+
+
+## A character rig for the game: the shared skeleton (no meshes; the block style hangs its own
+## body on it) with every animation library. Returns [root, skeleton, animation_player].
+## 'outfit' only matters when the light rig hasn't been baked yet (then the source packs are used).
+static func build(outfit := "Male_Ranger", body := "Superhero_Male_FullBody") -> Array:
+	if not ResourceLoader.exists(RIG):
+		return build_source(outfit, body)
+	var root: Node3D = (load(RIG) as PackedScene).instantiate()
+	var skel: Skeleton3D = root.get_node("Armature/Skeleton3D")
+	if _lib == null:
+		_lib = load(RIG_LIB)
+	return [root, skel, _player(root, skel)]
+
+
+static func _player(root: Node3D, skel: Skeleton3D) -> AnimationPlayer:
+	var ap := AnimationPlayer.new()
+	root.add_child(ap)
+	ap.root_node = ap.get_path_to(skel.get_parent().get_parent())
+	ap.add_animation_library("", _lib)
+	if _mx == null and ResourceLoader.exists(MX_LIB):
+		_mx = load(MX_LIB)
+	if _mx:
+		ap.add_animation_library("mx", _mx)   # Mixamo clips baked onto this skeleton (tools/bake_mixamo.gd)
+	if _au == null and ResourceLoader.exists(AU_LIB):
+		_au = load(AU_LIB)
+	if _au:
+		ap.add_animation_library("au", _au)   # hand-authored moves (tools/author_anims.gd)
+	return ap
+
+
+## The original build from the Quaternius source packs (outfit meshes, the base body's head):
+## only tools/bake_rig.gd needs it now. Returns [root, skeleton, animation_player].
+static func build_source(outfit: String, body := "Superhero_Male_FullBody") -> Array:
 	var root: Node3D = load(OUTFITS + outfit + ".gltf").instantiate()
 	var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0]
 	var base: Node = load(BODIES + body + ".gltf").instantiate()
