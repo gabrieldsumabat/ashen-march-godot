@@ -101,6 +101,40 @@ func sharpen(stone: Item, from: ItemGrid) -> Dictionary:
 	return {"ok": res.ok, "text": "Your %s: %s" % [edge.display_name().to_lower(), res.text] if res.ok else res.text}
 
 
+## Every valuable in the stash sold, each to whoever here pays most (the browser version's "Sell
+## all valuables"): never food, tools, building stuff or arms, nor anything a quest asks for.
+## Returns {"sold": how many, "silver": paid}.
+func sell_valuables() -> Dictionary:
+	var sold := 0
+	var silver := 0
+	var keep := quests.wanted(self)
+	for it in stash.items():
+		if it.category() != "valuable" or keep.has(it.id):
+			continue
+		var offer := trade.best_offer(it, self)
+		if offer.is_empty():
+			continue
+		var paid := trade.sell(offer.trader, it, stash, self)
+		if paid > 0:
+			sold += 1
+			silver += paid
+	return {"sold": sold, "silver": silver}
+
+
+## What selling every valuable would fetch, before you do it: {"count", "silver"}.
+func valuables_worth() -> Dictionary:
+	var n := 0
+	var silver := 0
+	var keep := quests.wanted(self)
+	for it in stash.items():
+		if it.category() == "valuable" and not keep.has(it.id):
+			var offer := trade.best_offer(it, self)
+			if not offer.is_empty():
+				n += 1
+				silver += int(offer.price)
+	return {"count": n, "silver": silver}
+
+
 ## Everything in your belt and pack into the stash (the browser version's "Unload hands, belt and
 ## pack"); what you wear and the pouch stay. Returns how many things moved.
 func unload_carried() -> int:

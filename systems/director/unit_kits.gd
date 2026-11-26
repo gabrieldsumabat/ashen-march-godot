@@ -53,3 +53,15 @@ static func roll(unit: String, dice: Dice) -> Dictionary:
 			it.condition = dice.range_f(WEAR.x, WEAR.y)
 		out[slot] = it
 	return out
+
+
+## What a man of this kind carries on average, in kg (his kit by its odds): what slows him and
+## his breath (Burden), as your own load does you.
+static func expected_load(unit: String) -> float:
+	var kg := 0.0
+	var kit: Dictionary = KITS.get(unit, {})
+	for slot in kit:
+		for choice: Array in kit[slot]:
+			if choice[0] != "":
+				kg += float(ItemDb.def(choice[0]).weight) * float(choice[1])
+	return kg

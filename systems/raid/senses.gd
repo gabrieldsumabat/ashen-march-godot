@@ -42,3 +42,31 @@ static func gain(dist: float, sight_range: float, crouched: bool) -> float:
 	if sight_range <= 0.0:
 		return 0.0
 	return GAIN * maxf(0.0, 1.3 - dist / sight_range) * (CROUCHED_GAIN if crouched else STANDING_GAIN)
+
+
+# ------------------------------------------------------------------ what he hears
+# Your footfalls carry (the browser version's noise): a crouched step barely past arm's length, a
+# walk a few metres, a run a long way; louder the heavier you are and in water; half as far through
+# a wall. A man who hears you grows warier with each step, and past SUSPECT turns and comes to look,
+# and then he sees you. Hearing alone never makes him sure: you can still be gone before he looks.
+
+const HEARD_CROUCHED := 1.5    # metres a crouched footfall carries
+const HEARD_WALKING := 6.5
+const HEARD_RUNNING := 15.0
+const WET := 1.4               # splashing through water
+const THROUGH_WALL := 0.5
+const STEP_HEARD := 0.22       # awareness from a footfall at his elbow
+const HEARING_TOPS := SUSPECT + 0.25
+
+
+## How far a footfall carries, in metres. pace: Burden.pace of the one stepping.
+static func step_heard(crouched: bool, running: bool, pace: float, wet := false) -> float:
+	var r := HEARD_CROUCHED if crouched else (HEARD_RUNNING if running else HEARD_WALKING)
+	return r * (2.0 - pace) * (WET if wet else 1.0)
+
+
+## Awareness a man gains from hearing a footfall this far off, of one that carries this far.
+static func hearing_gain(dist: float, reach: float) -> float:
+	if reach <= 0.0 or dist >= reach:
+		return 0.0
+	return STEP_HEARD * (1.2 - dist / reach)

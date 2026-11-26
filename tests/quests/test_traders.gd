@@ -131,3 +131,39 @@ func when_every_stock_entry_is_checked_then_it_names_a_real_item_and_level() -> 
 			if e.size() > 4:
 				for id in e[4]:
 					expect(ItemDb.has(id), "%s barter %s" % [tid, id])
+
+
+func when_valuables_are_sold_then_each_goes_to_whoever_pays_most_and_nothing_else_is_sold() -> void:
+	var c := Campaign.new_game(3)
+	c.day = 10   # Ysolde, who buys anything, is here
+	c.stash.add(Item.make("silver_ring"))
+	c.stash.add(Item.make("rosary"))
+	var bread := c.stash.count("bread")
+	var worth := c.valuables_worth()
+	var before := c.coin
+	var res := c.sell_valuables()
+	expect(int(res.sold) >= 2, str(res))
+	expect_eq(c.coin, before + int(res.silver))
+	expect_eq(int(res.silver), int(worth.silver), "the estimate is what is paid")
+	expect_eq(c.stash.count("silver_ring"), 0)
+	expect_eq(c.stash.count("bread"), bread, "food is not sold")
+
+
+func when_a_quest_wants_a_valuable_then_selling_all_keeps_it() -> void:
+	var c := Campaign.new_game(3)
+	var wanted := c.quests.wanted(c)
+	for id: String in wanted:
+		if ItemDb.def(id).cat == "valuable":
+			c.stash.add(Item.make(id))
+			c.sell_valuables()
+			expect(c.stash.count(id) > 0, id)
+			return
+
+
+func when_a_quest_is_claimed_then_the_standing_it_shows_is_what_the_trader_gains() -> void:
+	var t := TradeBook.new()
+	t.add_rep("maud", 0.1)
+	expect_eq(TradeBook.points(0.1), 10)
+	var next := t.next_level("maud")
+	expect_eq(next.points, [10, 15])
+	expect_eq(next.traded, [0, 250])

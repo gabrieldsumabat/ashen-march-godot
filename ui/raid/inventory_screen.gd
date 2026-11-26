@@ -7,7 +7,8 @@ extends Control
 ##   right   the chest or the body you are searching; a body shows all he wore, in his slots,
 ##           what is in his belt and pack, and his pockets
 ## Drag between any of them (R turns what you drag). Double-click sends a thing across.
-## Right-click your own food or medicine to use it. R takes everything. Tab, Esc, E or F close.
+## Right-click anything for what you can do with it: eat, drink or use it (from what you search too),
+## or move it across. R takes everything. Tab, Esc, E or F close.
 
 signal closed(container: RaidContainer)
 signal used(result: Dictionary)
@@ -42,7 +43,7 @@ func _ready() -> void:
 	_title = UiKit.label("", 22, Palette.EMBER)
 	head.add_child(_title)
 	head.add_child(UiKit.spacer())
-	head.add_child(UiKit.label("Drag to move · R turns what you drag, or takes all · Double-click: send across · Right-click: use · Tab / Esc: close", 13, Palette.TEXT_FAINT))
+	head.add_child(UiKit.label("Drag to move · R turns what you drag, or takes all · Double-click: send across · Right-click: eat, drink, use or move · Tab / Esc: close", 13, Palette.TEXT_FAINT))
 	v.add_child(head)
 	_cols = UiKit.hbox(22)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -198,15 +199,37 @@ func _column_target() -> Control:
 	return p
 
 
-## mine: one of your own grids (double-click sends to the target; right-click uses).
+## mine: one of your own grids (double-click sends across; right-click opens what you can do).
 func _view(g: ItemGrid, mine: bool) -> GridView:
 	var gv := GridView.new().setup(g, CELL)
 	gv.wanted = wanted
 	gv.changed.connect(_build)
 	gv.item_activated.connect(_send_across.bind(mine))
-	if mine:
-		gv.item_context.connect(_use)
+	gv.item_context.connect(_menu.bind(mine))
 	return gv
+
+
+## Right-click: eat, drink or use it (greyed with why, if not now), or move it across.
+func _menu(it: Item, v: GridView, mine: bool) -> void:
+	var menu := PopupMenu.new()
+	add_child(menu)
+	var actions: Array[Callable] = []
+	var verb := ItemUse.verb(it)
+	if verb != "":
+		var why := ItemUse.problem(it, body, loadout.item_in("weapon"))
+		menu.add_item(verb if why == "" else "%s: %s" % [verb, why])
+		menu.set_item_disabled(actions.size(), why != "")
+		actions.append(func() -> void: _use(it, v))
+	if container:
+		menu.add_item("Move it across" if mine else "Take it")
+		actions.append(func() -> void: _send_across(it, v, mine))
+	if actions.is_empty():
+		menu.queue_free()
+		return
+	menu.id_pressed.connect(func(i: int) -> void: actions[i].call())
+	menu.popup_hide.connect(menu.queue_free)
+	menu.position = Vector2i(get_global_mouse_position())
+	menu.popup()
 
 
 # ------------------------------------------------------------------ moving and using

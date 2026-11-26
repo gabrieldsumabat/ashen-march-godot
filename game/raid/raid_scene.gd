@@ -285,7 +285,7 @@ func _physics_process(dt: float) -> void:
 		bridge.spawn(b)
 		_herald(b)
 	vitals.tick(dt * (2.0 if player.sprinting else 1.0))
-	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.pace(player.load_kg)
+	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.recovery(player.load_kg)
 	var drain := vitals.health_drain_per_second() * dt
 	if drain > 0.0 and not player.dead:
 		player.body.hurt("chest", drain)

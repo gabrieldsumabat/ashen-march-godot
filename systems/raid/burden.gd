@@ -28,6 +28,12 @@ static func decel(kg: float) -> float:
 	return DECEL * BODY_KG / (BODY_KG + maxf(0.0, kg))
 
 
+## How quickly breath comes back, as a share of unburdened: the heavier you are, the longer it
+## takes (more than your pace falls).
+static func recovery(kg: float) -> float:
+	return pow(pace(kg), 1.5)
+
+
 ## Running's breath, as a multiple of running unburdened.
 static func breath(kg: float) -> float:
 	return 2.0 - pace(kg)

@@ -61,7 +61,7 @@ func _card(q: Dictionary) -> Control:
 		row.add_child(text)
 		row.add_child(UiKit.Pips.new(p.x, p.y, Palette.GOOD if met else Palette.GOLD))
 		v.add_child(row)
-	v.add_child(_reward_row(q.reward))
+	v.add_child(_reward_row(q.reward, q.by))
 	if state == "ready":
 		var claim := UiKit.button("Claim", Palette.GOOD, 15)
 		claim.pressed.connect(func() -> void:
@@ -73,7 +73,7 @@ func _card(q: Dictionary) -> Control:
 	return card
 
 
-func _reward_row(r: Dictionary) -> Control:
+func _reward_row(r: Dictionary, by: String) -> Control:
 	var h := UiKit.hbox(8)
 	h.add_child(Icons.Glyph.new("star", Palette.GOLD, 16))
 	if int(r.get("coin", 0)) > 0:
@@ -82,4 +82,6 @@ func _reward_row(r: Dictionary) -> Control:
 		h.add_child(UiKit.label("%s%s" % [ItemDb.display_name(pair[0]), " ×%d" % int(pair[1]) if int(pair[1]) > 1 else ""], 13, Palette.GOLD))
 	if r.has("flag"):
 		h.add_child(UiKit.label("the route south", 13, Palette.GOLD))
+	if float(r.get("rep", 0.0)) > 0.0:
+		h.add_child(UiKit.label("+%d standing with %s" % [TradeBook.points(float(r.rep)), TraderDb.get_trader(by).name], 13, Palette.trader(by)))
 	return h

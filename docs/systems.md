@@ -107,6 +107,13 @@ another, or he is the last); hold stands off at 6.5 m and closes 0.45 m a second
 reach; past four men the rest wait out of it (but for a rush). The parts are dealt afresh each
 second. Two or three may swing at once, by tactic.
 
+**Saving his life** (`GuardRules`): a man who sees your blow coming gets his guard up by his skill,
+harder the more he is hurt, or steps back out of reach; badly hurt he gives ground more and swings
+less. **Weight**: each kind carries what its kit weighs (`UnitKits.expected_load`), which slows
+him, gives him momentum and slows his breath, as your own load does (`Burden`): levies run down
+knights. **Hearing**: your footfalls (`Senses.step_heard`) make men near by warier, and past a
+third they turn and come to look.
+
 **Aggression:** once a party has seen you, a bold one fights; a wary one squares up, warns you off
 and fights if you crowd it, outstay its patience (9 s) or strike one of them; a timid one gives
 ground and runs if pressed. A savage party has one more swinging at once and never breaks. Blood

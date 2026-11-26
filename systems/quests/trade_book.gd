@@ -49,6 +49,22 @@ func add_rep(trader_id: String, amount: float) -> void:
 	rep[trader_id] = float(rep.get(trader_id, 0.0)) + amount
 
 
+## Reputation as the points it is shown in (a quest gives 8 to 20; the levels need 15, 40 and 75).
+static func points(amount: float) -> int:
+	return roundi(amount * 100.0)
+
+
+## What the next level of standing with a trader still needs: {"points": [have, need], "traded":
+## [have, need]} in standing points and silver traded, or {} at the top.
+func next_level(trader_id: String) -> Dictionary:
+	var lvl := level(trader_id)
+	if lvl >= LEVELS.size():
+		return {}
+	var need: Dictionary = LEVELS[lvl]
+	return {"points": [points(float(rep.get(trader_id, 0.0))), points(float(need.rep))],
+		"traded": [int(spent.get(trader_id, 0)), int(need.spent)]}
+
+
 func buy_price(trader_id: String, index: int) -> int:
 	var e: Array = TraderDb.stock(trader_id)[index]
 	var t := TraderDb.get_trader(trader_id)

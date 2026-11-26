@@ -30,3 +30,36 @@ static func _hit(weight: float) -> float:
 
 static func _brace(weight: float) -> float:
 	return sqrt(clampf(weight, 0.8, 1.6))
+
+
+# ------------------------------------------------------------------ a man saving his life
+# How an enemy meets a blow he sees coming (the browser version's raid-ai.js): his guard comes up
+# by his skill, and the more he is hurt the harder he tries, a man fighting for his life; if not,
+# he may step back out of reach. Badly hurt, he fights warily: gives ground more, swings less.
+
+const BLOCK_SKILL := 0.85      # his skill, as a chance to get his guard up
+const DESPERATE := 0.45        # added when he is all but dead
+const MOST_BLOCK := 0.9
+const STEP_BACK_SKILL := 0.35
+const STEP_BACK_HURT := 0.25
+const WARY_HURT := 0.55        # this much of his life gone, and he fights warily
+
+
+## hurt: how much of his life is gone, 0..1.
+static func block_chance(skill: float, hurt: float) -> float:
+	return clampf(skill * BLOCK_SKILL + DESPERATE * clampf(hurt, 0.0, 1.0), 0.0, MOST_BLOCK)
+
+
+## If his guard does not come up, the chance he steps back out of reach.
+static func step_back_chance(skill: float, hurt: float) -> float:
+	return clampf(skill * STEP_BACK_SKILL + STEP_BACK_HURT * clampf(hurt, 0.0, 1.0), 0.0, 0.6)
+
+
+## After a swing, the chance he gives ground before the next.
+static func give_ground_chance(hurt: float) -> float:
+	return 0.3 + (0.4 if hurt >= WARY_HURT else 0.0)
+
+
+## How much longer he waits for his next swing.
+static func patience(hurt: float) -> float:
+	return 1.0 + (0.8 if hurt >= WARY_HURT else 0.0)

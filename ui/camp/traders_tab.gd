@@ -22,6 +22,7 @@ func _init(s: CampScreen) -> void:
 	if chosen == "anselm":
 		add_child(_tending())
 	add_child(SellZone.new(self))
+	add_child(_sell_valuables())
 	for e in _stock_entries():
 		add_child(e)
 
@@ -61,6 +62,11 @@ func _trader() -> Control:
 	top.add_child(UiKit.Pips.new(camp.trade.level(chosen), 4, colour))
 	v.add_child(top)
 	v.add_child(UiKit.label(t.blurb, 13, Palette.TEXT_DIM, true))
+	var next := camp.trade.next_level(chosen)
+	if next.is_empty():
+		v.add_child(UiKit.label("Standing at its height.", 12, colour))
+	else:
+		v.add_child(UiKit.label("To the next standing: %d/%d from quests, %d/%d silver traded" % [next.points[0], next.points[1], next.traded[0], next.traded[1]], 12, Palette.TEXT_DIM))
 	var locked := []
 	for tid in TraderDb.ORDER:
 		if not camp.trade.is_unlocked(tid, camp):
@@ -88,6 +94,23 @@ func _tending() -> Control:
 		if camp.tend_all():
 			screen.toast("He works in silence. It hurts, and then it does not.", Palette.GOOD)
 			screen.refresh())
+	return b
+
+
+## The browser version's "Sell all valuables, each to whoever pays most": never food, tools,
+## building stuff or arms, nor anything a quest asks for.
+func _sell_valuables() -> Control:
+	var worth := camp.valuables_worth()
+	var n := int(worth.count)
+	var b := UiKit.button("Sell all valuables, each to whoever pays most (%d for %d silver)" % [n, int(worth.silver)] if n > 0 else "No valuables to sell", Palette.GOLD if n > 0 else Palette.BORDER, 13)
+	b.disabled = n == 0
+	b.tooltip_text = "Rings, cups, relics and the like. Never food, tools, building stuff or arms, nor anything a quest asks for."
+	b.pressed.connect(func() -> void:
+		var res := camp.sell_valuables()
+		Sounds.flat(screen, "coin", -6.0)
+		screen.toast("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD)
+		Game.save()
+		screen.refresh())
 	return b
 
 

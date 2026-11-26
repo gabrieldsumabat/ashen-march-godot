@@ -46,3 +46,32 @@ func when_you_keep_low_then_he_grows_sure_more_slowly() -> void:
 func when_you_stand_at_half_his_sight_then_he_is_sure_of_you_within_a_second() -> void:
 	var t := Senses.SURE / Senses.gain(18.0, 36.0, false)
 	expect(t > 0.4 and t < 1.0, "%.2f s" % t)
+
+
+func when_you_crouch_then_your_footfalls_carry_hardly_past_arms_length() -> void:
+	expect(Senses.step_heard(true, false, 1.0) < 2.0)
+	expect(Senses.step_heard(false, false, 1.0) > Senses.step_heard(true, false, 1.0) * 3.0)
+	expect(Senses.step_heard(false, true, 1.0) > Senses.step_heard(false, false, 1.0) * 2.0)
+
+
+func when_you_are_heavy_or_in_water_then_your_footfalls_carry_further() -> void:
+	expect(Senses.step_heard(false, false, 0.6) > Senses.step_heard(false, false, 1.0))
+	expect(Senses.step_heard(false, false, 1.0, true) > Senses.step_heard(false, false, 1.0))
+
+
+func when_a_man_hears_you_walk_up_behind_him_then_a_few_steps_have_him_turn_to_look() -> void:
+	var reach := Senses.step_heard(false, false, 1.0)
+	var aware := 0.0
+	var steps := 0
+	while aware < Senses.SUSPECT and steps < 20:
+		aware += Senses.hearing_gain(reach * 0.4, reach)
+		steps += 1
+	expect(steps <= 3, "%d steps" % steps)
+
+
+func when_a_footfall_is_out_of_reach_then_he_hears_nothing() -> void:
+	expect_eq(Senses.hearing_gain(8.0, Senses.step_heard(true, false, 1.0)), 0.0)
+
+
+func when_he_only_hears_you_then_he_is_wary_but_not_sure() -> void:
+	expect(Senses.HEARING_TOPS < Senses.SURE)

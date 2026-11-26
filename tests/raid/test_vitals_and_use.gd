@@ -109,3 +109,11 @@ func when_a_whetstone_is_used_then_the_weapon_gets_its_edge_back() -> void:
 	var stone := Item.make("whetstone")
 	ItemUse.use(stone, Vitals.new(), Body.new(), sword)
 	expect_near(sword.condition, 0.8, 0.001)
+
+
+func when_food_or_drink_is_offered_then_it_says_eat_or_drink() -> void:
+	expect_eq(ItemUse.verb(Item.make("bread")), "Eat")
+	expect_eq(ItemUse.verb(Item.make("waterskin")), "Drink")
+	expect_eq(ItemUse.verb(Item.make("bandage")), "Use")
+	expect_eq(ItemUse.verb(Item.make("whetstone")), "Sharpen your weapon")
+	expect_eq(ItemUse.verb(Item.make("arming_sword")), "")

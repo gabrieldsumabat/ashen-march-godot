@@ -324,14 +324,7 @@ func offer_text(it: Item) -> String:
 
 ## Items a quest that is active right now still needs, to star them in grids.
 func wanted_ids() -> Dictionary:
-	var out := {}
-	for q in camp.quests.all_quests():
-		if camp.quests.state(q, camp) != "active":
-			continue
-		for o in q.objectives:
-			if o.kind == "hand":
-				out[o.item] = true
-	return out
+	return camp.quests.wanted(camp)
 
 
 ## The cellar: the hearth, the wind kept outside, and now and then somebody's lute.

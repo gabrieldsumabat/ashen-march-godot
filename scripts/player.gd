@@ -17,7 +17,7 @@ const ARM_SLOW := 0.2    # each broken or ruined arm makes your blows this much 
 const DODGE_BREATH := 12.0      # breath spent by a dodge, a jump, and each second of running
 const JUMP_BREATH := 10.0
 const RUN_BREATH := 9.0
-const RUN_MIN_BREATH := 8.0     # below this you can't start running
+const WINDED_UNTIL := 25.0      # run your breath out and you cannot run again until it is back past this
 ## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
 ## pace by its own numbers (the browser version's, in ItemDb).
 const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword"}
@@ -139,6 +139,7 @@ var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
 var weapon_item: Item = null  # the weapon you carry (a raid sets it); its stats scale the rig's blows
 var sprinting := false
+var winded := false
 var bot_move := Vector2.ZERO
 var bot_look_at := Vector3.ZERO
 var bot_has_look := false
@@ -780,7 +781,13 @@ func _wish_dir() -> Vector3:
 func _move(dt: float) -> void:
 	crouching = (not bot) and not frozen and Input.is_action_pressed("crouch")
 	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
-	sprinting = wants_run and stamina > (0.0 if sprinting else RUN_MIN_BREATH)
+	# winded, as in the browser version: run your breath out and you walk until it is back past
+	# WINDED_UNTIL (no stutter between running and walking while Shift is held)
+	if stamina <= 0.0:
+		winded = true
+	elif stamina > WINDED_UNTIL:
+		winded = false
+	sprinting = wants_run and not winded
 	if sprinting:
 		spend(RUN_BREATH * Burden.breath(load_kg) * dt)
 	var speed := (CROUCH if crouching else (RUN if sprinting else WALK)) * Burden.pace(load_kg)
@@ -1266,6 +1273,9 @@ func _ease_out(t: float) -> float:
 ## Your own footfalls: quieter crouched, louder running; mail and plate rattle as you go.
 func footfall(speed: float) -> void:
 	Sounds.step(self, global_position, _harness(), speed, true, crouching)
+	# and men near by may hear it (Senses): crouched barely, running far, louder in armour or water
+	var wet := Sounds.surface_at(global_position) == "water"
+	Raider.hear_step(get_tree(), global_position, Senses.step_heard(crouching, sprinting, Burden.pace(load_kg), wet))
 
 
 ## What your armour sounds like as you move: "plate", "mail" or "".

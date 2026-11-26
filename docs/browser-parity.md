@@ -39,7 +39,7 @@ the real thing").
 | Rain that comes, slackens and comes again through the raid | Missing: the day's weather holds |
 | Wolves come down on whoever is still up there at dusk | Missing (no wolves) |
 | Yielding: a man whose nerve goes drops his weapon and begs; F sends him off, he leaves his kit and sometimes tells you where a chest is (`raid-combat.js` yielded / freeMan) | Missing |
-| Noise: footfalls, blows and shouts heard by men nearby; a thrown stone (G) lures them | Partial: blows and shouts carry 24 m; footfalls and the stone not yet |
+| Noise: footfalls, blows and shouts heard by men nearby; a thrown stone (G) lures them | Partial: your footfalls carry as in the browser (crouched 1.5 m, walking 6.5, running 15, further in armour or water, half through a wall) and blows 24 m; no stone yet |
 | Sight blocked by walls (line of sight); sight cones, dusk, crouching; awareness that builds; coming to look; searching where you were lost | Ported (2026-11-26: `Senses`) |
 | HUD: marks toward men who have half noticed you (amber when they come to look), where the last blows came from, a closed helm's slit, pain and blood at the edges, film grain | Partial: pips over heads, a hurt flash |
 | HUD: what the quests ask, on screen, with counts | Missing |
@@ -79,7 +79,7 @@ the real thing").
 | Browser | Godot |
 |---|---|
 | Factions, playbooks, roles, alarms, looters, arrivals, dusk, infighting, notables, bosses | Ported |
-| Varied kit per man (bandits with cudgels, pitchforks, knives; sergeants with maces and poleaxes; shields) | Partial: one weapon per kind of man, from his 3D rig |
+| Varied kit per man (bandits with cudgels, pitchforks, knives; sergeants with maces and poleaxes; shields) | Partial: one weapon per kind of man, from his 3D rig. Each kind weighs what its kit weighs, and is slowed by it as you are |
 | Beasts: wolves circling and closing in as the light goes, boar, deer to hunt for venison, war hounds that go for bandits | Missing |
 | Bowmen and crossbowmen | Missing (open: the player has no bows, but may enemies?) |
 | Wary groups warn you off before they fight; bandits back away from a raised guard | Ported (2026-11-26) |

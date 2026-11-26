@@ -28,6 +28,21 @@ static func problem(item: Item, body: Body, weapon: Item = null) -> String:
 	return "You can't use that here."
 
 
+## What using it is called, for a menu: "Eat", "Drink", "Sharpen your weapon" or "Use"; "" if it
+## cannot be used at all.
+static func verb(item: Item) -> String:
+	var d := item.def()
+	if float(d.get("water", 0)) > 10.0:
+		return "Drink"
+	if float(d.get("energy", 0)) > 0.0:
+		return "Eat"
+	if item.id == "whetstone":
+		return "Sharpen your weapon"
+	if d.has("fx"):
+		return "Use"
+	return ""
+
+
 static func can_use(item: Item) -> bool:
 	var d := item.def()
 	return not d.get("raw", false) and (d.has("fx") or d.has("energy") or d.has("water") or item.id == "whetstone")

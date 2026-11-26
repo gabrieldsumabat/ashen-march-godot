@@ -12,25 +12,25 @@ const SPEED := 3.0
 const TYPES := {
 	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.0, "pace": 1.15, "light": ["au/thrall_swipe"], "heavy": [], "atk_pace": 1.35, "dmg": [9.0, 0.0],
-		"reach": 1.65, "arc": 0.5, "block": 0.0, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": false},
+		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": false},
 	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.5, "pace": 1.08, "light": ["au/raider_cut"], "heavy": ["au/thrall_chop"], "atk_pace": 1.1, "dmg": [16.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "block": 0.2, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
 	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "outfit": "Male_Ranger", "weapon": "halberd", "armor": "armored", "helmed": true,
 		"poise": 1.0, "pace": 0.95, "light": ["au/halberd_sweep"], "heavy": ["au/halberd_overhead"], "atk_pace": 1.0, "dmg": [24.0, 45.0],
-		"reach": 2.5, "arc": 0.3, "block": 0.35, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
+		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
 		"gear": "halberdier"},
 	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "outfit": "Male_Ranger", "weapon": "greatsword", "armor": "super", "helmed": true,
 		"poise": 1.6, "pace": 0.82, "light": ["au/knight_sweep"], "heavy": ["au/knight_overhead"], "atk_pace": 0.9, "dmg": [32.0, 62.0],
-		"reach": 2.5, "arc": 0.3, "block": 0.1, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
+		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
 		"gear": "knight", "scale": 1.12},
 	# the original duellists, kept for --duel
 	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "outfit": "Male_Ranger", "weapon": "sword", "armor": "none", "helmed": false,
 		"poise": 0.8, "pace": 1.0, "light": ["au/raider_cut"], "heavy": ["au/raider_overhead"], "atk_pace": 1.0, "dmg": [30.0, 48.0],
-		"reach": 1.75, "arc": 0.45, "block": 0.5, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
 	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.3, "pace": 1.12, "light": ["au/thrall_swipe"], "heavy": ["au/thrall_chop"], "atk_pace": 1.0, "dmg": [18.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "block": 0.0, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": true},
 }
 # sweeps cover a wide arc; everything else uses the type's arc
 const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}
@@ -40,7 +40,6 @@ var T: Dictionary = {}
 var idle_anim := "mx/idle"
 var loco_anim := ""
 
-@export var block_skill := 0.5
 @export var parry_skill := 0.3
 
 var target: Fighter
@@ -244,6 +243,8 @@ const LOSE_AFTER := 10.0       # seconds chasing where you were before he stops 
 const NOISE_REACH := 24.0      # a fight is heard this far off
 var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
 var skill := 0.5
+var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
+const TOP_PACE := 1.7          # his fastest, in SPEED, before his load takes its share
 var awareness := 0.0
 var sees_target := false
 var last_seen := Vector3.ZERO
@@ -365,6 +366,29 @@ func _hunt_lost(dt: float) -> bool:
 	return true
 
 
+## A footfall heard (Senses.step_heard: how far it carries): men in reach who are not fighting grow
+## warier with each, half as far through a wall, and past Senses.SUSPECT turn and come to look.
+## Hearing alone never makes a man sure of you.
+static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
+	if layout == null or tree == null or reach <= 0.0:
+		return
+	var here := Vector2(at.x, at.z)
+	for f in tree.get_nodes_in_group("fighters"):
+		var r := f as Raider
+		if r == null or r.engaged or r.dead or r.state == "flee":
+			continue
+		var d := r.global_position.distance_to(at)
+		if d >= reach:
+			continue
+		var heard_reach := reach * (Senses.THROUGH_WALL if layout.hushed(Vector2(r.global_position.x, r.global_position.z), here) else 1.0)
+		var gain := Senses.hearing_gain(d, heard_reach)
+		if gain <= 0.0:
+			continue
+		r.awareness = minf(Senses.HEARING_TOPS, r.awareness + gain)
+		if r.awareness > Senses.SUSPECT:
+			r.come_to_look(at, r.awareness)
+
+
 ## A fight is heard: men within reach of it who are not fighting come to look.
 static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
 	if layout == null or tree == null:
@@ -444,7 +468,6 @@ func _ready() -> void:
 	armor = T.armor
 	helmed = T.helmed
 	poise = T.poise
-	block_skill = T.block
 	parry_skill = T.parry
 	dmg_light = T.dmg[0]
 	dmg_heavy = T.dmg[1]
@@ -452,6 +475,8 @@ func _ready() -> void:
 	var unit: Dictionary = FactionDb.UNITS.get(kind, {})
 	view = float(unit.get("view", view))
 	skill = float(unit.get("skill", skill))
+	load_kg = UnitKits.expected_load(kind)
+	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
 	var outfit: String = T.outfit
 	var weapon: String = T.weapon
 	pace = randf_range(0.9, 1.1) * float(T.pace)
@@ -852,8 +877,8 @@ func _physics_process(dt: float) -> void:
 				loco_anim = idle_anim
 				# then he looks for the next moment, the quicker the better he is; now and then he
 				# gives ground first (the browser version's cadence)
-				next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill)
-				if randf() < 0.3:
+				next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
+				if randf() < GuardRules.give_ground_chance(_hurt()):
 					backoff_t = randf_range(0.4, 0.9)
 				Raider.release_token(self)
 			# creep in during the wind-up, step through as the blow falls
@@ -894,6 +919,13 @@ func _physics_process(dt: float) -> void:
 				_set_state("idle")
 				_play(idle_anim, 0.15)
 				return
+			# another blow coming while his guard is up: he keeps it up if he can
+			if target is Player:
+				var q := target as Player
+				if q.phase == Player.Phase.WINDUP and read_swing != q.swing.hash():
+					read_swing = q.swing.hash()
+					if randf() < GuardRules.block_chance(skill, _hurt()):
+						block_until = maxf(block_until, now() + float(q.swing.windup) + 0.35)
 			if now() >= block_until:
 				raise_guard(false)
 				_set_state("idle")
@@ -908,11 +940,15 @@ func _physics_process(dt: float) -> void:
 	# ---- reading the opponent
 	if target is Player:
 		var p := target as Player
+		# he sees your blow coming: his guard comes up by his skill, harder the more he is hurt (he
+		# is fighting for his life), or he steps back out of reach (GuardRules)
 		if p.phase == Player.Phase.WINDUP and p.phase_t < 0.05 and dist < 3.0 and read_swing != p.swing.hash():
 			read_swing = p.swing.hash()
-			if randf() < block_skill and now() >= no_block_until:
+			if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt()):
 				var lead: float = p.swing.windup - p.phase_t
 				block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < parry_skill else 0.05)
+			elif randf() < GuardRules.step_back_chance(skill, _hurt()):
+				_step_back(fwd)
 		if T.get("kicks", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not kicked_guard:
 			kicked_guard = true
 			if randf() < 0.6:
@@ -1132,6 +1168,17 @@ func _press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
+## How much of his life is gone, 0..1.
+func _hurt() -> float:
+	return clampf(1.0 - health / maxf(max_health, 1.0), 0.0, 1.0)
+
+
+## Stepping back out of reach of a blow he sees coming: a quick hop back, then giving ground.
+func _step_back(fwd: Vector3) -> void:
+	velocity += -fwd * 4.0
+	backoff_t = maxf(backoff_t, 0.5)
+
+
 ## Seen you, but not set on blood (standoff): he faces you, keeps his distance, drifts and warns
 ## you off. A wary man has had enough if you crowd him or will not go away; a timid one runs if
 ## you press him.
@@ -1161,7 +1208,15 @@ func _stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 
 func _idle_move(v: Vector3, dt: float) -> void:
 	var before := Vector3(velocity.x, 0, velocity.z)
-	var flat := before.move_toward(v, 14.0 * dt)   # a little weight on starts and stops
+	# weight has momentum, as yours does (Burden): a heavy man is slower to get going, to stop and
+	# to turn, and cannot run as fast, so lighter men catch him up. A blow's step-through is quick
+	# whatever he carries.
+	var rate := Burden.accel(load_kg) if v.length() > before.length() else Burden.decel(load_kg)
+	if state == "attack":
+		rate = maxf(rate, 14.0)
+	else:
+		v = v.limit_length(SPEED * TOP_PACE * pace * Burden.pace(load_kg))
+	var flat := before.move_toward(v, rate * dt)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	# lean into the movement: forward when setting off or rushing, back when braking, into the side-step

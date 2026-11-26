@@ -160,6 +160,19 @@ func _counts(q: Dictionary) -> Array:
 
 
 ## Hands over the goods, pays the ransom, and gives the reward. False if not ready.
+## Items a quest that is active right now still wants: id -> true (starred in grids, and never
+## sold off with the valuables).
+func wanted(camp: Campaign) -> Dictionary:
+	var out := {}
+	for q in all_quests():
+		if state(q, camp) != "active":
+			continue
+		for o in q.objectives:
+			if o.kind == "hand":
+				out[o.item] = true
+	return out
+
+
 func claim(quest_id: String, camp: Campaign) -> bool:
 	var q := quest(quest_id)
 	if q.is_empty() or state(q, camp) != "ready":
