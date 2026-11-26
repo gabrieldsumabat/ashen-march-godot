@@ -102,3 +102,30 @@ func when_a_shove_is_taken_on_a_raised_guard_then_it_braces_him_one_step() -> vo
 func when_a_heavier_man_shoves_a_guard_then_it_costs_more_breath() -> void:
 	expect(GuardRules.shove_breath(25.0, 2.0) > GuardRules.shove_breath(2.0, 25.0))
 	expect_near(GuardRules.shove_breath(5.0, 5.0), GuardRules.SHOVE_BREATH, 0.001)
+
+
+func when_the_guard_is_up_then_breath_comes_back_slower() -> void:
+	expect(GuardRules.breath_back(true, 1.0, 1.0) < GuardRules.breath_back(false, 1.0, 1.0))
+	expect_near(GuardRules.breath_back(false, 0.5, 1.0), GuardRules.BREATH_BACK * 0.5, 0.001)
+
+
+func when_blows_keep_coming_on_a_guard_then_it_gets_no_breath_back() -> void:
+	var back := 0.0
+	var wait := 0.0
+	var next_blow := 0.0
+	var t := 0.0
+	while t < 12.0:
+		if t >= next_blow:
+			wait = GuardRules.BATTERED_WAIT
+			next_blow += 1.2
+		if wait > 0.0:
+			wait -= 0.05
+		else:
+			back += GuardRules.breath_back(true, 1.0, 0.05)
+		t += 0.05
+	expect_near(back, 0.0, 0.001)
+
+
+func when_blows_stop_coming_then_breath_returns_sooner_than_after_a_break() -> void:
+	expect(GuardRules.SPENT_WAIT < GuardRules.BATTERED_WAIT)
+	expect(GuardRules.BATTERED_WAIT < GuardRules.BROKEN_WAIT)

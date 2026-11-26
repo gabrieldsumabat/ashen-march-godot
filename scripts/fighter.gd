@@ -82,7 +82,7 @@ func tick_fighter(dt: float) -> void:
 	if stam_delay > 0.0:
 		stam_delay -= dt
 	else:
-		stamina = min(max_stamina, stamina + (24.0 * (0.4 if guard_up else 1.0)) * stamina_regen_mult * dt)
+		stamina = minf(max_stamina, stamina + GuardRules.breath_back(guard_up, stamina_regen_mult, dt))
 	stagger_t = max(0.0, stagger_t - dt)
 	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)
@@ -97,7 +97,7 @@ func tick_fighter(dt: float) -> void:
 
 func spend(n: float) -> void:
 	stamina = max(0.0, stamina - n)
-	stam_delay = 0.7
+	stam_delay = GuardRules.SPENT_WAIT
 
 
 func say(text: String) -> void:
@@ -160,12 +160,13 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 		var cost := GuardRules.guard_damage(from.weapon_kg(), heavy, guard_factor(), not front, body.arms_bad() if body else 0)
 		if stamina >= cost:
 			spend(cost)
+			stam_delay = GuardRules.BATTERED_WAIT   # a guard under blows that keep coming gets nothing back
 			say("Blocked" if front else "Blocked from behind")
 			on_blocked(heavy)
 			_stumble_from(from, heavy, not front)
 			return "block"
 		stamina = 0.0
-		stam_delay = 0.7
+		stam_delay = GuardRules.BROKEN_WAIT
 		say("Guard beaten down")
 		_take(damage * 0.5, zone, from, false, kind)
 		if not dead:
@@ -193,14 +194,13 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 
 
 const BROKEN_STAGGER := 1.5   # seconds reeling after a heavy breaks you
-const BROKEN_REGEN_DELAY := 2.5   # seconds before breath starts coming back after a break
 const BROKEN_PUSH := 1.2      # times a blocked heavy's shove: sent staggering back
 
 
 func _broken_by(from: Fighter) -> void:
 	## all your breath gone, guard down, staggering backwards (harder from a heavier weapon)
 	stamina = 0.0
-	stam_delay = BROKEN_REGEN_DELAY
+	stam_delay = GuardRules.BROKEN_WAIT
 	var away := global_position - from.global_position
 	away.y = 0.0
 	stagger(BROKEN_STAGGER, 3.0)
@@ -360,10 +360,11 @@ func take_shove(from: Fighter, dir: Vector3) -> String:
 		var cost := GuardRules.shove_breath(from.carried_kg(), carried_kg())
 		if stamina >= cost:
 			spend(cost)
+			stam_delay = GuardRules.BATTERED_WAIT
 			say("Shoved on the guard")
 		else:
 			stamina = 0.0
-			stam_delay = BROKEN_REGEN_DELAY
+			stam_delay = GuardRules.BROKEN_WAIT
 			raise_guard(false)
 			guarded = false
 			say("Guard shoved aside")

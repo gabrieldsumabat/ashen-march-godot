@@ -92,6 +92,24 @@ static func guard_damage(attacker_kg: float, heavy: bool, guard: float, behind :
 	return (GUARD_HEAVY if heavy else GUARD_LIGHT) * weight * guard * (BEHIND if behind else 1.0) * (1.0 + BAD_ARM * arms_bad)
 
 
+# ------------------------------------------------------------------ breath coming back
+# Breath comes back once it has waited: a moment after a swing or a push, longer after a blow or a
+# shove taken on the guard (so a guard under blows that keep coming gets nothing back), longest
+# after the guard is broken. A raised guard gets it back slowly; a heavy load and hunger slow it
+# more.
+
+const BREATH_BACK := 24.0      # a second, at rest
+const GUARDING_BACK := 0.4     # with the guard up
+const SPENT_WAIT := 0.7        # seconds before it comes back after a swing or a push
+const BATTERED_WAIT := 1.5     # after a blow or a shove taken on the guard
+const BROKEN_WAIT := 2.5       # after the guard is broken
+
+
+## Breath back over dt once the wait is over. recovery: what a heavy load and hunger leave of it.
+static func breath_back(guard_up: bool, recovery: float, dt: float) -> float:
+	return BREATH_BACK * (GUARDING_BACK if guard_up else 1.0) * recovery * dt
+
+
 # ------------------------------------------------------------------ shoving: weight against weight
 # A shove (RMB with LMB) weighs the shover against the man shoved, each his body and all he wears
 # and carries (Burden.BODY_KG + kit): much lighter, he goes down; about as heavy, he is knocked
