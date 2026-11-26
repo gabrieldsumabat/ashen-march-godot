@@ -127,10 +127,10 @@ const ITEMS := {
 	"tom_seal": {"name": "Black Tom's Seal", "cat": "quest", "w": 1, "h": 1, "value": 200, "weight": 0.1, "quest": true, "desc": "Proof the bandit captain is dead."},
 	"route_map": {"name": "Drover's Route Map", "cat": "quest", "w": 1, "h": 1, "value": 120, "weight": 0.05, "quest": true, "desc": "The old drove roads south, past the Host's pickets."},
 	# ---------------------------------------------------------------- keys
-	"reeve_key": {"name": "Reeve's Key", "cat": "key", "w": 1, "h": 1, "value": 90, "weight": 0.05, "desc": "Opens the strongroom of the Reeve's Hall."},
-	"undercroft_key": {"name": "Undercroft Key", "cat": "key", "w": 1, "h": 1, "value": 70, "weight": 0.05, "desc": "Opens the undercroft by the tithe barn, and the tunnel beyond."},
-	"sacristy_key": {"name": "Sacristy Key", "cat": "key", "w": 1, "h": 1, "value": 180, "weight": 0.05, "desc": "Opens the sacristy of the abbey church."},
-	"postern_key": {"name": "Postern Key", "cat": "key", "w": 1, "h": 1, "value": 260, "weight": 0.05, "desc": "Opens the postern gate of the Hold."},
+	"reeve_key": {"name": "Reeve's Key", "cat": "key", "w": 1, "h": 1, "value": 90, "weight": 0.05, "desc": "Opens the strongroom of the Reeve's Hall. Good for one turn: it stays in the lock."},
+	"undercroft_key": {"name": "Undercroft Key", "cat": "key", "w": 1, "h": 1, "value": 70, "weight": 0.05, "desc": "Opens the undercroft by the tithe barn, and the tunnel beyond. Good for one turn: it stays in the lock."},
+	"sacristy_key": {"name": "Sacristy Key", "cat": "key", "w": 1, "h": 1, "value": 180, "weight": 0.05, "desc": "Opens the sacristy of the abbey church. Good for one turn: it stays in the lock."},
+	"postern_key": {"name": "Postern Key", "cat": "key", "w": 1, "h": 1, "value": 260, "weight": 0.05, "desc": "Opens the postern gate of the Hold. Good for one turn: it stays in the lock."},
 }
 
 

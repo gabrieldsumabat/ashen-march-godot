@@ -38,6 +38,12 @@ and `loot_roller.gd`.
 **Exit rules:** the boss road is always open; one other road is rolled open each raid (never the
 one you came in by); a toll, a key, dusk or wearing no heavy armour opens the rest.
 
+**Keys turn once** (decided 2026-11-26): a key stays in the first lock it opens, and with it every
+lock of that key on the map opens for the rest of the raid (a room of chests, the undercroft and
+the tunnel beyond). Leaving by a key gate leaves the key in it. **Quest items stop turning up**
+once every quest they serve is done: a chest's ledger or colours, and Black Tom's seal (proof he
+is dead) once his quest is handed in; his key still drops.
+
 **The body:** lose the head or the chest and you are dead. Cuts and thrusts can bleed (a bandage
 stops a light bleed, a ligature a heavy one); blunt blows (crushing heavies) can break a
 limb (a splint sets it); a surgeon's roll brings a ruined limb back, smaller. Broken or ruined
@@ -67,7 +73,7 @@ props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stone
 smithy (rescue); Brother Anselm by paying the Order his ransom (ransom); Sergeant Brand by
 killing Black Tom (boss).
 
-**Barter, not silver** (decided 2026-11-26): nothing is bought for silver. Each trader barters for
+**Barter, not silver** (decided 2026-11-26): things are bartered for, not bought. Each trader barters for
 goods they want (Maud grain, linen and tallow; Ysolde tallies and trinkets; Osric iron, charcoal
 and timber; Anselm yarrow, linen and honey; Brand tallies, iron and writs), which you go up into
 the ruins to find. A trader's level of trade is their work in the cellar (Maud's Pot, Shelves,
@@ -75,7 +81,13 @@ Osric's Bench, the Herb Bed, the Barred Door): 1 before it is built, 2 and 3 as 
 improved. Each level above a barter's own takes a fifth off what it costs and opens that level's
 barters. Quests pay in cellar materials and barter goods, and some open a barter of their own.
 Silver comes from selling (valuables in one go, to whoever pays most) and pays for tending,
-ransoms and the ferryman. Cellar works take their materials a few at a time and are built when
+ransoms, the ferryman and the basic goods themselves: each trader sells a few of theirs a day
+(linen, timber, nails, iron and the like) at twice their worth, a fifth less per level of trade,
+never as dear as anyone buys them back. **Mending** (`systems/campaign/mending.gd`): once Osric is
+home and his bench is built, he mends any worn armour you wear, carry or keep, for materials by
+what it is made of (linen for padding, hide for leather, iron and nails for mail, iron and charcoal
+for plate), its share of them by how worn it is, never less than one of each. The kit's unload
+button empties the belt, the pack and the secure pouch into the stash. Cellar works take their materials a few at a time and are built when
 all are in. Needs, costs and rewards are shown as item pictures.
 
 **Objective kinds:** kill, kill a boss, hand over (optionally found in raid only), visit a zone,
@@ -151,6 +163,13 @@ knocked down (on his back, then up again: he cannot swing or guard meanwhile); a
 knocked back and staggered; heavier, a step at most; much heavier, unmoved. A raised guard braces
 him one step less but costs him breath, 25 times the weight ratio (15 to 40; the push costs you 18);
 with none left the guard is knocked aside and his breath is broken.
+
+**Breath is shallow** (decided 2026-11-26): a bar of 50 (enemies 12.5 for a levy to 60 for a
+knight) that fills from empty in about four seconds at rest, slower with the guard up, a heavy load
+or hunger. Swings, blocks and shoves cost what they did against a bar of 100, so each takes twice
+the share; running, jumping and dodging cost half, so moving feels the same. It waits 0.7 s after a
+swing or a push, 1.5 s after a blow or shove taken on the guard (a guard under steady blows gets
+nothing back), and 2.5 s after the guard is broken.
 
 **3D side:** `game/raid/warband_bridge.gd` gives parties bodies (Raiders in faction sashes),
 walks them in formation along planned routes, turns the party on you when one is sure of you, reports
@@ -255,6 +274,8 @@ has a line for every cry.
 survivors, the larder and medicine chest, the traders, quests and factions, and saving.
 `journey.gd` is the goal: provisions for every mouth for ten days on the road, a medicine chest,
 a cart built in three stages, and a route past the Host's pickets.
+`camp_works.gd` is the cellar's works and what can be made at them; `mending.gd` is Osric
+mending armour at his bench.
 
 **Each night:** everyone eats a portion; three hungry nights and someone leaves. The traders
 restock, new contracts come, the factions move, and something happens in the night.

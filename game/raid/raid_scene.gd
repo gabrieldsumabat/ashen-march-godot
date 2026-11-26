@@ -154,7 +154,7 @@ func _ready() -> void:
 func _roll_own_raid() -> void:
 	var minutes := Game.raid_minutes
 	Game.raid = RaidSetup.create({"map_id": "dunmere", "seed": 7, "day": camp.day, "start_id": "south_ford",
-		"minutes": minutes if minutes > 0.0 else 18.0, "rescued": camp.flags.rescued})
+		"minutes": minutes if minutes > 0.0 else 18.0, "rescued": camp.flags.rescued, "spent": camp.quests.spent_items()})
 	Game.raid_seed = 7
 	Game.party.start_raid("dunmere", "south_ford")
 	Game.director = RaidDirector.new(Game.raid, camp.world.presence_for_raid("dunmere", camp.day), Dice.new(7), 1, Game.BUILT_UNITS)
@@ -474,6 +474,9 @@ func _interact() -> void:
 		hud.say(res.reason, "threat", "")
 		Sounds.flat(self, "lock", -6.0)
 		return
+	if res.used_key != "" and camp.loadout.use_key(res.used_key):
+		hud.say("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info", "")
+		Sounds.flat(self, "lock", -4.0)
 	_search(raid.container(target.id))
 
 

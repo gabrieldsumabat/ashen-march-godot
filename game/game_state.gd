@@ -64,7 +64,8 @@ func load_save() -> bool:
 func begin_raid(map_id: String, start_id: String) -> void:
 	raid_seed = fixed_seed if fixed_seed >= 0 else hash([campaign.day, map_id, Time.get_ticks_usec()])
 	var opts := {"map_id": map_id, "seed": raid_seed, "day": campaign.day, "start_id": start_id,
-		"abundance": campaign.world.abundance_of(map_id), "rescued": campaign.flags.rescued}
+		"abundance": campaign.world.abundance_of(map_id), "rescued": campaign.flags.rescued,
+		"spent": campaign.quests.spent_items()}
 	if raid_minutes > 0.0:
 		opts.minutes = raid_minutes
 	raid = RaidSetup.create(opts)

@@ -157,3 +157,15 @@ func when_an_objective_is_described_then_the_text_is_not_empty() -> void:
 	for q in QuestDb.QUESTS:
 		for o in q.objectives:
 			expect(log.objective_text(o).length() > 4, q.id)
+
+
+func when_a_boss_carries_proof_of_his_death_then_it_serves_the_quest_to_kill_him() -> void:
+	expect_eq(QuestDb.quests_for_item("tom_seal"), ["m_black_tom"] as Array[String])
+
+
+func when_a_quest_is_handed_in_then_its_quest_items_stop_turning_up() -> void:
+	var c := _camp()
+	expect_false(c.quests.spent_items().has("tom_seal"))
+	c.quests.done["m_black_tom"] = true
+	expect(c.quests.spent_items().has("tom_seal"))
+	expect_false(c.quests.spent_items().has("reeve_key"), "only quest items: his key still drops")

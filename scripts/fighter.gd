@@ -37,7 +37,7 @@ const ARMOR_MULT := {
 	"super": [0.08, 0.45, 0.4, 0.9],
 }
 @export var max_health := 100.0
-@export var max_stamina := 100.0
+@export var max_stamina := 50.0   # breath: shallow, so every swing, block and shove bites
 
 var health := 100.0
 var stamina := 100.0

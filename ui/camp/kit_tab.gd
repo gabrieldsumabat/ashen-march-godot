@@ -53,7 +53,7 @@ func _kit_column() -> Control:
 	if pack:
 		col.add_child(_grid_block("Pack", pack.contents, Palette.TEXT_DIM))
 	var carried := camp.carried_count()
-	var unload := UiKit.button("Unload belt and pack into the stash (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
+	var unload := UiKit.button("Unload belt, pack and pouch into the stash (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
 	unload.disabled = carried == 0
 	unload.pressed.connect(func() -> void:
 		screen.toast("%d things into the stash." % camp.unload_carried(), Palette.GOOD)

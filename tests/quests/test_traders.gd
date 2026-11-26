@@ -184,3 +184,63 @@ func when_a_quest_wants_a_valuable_then_selling_all_keeps_it() -> void:
 			return
 
 
+
+
+func _silver_index(trader_id: String, item_id: String) -> int:
+	var goods := TradeBook.silver_goods(trader_id)
+	for i in goods.size():
+		if goods[i].item == item_id:
+			return i
+	return -1
+
+
+func when_cloth_is_bought_for_silver_then_the_silver_goes_and_the_cloth_comes() -> void:
+	var c := _camp()
+	var i := _silver_index("maud", "cloth")
+	var price := TradeBook.silver_price("maud", i, c)
+	expect_eq(price, 10, "twice what linen is worth")
+	var cloth := c.stash.count("cloth")
+	var silver := c.coin
+	expect(c.trade.buy_for_silver("maud", i, c))
+	expect_eq(c.coin, silver - price)
+	expect_eq(c.stash.count("cloth"), cloth + 1)
+
+
+func when_the_silver_is_short_then_the_good_cannot_be_bought() -> void:
+	var c := _camp()
+	c.coin = 3
+	var i := _silver_index("maud", "cloth")
+	expect_eq(c.trade.why_not_buy_for_silver("maud", i, c), "Needs 10 silver")
+	expect_false(c.trade.buy_for_silver("maud", i, c))
+	expect_eq(c.coin, 3)
+
+
+func when_a_good_is_bought_out_for_the_day_then_there_is_more_the_next_morning() -> void:
+	var c := _camp()
+	c.quests.done["m_free_osric"] = true
+	c.coin = 500
+	var i := _silver_index("osric", "iron_ingot")
+	expect(c.trade.buy_for_silver("osric", i, c))
+	expect_eq(c.trade.why_not_buy_for_silver("osric", i, c), "None left today")
+	c.trade.new_day()
+	expect(c.trade.buy_for_silver("osric", i, c))
+
+
+func when_the_trade_level_rises_then_goods_for_silver_cost_less() -> void:
+	var c := _camp()
+	c.quests.done["m_free_osric"] = true
+	var i := _silver_index("osric", "iron_ingot")
+	expect_eq(TradeBook.silver_price("osric", i, c), 60)
+	c.works.levels["bench"] = 2
+	expect_eq(TradeBook.silver_price("osric", i, c), 36)
+
+
+func when_a_good_is_bought_for_silver_then_no_trader_buys_it_back_for_as_much() -> void:
+	var c := _camp()
+	c.works.levels = {"kitchen": 2, "door": 2, "shelves": 2, "garden": 2, "bench": 2}
+	for tid in TraderDb.ORDER:
+		var goods := TradeBook.silver_goods(tid)
+		for i in goods.size():
+			var it := Item.make(goods[i].item, int(goods[i].n))
+			for buyer in TraderDb.ORDER:
+				expect(c.trade.sell_price(buyer, it) < TradeBook.silver_price(tid, i, c), "%s from %s" % [it.id, tid])

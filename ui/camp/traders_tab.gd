@@ -2,9 +2,10 @@ class_name TradersTab
 extends VBoxContainer
 ## The traders, beside your stash as in the browser version: a row of them across the top (locked
 ## ones say how they come to you), then the chosen one: their level of trade (their work in the
-## cellar), what they want, and their barters, each costing goods shown as pictures (open ones
-## first). Drag anything from your stash or kit onto the trader to sell it for silver, or
-## right-click it for the best offer.
+## cellar), what they want, the basic goods they sell for silver, and their barters, each costing
+## goods shown as pictures (open ones first). Osric mends armour; Brother Anselm tends wounds. Drag
+## anything from your stash or kit onto the trader to sell it for silver, or right-click it for
+## the best offer.
 
 const UNLOCK_ICON := {"time": "hourglass", "rescue": "chain", "ransom": "coin", "boss": "crown"}
 
@@ -23,8 +24,12 @@ func _init(s: CampScreen) -> void:
 	add_child(_trader())
 	if chosen == "anselm":
 		add_child(_tending())
+	if chosen == "osric":
+		add_child(_mending())
 	add_child(SellZone.new(self))
 	add_child(_sell_valuables())
+	if not TradeBook.silver_goods(chosen).is_empty():
+		add_child(_for_silver())
 	for e in _stock_entries():
 		add_child(e)
 
@@ -112,6 +117,96 @@ func _tending() -> Control:
 			screen.toast("He works in silence. It hurts, and then it does not.", Palette.GOOD)
 			screen.refresh())
 	return b
+
+
+## The basic goods this trader sells for silver, each a picture with its price and a Buy button.
+func _for_silver() -> Control:
+	var v := UiKit.vbox(6)
+	var top := UiKit.hbox(8)
+	top.add_child(UiKit.label("For silver", 15, Palette.GOLD))
+	top.add_child(UiKit.label("You have %d" % camp.coin, 12, Palette.TEXT_DIM))
+	v.add_child(top)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
+	var goods := TradeBook.silver_goods(chosen)
+	for i in goods.size():
+		flow.add_child(_silver_good(i, goods[i]))
+	v.add_child(flow)
+	return v
+
+
+func _silver_good(i: int, e: Dictionary) -> Control:
+	var why := camp.trade.why_not_buy_for_silver(chosen, i, camp)
+	var price := TradeBook.silver_price(chosen, i, camp)
+	var card := UiKit.panel(Palette.PANEL, Palette.BORDER)
+	var h := UiKit.hbox(8)
+	card.add_child(h)
+	h.add_child(ItemTile.new(Item.make(e.item, int(e.n))))
+	var v := UiKit.vbox(2)
+	v.add_child(NeedsView.of_silver(price, camp.coin))
+	v.add_child(UiKit.label("%d left" % camp.trade.silver_left(chosen, i), 11, Palette.TEXT_FAINT))
+	h.add_child(v)
+	var b := UiKit.button("Buy", Palette.GOLD if why == "" else Palette.BORDER, 13)
+	b.disabled = why != ""
+	b.tooltip_text = why if why != "" else "%s for %d silver" % [ItemDb.display_name(e.item), price]
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func() -> void:
+		if camp.trade.buy_for_silver(chosen, i, camp):
+			Sounds.flat(screen, "coin", -6.0)
+			screen.toast("Bought %s for %d silver." % [ItemDb.display_name(e.item), price], Palette.GOLD)
+			Game.save()
+		screen.refresh())
+	h.add_child(b)
+	return card
+
+
+## Osric mends armour at his bench (Mending): each worn piece you have, with the materials it takes.
+func _mending() -> Control:
+	var v := UiKit.vbox(6)
+	v.add_child(UiKit.label("Mending", 17, Palette.trader("osric")))
+	var bench: String = CampWorks.MODULES.bench.name
+	if camp.works.level("bench") < Mending.BENCH_LEVEL:
+		v.add_child(UiKit.label("Build %s in the cellar and he will mend your armour, for materials." % bench, 12, Palette.WARN, true))
+		return v
+	var worn := Mending.worn(camp)
+	if worn.is_empty():
+		v.add_child(UiKit.label("Your armour is sound.", 12, Palette.TEXT_DIM))
+		return v
+	for it in worn:
+		v.add_child(_mend_row(it))
+	return v
+
+
+func _mend_row(it: Item) -> Control:
+	var why := Mending.why_not(it, camp)
+	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
+	var h := UiKit.hbox(10)
+	row.add_child(h)
+	h.add_child(ItemTile.new(it))
+	var v := UiKit.vbox(3)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_row := UiKit.hbox(8)
+	name_row.add_child(UiKit.label(it.display_name(), 15, Palette.TEXT))
+	name_row.add_child(UiKit.label("%d%%" % roundi(it.condition * 100.0), 12, Palette.meter(it.condition)))
+	v.add_child(name_row)
+	var cost := UiKit.hbox(6)
+	cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
+	cost.add_child(NeedsView.of_needs(Mending.cost(it), camp.stash.count))
+	v.add_child(cost)
+	h.add_child(v)
+	var b := UiKit.button("Mend", Palette.GOOD if why == "" else Palette.BORDER, 13)
+	b.disabled = why != ""
+	b.tooltip_text = why
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func() -> void:
+		if Mending.mend(it, camp):
+			Sounds.flat(screen, "metal_ring", -10.0)
+			screen.toast("Osric mends your %s." % it.display_name().to_lower(), Palette.GOOD)
+			Game.save()
+		screen.refresh())
+	h.add_child(b)
+	return row
 
 
 ## The browser version's "Sell all valuables, each to whoever pays most": never food, tools,

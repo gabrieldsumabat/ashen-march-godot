@@ -5,12 +5,14 @@ extends RefCounted
 ##   rescue  free them on the map once and get out alive
 ##   ransom  pay whoever holds them
 ##   boss    kill the boss who holds them
-## Nobody sells for silver now: everything is bartered for goods the trader wants, which you go
-## up into the ruins to find. How well a trader can do for you is their work in the cellar
-## ("works", CampWorks): each level of it is a level of trade (TradeBook.level), which makes their
-## barters cheaper and opens new ones. Some barters a quest opens instead.
+## Things are bartered for goods the trader wants, which you go up into the ruins to find; only
+## the basic goods themselves can also be had for silver ("silver"), so silver has somewhere to
+## go. How well a trader can do for you is their work in the cellar ("works", CampWorks): each
+## level of it is a level of trade (TradeBook.level), which makes their barters (and goods for
+## silver) cheaper and opens new barters. Some barters a quest opens instead.
 ## stock entry: {"item", "n" (how many you get), "level" (trade level it opens at), "per_day",
 ##   "for": {good: n} (what it costs at that level), "quest" (opened by finishing that quest)}
+## silver entry: {"item", "n", "per_day"}, priced by TradeBook.silver_price.
 
 const TRADERS := {
 	"maud": {
@@ -18,6 +20,7 @@ const TRADERS := {
 		"blurb": "She kept the alehouse. Now she keeps the cellar under it, and everyone in it.",
 		"wants": ["grain", "cloth", "tallow", "herbs", "leather", "rope"],
 		"buys": ["food", "mat", "med", "pack", "belt", "tool"], "rate": 0.42,
+		"silver": [{"item": "grain", "n": 1, "per_day": 3}, {"item": "cloth", "n": 1, "per_day": 4}, {"item": "tallow", "n": 1, "per_day": 3}, {"item": "rope", "n": 1, "per_day": 2}],
 		"stock": [
 			{"item": "bread", "n": 2, "level": 1, "per_day": 4, "for": {"grain": 1}},
 			{"item": "ale", "n": 1, "level": 1, "per_day": 3, "for": {"grain": 1}},
@@ -44,6 +47,7 @@ const TRADERS := {
 		"wants": ["tally", "rosary", "comb", "silver_ring", "candlestick", "amber", "dispatch"],
 		"buys": ["weapon", "head", "body", "legs", "mat", "tool", "food", "med", "pack", "belt", "valuable", "key", "case"],
 		"rate": 0.36,
+		"silver": [{"item": "leather", "n": 1, "per_day": 2}, {"item": "rope", "n": 1, "per_day": 2}, {"item": "tallow", "n": 1, "per_day": 2}],
 		"stock": [
 			{"item": "rope", "n": 1, "level": 1, "per_day": 2, "for": {"tally": 2}},
 			{"item": "flint", "n": 1, "level": 1, "per_day": 1, "for": {"tally": 2}},
@@ -68,6 +72,7 @@ const TRADERS := {
 		"blurb": "Dunmere's smith. The Host kept him roped in his own smithy to mend their kit.",
 		"wants": ["iron_ingot", "charcoal", "timber", "leather", "nails"],
 		"buys": ["weapon", "head", "body", "legs", "mat", "tool"], "rate": 0.45,
+		"silver": [{"item": "timber", "n": 1, "per_day": 4}, {"item": "nails", "n": 1, "per_day": 4}, {"item": "charcoal", "n": 1, "per_day": 4}, {"item": "iron_ingot", "n": 1, "per_day": 1}],
 		"stock": [
 			{"item": "hatchet", "n": 1, "level": 1, "per_day": 2, "for": {"iron_ingot": 1}},
 			{"item": "spear", "n": 1, "level": 1, "per_day": 2, "for": {"iron_ingot": 1, "timber": 2}},
@@ -94,6 +99,7 @@ const TRADERS := {
 		"blurb": "The Order of the White Hart held him for ransom. He tends anyone for silver, and the dead for nothing.",
 		"wants": ["herbs", "cloth", "honey", "tallow", "leather"],
 		"buys": ["valuable", "med", "key"], "rate": 0.5,
+		"silver": [{"item": "herbs", "n": 1, "per_day": 4}, {"item": "cloth", "n": 1, "per_day": 3}],
 		"stock": [
 			{"item": "bandage", "n": 1, "level": 1, "per_day": 3, "for": {"cloth": 2}},
 			{"item": "ligature", "n": 1, "level": 1, "per_day": 2, "for": {"leather": 1}},
@@ -111,6 +117,7 @@ const TRADERS := {
 		"blurb": "The last of the Grey Company's sergeants. Black Tom kept him in chains to sell back to the Host.",
 		"wants": ["tally", "iron_ingot", "leather", "dispatch", "writ"],
 		"buys": ["weapon", "head", "body", "legs", "valuable"], "rate": 0.4,
+		"silver": [{"item": "leather", "n": 1, "per_day": 2}, {"item": "iron_ingot", "n": 1, "per_day": 1}],
 		"stock": [
 			{"item": "arming_sword", "n": 1, "level": 1, "per_day": 1, "for": {"tally": 8, "iron_ingot": 2}},
 			{"item": "falchion", "n": 1, "level": 1, "per_day": 1, "for": {"tally": 6, "iron_ingot": 1}},

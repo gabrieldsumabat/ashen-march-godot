@@ -75,3 +75,16 @@ static func find(quest_id: String) -> Dictionary:
 		if q.id == quest_id:
 			return q
 	return {}
+
+
+## The quests a quest item serves: those that ask for it by hand, and those that kill the boss who
+## carries it (FactionDb "extra": Black Tom's seal is proof he is dead).
+static func quests_for_item(item_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for q in QUESTS:
+		for o in q.objectives:
+			var serves: bool = (o.kind == "hand" and str(o.get("item", "")) == item_id) \
+				or (o.kind == "kill_boss" and item_id in FactionDb.BOSSES.get(str(o.get("boss", "")), {}).get("extra", []))
+			if serves and not q.id in out:
+				out.append(q.id)
+	return out

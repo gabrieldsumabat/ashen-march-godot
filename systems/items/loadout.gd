@@ -86,6 +86,21 @@ func has_key(key_id: String) -> bool:
 	return count_carried(key_id) > 0
 
 
+## Takes one of a key from what you carry, a key ring included: a key opens its lock once and
+## stays in it. False if you carry none.
+func use_key(key_id: String) -> bool:
+	var grids := all_grids()
+	var i := 0
+	while i < grids.size():
+		if grids[i].take(key_id, 1):
+			return true
+		for it in grids[i].items():
+			if it.contents:
+				grids.append(it.contents)
+		i += 1
+	return false
+
+
 func keys_carried() -> Array[String]:
 	var out: Array[String] = []
 	for it in all_items():

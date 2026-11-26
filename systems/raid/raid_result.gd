@@ -7,6 +7,7 @@ var map_id := ""
 var outcome := "died"            # "extracted", "died" or "left"
 var exit_id := ""
 var toll := 0                    # silver owed to whoever let you out (paid from your purse at home)
+var key_used := ""               # the key left in the gate you went out by (a key opens once)
 var kills: Array = []            # [{"unit", "faction", "boss"}]
 var visited: Array = []          # zone ids
 var freed: Array = []            # [{"id", "name"}] captives you brought out

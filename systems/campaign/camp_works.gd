@@ -20,7 +20,7 @@ const MODULES := {
 		{"need": {"herbs": 3, "timber": 2}, "text": "A bandage every second morning. Salves and poultices can be made."},
 		{"need": {"herbs": 6, "rope": 1, "cloth": 2}, "text": "Also a pot of salve every third morning."}]},
 	"bench": {"name": "Osric's Bench", "levels": [
-		{"need": {"timber": 2, "nails": 3, "iron_ingot": 1}, "text": "Bandages, splints and ligatures can be made."},
+		{"need": {"timber": 2, "nails": 3, "iron_ingot": 1}, "text": "Osric mends armour, for materials. Bandages, splints and ligatures can be made."},
 		{"need": {"timber": 4, "iron_ingot": 3, "rope": 1}, "tool": ["hammer"], "text": "Belts and spears can be made."}]},
 }
 const ORDER := ["kitchen", "door", "shelves", "garden", "bench"]

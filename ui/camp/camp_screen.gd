@@ -26,6 +26,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tab=") and a.substr(6) != "kit":
 			tab = a.substr(6)
+		elif a.begins_with("--trader="):
+			TradersTab.chosen = a.substr(9)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Palette.BG

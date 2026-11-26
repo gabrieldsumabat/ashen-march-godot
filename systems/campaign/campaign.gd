@@ -142,11 +142,12 @@ func valuables_worth() -> Dictionary:
 	return {"count": n, "silver": silver}
 
 
-## Everything in your belt and pack into the stash (the browser version's "Unload hands, belt and
-## pack"); what you wear and the pouch stay. Returns how many things moved.
+## Everything in your belt, pack and secure pouch into the stash (the browser version's "Unload
+## hands, belt and pack", and the pouch with them); what you wear stays. Returns how many things
+## moved.
 func unload_carried() -> int:
 	var moved := 0
-	for g in loadout.carry_grids():
+	for g in loadout.all_grids():
 		for it in g.items():
 			if g.remove(it):
 				receive(it)
@@ -154,10 +155,10 @@ func unload_carried() -> int:
 	return moved
 
 
-## How many things your belt and pack hold.
+## How many things your belt, pack and pouch hold.
 func carried_count() -> int:
 	var n := 0
-	for g in loadout.carry_grids():
+	for g in loadout.all_grids():
 		n += g.items().size()
 	return n
 
@@ -239,6 +240,8 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 		if result.toll > 0:
 			coin = maxi(0, coin - result.toll)
 			lines.append("Paid %d silver for the way out." % result.toll)
+		if result.key_used != "" and loadout.use_key(result.key_used):
+			lines.append("The %s stays in the lock of the way out." % ItemDb.display_name(result.key_used))
 		for f in result.freed:
 			stats.freed += 1
 			if str(f.id) != "":

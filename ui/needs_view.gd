@@ -25,6 +25,13 @@ static func of_needs(need: Dictionary, have: Callable, tools: Array = [], given 
 	return v
 
 
+## A price in silver: the coin with the price on it, green when you have that much, red when not.
+static func of_silver(price: int, have: int) -> NeedsView:
+	var v := NeedsView.new()
+	v.add_child(Tile.new("coin", str(price), Palette.GOOD if have >= price else Palette.BAD, "%d silver; you have %d" % [price, have]))
+	return v
+
+
 ## pairs: [[item id, n], ...], in gold.
 static func of_gifts(pairs: Array) -> NeedsView:
 	var v := NeedsView.new()

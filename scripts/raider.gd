@@ -453,7 +453,7 @@ var lean := Vector2.ZERO        # body lean from movement (pitch, roll)
 var trace_tick := -1
 var hitstop_until := 0.0
 # guard stamina per kind (their guard breaks when it runs out), and how often they feint
-const GUARD_STAM := {"levy": 25.0, "marauder": 50.0, "halberdier": 75.0, "knight": 120.0, "raider": 75.0, "thrall": 40.0}
+const GUARD_STAM := {"levy": 12.5, "marauder": 25.0, "halberdier": 37.5, "knight": 60.0, "raider": 37.5, "thrall": 20.0}
 const FEINT := {"marauder": 0.15, "halberdier": 0.15, "raider": 0.15}
 var dmg_light := ATK_DMG
 var dmg_heavy := ATK_HEAVY_DMG

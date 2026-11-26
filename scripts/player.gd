@@ -14,10 +14,10 @@ const WALK := 3.0        # a steady pace, a little under the browser version's 3
 const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser version (hunger and thirst go twice as fast)
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
 const ARM_SLOW := 0.2    # each broken or ruined arm makes your blows this much slower
-const DODGE_BREATH := 12.0      # breath spent by a dodge, a jump, and each second of running
-const JUMP_BREATH := 10.0
-const RUN_BREATH := 9.0
-const WINDED_UNTIL := 25.0      # run your breath out and you cannot run again until it is back past this
+const DODGE_BREATH := 6.0       # breath spent by a dodge, a jump, and each second of running
+const JUMP_BREATH := 5.0
+const RUN_BREATH := 4.5
+const WINDED_UNTIL := 12.5      # run your breath out and you cannot run again until it is back past this
 ## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
 ## pace by its own numbers (the browser version's, in ItemDb).
 const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword"}
@@ -524,7 +524,7 @@ func _release_heavy() -> void:
 	_enter(Phase.STRIKE, swing.strike)
 
 
-const PUSH_BREATH := 18.0   # what a push costs you (of a 100-point bar); on a guard it takes more (GuardRules)
+const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (GuardRules)
 const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
 var last_cost := 0.0
 const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy

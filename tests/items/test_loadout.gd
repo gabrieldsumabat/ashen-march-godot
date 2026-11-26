@@ -77,3 +77,19 @@ func when_you_carry_something_you_already_have_a_stack_of_then_it_goes_onto_that
 	expect(l.add_carried(Item.make("bandage")))
 	expect_eq(l.item_in("belt").contents.items().size(), 0, "not a new stack in the belt")
 	expect_eq(l.item_in("pack").contents.items()[0].count, 2, "onto the stack in the pack")
+
+
+func when_a_key_on_a_key_ring_is_used_then_it_is_gone_and_the_ring_stays() -> void:
+	var l := _kit()
+	var ring := Item.make("keyring")
+	ring.contents.add(Item.make("reeve_key"))
+	ring.contents.add(Item.make("sacristy_key"))
+	l.add_carried(ring)
+	expect(l.use_key("reeve_key"))
+	expect_false(l.has_key("reeve_key"))
+	expect(l.has_key("sacristy_key"))
+	expect_eq(l.count_carried("keyring"), 1)
+
+
+func when_no_such_key_is_carried_then_none_is_used() -> void:
+	expect_false(_kit().use_key("postern_key"))

@@ -344,7 +344,8 @@ func _drop_body(b: Warband, index: int, at3: Vector3) -> void:
 		var boss: Dictionary = FactionDb.BOSSES[b.boss_id]
 		items.append_array(LootRoller.roll(boss.loot, raid.tier, _dice))
 		for extra in boss.extra:
-			items.append(Item.found(extra))
+			if not raid.spent.has(extra):
+				items.append(Item.found(extra))
 	if b.alive_count() == 0:
 		items.append_array(b.loot)
 		b.loot.clear()

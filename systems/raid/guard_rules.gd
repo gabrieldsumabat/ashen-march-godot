@@ -98,7 +98,7 @@ static func guard_damage(attacker_kg: float, heavy: bool, guard: float, behind :
 # after the guard is broken. A raised guard gets it back slowly; a heavy load and hunger slow it
 # more.
 
-const BREATH_BACK := 24.0      # a second, at rest
+const BREATH_BACK := 12.0      # a second, at rest: an empty bar of 50 fills in about four seconds
 const GUARDING_BACK := 0.4     # with the guard up
 const SPENT_WAIT := 0.7        # seconds before it comes back after a swing or a push
 const BATTERED_WAIT := 1.5     # after a blow or a shove taken on the guard

@@ -29,6 +29,19 @@ func is_done(quest_id: String) -> bool:
 	return done.has(quest_id)
 
 
+## Quest items that no longer turn up in the ruins: every quest they serve is done (a seal does
+## not drop again once its quest is handed in).
+func spent_items() -> Dictionary:
+	var out := {}
+	for id in ItemDb.ITEMS:
+		if ItemDb.category(id) != "quest":
+			continue
+		var serves := QuestDb.quests_for_item(id)
+		if not serves.is_empty() and serves.all(func(q: String) -> bool: return is_done(q)):
+			out[id] = true
+	return out
+
+
 func state(q: Dictionary, camp: Campaign) -> String:
 	if done.has(q.id):
 		return "done"

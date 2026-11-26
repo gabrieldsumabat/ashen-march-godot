@@ -18,7 +18,10 @@ var elapsed := 0.0
 var containers := {}       # id -> RaidContainer
 var road_open := ""        # the one road exit rolled open this raid
 var captives := {}         # key -> {"key", "id", "name", "pos", "freed_by"}
+var spent := {}            # quest items that no longer turn up (QuestLog.spent_items)
 var ledgers := {}          # member id -> {"kills": [], "visited": [], "freed": []}
+var turned := {}           # keys turned in a lock this raid: each stays there, and opens every
+                           # lock of its own on the map (a room of chests, the tunnel beyond)
 var _bodies := 0
 
 
@@ -69,6 +72,8 @@ func exit_state(exit_id: String, carrier: Dictionary) -> Dictionary:
 				return {"state": "conditional", "reason": "Costs %d silver" % cost}
 			return {"state": "closed", "reason": "Needs %d silver" % cost}
 		"key":
+			if turned.has(str(e.key)):
+				return {"state": "open", "reason": "The key is already in the lock"}
 			if str(e.key) in carrier.get("keys", []):
 				return {"state": "open", "reason": "Your key opens it"}
 			return {"state": "closed", "reason": "Needs the %s" % ItemDb.display_name(str(e.key))}
@@ -92,6 +97,14 @@ func toll_for(exit_id: String) -> int:
 	return int(e.get("cost", 0)) if str(e.get("rule", "")) == "toll" else 0
 
 
+## The key a way out takes from you: it stays in the gate (a key turns once). Nothing if that key
+## is already in a lock here.
+func key_for(exit_id: String) -> String:
+	var e := MapDb.exit_def(map_id, exit_id)
+	var key := str(e.get("key", "")) if str(e.get("rule", "")) == "key" else ""
+	return "" if turned.has(key) else key
+
+
 # ------------------------------------------------------------------ containers
 
 func container(container_id: String) -> RaidContainer:
@@ -99,23 +112,35 @@ func container(container_id: String) -> RaidContainer:
 
 
 ## Opening takes the container for this member until released, so two players can't both
-## have their hands in it. A lock opens for a carried key and then stays open.
+## have their hands in it. A lock opens for a carried key and then stays open; the key stays in it
+## ("used_key": the caller takes it from whoever opened it, as a key turns once) and every other
+## lock of that key here opens with it.
 func open_container(container_id: String, member_id: int, carrier: Dictionary) -> Dictionary:
 	var c := container(container_id)
 	if c == null:
 		return {"ok": false, "reason": "Nothing there"}
 	if c.claimed_by != -1 and c.claimed_by != member_id:
 		return {"ok": false, "reason": "Someone is already searching it"}
+	var used_key := ""
 	if c.is_locked():
 		if not c.lock_key in carrier.get("keys", []):
 			return {"ok": false, "reason": "Locked: needs the %s" % ItemDb.display_name(c.lock_key)}
-		c.unlocked = true
+		used_key = c.lock_key
+		_turn(used_key)
 	c.claimed_by = member_id
 	c.searched = true
 	var mine: Array = _ledger(member_id).searched
 	if not container_id in mine:
 		mine.append(container_id)
-	return {"ok": true, "reason": "", "grid": c.grid}
+	return {"ok": true, "reason": "", "grid": c.grid, "used_key": used_key}
+
+
+## A key turned in a lock: it stays there, and every lock of its own here is open.
+func _turn(key: String) -> void:
+	turned[key] = true
+	for other in containers.values():
+		if (other as RaidContainer).lock_key == key:
+			(other as RaidContainer).unlocked = true
 
 
 func release_container(container_id: String, member_id: int) -> void:
@@ -182,6 +207,7 @@ func result_for(member_id: int, outcome: String, exit_id := "") -> RaidResult:
 	r.outcome = outcome
 	r.exit_id = exit_id
 	r.toll = toll_for(exit_id) if outcome == "extracted" else 0
+	r.key_used = key_for(exit_id) if outcome == "extracted" else ""
 	r.kills = l.kills.duplicate(true)
 	r.visited = l.visited.duplicate()
 	r.freed = l.freed.duplicate(true) if outcome == "extracted" else []

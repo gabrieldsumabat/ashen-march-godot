@@ -67,3 +67,25 @@ func when_a_body_or_a_sack_is_searched_then_it_is_by_hand_and_a_chest_has_a_lid(
 		expect(RaidContainer.make("x", k, Vector2.ZERO).by_hand(), k)
 	for k in ["chest", "coffer", "armoury"]:
 		expect_false(RaidContainer.make("x", k, Vector2.ZERO).by_hand(), k)
+
+
+func when_a_key_opens_a_lock_then_it_stays_in_the_lock() -> void:
+	var r := _raid()
+	var res := r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false})
+	expect_eq(res.used_key, "reeve_key")
+	r.release_container("strongroom_coffer", 0)
+	expect_eq(r.open_container("strongroom_coffer", 0, NOBODY).used_key, "")
+
+
+func when_a_key_turns_in_one_lock_then_every_lock_of_it_here_opens() -> void:
+	var r := _raid()
+	r.containers["test_box"] = RaidContainer.make("test_box", "chest", Vector2.ZERO, "reeve_key")
+	r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false})
+	expect_false(r.container("test_box").is_locked())
+	expect_eq(r.open_container("test_box", 1, NOBODY).used_key, "")
+
+
+func when_a_quest_item_is_spent_then_its_chest_no_longer_holds_it() -> void:
+	expect_eq(_raid().container("strongroom_coffer").grid.count("company_colours"), 1)
+	var r := RaidSetup.create({"map_id": "dunmere", "seed": 4, "start_id": "south_ford", "spent": {"company_colours": true}})
+	expect_eq(r.container("strongroom_coffer").grid.count("company_colours"), 0)

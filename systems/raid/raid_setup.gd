@@ -27,6 +27,7 @@ static func create(options: Dictionary) -> RaidState:
 	raid.duration = float(options.get("minutes", map.minutes)) * 60.0
 	raid.weather = Weather.for_day(map_id, raid.day)
 	raid.event = Weather.event_for_day(map_id, raid.day)
+	raid.spent = options.get("spent", {})
 	_roll_loot(raid, dice.fork("loot"), float(options.get("abundance", 1.0)))
 	raid.road_open = roll_open_road(map_id, raid.start_id, dice.fork("exits"))
 	_place_captives(raid, dice.fork("captives"), options.get("rescued", {}))
@@ -47,7 +48,8 @@ static func _roll_loot(raid: RaidState, dice: Dice, abundance: float) -> void:
 		var c := RaidContainer.make(def.id, def.kind, def.pos, def.get("lock", ""))
 		var items := LootRoller.roll(def.get("table", def.kind), raid.tier, dice, abundance)
 		for extra in def.get("extra", []):
-			items.push_front(Item.found(extra))
+			if not raid.spent.has(extra):
+				items.push_front(Item.found(extra))
 		LootRoller.fill(c.grid, items)
 		raid.containers[c.id] = c
 

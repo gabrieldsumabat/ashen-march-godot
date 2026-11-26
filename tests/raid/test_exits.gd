@@ -56,3 +56,16 @@ func when_the_clock_runs_out_then_the_raid_is_over() -> void:
 	r.advance(5.0)
 	expect(r.is_over())
 	expect_near(r.time_left(), 0.0, 0.001)
+
+
+func when_you_leave_by_a_key_gate_then_the_key_stays_in_it() -> void:
+	var r := _raid()
+	expect_eq(r.result_for(0, "extracted", "undercroft_tunnel").key_used, "undercroft_key")
+	expect_eq(r.result_for(0, "died", "undercroft_tunnel").key_used, "")
+
+
+func when_the_key_is_already_turned_here_then_its_gate_is_open_without_it() -> void:
+	var r := _raid()
+	r.open_container("undercroft_chest", 0, {"coin": 0, "keys": ["undercroft_key"], "heavy": false})
+	expect_eq(r.exit_state("undercroft_tunnel", NOBODY).state, "open")
+	expect_eq(r.result_for(0, "extracted", "undercroft_tunnel").key_used, "")

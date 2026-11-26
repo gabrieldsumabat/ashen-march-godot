@@ -1,6 +1,7 @@
 class_name TradeBook
 extends RefCounted
-## Bartering with each trader, and selling them what you do not need for silver.
+## Bartering with each trader, buying the basic goods for silver, and selling them what you do
+## not need for silver.
 ## A trader's level of trade is their work in the cellar (TraderDb "works", CampWorks): level 1
 ## before it is built, then one more for each level of it. Each level above a barter's own takes a
 ## fifth off what it costs (never below one of anything), and opens the barters of that level.
@@ -8,6 +9,7 @@ extends RefCounted
 
 const MOST_LEVEL := 3
 const CHEAPER_PER_LEVEL := 0.2
+const SILVER_MARKUP := 2.0     # a basic good bought for silver costs twice what it is worth
 
 var bought := {}   # "trader:index" -> bartered today
 
@@ -108,6 +110,52 @@ func buy(trader_id: String, index: int, camp: Campaign) -> bool:
 	var key := "%s:%d" % [trader_id, index]
 	bought[key] = int(bought.get(key, 0)) + 1
 	return true
+
+
+## Basic goods a trader also sells for silver (TraderDb "silver"), so silver has somewhere to go.
+static func silver_goods(trader_id: String) -> Array:
+	return TraderDb.get_trader(trader_id).get("silver", [])
+
+
+## Twice what the good is worth, a fifth less for each level of trade above the first.
+static func silver_price(trader_id: String, index: int, camp: Campaign) -> int:
+	var e: Dictionary = silver_goods(trader_id)[index]
+	var mult := SILVER_MARKUP * (1.0 - CHEAPER_PER_LEVEL * (level(trader_id, camp) - 1))
+	return maxi(1, ceili(float(ItemDb.def(e.item).value) * int(e.n) * mult - 0.001))
+
+
+func silver_left(trader_id: String, index: int) -> int:
+	var e: Dictionary = silver_goods(trader_id)[index]
+	return int(e.per_day) - int(bought.get(_silver_key(trader_id, index), 0))
+
+
+## "" when the good can be bought for silver now, else why not.
+func why_not_buy_for_silver(trader_id: String, index: int, camp: Campaign) -> String:
+	var e: Dictionary = silver_goods(trader_id)[index]
+	if not is_unlocked(trader_id, camp):
+		return "Not here yet"
+	if silver_left(trader_id, index) <= 0:
+		return "None left today"
+	if camp.coin < silver_price(trader_id, index, camp):
+		return "Needs %d silver" % silver_price(trader_id, index, camp)
+	if camp.stash.find_spot(Item.make(e.item, int(e.n))).is_empty() and not ItemDb.is_stackable(e.item):
+		return "No room in the stash"
+	return ""
+
+
+func buy_for_silver(trader_id: String, index: int, camp: Campaign) -> bool:
+	if why_not_buy_for_silver(trader_id, index, camp) != "":
+		return false
+	var e: Dictionary = silver_goods(trader_id)[index]
+	camp.coin -= silver_price(trader_id, index, camp)
+	camp.receive(Item.make(e.item, int(e.n)))
+	var key := _silver_key(trader_id, index)
+	bought[key] = int(bought.get(key, 0)) + 1
+	return true
+
+
+static func _silver_key(trader_id: String, index: int) -> String:
+	return "%s:silver:%d" % [trader_id, index]
 
 
 ## Goods some trader here would take in a barter: kept back when valuables are sold off.

@@ -185,7 +185,7 @@ func when_wounds_are_saved_then_they_load_back() -> void:
 	expect_near(float(again.wounds.belly), 0.4, 0.001)
 
 
-func when_you_unload_then_your_belt_and_pack_empty_into_the_stash_and_the_pouch_stays() -> void:
+func when_you_unload_then_your_belt_pack_and_pouch_empty_into_the_stash() -> void:
 	var c := Campaign.new_game(3)
 	c.loadout.equip(Item.make("leather_belt"), "belt")
 	c.loadout.equip(Item.make("rucksack"), "pack")
@@ -194,12 +194,14 @@ func when_you_unload_then_your_belt_and_pack_empty_into_the_stash_and_the_pouch_
 	c.loadout.pouch.add(Item.make("whetstone"))
 	var bandages := c.stash.count("bandage")
 	var bread := c.stash.count("bread")
-	expect_eq(c.carried_count(), 2)
-	expect_eq(c.unload_carried(), 2)
+	var stones := c.stash.count("whetstone")
+	expect_eq(c.carried_count(), 3)
+	expect_eq(c.unload_carried(), 3)
 	expect_eq(c.carried_count(), 0)
 	expect_eq(c.stash.count("bandage"), bandages + 1)
 	expect_eq(c.stash.count("bread"), bread + 1)
-	expect_eq(c.loadout.pouch.items().size(), 1, "the pouch is kept")
+	expect_eq(c.stash.count("whetstone"), stones + 1)
+	expect(c.loadout.pouch.items().is_empty(), "the pouch is emptied too")
 	expect(c.loadout.item_in("pack") != null, "you still wear the pack")
 
 
@@ -231,3 +233,13 @@ func when_every_edge_is_good_then_the_whetstone_is_not_spent() -> void:
 	var stone := Item.make("whetstone")
 	expect_false(c.sharpen(stone, c.stash).ok)
 	expect_eq(stone.uses, 4)
+
+
+func when_you_leave_by_a_key_gate_then_you_come_home_without_the_key() -> void:
+	var c := _camp()
+	c.loadout.add_carried(Item.make("undercroft_key"))
+	var r := _result("extracted")
+	r.exit_id = "undercroft_tunnel"
+	r.key_used = "undercroft_key"
+	c.apply_raid_result(r)
+	expect_false(c.loadout.has_key("undercroft_key"))
