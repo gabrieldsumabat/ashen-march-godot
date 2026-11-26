@@ -248,6 +248,9 @@ var weapon_def: Dictionary = {}  # the weapon his kind carries (UnitKits.main_we
 var kit: Dictionary = {}       # slot -> Item: what he was dressed in (UnitKits.roll); his load, weapon
                                # and armour come from it, and his body drops it
 var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
+var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (WarbandBridge)
+var shield_mark := ""                   # and its device (ShieldModel)
+var shield_model: ShieldModel
 const TOP_PACE := 1.7          # his fastest, in SPEED, before his load takes its share
 var awareness := 0.0
 var sees_target := false
@@ -538,6 +541,10 @@ func _ready() -> void:
 	skel.add_child(rig)
 	_orient_weapon()
 	sweep = BladeSweep.new(self, sword, 0.1)
+	var sh := shield_item()
+	if sh:
+		shield_model = ShieldModel.for_item(sh, shield_paint, shield_mark)
+		ShieldModel.strap(skel, shield_model)
 	# hit zones on the bones
 	_zone("Head", "head", _sphere(0.14))
 	_zone("spine_03", "chest", _capsule(0.2, 0.5))
@@ -787,7 +794,26 @@ func _lie(dt: float) -> void:
 
 
 func guard_factor() -> float:
-	return float(weapon_def.get("guard", 1.0))
+	return GuardRules.guard_of(float(weapon_def.get("guard", 1.0)), shield_def())
+
+
+func shield_item() -> Item:
+	if T.get("weapon", "") in TWO_HANDED:
+		return null
+	return Loadout.shield_with(kit.get("shield"), kit.get("weapon"))
+
+
+func on_shield_split() -> void:
+	kit.erase("shield")
+	if shield_model:
+		shield_model.queue_free()
+		shield_model = null
+	say("Shield splits")
+
+
+## The sword-and-shield guard with a shield on his arm, his own kind's without.
+func _guard_anim() -> String:
+	return SHIELD_GUARD if shield_model else str(T.guard)
 
 
 func on_stumble(t: float, push: Vector3) -> void:
@@ -1039,7 +1065,7 @@ func _physics_process(dt: float) -> void:
 				var q := target as Player
 				if q.phase == Player.Phase.WINDUP and read_swing != q.swing.hash():
 					read_swing = q.swing.hash()
-					if randf() < GuardRules.block_chance(skill, _hurt()):
+					if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
 						block_until = maxf(block_until, now() + float(q.swing.windup) + 0.35)
 			if now() >= block_until:
 				raise_guard(false)
@@ -1062,9 +1088,9 @@ func _physics_process(dt: float) -> void:
 		var left: float = float(p.swing.get("windup", 0.0)) - p.phase_t
 		if p.phase == Player.Phase.WINDUP and left > REACT and dist < float(p.wdef.get("view_reach", 2.2)) + 1.0 and read_swing != p.swing.hash():
 			read_swing = p.swing.hash()
-			if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt()):
+			if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
 				var lead: float = p.swing.windup - p.phase_t
-				block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < parry_skill else 0.05)
+				block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05)
 			elif randf() < GuardRules.step_back_chance(skill, _hurt()):
 				_step_back(fwd)
 		if T.get("shoves", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
@@ -1082,7 +1108,7 @@ func _physics_process(dt: float) -> void:
 		raise_guard(true)
 		block_until = now() + randf_range(0.6, 1.0)
 		_set_state("guard")
-		_play(T.guard, 0.1, 1.0)
+		_play(_guard_anim(), 0.1, 1.0)
 		return
 
 	# ---- footwork: people don't orbit at a constant speed. They pick a short intention (hold,
@@ -1233,6 +1259,8 @@ const HOLD_FROM := 6.5         # where a holding man stands off
 const HOLD_CLOSE := 0.45       # m/s he closes while holding
 const WAIT_AT := 7.5
 const REACT := 0.05            # seconds he needs to answer a blow he sees coming
+const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
+const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
 const LINE_SPACING := 1.5     # metres between men in a line
 const LINE_GAP := 0.3         # a line stands this far outside its reach of you
 const CAPTAIN_BEHIND := 2.4   # a captain stands this far behind his line

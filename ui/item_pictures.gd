@@ -16,6 +16,8 @@ const PIC := {
 	"hatchet": ["axe"], "bearded_axe": ["axe", "", {"beard": true}], "falchion": ["sword", "", {"bw": 0.13}],
 	"arming_sword": ["sword"], "spear": ["spear"], "boar_spear": ["spear", "", {"lugs": true}], "longsword": ["sword"],
 	"greatsword": ["sword", "", {"bw": 0.1}], "halberd": ["halberd"],
+	"buckler": ["shieldR", "#70757a", {"steel": true}], "round_shield": ["shieldR", "#6b4a2b"], "kite_shield": ["shieldK", "#3d4a5a"],
+	"heater_shield": ["shieldH", "#5a2420"],
 	"coif": ["coif", "#b3a488"], "nasal_helm": ["helm", "#7d8389", {"nasal": true}], "kettle_helm": ["helm", "#8d9399"],
 	"bascinet": ["helm", "#aab0b6", {"closed": true}], "great_helm": ["ghelm", "#b4bac0"],
 	"leather_jack": ["torso", "#5d4129"], "gambeson": ["torso", "#b9aa8a", {"arms": true}], "mail_hauberk": ["torso", "#80868c", {"arms": true}],
@@ -158,6 +160,23 @@ class Painter:
 				poly([[0.5, py(3)], [0.62, py(15)], [0.5, py(24)], [0.38, py(15)]], STEEL)
 				if opt.get("lugs", false):
 					line(0.34, py(28), 0.66, py(28), DARK, 3)
+			"shieldR":
+				var sr := px * 0.5 - 6.0
+				circ(0.5, 0.5, sr, col)
+				ring(0.5, 0.5, sr, col.darkened(0.45), 2.5)
+				if not opt.get("steel", false):
+					for x in [0.36, 0.64]:
+						line(x, 0.5 - sr / h * 0.9, x, 0.5 + sr / h * 0.9, col.darkened(0.3), 1.5)   # planks
+				circ(0.5, 0.5, 6.0, STEEL)
+			"shieldH":
+				poly([[0.14, 0.1], [0.86, 0.1], [0.86, 0.5], [0.5, 0.92], [0.14, 0.5]], col)
+				for seg in [[0.14, 0.1, 0.86, 0.1], [0.86, 0.1, 0.86, 0.5], [0.86, 0.5, 0.5, 0.92], [0.5, 0.92, 0.14, 0.5], [0.14, 0.5, 0.14, 0.1]]:
+					line(seg[0], seg[1], seg[2], seg[3], col.darkened(0.45), 2.5)
+			"shieldK":
+				poly([[0.18, 0.2], [0.3, 0.08], [0.7, 0.08], [0.82, 0.2], [0.82, 0.45], [0.5, 0.95], [0.18, 0.45]], col)
+				for seg in [[0.18, 0.2, 0.3, 0.08], [0.3, 0.08, 0.7, 0.08], [0.7, 0.08, 0.82, 0.2], [0.82, 0.2, 0.82, 0.45], [0.82, 0.45, 0.5, 0.95], [0.5, 0.95, 0.18, 0.45], [0.18, 0.45, 0.18, 0.2]]:
+					line(seg[0], seg[1], seg[2], seg[3], col.darkened(0.45), 2.5)
+				circ(0.5, 0.36, 4.0, STEEL)
 			"helm":
 				dome(0.5, 0.55, px * 0.3, [[0.8, 0.72], [0.2, 0.72]], col)
 				if opt.get("nasal", false):

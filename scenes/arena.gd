@@ -29,6 +29,7 @@ var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 ## --style=<gang style> dresses and arms the waves as that bandit gang (GangStyles).
 ## --wolves: each wave is a pack of three wolves (one with --duel).
 ## --boss: each wave is a gang boss (hardened, in mail) behind three men holding a line (Formation).
+## --shield=<shield id>: you carry that shield; --foe-shield=<shield id>: so does every foe.
 var bot_style := "mixed"
 var report := false
 var foe_guards := false
@@ -36,6 +37,7 @@ var style := ""         # --style=<gang style>: the waves are dressed and armed 
 var faction := ""       # --faction=host: the waves are dressed and armed as that faction's men (UnitKits.FACTION_KITS)
 var wolves := false     # --wolves: each wave is a pack of three wolves (or one, with --duel)
 var boss := false       # --boss: each wave is a gang boss and three men holding a line before him
+var foe_shield := ""
 var _formation_t := 0.0
 var _report_t := 0.0
 var _wave_began := 0.0
@@ -85,6 +87,8 @@ func _ready() -> void:
 		elif a == "--boss":
 			boss = true
 			style = "deserters" if style == "" else style
+		elif a.begins_with("--foe-shield="):
+			foe_shield = a.substr(13)
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -107,6 +111,8 @@ func _ready() -> void:
 			player.load_kg = float(a.substr(7))
 		elif a.begins_with("--item="):
 			player.weapon_item = Item.make(a.substr(7))
+		elif a.begins_with("--shield="):
+			player.take_up_shield(Item.make(a.substr(9)))
 	if drill_only != "":
 		player.wdef = player.wdef.duplicate()
 		var key := "heavy" if drill == "heavy" else "light"
@@ -164,6 +170,12 @@ func _spawn_wave() -> void:
 		elif faction != "":
 			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), UnitKits.faction_kit(faction, r.kind))
 			r.shirt = Color(str(FactionDb.FACTIONS[faction].get("livery", "808080")))
+		if foe_shield != "":
+			if r.kit.is_empty():
+				r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10))
+			r.kit["shield"] = Item.make(foe_shield)
+		r.shield_paint = Color("e4e7ea") if faction == "order" else r.shirt
+		r.shield_mark = str(WarbandBridge.SHIELD_MARKS.get(faction, ""))
 		add_child(r)
 		GangLooks.mark(r, style)
 		if faction == "order":

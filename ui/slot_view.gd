@@ -8,7 +8,7 @@ signal changed
 signal item_context(item: Item, view: SlotView)
 signal item_activated(item: Item, view: SlotView)
 
-const ICON := {"weapon": "sword", "head": "shield", "body": "shield", "legs": "shield", "belt": "pack", "pack": "pack"}
+const ICON := {"weapon": "sword", "shield": "shield", "head": "shield", "body": "shield", "legs": "shield", "belt": "pack", "pack": "pack"}
 
 var loadout: Loadout
 var slot := ""

@@ -14,7 +14,6 @@ const LAYER_WORLD := 1
 const LAYER_BODIES := 2
 const LAYER_HITBOXES := 4
 
-const PARRY_WINDOW := 0.2
 const PARRY_FACING_COS := 0.6   # about 53 degrees either side: you must be facing who you parry
 const RIPOSTE_TIME := 0.8
 const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg": 0.7}
@@ -133,14 +132,15 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
 	var to_attacker := (from.global_position - global_position)
 	to_attacker.y = 0.0
-	var front := facing().dot(to_attacker.normalized()) > 0.17
+	var shield := shield_def() if guard_up else {}
+	var front := GuardRules.from_front(facing(), to_attacker.normalized(), shield)
 	if guard_up and unblockable:
 		say("Unblockable!")   # some blows must be dodged
 	if guard_up and not unblockable:
 		# A raised guard covers every side (as in Vermintide); blows from behind or the flank cost
 		# twice the stamina. A parry needs you facing the attacker and the guard raised just in time.
 		var facing_them := facing().dot(to_attacker.normalized()) > PARRY_FACING_COS
-		if facing_them and now() - guard_since <= PARRY_WINDOW:
+		if facing_them and now() - guard_since <= GuardRules.parry_window(shield):
 			say("Parry!")
 			from.say("Parried")
 			riposte_t = RIPOSTE_TIME
@@ -148,7 +148,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 			from.stagger(0.8, 2.0)
 			on_parried(heavy)
 			return "parry"
-		if crushing:
+		if crushing and not shield.get("holds", false):
 			# a flared (yellow) heavy can't be held: it takes all your breath, smashes the guard
 			# aside and sends you staggering back. Parry it (above) or dodge it.
 			say("Guard broken!")
@@ -158,12 +158,15 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 		# a blocked blow takes breath (GuardRules): a heavy more than a light, a heavier weapon more,
 		# twice from behind, more with a bad arm, less behind a weapon that guards well
 		var cost := GuardRules.guard_damage(from.weapon_kg(), heavy, guard_factor(), not front, body.arms_bad() if body else 0)
+		if crushing:
+			cost *= GuardRules.CRUSH_ON_SHIELD   # a big shield holds even a flared heavy, at a price
 		if stamina >= cost:
 			spend(cost)
 			stam_delay = GuardRules.BATTERED_WAIT   # a guard under blows that keep coming gets nothing back
 			say("Blocked" if front else "Blocked from behind")
 			on_blocked(heavy)
 			_stumble_from(from, heavy, not front)
+			_wear_shield(damage)
 			return "block"
 		stamina = 0.0
 		stam_delay = GuardRules.BROKEN_WAIT
@@ -343,6 +346,32 @@ func weapon_kg() -> float:
 ## How well the weapon in hand guards, as a multiple of what a blocked blow costs (ItemDb "guard").
 func guard_factor() -> float:
 	return 1.0
+
+
+## The shield on his arm, if his weapon leaves a hand free for it (Loadout.shield_with).
+func shield_item() -> Item:
+	return null
+
+
+func shield_def() -> Dictionary:
+	var s := shield_item()
+	return s.def() if s else {}
+
+
+## A blow stopped on the shield wears it (GuardRules.shield_wear); worn through, it splits.
+func _wear_shield(damage: float) -> void:
+	var s := shield_item()
+	if s == null:
+		return
+	s.condition = maxf(0.0, s.condition - GuardRules.shield_wear(damage))
+	if s.condition <= 0.0:
+		Fx.sound(self, "crack", global_position + Vector3.UP * 1.2, 0.0)
+		on_shield_split()
+
+
+## His shield split and fell away.
+func on_shield_split() -> void:
+	pass
 
 
 ## What he wears and carries, kg: how hard he is to shove, and how hard he shoves (GuardRules.shove).

@@ -44,3 +44,25 @@ func when_a_body_is_added_with_gear_then_it_is_not_empty_until_the_gear_is_taken
 	expect_false(c.is_empty())
 	expect_eq(c.take_gear("weapon").id, "hatchet")
 	expect(c.is_empty())
+
+
+## A shield needs a hand free: only men who fight one-handed carry one, in every gang and side.
+func when_any_kit_gives_a_shield_then_its_man_fights_one_handed() -> void:
+	var kits: Array = []
+	for unit in UnitKits.KITS:
+		kits.append([unit, UnitKits.KITS[unit]])
+	for faction in UnitKits.FACTION_KITS:
+		for unit in UnitKits.FACTION_KITS[faction]:
+			kits.append([unit, UnitKits.FACTION_KITS[faction][unit]])
+	for style in GangStyles.STYLES:
+		for unit in GangStyles.STYLES[style].kits:
+			kits.append([unit, GangStyles.STYLES[style].kits[unit]])
+	var shields := 0
+	for pair: Array in kits:
+		for choice in (pair[1] as Dictionary).get("shield", []):
+			if choice[0] == "":
+				continue
+			shields += 1
+			expect_eq(ItemDb.def(choice[0]).get("cat", ""), "shield", choice[0])
+			expect_lacks(Raider.TWO_HANDED, str(Raider.TYPES[pair[0]].weapon), "%s carries %s" % [pair[0], choice[0]])
+	expect(shields > 10, "shields are about")

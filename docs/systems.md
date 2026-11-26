@@ -229,6 +229,20 @@ knocked back and staggered; heavier, a step at most; much heavier, unmoved. A ra
 him one step less but costs him breath, 25 times the weight ratio (15 to 40; the push costs you 18);
 with none left the guard is knocked aside and his breath is broken.
 
+**Shields** (decided 2026-11-26): a slot of their own beside the weapon (`Loadout.SLOTS` "shield"), used only
+with a one-handed weapon (`Loadout.shield_in_use`; with a two-handed one it hangs on your back). A
+shield takes the blows instead of the weapon (`GuardRules.guard_of`) and opens the parry window
+(`GuardRules.parry_window`, 0.2 s bare). Small shields parry, big ones block: a buckler ×0.6 breath and
+0.35 s; a round shield ×0.45 and 0.28 s; a kite ×0.38 and 0.24 s, and it covers the left side
+(`GuardRules.from_front`); a heater ×0.35 and 0.25 s. The three big ones even hold a flared heavy,
+which breaks any other guard, for 2.5 heavies' breath (`CRUSH_ON_SHIELD`). Each blow stopped wears
+the shield; worn through, it splits (`Fighter.on_shield_split`). Osric mends them (`Mending.STUFF`)
+and sells them; bodies, racks and armouries hold them. Enemies with one guard 0.2 more often and
+parry more, by the window it adds; a gang's are in its colour, the Host's in its red with a pale
+band, the Order's white with a red cross (`ShieldModel`). In first person it rides low on the left
+and comes up to your waistline view when you guard (`FPShield`), the weapon cocked over it. No bows
+or crossbows: the browser's ranged fighting was too strong (decided 2026-11-26).
+
 **Footwork in a swing:** a blow plants your feet (`GuardRules.footwork`): 45% of your walk in a light,
 25% in a heavy, 65% while you recover, less with a heavier weapon, and half that again backing
 away, so nobody fights walking backwards. **Arms:** a bad right arm makes your blows a fifth

@@ -45,9 +45,10 @@ const STEP_BACK_HURT := 0.25
 const WARY_HURT := 0.55        # this much of his life gone, and he fights warily
 
 
-## hurt: how much of his life is gone, 0..1.
-static func block_chance(skill: float, hurt: float) -> float:
-	return clampf(skill * BLOCK_SKILL + DESPERATE * clampf(hurt, 0.0, 1.0), 0.0, MOST_BLOCK)
+## hurt: how much of his life is gone, 0..1. shielded: a shield on his arm (SHIELD_BLOCKS).
+static func block_chance(skill: float, hurt: float, shielded := false) -> float:
+	var c := skill * BLOCK_SKILL + DESPERATE * clampf(hurt, 0.0, 1.0) + (SHIELD_BLOCKS if shielded else 0.0)
+	return clampf(c, 0.0, MOST_BLOCK)
 
 
 ## If his guard does not come up, the chance he steps back out of reach.
@@ -90,6 +91,50 @@ static func swing_cost(weapon_stam: float, heavy: bool) -> float:
 static func guard_damage(attacker_kg: float, heavy: bool, guard: float, behind := false, arms_bad := 0) -> float:
 	var weight := clampf(attacker_kg / REFERENCE_KG, 0.6, 2.5)
 	return (GUARD_HEAVY if heavy else GUARD_LIGHT) * weight * guard * (BEHIND if behind else 1.0) * (1.0 + BAD_ARM * arms_bad)
+
+
+# ------------------------------------------------------------------ shields
+# A shield on the arm takes the blow instead of the weapon: its figure (ItemDb "block": a buckler
+# 0.6, a heater 0.35) replaces the weapon's guard, and it opens the parry window (ItemDb "parry",
+# seconds added: a buckler 0.15, a kite 0.04). Small shields parry, big ones block: a round shield, a
+# kite or a heater can even hold a flared heavy, which breaks any other guard, at a heavy price in
+# breath (CRUSH_ON_SHIELD). It needs a hand free (Loadout.shield_in_use). Each blow it takes wears it; worn through, it splits.
+
+const PARRY_WINDOW := 0.2       # seconds after the guard comes up in which a blow is parried
+const SHIELD_BLOCKS := 0.2      # a man with a shield gets his guard up this much more often
+const SHIELD_PARRIES := 2.0     # and parries this much more often for each second it adds
+const MOST_PARRY := 0.85
+const SHIELD_WEAR := 0.0016     # condition a shield loses for each point of a blow it stops
+const FLANK_COS := 0.3          # a kite covers blows from this far round on its side
+const CRUSH_ON_SHIELD := 2.5   # a flared heavy held on a big shield (ItemDb "holds") costs this many heavies
+
+
+## The parry window behind this shield ({} for none).
+static func parry_window(shield: Dictionary) -> float:
+	return PARRY_WINDOW + float(shield.get("parry", 0.0))
+
+
+## What a blocked blow costs, as a multiple: the shield's figure, or the weapon's without one.
+static func guard_of(weapon_guard: float, shield: Dictionary) -> float:
+	return float(shield.get("block", weapon_guard))
+
+
+## An enemy's chance to time his guard for a parry, with this shield on his arm.
+static func parry_odds(parry_skill: float, shield: Dictionary) -> float:
+	return minf(MOST_PARRY, parry_skill + SHIELD_PARRIES * float(shield.get("parry", 0.0)))
+
+
+## Condition a shield loses stopping a blow of this damage.
+static func shield_wear(damage: float) -> float:
+	return damage * SHIELD_WEAR
+
+
+## Whether a blow from this side counts as from the front. facing, to_attacker: flat, normalised.
+## A kite (ItemDb "flank") covers the left side as well.
+static func from_front(facing: Vector3, to_attacker: Vector3, shield: Dictionary) -> bool:
+	if facing.dot(to_attacker) > 0.17:
+		return true
+	return shield.get("flank", false) and Vector3.UP.cross(facing).dot(to_attacker) > FLANK_COS
 
 
 # ------------------------------------------------------------------ footwork in a swing

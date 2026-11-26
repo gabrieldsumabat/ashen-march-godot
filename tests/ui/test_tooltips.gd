@@ -128,3 +128,14 @@ func when_ale_is_hovered_then_it_says_it_is_not_larder_food() -> void:
 	var text := ItemArt.tooltip_text(Item.make("ale"))
 	expect(text.contains("It is not larder food"), text)
 	expect_false(text.contains("goes in the larder"), text)
+
+
+func when_a_shield_is_hovered_then_its_guard_and_parry_window_are_shown() -> void:
+	ItemArt.wearing = null
+	var text := ItemArt.tooltip_text(Item.make("buckler"))
+	expect(text.contains("Parry window 0.35s"), text)
+	expect(text.contains("Too small to hold a flared heavy"), text)
+	var kite := ItemArt.tooltip_text(Item.make("kite_shield"))
+	expect(kite.contains("Covers your left side"), kite)
+	expect(kite.contains("Holds even a flared heavy"), kite)
+	expect(kite.contains("two-handed weapon"), kite)

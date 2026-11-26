@@ -10,6 +10,8 @@ extends Fighter
 ##   Shift (held): sprint. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Breath: swings, blocks
 ##   and pushes spend it (GuardRules).
 
+signal shield_split   # your shield split on a blow: the raid takes it out of your kit
+
 const WALK := 3.0        # a steady pace, a little under the browser version's 3.25 m/s
 const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser version (hunger and thirst go twice as fast)
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
@@ -140,6 +142,8 @@ var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, 
 var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
 var weapon_item: Item = null  # the weapon you carry (a raid sets it); its stats scale the rig's blows
+var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
+var fp_shield: FPShield
 var sprinting := false
 var winded := false
 var bot_move := Vector2.ZERO
@@ -209,17 +213,14 @@ func equip(id: String) -> void:
 	weapon_id = id
 	wdef = Weapons.ALL[id]
 	READY_POSE = wdef.ready
-	GUARD_POSE = (wdef.guard as Dictionary).duplicate()
-	GUARD_POSE.guardgrip = true
+	_set_guard_pose()
 	sword = Weapons.make_model(wdef.model)
 	hand.add_child(sword)
 	_roll = 0.0
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	if arms_rig:
 		arms_rig.weapon = sword
-		arms_rig.off_hand_at = OFF_HAND.get(id, 0.0)
-		for m in left_blocks:
-			m.visible = OFF_HAND.has(id)
+		_left_hand()
 	sweep.eye = cam
 	sweep.view_reach = float(wdef.get("view_reach", 2.2))
 	phase = Phase.READY
@@ -232,6 +233,62 @@ func equip(id: String) -> void:
 var arms_rig: FPArms
 var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
 var left_rest: Node3D
+
+
+## The shield on your arm (Loadout.shield_in_use), or null: built on your left arm in first person.
+func take_up_shield(it: Item) -> void:
+	if it == shield_on_arm:
+		return
+	if fp_shield:
+		fp_shield.queue_free()
+		fp_shield = null
+	shield_on_arm = it
+	if it and cam:
+		fp_shield = FPShield.new(it)
+		cam.add_child(fp_shield)
+		fp_shield.pose(0.0, 0.0)
+	if arms_rig:
+		arms_rig.left_grip = fp_shield.grip if fp_shield else null
+	_left_hand()
+	_set_guard_pose()
+
+
+func shield_item() -> Item:
+	return shield_on_arm
+
+
+func on_shield_split() -> void:
+	say("Your shield splits and falls away")
+	take_up_shield(null)
+	shield_split.emit()
+
+
+## With a shield the weapon stays cocked over your shoulder while the shield takes the blows.
+func _set_guard_pose() -> void:
+	if wdef.is_empty():
+		return
+	if shield_on_arm:
+		GUARD_POSE = (wdef.ready as Dictionary).duplicate()
+		GUARD_POSE.pos = (GUARD_POSE.pos as Vector3) + SHIELD_GUARD_SHIFT
+	else:
+		GUARD_POSE = (wdef.guard as Dictionary).duplicate()
+		GUARD_POSE.guardgrip = true
+
+
+## Where the left hand goes along a two-handed weapon; a shield keeps it to itself.
+func _off_hand() -> float:
+	return 0.0 if shield_on_arm else float(OFF_HAND.get(weapon_id, 0.0))
+
+
+func _left_hand() -> void:
+	if arms_rig == null:
+		return
+	arms_rig.off_hand_at = _off_hand()
+	for m in left_blocks:
+		m.visible = OFF_HAND.has(weapon_id) or shield_on_arm != null
+
+
+const SHIELD_GUARD_SHIFT := Vector3(0.04, 0.05, 0.1)
 const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
 const OFF_HAND_GUARD := {"greatsword": 0.22}   # where the off hand goes while blocking
 # the right forearm comes from out to the side and below the hand, so the knuckles point in
@@ -632,8 +689,13 @@ func on_blocked(heavy: bool) -> void:
 	block_roll += -side.x * 0.05 * strength
 	impact_flash = minf(1.0, 0.55 * strength)
 	var at := _guard_contact()
-	Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP * 0.4, 26 if heavy else 16)
-	Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
+	if fp_shield:
+		fp_shield.knock(strength)
+		Fx.sound(self, "thud", at, 4.0 if heavy else 1.0, 0.85 if heavy else 1.0)   # wood takes it, and the boss rings
+		Fx.sound(self, "clang", at, -6.0 if heavy else -9.0, 0.9)
+	else:
+		Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP * 0.4, 26 if heavy else 16)
+		Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
 	Fx.sound(self, "thud", global_position + Vector3.UP * 1.2, -2.0 if heavy else -6.0)
 	if heavy:
 		voice("oof", -4.0)
@@ -664,7 +726,8 @@ func shoved(result: String, dir: Vector3) -> void:
 
 
 func guard_factor() -> float:
-	return float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
+	var weapon_guard := float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
+	return GuardRules.guard_of(weapon_guard, shield_def())
 
 
 ## What a swing of the weapon in hand costs, before light or heavy (ItemDb "stam").
@@ -697,6 +760,8 @@ func on_guard_broken() -> void:
 
 func on_parried(_heavy: bool) -> void:
 	# a clean parry: a crisp knock, a bright ring, more sparks, and the head barely moves
+	if fp_shield:
+		fp_shield.punch()
 	var side := _blow_side()
 	jolt_v += Vector3(-side.x * 0.3, 0.2, 0.6)
 	kick_rot += Vector2(0.015, -side.x * 0.012)
@@ -716,6 +781,8 @@ func _blow_side() -> Vector3:
 
 func _guard_contact() -> Vector3:
 	## where steel meets steel: partway up the blade
+	if fp_shield:
+		return fp_shield.contact()
 	return hand.global_position.lerp(sword.tip_point(), 0.55)
 
 
@@ -912,11 +979,13 @@ func _swing(dt: float) -> void:
 		hitstop -= dt   # the blade bites and holds for a moment
 		return
 	phase_t += dt * (drag if phase == Phase.STRIKE else 1.0)
+	if fp_shield:
+		fp_shield.pose(_ease(guard_blend), dt)
 	var u := clampf(phase_t / phase_len, 0.0, 1.0)
 	if phase != Phase.READY:
 		guard_blend = 0.0   # the guard eases up again from wherever the hands are, never snaps
 		if arms_rig:
-			arms_rig.off_hand_at = OFF_HAND.get(weapon_id, 0.0)
+			arms_rig.off_hand_at = _off_hand()
 	match phase:
 		Phase.READY:
 			guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 7.0)   # about 0.14 s to raise
@@ -927,7 +996,7 @@ func _swing(dt: float) -> void:
 				settle_t -= dt
 				stand = _lerp_pose(pose_from, stand, _ease(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
 			_apply_pose(stand)
-			if arms_rig and OFF_HAND_GUARD.has(weapon_id):
+			if arms_rig and OFF_HAND_GUARD.has(weapon_id) and shield_on_arm == null:
 				# blocking: the off hand slides up onto the blade (half-sword) instead of reaching across
 				arms_rig.off_hand_at = lerpf(OFF_HAND[weapon_id], OFF_HAND_GUARD[weapon_id], _ease(guard_blend))
 			if buffer_t > 0.0 and stagger_t <= 0.0 and stumble_t <= 0.0 and not guard_up:

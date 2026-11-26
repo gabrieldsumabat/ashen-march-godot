@@ -38,7 +38,7 @@ func _kit_column() -> Control:
 	slots.columns = 4
 	slots.add_theme_constant_override("h_separation", 8)
 	slots.add_theme_constant_override("v_separation", 8)
-	for s in ["weapon", "head", "body", "legs", "belt", "pack"]:
+	for s in Loadout.SLOTS:
 		var box := UiKit.vbox(2)
 		box.add_child(UiKit.label(s.capitalize(), 12, Palette.TEXT_DIM))
 		var sv := SlotView.new().setup(camp.loadout, s, SLOT)

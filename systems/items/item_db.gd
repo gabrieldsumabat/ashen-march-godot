@@ -15,7 +15,7 @@ extends RefCounted
 ##   quest     cannot be sold                   raw       cannot be eaten (only stored)
 ## Player ranged weapons are not in the game (decided 2026-11-26).
 
-const CATEGORIES := ["weapon", "head", "body", "legs", "pack", "belt", "case", "med", "food", "mat", "tool", "valuable", "key", "quest"]
+const CATEGORIES := ["weapon", "shield", "head", "body", "legs", "pack", "belt", "case", "med", "food", "mat", "tool", "valuable", "key", "quest"]
 
 const ITEMS := {
 	# ---------------------------------------------------------------- weapons
@@ -37,6 +37,16 @@ const ITEMS := {
 		"desc": "Two-handed. Slow, wide and final."},
 	"halberd": {"name": "Halberd", "cat": "weapon", "dmg": 40, "type": "cut", "reach": 2.8, "blow": 1.06, "stam": 19, "guard": 0.85, "two_hand": true, "pen": 0.25, "w": 1, "h": 5, "value": 170, "weight": 2.6, "cond": true, "rig": "spear",
 		"desc": "Axe, spike and hook on a long haft. The Host's sergeants carry them."},
+	# ---------------------------------------------------------------- shields (GuardRules: block = what a
+	# blocked blow costs, parry = seconds added to the parry window, flank = covers the left side too)
+	"buckler": {"name": "Buckler", "cat": "shield", "block": 0.6, "parry": 0.15, "shape": "buckler", "col": "70757a", "w": 2, "h": 2, "value": 45, "weight": 1.2, "cond": true,
+		"desc": "A fist-sized steel shield. Meet a blow with it in time and it turns."},
+	"round_shield": {"name": "Round Shield", "cat": "shield", "block": 0.45, "parry": 0.08, "holds": true, "shape": "round", "col": "6b4a2b", "w": 2, "h": 2, "value": 70, "weight": 3.0, "cond": true,
+		"desc": "Limewood planks and a steel boss."},
+	"kite_shield": {"name": "Kite Shield", "cat": "shield", "block": 0.38, "parry": 0.04, "holds": true, "flank": true, "shape": "kite", "col": "3d4a5a", "w": 2, "h": 3, "value": 120, "weight": 3.8, "cond": true,
+		"desc": "Covers a man from shoulder to shin, and his left side with it."},
+	"heater_shield": {"name": "Heater Shield", "cat": "shield", "block": 0.35, "parry": 0.05, "holds": true, "shape": "heater", "col": "5a2420", "w": 2, "h": 3, "value": 150, "weight": 3.5, "cond": true,
+		"desc": "Some dead knight's arms, scraped off."},
 	# ---------------------------------------------------------------- armour
 	"coif": {"name": "Padded Coif", "cat": "head", "cls": 1, "prot": {"cut": 0.35, "pierce": 0.2, "blunt": 0.25}, "w": 2, "h": 2, "value": 22, "weight": 0.5, "cond": true, "desc": "Quilted linen. Better than hair."},
 	"nasal_helm": {"name": "Nasal Helm", "cat": "head", "cls": 2, "prot": {"cut": 0.65, "pierce": 0.5, "blunt": 0.4}, "w": 2, "h": 2, "value": 70, "weight": 1.3, "cond": true, "desc": "An old iron cap with a bar for the nose."},

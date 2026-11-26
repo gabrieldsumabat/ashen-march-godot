@@ -57,7 +57,7 @@ const ORDER := ["host", "bandits", "order", "beasts"]
 ## What a looting band takes, by what it came for.
 const WANTS := {
 	"food": {"label": "food", "seeking": "food", "categories": ["food"]},
-	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "head", "body", "legs", "mat", "tool"]},
+	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "shield", "head", "body", "legs", "mat", "tool"]},
 	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"]},
 	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"]},
 }

@@ -52,7 +52,7 @@ static var wearing: Loadout = null
 ## The cellar's works, to say what an item still goes into (null in a raid).
 static var works: CampWorks = null
 
-const KIND := {"weapon": "Weapon", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
+const KIND := {"weapon": "Weapon", "shield": "Shield", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
 	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Medicine", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
 	"valuable": "Valuables", "key": "Key", "quest": "Asked for"}
 
@@ -90,6 +90,8 @@ static func tooltip_text(item: Item, offer := "") -> String:
 			extra.append("ignores %d%% of armour" % roundi(float(d.pen) * 100.0))
 		if not extra.is_empty():
 			lines.append(" · ".join(extra))
+	if cat == "shield":
+		lines.append_array(_shield_lines(d))
 	if d.has("prot"):
 		var covers := "the head" if cat == "head" else ("the legs" if cat == "legs" else ("chest, belly and arms" if d.get("arms", false) else "chest and belly"))
 		lines.append("Armour class %d · covers %s" % [int(d.cls), covers])
@@ -173,6 +175,23 @@ static func _weapon_breath(d: Dictionary) -> Array[String]:
 	]
 
 
+## What a shield does for your guard (GuardRules): the breath blows on it cost, the parry window
+## it gives, and what it needs.
+static func _shield_lines(d: Dictionary) -> Array[String]:
+	var block := float(d.block)
+	var out: Array[String] = [
+		"Blows on it cost you ×%.2f breath: %d for a light from an arming sword, %d for a heavy" % [block, roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, false, block)), roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, true, block))],
+		"Parry window %.2fs (%.2fs without a shield)" % [GuardRules.parry_window(d), GuardRules.PARRY_WINDOW],
+	]
+	if d.get("holds", false):
+		out.append("Holds even a flared heavy, for %d breath (it breaks any other guard)" % roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, true, block) * GuardRules.CRUSH_ON_SHIELD))
+	else:
+		out.append("Too small to hold a flared heavy: parry it")
+	if d.get("flank", false):
+		out.append("Covers your left side too: blows from there count as from the front")
+	out.append("Needs a hand free: with a two-handed weapon it hangs on your back and does nothing")
+	return out
+
 ## Condition: a weapon's edge and what share of its harm it does; armour's wear and what share of
 ## its protection it gives, and what Osric would take to mend it.
 static func _condition(item: Item) -> String:
@@ -182,6 +201,8 @@ static func _condition(item: Item) -> String:
 	if not Mending.is_armour(item):
 		return "Condition " + pct
 	var line := "Condition %s · it stops %d%% of the above" % [pct, roundi(Mending.stops_share(item.condition) * 100.0)]
+	if item.category() == "shield":
+		line = "Condition %s · each blow it stops wears it, and worn through it splits" % pct
 	if item.condition < Mending.SOUND:
 		var parts := PackedStringArray()
 		var cost := Mending.cost(item)
@@ -238,7 +259,7 @@ static func versus(item: Item) -> String:
 		return ""
 	var d := item.def()
 	var slot := Loadout.slot_for(item)
-	if slot == "" or not (d.has("dmg") or d.has("prot")):
+	if slot == "" or not (d.has("dmg") or d.has("prot") or d.has("block")):
 		return ""
 	var cur := wearing.item_in(slot)
 	if cur == item:
@@ -253,6 +274,10 @@ static func versus(item: Item) -> String:
 		parts.append(_diff(float(d.blow) - float(c.blow), "s a blow", false, 2))
 		parts.append(_diff(GuardRules.swing_cost(float(d.stam), false) - GuardRules.swing_cost(float(c.stam), false), " breath a light", false, 1))
 		parts.append(_diff(float(d.guard) - float(c.guard), "× breath on guard", false, 2))
+	elif d.has("block") and c.has("block"):
+		parts.append(_diff(float(d.block) - float(c.block), "× breath on guard", false, 2))
+		parts.append(_diff(GuardRules.parry_window(d) - GuardRules.parry_window(c), "s to parry", true, 2))
+		parts.append(_diff(float(d.weight) - float(c.weight), " kg", false, 1))
 	elif d.has("prot") and c.has("prot"):
 		for k in ["cut", "pierce", "blunt"]:
 			parts.append(_diff((float(d.prot[k]) - float(c.prot[k])) * 100.0, "% " + k, true, 0))

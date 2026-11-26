@@ -13,6 +13,7 @@ var right_target: Node3D        # the weapon hand node: origin = grip, +Y = blad
 var weapon: Node3D              # the held weapon (for the off hand's place on the shaft)
 var off_hand_at := 0.0          # metres along the weapon for the left hand; 0 = one-handed
 var left_rest: Node3D           # where the left hand rests with a one-handed weapon
+var left_grip: Node3D           # a shield's grip (FPShield): the left hand closes round it instead
 var view: Node3D                # the camera, for the elbow hint below
 var elbow_hint_l := Vector3(-0.45, -0.5, -0.15)   # camera space: where a left forearm comes from
 var curl_deg := 80.0     # each finger joint, so the fingertips press into the palm
@@ -87,6 +88,9 @@ func _process_modification() -> void:
 		if knuck.length() < 0.01:
 			knuck = edge
 		_hold(s, "l", at, blade, knuck.normalized())
+	elif left_grip and is_instance_valid(left_grip):
+		var g: Transform3D = to_skel * left_grip.global_transform
+		_hold(s, "l", g.origin, g.basis.y.normalized(), g.basis.x.normalized())
 	elif left_rest:
 		var lp: Vector3 = to_skel * left_rest.global_position
 		var ua: int = _b.upperarm_l

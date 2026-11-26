@@ -25,8 +25,12 @@ const STUFF := {
 	"brigandine": {"iron_ingot": 2, "nails": 3, "cloth": 2},
 	"plate_greaves": {"iron_ingot": 2, "charcoal": 2, "leather": 1},
 	"plate_harness": {"iron_ingot": 4, "charcoal": 3, "leather": 1},
+	"buckler": {"iron_ingot": 1, "nails": 1},
+	"round_shield": {"timber": 2, "nails": 2},
+	"kite_shield": {"timber": 2, "nails": 2, "leather": 1},
+	"heater_shield": {"timber": 2, "nails": 2, "leather": 1},
 }
-const ARMOUR := ["head", "body", "legs"]
+const ARMOUR := ["head", "body", "legs", "shield"]
 
 
 ## The share of its protection a piece gives at this condition.

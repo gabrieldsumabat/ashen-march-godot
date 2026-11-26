@@ -108,3 +108,37 @@ func when_a_key_ring_is_carried_then_it_opens_as_storage_and_keys_go_on_it_first
 
 func when_no_case_is_carried_then_none_opens() -> void:
 	expect(_kit().cases().is_empty())
+
+
+func when_a_shield_is_on_with_a_one_handed_weapon_then_it_is_in_use() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("arming_sword"), "weapon")
+	var s := Item.make("round_shield")
+	expect_eq(l.equip(s, "shield"), null)
+	expect_eq(l.shield_in_use(), s)
+
+
+func when_the_weapon_takes_both_hands_then_the_shield_hangs_on_the_back_unused() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("greatsword"), "weapon")
+	l.equip(Item.make("kite_shield"), "shield")
+	expect_eq(l.shield_in_use(), null)
+	expect_eq(l.item_in("shield").id, "kite_shield", "still carried")
+
+
+func when_a_shield_is_put_in_another_slot_then_it_is_refused() -> void:
+	var l := Loadout.new()
+	var s := Item.make("buckler")
+	expect_eq(l.equip(s, "weapon"), s)
+	expect_eq(Loadout.slot_for(s), "shield")
+
+
+func when_an_old_save_has_no_shield_then_it_loads_with_the_slot_empty() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("hatchet"), "weapon")
+	var d := l.to_dict()
+	(d.slots as Dictionary).erase("shield")
+	var back := Loadout.new()
+	back.load_from(d)
+	expect_eq(back.item_in("shield"), null)
+	expect_eq(back.item_in("weapon").id, "hatchet")

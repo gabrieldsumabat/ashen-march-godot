@@ -8,16 +8,16 @@ extends RefCounted
 
 const KITS := {
 	"levy": {
-		"weapon": [["hatchet", 1.0]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.25], ["", 0.75]],
+		"weapon": [["hatchet", 1.0]], "shield": [["", 0.7], ["buckler", 0.15], ["round_shield", 0.15]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.25], ["", 0.75]],
 		"belt": [["rope_belt", 0.6], ["", 0.4]]},
 	"thrall": {
-		"weapon": [["hatchet", 0.6], ["bearded_axe", 0.4]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.4], ["", 0.6]],
+		"weapon": [["hatchet", 0.6], ["bearded_axe", 0.4]], "shield": [["", 0.75], ["round_shield", 0.25]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.4], ["", 0.6]],
 		"belt": [["rope_belt", 0.7], ["", 0.3]], "pack": [["sack", 0.2], ["", 0.8]]},
 	"marauder": {
-		"weapon": [["bearded_axe", 1.0]], "head": [["coif", 0.4], ["", 0.6]], "body": [["leather_jack", 0.5], ["gambeson", 0.3], ["", 0.2]],
+		"weapon": [["bearded_axe", 1.0]], "shield": [["", 0.5], ["round_shield", 0.35], ["buckler", 0.15]], "head": [["coif", 0.4], ["", 0.6]], "body": [["leather_jack", 0.5], ["gambeson", 0.3], ["", 0.2]],
 		"legs": [["padded_chausses", 0.3], ["", 0.7]], "belt": [["leather_belt", 1.0]], "pack": [["satchel", 0.25], ["", 0.75]]},
 	"raider": {
-		"weapon": [["arming_sword", 0.7], ["falchion", 0.3]], "head": [["coif", 0.4], ["", 0.6]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
+		"weapon": [["arming_sword", 0.7], ["falchion", 0.3]], "shield": [["", 0.45], ["round_shield", 0.35], ["buckler", 0.2]], "head": [["coif", 0.4], ["", 0.6]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
 		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 0.6], ["pouch_belt", 0.4]], "pack": [["satchel", 0.3], ["", 0.7]]},
 	"halberdier": {
 		"weapon": [["halberd", 1.0]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]],
@@ -30,13 +30,13 @@ const KITS := {
 ## the ruins, in mail and helms. slot -> [[item, weight]], as KITS.
 const FACTION_KITS := {
 	"host": {
-		"marauder": {"weapon": [["bearded_axe", 1.0]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]], "head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]],
+		"marauder": {"weapon": [["bearded_axe", 1.0]], "shield": [["kite_shield", 0.5], ["heater_shield", 0.3], ["", 0.2]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]], "head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]],
 			"legs": [["padded_chausses", 0.7], ["", 0.3]], "belt": [["leather_belt", 1.0]]},
-		"raider": {"weapon": [["arming_sword", 0.8], ["falchion", 0.2]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]],
+		"raider": {"weapon": [["arming_sword", 0.8], ["falchion", 0.2]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.3], ["", 0.1]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]],
 			"legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["pouch_belt", 1.0]]},
 	},
 	"order": {
-		"marauder": {"weapon": [["bearded_axe", 1.0]], "body": [["mail_hauberk", 0.7], ["gambeson", 0.3]], "head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]],
+		"marauder": {"weapon": [["bearded_axe", 1.0]], "shield": [["kite_shield", 0.85], ["", 0.15]], "body": [["mail_hauberk", 0.7], ["gambeson", 0.3]], "head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]],
 			"legs": [["padded_chausses", 1.0]], "belt": [["leather_belt", 1.0]]},
 	},
 }

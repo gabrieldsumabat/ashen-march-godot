@@ -39,6 +39,7 @@ var brawls: Brawls
 var _brawl_t := 0.0
 const BRAWL_EVERY := 0.5
 const ORDER_GUARD := 0.2       # how much better the Order's men are at guarding and parrying
+const SHIELD_MARKS := {"order": "cross", "host": "fess"}   # a device on a side's shields (ShieldModel)
 const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
 	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
 const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
@@ -89,6 +90,8 @@ func spawn(b: Warband) -> void:
 			r.shirt = GangStyles.colour(b.style)
 		elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):
 			r.shirt = Color(str(FactionDb.FACTIONS[b.faction].livery))
+		r.shield_paint = Color("e4e7ea") if b.faction == "order" else r.shirt
+		r.shield_mark = str(SHIELD_MARKS.get(b.faction, ""))
 		scene.add_child(r)
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)

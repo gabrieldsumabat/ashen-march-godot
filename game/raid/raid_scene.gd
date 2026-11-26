@@ -246,6 +246,8 @@ func _spawn_player() -> void:
 	player.armor = "none"   # a body takes blows part by part, through what is worn on each (Fighter.worn)
 	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
 	player.weapon_item = camp.loadout.item_in("weapon")
+	player.take_up_shield(camp.loadout.shield_in_use())
+	player.shield_split.connect(_on_shield_split)
 	player.load_kg = camp.loadout.total_weight()
 	player.body = Body.from_fractions(camp.wounds)
 	player.health = player.max_health * player.body.total() / player.body.total_max()
@@ -520,6 +522,14 @@ func _refresh_gear() -> void:
 	var rig := camp.loadout.weapon_rig()
 	if rig != "" and rig != player.weapon_id:
 		player.equip(rig)
+	player.take_up_shield(camp.loadout.shield_in_use())
+
+
+## Your shield split on a blow: it is gone from your kit.
+func _on_shield_split() -> void:
+	camp.loadout.unequip("shield")
+	player.load_kg = camp.loadout.total_weight()
+	hud.say("Your shield splits and falls away.", "bad", "")
 
 
 func _on_item_used(res: Dictionary) -> void:

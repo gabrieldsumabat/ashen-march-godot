@@ -2,7 +2,7 @@ class_name Loadout
 extends RefCounted
 ## What you wear and carry into a raid. The secure pouch is the one thing a death doesn't take.
 
-const SLOTS := ["weapon", "head", "body", "legs", "belt", "pack"]
+const SLOTS := ["weapon", "shield", "head", "body", "legs", "belt", "pack"]
 const POUCH_W := 2
 const POUCH_H := 2
 
@@ -143,6 +143,18 @@ func wears_heavy() -> bool:
 func weapon_rig() -> String:
 	var w: Item = slots.weapon
 	return w.def().get("rig", "") if w else ""
+
+
+## The shield on your arm, if the weapon in hand leaves a hand free for it; with a two-handed
+## weapon it is slung on your back and does nothing. null without one.
+func shield_in_use() -> Item:
+	return Loadout.shield_with(slots.shield, slots.weapon)
+
+
+static func shield_with(shield: Item, weapon: Item) -> Item:
+	if shield == null or (weapon and weapon.def().get("two_hand", false)):
+		return null
+	return shield
 
 
 ## Everything worn or carried, including what is inside packs, belts and key rings.
