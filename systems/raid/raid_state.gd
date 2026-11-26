@@ -175,8 +175,9 @@ func free_captive(key: String, member_id: int) -> bool:
 
 # ------------------------------------------------------------------ what each member did
 
-func record_kill(member_id: int, unit: String, faction: String, boss_id := "") -> void:
-	_ledger(member_id).kills.append({"unit": unit, "faction": faction, "boss": boss_id})
+## boss_id: a boss's own id (FactionDb.BOSSES); gang: the gang he led, if he was a gang's boss.
+func record_kill(member_id: int, unit: String, faction: String, boss_id := "", gang := "") -> void:
+	_ledger(member_id).kills.append({"unit": unit, "faction": faction, "boss": boss_id, "gang": gang})
 
 
 ## Returns true the first time a member enters a zone.

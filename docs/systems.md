@@ -138,6 +138,9 @@ raid's director keeps a chronicle of who killed whom and which parties got away
 (`RaidDirector.chronicle`), which the campaign reads after the raid; what happens is told in the
 report. A beaten party's leader usually escapes an off-map fight; nobody storms the hall but a
 gang feuding with its holder.
+Traders put a price on the boss of a gang that grows strong (renown 6; `systems/quests/bounties.gd`): the
+trader it hurts most posts a quest to kill whoever leads it when you find him, paid in silver and
+goods; it is withdrawn if the gang is swallowed or scatters. The Raid tab lists the gangs.
 
 **A strategy is an objective plus a tactic.** The objective moves the party; the tactic decides,
 once it fights, each member's role (press, flank or hold), how many may attack at once, how

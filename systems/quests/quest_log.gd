@@ -12,10 +12,11 @@ const ICONS := {"kill": "skull", "kill_boss": "crown", "hand": "hand", "visit": 
 var done := {}        # quest id -> true
 var progress := {}    # quest id -> [count per objective]
 var daily: Array = [] # today's contracts (same shape as QuestDb entries)
+var bounties: Array = [] # prices on gang bosses' heads (Bounties)
 
 
 func all_quests() -> Array:
-	return QuestDb.QUESTS + daily
+	return QuestDb.QUESTS + daily + bounties
 
 
 func quest(quest_id: String) -> Dictionary:
@@ -88,7 +89,7 @@ func objective_text(o: Dictionary) -> String:
 			var who: String = FactionDb.faction_name(o.faction) if o.has("faction") else " or ".join(o.units.map(func(u: String) -> String: return FactionDb.unit_name(u)))
 			return "Kill %d · %s%s" % [n, who, where]
 		"kill_boss":
-			return "Kill %s" % FactionDb.boss_name(o.boss)
+			return "Kill %s" % str(o.get("label", FactionDb.boss_name(o.boss)))
 		"hand":
 			return "Hand over %d · %s%s" % [n, ItemDb.display_name(o.item), " (found)" if o.get("found", false) else ""]
 		"visit":
@@ -120,8 +121,8 @@ func apply_raid(result: RaidResult, camp: Campaign) -> Array[String]:
 	var lines: Array[String] = []
 	for k in result.kills:
 		_count(camp, "kill", {"unit": k.unit, "faction": k.faction, "map": result.map_id}, lines)
-		if str(k.get("boss", "")) != "":
-			_count(camp, "kill_boss", {"boss": k.boss}, lines)
+		if str(k.get("boss", "")) != "" or str(k.get("gang", "")) != "":
+			_count(camp, "kill_boss", {"boss": str(k.get("boss", "")), "gang": str(k.get("gang", ""))}, lines)
 	for z in result.visited:
 		_count(camp, "visit", {"map": result.map_id, "zone": z}, lines)
 	if result.outcome == "extracted":
@@ -153,7 +154,7 @@ func _matches(o: Dictionary, ev: Dictionary) -> bool:
 				return false
 			return not o.has("map") or o.map == ev.map
 		"kill_boss":
-			return o.boss == ev.boss
+			return o.boss == ev.boss or o.boss == str(ev.get("gang", ""))
 		"visit":
 			return o.map == ev.map and o.zone == ev.zone
 		"extract":
@@ -216,13 +217,13 @@ func roll_daily(camp: Campaign, dice: Dice) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"done": done.duplicate(), "progress": progress.duplicate(true), "daily": daily.duplicate(true)}
+	return {"done": done.duplicate(), "progress": progress.duplicate(true), "daily": daily.duplicate(true), "bounties": bounties.duplicate(true)}
 
 
 func load_from(d: Dictionary) -> void:
 	done = {}
 	for k in d.get("done", {}):
-		if QuestDb.find(k).size() > 0 or str(k).begins_with("d"):
+		if QuestDb.find(k).size() > 0 or str(k).begins_with("d") or str(k).begins_with("b"):
 			done[k] = true
 	progress = {}
 	var raw_progress: Dictionary = d.get("progress", {})
@@ -233,6 +234,10 @@ func load_from(d: Dictionary) -> void:
 	for q in d.get("daily", []):
 		if DailyContracts.is_valid(q):
 			daily.append(q)
+	bounties = []
+	for q in d.get("bounties", []):
+		if Bounties.is_valid(q):
+			bounties.append(q)
 
 
 func _zone_name(map_id: String, zone_id: String) -> String:

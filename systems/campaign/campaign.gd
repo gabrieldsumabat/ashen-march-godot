@@ -357,6 +357,7 @@ func end_day(dice: Dice) -> Array[String]:
 	trade.new_day()
 	quests.roll_daily(self, dice.fork("daily"))
 	lines.append_array(world.advance_day(day, dice.fork("world")))
+	lines.append_array(Bounties.update(self))
 	_night_event(dice.fork("night"), lines)
 	if day == 3:
 		lines.append("A pedlar, Ysolde, has found the cellar. She can get things, and get rid of things.")

@@ -341,7 +341,7 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	var unit := b.units[index]
 	director.report_death(band_id, index, by_player, at, band_of(who.last_attacker))
 	if by_player:
-		raid.record_kill(0, unit, b.faction, b.boss_id if index == 0 else "")
+		raid.record_kill(0, unit, b.faction, b.boss_id if index == 0 else "", b.who() if index == 0 and b.leader_rank == "boss" else "")
 	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
 	if is_instance_valid(_pips.get(who)):
 		(_pips[who] as Node).queue_free()

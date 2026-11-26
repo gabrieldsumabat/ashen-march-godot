@@ -2,7 +2,8 @@ class_name RaidTab
 extends VBoxContainer
 ## Choosing where to go: a row of the places, then the chosen one in full (its danger, raid
 ## length, today's sky and word from the hills, who holds it in faction colours, how much is left
-## to find). Then where to come in, and going up.
+## to find). Then where to come in, and going up. Below, the gangs in the hills: who leads them, how strong they are,
+## what they come for, and who they hold a grudge against.
 
 static var map_id := "dunmere"
 static var start_id := "south_ford"
@@ -18,6 +19,7 @@ func _init(s: CampScreen) -> void:
 	add_child(_places())
 	add_child(_map_card(map_id))
 	add_child(_go_column())
+	add_child(_gangs())
 
 
 func _places() -> Control:
@@ -113,3 +115,34 @@ func _go_column() -> Control:
 		Game.begin_raid(map_id, start_id))
 	col.add_child(go)
 	return col
+
+
+## The four gangs: each in its colour, with its boss and lieutenants, its strength, what it comes
+## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
+func _gangs() -> Control:
+	var v := UiKit.vbox(6)
+	v.add_child(UiKit.label("The gangs", 19, Palette.EMBER))
+	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", 12, Palette.TEXT_DIM, true))
+	var gangs := camp.world.gangs
+	for g in gangs.list:
+		var colour := GangStyles.colour(g.style)
+		var card := UiKit.panel(Palette.PANEL, Palette.BORDER, colour.lightened(0.25))
+		var col := UiKit.vbox(3)
+		card.add_child(col)
+		var top := UiKit.hbox(8)
+		top.add_child(UiKit.label(Wording.sentence(g.called()), 16, colour.lightened(0.45)))
+		top.add_child(UiKit.Pips.new(mini(5, 1 + int(g.renown / 6)), 5, colour.lightened(0.3)))
+		if g.holds_hall:
+			top.add_child(UiKit.label("hold the Reeve's Hall", 12, Palette.GOLD))
+		col.add_child(top)
+		var men := "Led by %s" % g.boss
+		if not g.lieutenants.is_empty():
+			men += "; %s" % ", ".join(g.lieutenants)
+		col.add_child(UiKit.label("%s. They come for %s." % [men, FactionDb.seeking(str(g.wants()[0]))], 12, Palette.TEXT_DIM, true))
+		for gr in g.grudges:
+			if gr == "player":
+				col.add_child(UiKit.label("%s wants your blood." % g.boss, 12, Palette.BAD))
+			elif gangs.by_who(gr):
+				col.add_child(UiKit.label("Feuding with %s." % gangs.by_who(gr).called(), 12, Palette.WARN))
+		v.add_child(card)
+	return v
