@@ -14,4 +14,4 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if band.arrived():
 		band.left = true
 		if dir.near_player(band.pos, 60.0):
-			dir.say("%s are away down the road%s." % [band.display_name(), " with what they took" if band.haul > 0 else ""], "info", band.faction)
+			dir.say("%s are away down the road%s." % [band.called(), " with what they took" if band.haul > 0 else ""], "info", band.faction)

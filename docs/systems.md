@@ -91,7 +91,8 @@ ransoms, the ferryman and the basic goods themselves: each trader sells a few of
 never as dear as anyone buys them back. **Mending** (`systems/campaign/mending.gd`): once Osric is
 home and his bench is built, he mends any worn armour you wear, carry or keep, for materials by
 what it is made of (linen for padding, hide for leather, iron and nails for mail, iron and charcoal
-for plate), its share of them by how worn it is, never less than one of each. The kit's unload
+for plate), its share of them by how worn it is, never less than one of each. "All medicine to the chest" puts the stash's medicine in the chest for the journey (right-click
+one to put in just that). The kit's unload
 button moves what the cellar can use (food, materials, tools, valuables, spare arms) from the
 belt, pack and secure pouch into the stash; physic, keys and the key ring, drink and the whetstone
 stay on you. Cellar works take their materials a few at a time and are built when
@@ -286,6 +287,10 @@ mending armour at his bench.
 
 **Each night:** everyone eats a portion; three hungry nights and someone leaves. The traders
 restock, new contracts come, the factions move, and something happens in the night.
+
+The raid's log is written in plain English (`systems/director/wording.gd`): parties are named as
+in a sentence ("the Hill Bandits"), say what they are looking for ("medicine", "arms and iron"),
+and chests say where they are ("a sack in a cottage", "a tool chest at the Smithy").
 
 `game/game_state.gd` (the `Game` autoload) carries the campaign and the party between scenes,
 starts and finishes raids, and saves to `user://ashen_march.json`.

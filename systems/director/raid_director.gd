@@ -86,7 +86,7 @@ func populate() -> void:
 	if raid.event == "fever":
 		for b in bands:
 			b.fever = true
-		say("Camp fever among them: they are weaker today.", "good", "")
+		say("Camp fever is going round their camps: everyone you meet up here is weaker today.", "good", "")
 
 
 ## A patrol anchor clear of any hostile party, if one can be found in a few tries.
@@ -185,7 +185,7 @@ func _send_hunting_party() -> void:
 	b.pos = far[0]
 	b.hunt_point = far[far.size() - 1]
 	_add(b)
-	say("A hunting party is walking the ground end to end.", "threat", "host")
+	say("A hunting party of the Duke's Host is sweeping the village from end to end.", "threat", "host")
 
 
 func _add(b: Warband) -> void:
@@ -273,7 +273,7 @@ func _run_alarm() -> void:
 	best.set_objective("hunt")
 	best.hunt_point = at
 	best.aggression = 3
-	say("A horn, short and angry. %s know one of theirs is down, and where." % FactionDb.faction_name(faction), "threat", faction)
+	say("A horn, short and angry: %s know one of theirs is down, and where." % FactionDb.called(faction), "threat", faction)
 
 
 func _run_arrivals() -> void:
@@ -306,9 +306,9 @@ func _arrive(b: Warband, announcement: String) -> void:
 	new_bands.append(b)
 	if announcement == "":
 		if b.objective_kind() == "loot":
-			announcement = "Voices by %s: %s have come up, after %s." % [way.name, b.display_name(), FactionDb.WANTS[b.want].label]
+			announcement = "Voices near %s: %s have come up, looking for %s." % [Wording.mid(way.name), b.called(), FactionDb.seeking(b.want)]
 		else:
-			announcement = "A horn from %s. More of %s are coming in." % [way.name, b.display_name()]
+			announcement = "A horn near %s: more of %s are coming in." % [Wording.mid(way.name), b.called()]
 	say(announcement, "threat", b.faction)
 
 
@@ -390,7 +390,7 @@ func resolve_fight(a: Warband, b: Warband) -> Warband:
 		if winner.alive[i] and not FactionDb.is_elite(winner.units[i]):
 			winner.alive[i] = false
 			cost -= float(FactionDb.UNITS[winner.units[i]].strength)
-	say("Steel rings out in the distance: %s and %s are at each other." % [a.display_name(), b.display_name()], "info", "")
+	say("Steel rings out in the distance: %s are fighting %s." % [a.called(), b.called()], "info", "")
 	return winner
 
 
@@ -432,7 +432,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2) -> voi
 		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance)):
 			b.breaking = true
 			b.engaged = false
-			say("%s lose heart and run." % b.display_name(), "good", b.faction)
+			say("%s lose heart and run." % b.called(), "good", b.faction)
 			return
 	b.aggression = maxi(b.aggression, 2)
 
@@ -440,7 +440,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2) -> voi
 # ------------------------------------------------------------------ helpers for objectives
 
 func say(text: String, severity: String, faction: String) -> void:
-	events.append({"text": text, "severity": severity, "faction": faction})
+	events.append({"text": Wording.sentence(text), "severity": severity, "faction": faction})
 
 
 func drain_events() -> Array[Dictionary]:

@@ -60,7 +60,7 @@ func _kit_column() -> Control:
 	var carried := camp.carried_count()
 	var unload := UiKit.button("Unload what the cellar can use (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
 	unload.disabled = carried == 0
-	unload.tooltip_text = "Food, materials, tools, valuables and spare arms go from your belt, pack and pouch into the stash. Physic, keys and the key ring, drink and the whetstone stay on you."
+	unload.tooltip_text = "Food, materials, tools, valuables and spare arms go from your belt, pack and pouch into the stash. Medicine, keys and the key ring, drink and the whetstone stay on you."
 	unload.pressed.connect(func() -> void:
 		screen.toast("%d things into the stash." % camp.unload_carried(), Palette.GOOD)
 		Sounds.flat(screen, "cloth", -8.0)
@@ -117,7 +117,17 @@ func _stash_column() -> Control:
 		var p := camp.store_all_food()
 		screen.toast("+%d portions. The larder holds %d." % [int(p), int(camp.larder)], Palette.GOOD if p > 0 else Palette.TEXT_DIM)
 		_changed())
-	head.add_child(food)
+	var stores := UiKit.hbox(8)
+	stores.add_child(food)
+	var meds := camp.stash_medicine()
+	var chest := UiKit.button("All medicine to the chest (+%d)" % roundi(meds) if meds > 0.0 else "No medicine for the chest", Palette.COLD if meds > 0.0 else Palette.BORDER, 13)
+	chest.disabled = meds <= 0.0
+	chest.tooltip_text = "Bandages, salves, splints and the like in the stash go in the medicine chest for the journey south. What you carry stays on you. One at a time: right-click it."
+	chest.pressed.connect(func() -> void:
+		var m := camp.store_all_medicine()
+		screen.toast("+%d medicine. The chest holds %d." % [roundi(m), int(camp.medicine)], Palette.GOOD)
+		_changed())
+	stores.add_child(chest)
 	var worth := camp.valuables_worth()
 	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, 13)
 	sell.disabled = int(worth.count) == 0
@@ -134,6 +144,7 @@ func _stash_column() -> Control:
 		_changed())
 	head.add_child(tidy)
 	col.add_child(head)
+	col.add_child(stores)
 	if not camp.overflow.is_empty():
 		var over := UiKit.hbox(8)
 		over.add_child(UiKit.label("%d items waiting for room" % camp.overflow.size(), 14, Palette.WARN))

@@ -37,7 +37,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if not band.arrived():
 		return
 	if band.work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
-		dir.say("%s are after %s: one is going through the %s." % [band.display_name(), FactionDb.WANTS[band.want].label, target.label.to_lower()], "info", band.faction)
+		dir.say("%s are going through %s, looking for %s." % [band.called(), target.described(), FactionDb.seeking(band.want)], "info", band.faction)
 	band.work += RaidDirector.STEP
 	if band.work < WORK_TIME:
 		return

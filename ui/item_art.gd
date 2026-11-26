@@ -53,7 +53,7 @@ static var wearing: Loadout = null
 static var works: CampWorks = null
 
 const KIND := {"weapon": "Weapon", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
-	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Physic", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
+	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Medicine", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
 	"valuable": "Valuables", "key": "Key", "quest": "Asked for"}
 
 

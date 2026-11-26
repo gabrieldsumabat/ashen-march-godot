@@ -11,7 +11,7 @@ const SIZES := {
 }
 const LABELS := {
 	"chest": "Iron-bound Chest", "crate": "Crate", "sack": "Sack", "barrel": "Barrel", "rack": "Arms Rack",
-	"armoury": "Arms Chest", "desk": "Writing Desk", "coffer": "Strongbox", "altar": "Altar", "medchest": "Physic Chest",
+	"armoury": "Arms Chest", "desk": "Writing Desk", "coffer": "Strongbox", "altar": "Altar", "medchest": "Medicine Chest",
 	"toolbox": "Tool Chest", "cache": "Disturbed Earth", "remains": "Old Remains", "woodpile": "Woodpile",
 	"herbpatch": "Yarrow Patch", "cartwreck": "Wrecked Cart", "courier": "Dead Courier", "body": "Body",
 }
@@ -22,6 +22,7 @@ const BY_HAND := ["body", "courier", "remains", "sack", "herbpatch"]
 var id: String
 var kind: String
 var label: String
+var where := ""                   # where it is, for the log: "at the Smithy", "in a cottage"
 var pos: Vector2
 var grid: ItemGrid
 var lock_key := ""
@@ -30,6 +31,11 @@ var claimed_by := -1      # the party member searching it right now (one at a ti
 var searched := false     # someone has opened it
 var rifled := false       # an enemy band has taken from it
 var gear := {}            # a body: slot -> Item, what the man wore (Loadout.SLOTS)
+
+
+## What it is and where, for the log: "a sack in a cottage", "an iron-bound chest at the Mill".
+func described() -> String:
+	return Wording.a(label.to_lower()) + (" " + where if where != "" else "")
 
 
 static func make(container_id: String, container_kind: String, at: Vector2, lock := "") -> RaidContainer:

@@ -161,7 +161,7 @@ func _valuables_for_sale() -> Array:
 const KEPT_ON_YOU := ["med", "key", "case"]
 
 
-## Whether unloading leaves it on you: physic, keys and the key ring, drink (it is not larder
+## Whether unloading leaves it on you: medicine, keys and the key ring, drink (it is not larder
 ## food), and the whetstone.
 static func stays_on_you(item: Item) -> bool:
 	if item.category() in KEPT_ON_YOU or item.id == "whetstone":
@@ -236,6 +236,25 @@ func store_medicine(item: Item, from: ItemGrid) -> float:
 		return 0.0
 	medicine += m
 	return m
+
+
+## The medicine the stash's physic would add to the chest for the journey.
+func stash_medicine() -> float:
+	var total := 0.0
+	for it in stash.items():
+		if it.category() == "med":
+			total += medicine_in(it)
+	return total
+
+
+## Every piece of medicine in the stash into the chest for the journey (what you carry stays on
+## you). Returns the medicine added.
+func store_all_medicine() -> float:
+	var total := 0.0
+	for it in stash.items():
+		if it.category() == "med":
+			total += store_medicine(it, stash)
+	return total
 
 
 ## The portions the stash's food would add to the larder. Drink (ale, water) has none: it is for

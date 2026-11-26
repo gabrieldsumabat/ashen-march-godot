@@ -53,7 +53,7 @@ const MAPS := {
 	},
 	"abbey": {
 		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "half_size": 70.0,
-		"blurb": "A walled abbey in the fen, held by the Order of the White Hart. Physic in the infirmary, plate in the sacristy.",
+		"blurb": "A walled abbey in the fen, held by the Order of the White Hart. Medicine in the infirmary, plate in the sacristy.",
 		"presence": {"host": 0.3, "bandits": 0.25, "order": 0.75, "beasts": 0.3},
 		"starts": [{"id": "causeway", "name": "The Causeway", "pos": Vector2(0, 62)}, {"id": "west_dyke", "name": "The West Dyke", "pos": Vector2(-62, 0)}],
 		"exits": [

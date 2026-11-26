@@ -100,6 +100,11 @@ func display_name() -> String:
 	return "%s and his men" % title if title != "" else FactionDb.faction_name(faction)
 
 
+## The party as named in the middle of a sentence: "Black Tom and his men", "the Hill Bandits".
+func called() -> String:
+	return "%s and his men" % title if title != "" else FactionDb.called(faction)
+
+
 ## Returns true if the member was alive.
 func kill(index: int) -> bool:
 	if index < 0 or index >= alive.size() or not alive[index]:

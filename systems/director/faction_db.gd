@@ -20,7 +20,7 @@ const UNITS := {
 }
 
 const FACTIONS := {
-	"host": {"name": "The Duke's Host", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver", "iron"],
+	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Drilled, and they come looking for their dead.",
 		"templates": [
 			{"id": "picket", "units": ["marauder", "levy"], "tiers": [1, 3], "weight": 3.0},
@@ -28,7 +28,7 @@ const FACTIONS := {
 			{"id": "sergeants_squad", "units": ["halberdier", "marauder", "levy"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "household", "units": ["knight", "halberdier"], "tiers": [2, 3], "weight": 1.0},
 		]},
-	"bandits": {"name": "Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
+	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
 		"templates": [
 			{"id": "pickers", "units": ["thrall", "levy"], "tiers": [1, 3], "weight": 3.0},
@@ -36,13 +36,13 @@ const FACTIONS := {
 			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"order": {"name": "Order of the White Hart", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver"],
+	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They fight in formation and give no quarter.",
 		"templates": [
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
 			{"id": "brothers", "units": ["halberdier", "marauder", "marauder"], "tiers": [1, 3], "weight": 2.0},
 		]},
-	"beasts": {"name": "Wolves", "aggression": 1, "answers_alarm": false, "infights": false, "wants": [],
+	"beasts": {"name": "Wolves", "called": "the wolves", "aggression": 1, "answers_alarm": false, "infights": false, "wants": [],
 		"blurb": "They follow every war. They circle closer as the light goes.",
 		"templates": [{"id": "pack", "units": ["wolf", "wolf", "wolf"], "tiers": [1, 3], "weight": 1.0}]},
 }
@@ -51,10 +51,10 @@ const ORDER := ["host", "bandits", "order", "beasts"]
 
 ## What a looting band takes, by what it came for.
 const WANTS := {
-	"food": {"label": "food", "categories": ["food"]},
-	"iron": {"label": "iron", "categories": ["weapon", "head", "body", "legs", "mat", "tool"]},
-	"silver": {"label": "silver", "categories": ["valuable"]},
-	"physic": {"label": "physic", "categories": ["med"]},
+	"food": {"label": "food", "seeking": "food", "categories": ["food"]},
+	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "head", "body", "legs", "mat", "tool"]},
+	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"]},
+	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"]},
 }
 
 const BOSSES := {
@@ -77,6 +77,16 @@ static func unit_name(unit_id: String) -> String:
 
 static func faction_name(faction_id: String) -> String:
 	return FACTIONS.get(faction_id, {}).get("name", faction_id)
+
+
+## The faction as named in the middle of a sentence: "the Hill Bandits".
+static func called(faction_id: String) -> String:
+	return str(FACTIONS.get(faction_id, {}).get("called", Wording.mid(faction_name(faction_id))))
+
+
+## What a party that came for this is looking for, in words: "medicine", "arms and iron".
+static func seeking(want: String) -> String:
+	return str(WANTS.get(want, {}).get("seeking", want))
 
 
 static func boss_name(boss_id: String) -> String:

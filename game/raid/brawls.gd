@@ -45,7 +45,7 @@ func _start_new() -> void:
 			var key := "%d:%d" % [a.id, b.id]
 			if not _told.has(key):
 				_told[key] = true
-				bridge.director.say("%s and %s are at each other's throats." % [a.display_name(), b.display_name()], "info", "")
+				bridge.director.say("%s have fallen on %s." % [a.called(), b.called()], "info", "")
 
 
 func _set_upon(band: Warband, foes: Warband) -> void:

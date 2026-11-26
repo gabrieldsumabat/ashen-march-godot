@@ -114,7 +114,7 @@ func _build_bar() -> void:
 	var days := camp.days_of_food()
 	_stat("bowl", "%d portions · %.1f days" % [int(camp.larder), days], Palette.meter(days / 4.0), _larder_tip(days))
 	var need_med := camp.journey.medicine_needed(camp)
-	_stat("cross", "Medicine %d/%d" % [int(camp.medicine), need_med], Palette.meter(camp.medicine / float(need_med)), "The medicine chest for the journey south. Right-click physic in the stash to put it in.")
+	_stat("cross", "Medicine %d/%d" % [int(camp.medicine), need_med], Palette.meter(camp.medicine / float(need_med)), "The medicine chest for the journey south. \"All medicine to the chest\" puts in what is in the stash; right-click a medicine to put in just that.")
 	var ready := 0
 	var r := camp.journey.readiness(camp)
 	for v in r.values():

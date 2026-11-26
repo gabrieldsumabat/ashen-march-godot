@@ -46,6 +46,7 @@ static func roll_open_road(map_id: String, start_id: String, dice: Dice) -> Stri
 static func _roll_loot(raid: RaidState, dice: Dice, abundance: float) -> void:
 	for def in raid.map.containers:
 		var c := RaidContainer.make(def.id, def.kind, def.pos, def.get("lock", ""))
+		c.where = str(def.get("where", ""))
 		var items := LootRoller.roll(def.get("table", def.kind), raid.tier, dice, abundance)
 		for extra in def.get("extra", []):
 			if not raid.spent.has(extra):

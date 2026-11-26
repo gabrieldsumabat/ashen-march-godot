@@ -87,13 +87,33 @@ static func _containers(layout: TileLayout, entry: Dictionary, buildings: Array,
 			id = "%s_%s_%d" % [place, c.kind, n]
 			n += 1
 		used[id] = true
-		var def := {"id": id, "kind": str(c.kind), "pos": pos}
+		var def := {"id": id, "kind": str(c.kind), "pos": pos, "where": _where(tile, pos, buildings, zones)}
 		if locks.has(place):
 			def.lock = locks[place]
 		if extras.has(id):
 			def.extra = extras[id]
 		out.append(def)
 	return out
+
+
+## Where a container is, for the log: in a named place ("at the Smithy"), in a cottage, near a
+## named place, or "" out in the open.
+static func _where(tile: Vector2i, pos: Vector2, buildings: Array, zones: Array) -> String:
+	var nearest := {}
+	var best := INF
+	for z in zones:
+		var d := pos.distance_to(z.pos) / float(z.radius)
+		if d < best:
+			best = d
+			nearest = z
+	if best <= 1.0:
+		return "at " + Wording.mid(str(nearest.name))
+	for b in buildings:
+		if (b.rect as Rect2i).has_point(tile) and str(b.kind) == "cottage":
+			return "in a cottage"
+	if best <= 2.5:
+		return "near " + Wording.mid(str(nearest.name))
+	return ""
 
 
 static func _place(tile: Vector2i, pos: Vector2, rooms: Array, buildings: Array, zones: Array) -> String:

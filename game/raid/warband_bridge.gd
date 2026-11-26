@@ -270,11 +270,11 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 			r.engage()
 	match stance:
 		0:
-			director.say("%s have seen you: they %s." % [b.display_name(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
+			director.say("%s have seen you: they %s." % [b.called(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
 		1:
-			director.say("%s square up to you and do not move. \"%s\"" % [b.display_name(), _dice.pick(WARNINGS)], "info", b.faction)
+			director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(WARNINGS)], "info", b.faction)
 		2:
-			director.say("%s back off with their hands wide. \"%s\"" % [b.display_name(), _dice.pick(PLEAS)], "info", b.faction)
+			director.say("%s back off with their hands wide. \"%s\"" % [b.called(), _dice.pick(PLEAS)], "info", b.faction)
 	_alert_kin(b, who)
 
 
@@ -300,7 +300,7 @@ func _on_provoked(who: Raider, band_id: int) -> void:
 	for r in members(b):
 		r.standoff = 0
 		r.engage()
-	director.say("%s have had enough of you." % b.display_name(), "threat", b.faction)
+	director.say("%s have had enough of you." % b.called(), "threat", b.faction)
 
 
 ## The shout carries: men of the same side near by who are not fighting come to look.
