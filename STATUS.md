@@ -110,6 +110,9 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
 
 ## Next up
 
+[docs/browser-parity.md](docs/browser-parity.md) lists, system by system, what the browser version
+has that this one doesn't yet, and the order proposed: sound first.
+
 The user's plan: flesh out each system one at a time. [docs/systems.md](docs/systems.md) lists
 the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_l`.
 

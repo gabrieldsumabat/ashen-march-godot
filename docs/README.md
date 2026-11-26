@@ -13,6 +13,7 @@ exists today.
 | [art-and-tech.md](art-and-tech.md) | The art style, the engine, asset rules, and how the game is tested |
 | [roadmap.md](roadmap.md) | The order to build it in |
 | [systems.md](systems.md) | How the code is organised, system by system, and how it is tested |
+| [browser-parity.md](browser-parity.md) | What the browser version has that this one does not yet, system by system |
 
 ## How to read them
 
