@@ -21,6 +21,16 @@ var bot_release := -1.0
 var wave := 0
 var spawning := false
 var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
+## Duel tests (checking breath and guards): --bot-style=light|heavy|shove (the bot swings only lights,
+## only heavies, or shoves a raised guard before it swings), --load=kg (what you carry: how your shoves
+## land), --item=<weapon id> (a real weapon: its weight, guard and cost), --report (each fighter's
+## health and breath every two seconds, and how long each kill took), --foe-guards (the foe never
+## swings and keeps his guard up whenever he can: how long each guard lasts against each style).
+var bot_style := "mixed"
+var report := false
+var foe_guards := false
+var _report_t := 0.0
+var _wave_began := 0.0
 
 
 func _ready() -> void:
@@ -52,6 +62,12 @@ func _ready() -> void:
 			start_weapon = a.substr(9)
 		elif a.begins_with("--wave="):
 			wave = int(a.substr(7)) - 1
+		elif a.begins_with("--bot-style="):
+			bot_style = a.substr(12)
+		elif a == "--report":
+			report = true
+		elif a == "--foe-guards":
+			foe_guards = true
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -69,6 +85,11 @@ func _ready() -> void:
 	add_child(player)
 	player.global_position = ground(fight_at.x, fight_at.z + 3.0) + Vector3(0, 0.1, 0)
 	player.equip(start_weapon)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--load="):
+			player.load_kg = float(a.substr(7))
+		elif a.begins_with("--item="):
+			player.weapon_item = Item.make(a.substr(7))
 	if drill_only != "":
 		player.wdef = player.wdef.duplicate()
 		var key := "heavy" if drill == "heavy" else "light"
@@ -108,6 +129,7 @@ func _spawn_wave() -> void:
 			for n in int(spec[k]):
 				kinds.append(k)
 	print("WAVE %d: %s" % [wave, ", ".join(kinds)])
+	_wave_began = Fighter.now()
 	for i in kinds.size():
 		var r := Raider.new()
 		r.kind = kinds[i]
@@ -129,6 +151,8 @@ func _spawn_wave() -> void:
 
 func _on_enemy_died(w: Fighter) -> void:
 	hud.kills += 1
+	if report:
+		print("KILLED %s in %.1f s" % [(w as Raider).kind if w is Raider else "?", Fighter.now() - _wave_began])
 	# morale: when an elite falls, the fodder with him may lose heart and run
 	if w is Raider and (w as Raider).T.get("pool", "") == "elite" and w.dead:
 		for f in enemies():
@@ -145,9 +169,29 @@ func _on_enemy_died(w: Fighter) -> void:
 		_spawn_wave()
 
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if bot:
 		_bot()
+	if foe_guards:
+		for f in enemies():
+			_hold_guard(f as Raider)
+	if report:
+		_report_t += dt
+		if _report_t >= 2.0:
+			_report_t = 0.0
+			for f in enemies():
+				var r := f as Raider
+				print("DUEL t=%.0f %s hp %.0f/%.0f breath %.0f/%.0f %s | you hp %.0f breath %.0f" % [Fighter.now() - _wave_began, r.kind, r.health, r.max_health, r.stamina, r.max_stamina, r.state, player.health, player.stamina])
+
+
+## --foe-guards: he never swings, and raises his guard whenever he is free to and no blow of yours is
+## coming (raised into a blow it would be a parry); once it is up it stays.
+func _hold_guard(r: Raider) -> void:
+	r.next_attack = Fighter.now() + 1.0
+	r.block_until = Fighter.now() + 1.0
+	var coming := player.phase in [Player.Phase.WINDUP, Player.Phase.CHARGE, Player.Phase.STRIKE, Player.Phase.PUSH]
+	if not r.guard_up and r.state == "idle" and not coming:
+		r.block_at = Fighter.now()
 
 
 func _bot() -> void:
@@ -186,9 +230,12 @@ func _bot() -> void:
 	if bot_release > 0.0 and t > bot_release:
 		bot_release = -1.0
 		player.release_attack()
+	if bot_style == "shove" and foe.guard_up and d < 2.0 and player.phase == Player.Phase.READY and player.stamina > Player.PUSH_BREATH:
+		player.push()
+		return
 	if t > bot_next and t > bot_guard_until and d < 2.0:
 		player.press_attack()
-		var heavy := randf() < 0.2
+		var heavy := bot_style == "heavy" or (bot_style == "mixed" and randf() < 0.2)
 		bot_release = t + (0.6 if heavy else 0.05)
 		bot_next = t + (randf_range(0.25, 0.4) if randf() < 0.6 else randf_range(0.8, 1.4))
 

@@ -39,7 +39,7 @@ and `loot_roller.gd`.
 one you came in by); a toll, a key, dusk or wearing no heavy armour opens the rest.
 
 **The body:** lose the head or the chest and you are dead. Cuts and thrusts can bleed (a bandage
-stops a light bleed, a ligature a heavy one); blunt blows (kicks, crushing heavies) can break a
+stops a light bleed, a ligature a heavy one); blunt blows (crushing heavies) can break a
 limb (a splint sets it); a surgeon's roll brings a ruined limb back, smaller. Broken or ruined
 legs slow you, arms slow your blows and guard. Wounds go home with you and mend a third each
 night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
@@ -145,7 +145,12 @@ heavier weapon, shorter if your own weapon is heavy enough to brace with). **Bre
 costs the swinger breath by his weapon's stamina figure (ItemDb "stam"), a heavy 1.65 times it and a
 light three quarters; enemies pay it too. A blocked blow takes breath from the blocker: 12 for a
 light, 26 for a heavy, times the attacker's weapon weight against an arming sword's (0.6 to 2.5),
-times how well the blocker's weapon guards (ItemDb "guard"), twice from behind.
+times how well the blocker's weapon guards (ItemDb "guard"), twice from behind. **Shoves** (RMB+LMB, or an
+enemy's answer to a long-held guard) weigh the shover against the man shoved, body and kit: much lighter, he is
+knocked down (on his back, then up again: he cannot swing or guard meanwhile); about as heavy,
+knocked back and staggered; heavier, a step at most; much heavier, unmoved. A raised guard braces
+him one step less but costs him breath, 25 times the weight ratio (15 to 40; the push costs you 18);
+with none left the guard is knocked aside and his breath is broken.
 
 **3D side:** `game/raid/warband_bridge.gd` gives parties bodies (Raiders in faction sashes),
 walks them in formation along planned routes, turns the party on you when one is sure of you, reports

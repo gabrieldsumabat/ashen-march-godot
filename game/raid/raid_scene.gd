@@ -347,7 +347,7 @@ func _smite_nearest() -> void:
 		if f != player and not f.dead and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
 			best = f
 	if best:
-		best.receive_blow(player, 9999.0, "head", true, false, false, false, -1.0, true)
+		best.receive_blow(player, 9999.0, "head", true, false, false, -1.0, true)
 		print("SMITE %s, %d kills, %d containers" % [best.display_name, raid.ledger(0).kills.size(), raid.containers.size()])
 
 

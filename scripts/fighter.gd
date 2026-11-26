@@ -125,25 +125,15 @@ func is_busy() -> bool:
 ## Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or "hit".
 ## crushing: an enemy's flared heavy. Blocked, it breaks the guard; landed, it knocks the wind out
 ## of you. Either way: no breath, staggering back.
-func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick := false, crushing := false, pierce := false, stagger_power := -1.0, unblockable := false) -> String:
+func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crushing := false, pierce := false, stagger_power := -1.0, unblockable := false) -> String:
 	if dead or iframes > 0.0:
 		return "miss"
 	last_attacker = from
-	var kind := "blunt" if kick or crushing else ("pierce" if pierce else "cut")
+	var kind := "blunt" if crushing else ("pierce" if pierce else "cut")
 	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
 	var to_attacker := (from.global_position - global_position)
 	to_attacker.y = 0.0
 	var front := facing().dot(to_attacker.normalized()) > 0.17
-	if kick:
-		if guard_up:
-			say("Guard kicked open")
-			spend(20.0)
-			stagger(0.9)
-			return "guardbreak"
-		_take(damage, "chest", from, false, "blunt")
-		if not dead:
-			stagger(0.7)
-		return "hit"
 	if guard_up and unblockable:
 		say("Unblockable!")   # some blows must be dodged
 	if guard_up and not unblockable:
@@ -351,6 +341,54 @@ func weapon_kg() -> float:
 ## How well the weapon in hand guards, as a multiple of what a blocked blow costs (ItemDb "guard").
 func guard_factor() -> float:
 	return 1.0
+
+
+## What he wears and carries, kg: how hard he is to shove, and how hard he shoves (GuardRules.shove).
+func carried_kg() -> float:
+	return 0.0
+
+
+## A shove from someone (GuardRules): weight against weight. On a raised guard it costs breath and
+## braces him a step; if the breath is not there, the guard is knocked aside. A man deep in a heavy
+## swing keeps coming unless he goes down. Returns what it did.
+func take_shove(from: Fighter, dir: Vector3) -> String:
+	if dead:
+		return "unmoved"
+	last_attacker = from
+	var guarded := guard_up
+	if guarded:
+		var cost := GuardRules.shove_breath(from.carried_kg(), carried_kg())
+		if stamina >= cost:
+			spend(cost)
+			say("Shoved on the guard")
+		else:
+			stamina = 0.0
+			stam_delay = BROKEN_REGEN_DELAY
+			raise_guard(false)
+			guarded = false
+			say("Guard shoved aside")
+	var res := GuardRules.shove(from.carried_kg(), carried_kg(), guarded)
+	if res != "down" and resists_stagger(0.5):
+		say("Shoved, but keeps coming")
+		return res
+	shoved(res, dir)
+	return res
+
+
+## A shove landed (GuardRules.shove): knocked down, knocked back, a step, or nothing. dir: away
+## from the shover.
+func shoved(result: String, dir: Vector3) -> void:
+	match result:
+		"down", "away":
+			say("Knocked back")
+			stagger(1.0 if result == "down" else 0.75, 0.5)
+		"step":
+			say("Gives a step")
+			stagger(0.3, 0.5)
+		_:
+			say("Unmoved")
+			return
+	velocity += dir * float(GuardRules.SHOVE_SPEED[result])
 
 
 ## A blocked blow still lands like a hit (GuardRules): the blocker is shoved back and stunned for a

@@ -116,7 +116,7 @@ static func recorded() -> Dictionary:
 			"mail_hit": {"files": _files("impact/impactMetal_light_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
 			"wood_hit": {"files": _files("impact/impactWood_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
 			"fall": {"files": _files("impact/impactSoft_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": -5.0},
-			"kick": {"files": _files("impact/impactSoft_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
+			"thump": {"files": _files("impact/impactSoft_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
 			"cloth": {"files": _files("rpg/%s.ogg", ["cloth1", "cloth2", "clothBelt"]), "db": 2.0},
 			"rummage": {"files": _files("rpg/%s.ogg", ["cloth2", "cloth3", "clothBelt", "clothBelt2"]), "db": 4.0},
 			"rope_cut": {"files": _files("rpg/%s.ogg", ["knifeSlice", "knifeSlice2"]), "db": -3.0},

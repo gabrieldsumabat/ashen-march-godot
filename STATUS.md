@@ -60,7 +60,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-373 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+378 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -164,7 +164,6 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | LMB | Strike (hold for a heavy) |
 | RMB | Guard; RMB+LMB push |
 | T or middle button | Thrust (weapons that have one) |
-| V | Kick |
 | Space+direction | Dodge; Space alone jumps |
 | E or F | Search, cut a captive loose, close a window |
 | Tab | Your kit (right-click food or medicine to use it) |

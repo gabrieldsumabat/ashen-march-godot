@@ -1,7 +1,7 @@
 class_name Raider
 extends Fighter
 ## A melee enemy: keeps to the edge of reach, circles, picks a moment, reads your wind-ups to
-## guard or parry, kicks you if you hide behind your guard. Moves and reacts with Mixamo clips
+## guard or parry, shoves you if you hide behind your guard. Moves and reacts with Mixamo clips
 ## baked onto the Quaternius skeleton; attacks are played with a slowed, readable wind-up.
 
 const SPEED := 3.0
@@ -12,25 +12,25 @@ const SPEED := 3.0
 const TYPES := {
 	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.0, "pace": 1.15, "light": ["au/thrall_swipe"], "heavy": [], "atk_pace": 1.35, "dmg": [9.0, 0.0],
-		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": false},
+		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": false},
 	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.5, "pace": 1.08, "light": ["au/raider_cut"], "heavy": ["au/thrall_chop"], "atk_pace": 1.1, "dmg": [16.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true},
 	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "outfit": "Male_Ranger", "weapon": "halberd", "armor": "armored", "helmed": true,
 		"poise": 1.0, "pace": 0.95, "light": ["au/halberd_sweep"], "heavy": ["au/halberd_overhead"], "atk_pace": 1.0, "dmg": [24.0, 45.0],
-		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
+		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": false,
 		"gear": "halberdier"},
 	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "outfit": "Male_Ranger", "weapon": "greatsword", "armor": "super", "helmed": true,
 		"poise": 1.6, "pace": 0.82, "light": ["au/knight_sweep"], "heavy": ["au/knight_overhead"], "atk_pace": 0.9, "dmg": [32.0, 62.0],
-		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": false,
+		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": false,
 		"gear": "knight", "scale": 1.12},
 	# the original duellists, kept for --duel
 	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "outfit": "Male_Ranger", "weapon": "sword", "armor": "none", "helmed": false,
 		"poise": 0.8, "pace": 1.0, "light": ["au/raider_cut"], "heavy": ["au/raider_overhead"], "atk_pace": 1.0, "dmg": [30.0, 48.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "kicks": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true},
 	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.3, "pace": 1.12, "light": ["au/thrall_swipe"], "heavy": ["au/thrall_chop"], "atk_pace": 1.0, "dmg": [18.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "kicks": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": true},
 }
 # sweeps cover a wide arc; everything else uses the type's arc
 const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}
@@ -61,7 +61,7 @@ var pace := 1.0                 # this fighter's own speed (nobody moves exactly
 var read_swing := -1.0
 var block_at := -1.0
 var block_until := 0.0
-var kicked_guard := false
+var shoved_guard := false
 var fled_emitted := false
 var atk_heavy := false
 var atk_landed := false
@@ -89,7 +89,7 @@ func _resolve_blow(_dist: float, _fwd: Vector3) -> void:
 			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
 		var elite: bool = T.get("pool", "") == "elite"
 		var unblockable: bool = UNBLOCKABLE.has(String(ap.current_animation))
-		var r := t.receive_blow(self, dmg_heavy if atk_heavy else dmg_light, zone, atk_heavy or elite, false, atk_heavy, false, -1.0, unblockable)
+		var r := t.receive_blow(self, dmg_heavy if atk_heavy else dmg_light, zone, atk_heavy or elite, atk_heavy, false, -1.0, unblockable)
 		if r == "block" or r == "parry":
 			Fx.sound(self, "clang", sword.tip_point(), 0.0)
 		elif r == "hit" or r == "guardbreak":
@@ -606,6 +606,9 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	engage()
 	if standoff > 0:
 		provoked.emit(self)
+	if state == "down":
+		voice("pain" if heavy else "oof")   # struck where he lies: he stays down
+		return
 	if resists_stagger(last_hit_power):
 		# he takes the wound but the blow keeps coming
 		voice("oof")
@@ -669,6 +672,8 @@ func flee() -> void:
 
 
 func on_staggered(_t: float) -> void:
+	if state == "down":
+		return
 	_abort_attack()
 	_set_state("hurt")
 	_play("mx/hit_gut", 0.08, 1.2)
@@ -684,6 +689,60 @@ func weapon_weight() -> float:
 
 func weapon_kg() -> float:
 	return float(weapon_def.get("weight", super()))
+
+
+func carried_kg() -> float:
+	return load_kg
+
+
+# ------------------------------------------------------------------ knocked down
+# Shoved by a much heavier man he goes down (Hit_Knockback lays him on his back), lies a moment,
+# then gets up (LayToIdle). Down, he can neither swing nor guard: it is your moment.
+const FALL_TIME := 0.83
+const LIE_TIME := 0.6
+const RISE_PACE := 1.3
+const RISE_TIME := 1.53 / RISE_PACE
+var _rising := false
+
+
+func shoved(result: String, dir: Vector3) -> void:
+	if result == "down":
+		_knock_down(dir)
+		return
+	super(result, dir)
+
+
+func _knock_down(dir: Vector3) -> void:
+	_abort_attack()
+	raise_guard(false)
+	block_at = -1.0
+	say("Knocked down")
+	voice("oof")
+	_set_state("down")
+	_rising = false
+	stagger_t = FALL_TIME + LIE_TIME + RISE_TIME
+	velocity += dir * float(GuardRules.SHOVE_SPEED.down)
+	_play("Hit_Knockback", 0.06, 1.0)
+	get_tree().create_timer(0.35).timeout.connect(func() -> void:
+		if is_instance_valid(self) and not dead:
+			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
+
+
+## Down: falling, lying, then getting up; back on his feet he is himself again.
+func _lie(dt: float) -> void:
+	_idle_move(Vector3.ZERO, dt)
+	if ap.current_animation == "Hit_Knockback" and state_t >= FALL_TIME - 0.05:
+		ap.speed_scale = 0.0   # flat on his back
+	if not _rising and state_t >= FALL_TIME + LIE_TIME:
+		_rising = true
+		_play("LayToIdle", 0.15, 1.0)
+		ap.speed_scale = RISE_PACE
+	if state_t >= FALL_TIME + LIE_TIME + RISE_TIME:
+		ap.speed_scale = 1.0
+		_set_state("idle")
+		_play(idle_anim, 0.2)
+		loco_anim = idle_anim
+		next_attack = maxf(next_attack, now() + 0.4)
 
 
 func guard_factor() -> float:
@@ -786,7 +845,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if layout and state != "flee":
 		_sense(dt)
-		if not sees_target and state != "attack" and state != "hurt" and _hunt_lost(dt):
+		if not sees_target and state != "attack" and state != "hurt" and state != "down" and _hunt_lost(dt):
 			_locomotion()
 			return
 	var to := target.global_position - global_position
@@ -797,6 +856,8 @@ func _physics_process(dt: float) -> void:
 	# face the target; slowly during a wind-up, not at all once the blow is falling, so a
 	# sideways dodge takes you out of its arc (as in Vermintide)
 	var turn := 9.0
+	if state == "down":
+		turn = 0.0   # lying where he fell
 	if state == "attack":
 		var cur_anim := String(ap.current_animation)
 		var su := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
@@ -809,6 +870,9 @@ func _physics_process(dt: float) -> void:
 	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-turn * dt))
 
 	match state:
+		"down":
+			_lie(dt)
+			return
 		"attack":
 			# slow, readable wind-up; then the blow comes fast and hard
 			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
@@ -959,14 +1023,16 @@ func _physics_process(dt: float) -> void:
 				block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < parry_skill else 0.05)
 			elif randf() < GuardRules.step_back_chance(skill, _hurt()):
 				_step_back(fwd)
-		if T.get("kicks", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not kicked_guard:
-			kicked_guard = true
+		if T.get("shoves", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
+			shoved_guard = true
 			if randf() < 0.6:
-				say("Kick")
-				p.receive_blow(self, 5.0, "chest", false, true)
+				say("Shove")
+				velocity += fwd * 1.5
+				Fx.sound(self, "thud", global_position + fwd + Vector3.UP, -2.0)
+				p.take_shove(self, fwd)
 				return
 		if not p.guard_up:
-			kicked_guard = false
+			shoved_guard = false
 	if block_at > 0.0 and now() >= block_at:
 		block_at = -1.0
 		raise_guard(true)

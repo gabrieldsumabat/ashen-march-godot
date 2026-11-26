@@ -3,7 +3,7 @@ extends Node
 ## The browser version's keys (decided 2026-11-26: keep them, except that a dodge is a direction
 ## held with Space):
 ##   WASD move · Shift sprint · C or Ctrl crouch · Space jump, or dodge with a direction
-##   LMB strike (hold: heavy) · RMB guard (RMB+LMB push) · T or middle button thrust · V kick
+##   LMB strike (hold: heavy) · RMB guard (RMB+LMB push) · T or middle button thrust
 ##   E or F search, cut loose, open · R take everything (or turn what you drag) · Tab pack
 ##   M map · O ways out · H treat your worst hurt · 1-9 quick use · Esc free the mouse, close
 ##   F1-F4, Q and F9: the combat arena's test keys
@@ -21,7 +21,6 @@ func _ready() -> void:
 	_mouse("guard", MOUSE_BUTTON_RIGHT)
 	_key("thrust", KEY_T)
 	_mouse("thrust", MOUSE_BUTTON_MIDDLE)
-	_key("kick", KEY_V)
 	_key("interact", KEY_E)
 	_key("interact", KEY_F)
 	_key("take_all", KEY_R)

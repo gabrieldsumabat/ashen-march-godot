@@ -7,8 +7,8 @@ extends Fighter
 ##   keep LMB held through the push for a quick push-stab.
 ##   Recovery can be cancelled into guard or a dodge; the next chain blow can start during it.
 ##   Space: dodge sideways/back when moving that way (chained dodges get shorter), otherwise jump.
-##   Shift: walk. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Stamina is shields:
-##   only blocking and pushing spend it.
+##   Shift (held): sprint. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Breath: swings, blocks
+##   and pushes spend it (GuardRules).
 
 const WALK := 3.0        # a steady pace, a little under the browser version's 3.25 m/s
 const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser version (hunger and thirst go twice as fast)
@@ -46,7 +46,6 @@ var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): set 
 const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
 const DODGE_TIME := 0.3
 var dodge_cd := 0.0
-var kick_cd := 0.0
 var shake := 0.0
 var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera space), springs home
 var jolt_v := Vector3.ZERO
@@ -347,8 +346,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if dead:
 		return
-	if e.is_action_pressed("kick"):
-		kick()
 	elif e.is_action_pressed("thrust"):
 		thrust()
 	elif e.is_action_pressed("attack"):
@@ -527,7 +524,7 @@ func _release_heavy() -> void:
 	_enter(Phase.STRIKE, swing.strike)
 
 
-const SHIELD := 25.0   # a push, or a heavy blocked; breath is a 100-point bar
+const PUSH_BREATH := 18.0   # what a push costs you (of a 100-point bar); on a guard it takes more (GuardRules)
 const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
 var last_cost := 0.0
 const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
@@ -536,9 +533,9 @@ const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back u
 
 
 func push() -> void:
-	if phase != Phase.READY or stamina < SHIELD * 0.5:
+	if phase != Phase.READY or stamina < PUSH_BREATH * 0.5:
 		return
-	spend(SHIELD)
+	spend(PUSH_BREATH)
 	pose_from = _current_pose()
 	guard_up = false
 	_enter(Phase.PUSH, 0.32)
@@ -554,16 +551,9 @@ func _do_push_hit() -> void:
 		var to := fi.global_position - global_position
 		to.y = 0.0
 		if to.length() < 2.2 and facing().dot(to.normalized()) > 0.35:
-			if fi.poise > 1.0:
-				fi.say("Unmoved")   # too heavy to shove
-				continue
-			if fi.resists_stagger(0.5):
-				fi.say("Shoved, but keeps coming")
-				continue
-			fi.say("Shoved")
-			fi.stagger(0.75, 0.5)
-			if fi is CharacterBody3D:
-				(fi as CharacterBody3D).velocity += to.normalized() * 3.5
+			# weight against weight (GuardRules.shove): a lighter man goes down or is knocked back, a
+			# heavier one gives a step or nothing; on a raised guard it costs him breath
+			fi.take_shove(self, to.normalized())
 
 
 ## T or the middle button: a thrust, for a weapon that has one among its blows. It finds the
@@ -577,22 +567,6 @@ func thrust() -> void:
 			released_early = true
 			_enter(Phase.WINDUP, swing.windup)
 			return
-
-
-func kick() -> void:
-	if dead or busy or frozen or kick_cd > 0.0 or phase != Phase.READY or stagger_t > 0.0 or stumble_t > 0.0:
-		return
-	kick_cd = 1.0
-	spend(10.0)
-	shake = 0.15
-	for f in get_tree().get_nodes_in_group("fighters"):
-		var fi := f as Fighter
-		if fi == self or fi.dead:
-			continue
-		var to := fi.global_position - global_position
-		if to.length() < 1.6 and facing().dot(to.normalized()) > 0.6:
-			fi.receive_blow(self, 5.0, "chest", false, true)
-			Fx.sound(self, "thud", fi.global_position + Vector3.UP, 0.0)
 
 
 func dodge(dir: Vector3) -> void:
@@ -667,6 +641,22 @@ func weapon_weight() -> float:
 
 func weapon_kg() -> float:
 	return float(weapon_item.def().weight) if weapon_item else super()
+
+
+func carried_kg() -> float:
+	return load_kg
+
+
+## Kicked or shoved by a heavier man: sent back (through the shove that carries you whatever you
+## press) and staggered, the head knocked about.
+func shoved(result: String, dir: Vector3) -> void:
+	if result == "unmoved":
+		say("Unmoved")
+		return
+	stagger({"down": 1.0, "away": 0.75, "step": 0.3}[result], 0.5)
+	shove += dir * float(GuardRules.SHOVE_SPEED[result])
+	kick_rot += Vector2(0.05, randf_range(-0.03, 0.03))
+	impact_flash = maxf(impact_flash, 0.6)
 
 
 func guard_factor() -> float:
@@ -746,7 +736,6 @@ func _physics_process(dt: float) -> void:
 	dodge_reset -= dt
 	if dodge_reset <= 0.0:
 		dodge_chain = 0
-	kick_cd = max(0.0, kick_cd - dt)
 	buffer_t = max(0.0, buffer_t - dt)
 	chain_reset = max(0.0, chain_reset - dt)
 	hurt_flash = max(0.0, hurt_flash - dt * 1.5)
@@ -1004,7 +993,7 @@ func _land(h: Dictionary) -> void:
 	# each body the blade passes through takes it slower and blunts it
 	var falloff: float = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4][mini(hits_this_swing, 5)]
 	var staggers: bool = swing.stagger >= 1.0
-	var result := target.receive_blow(self, swing.dmg * falloff, h.zone, staggers or swing.heavy, false, false, swing.pierce, swing.stagger)
+	var result := target.receive_blow(self, swing.dmg * falloff, h.zone, staggers or swing.heavy, false, swing.pierce, swing.stagger)
 	var point: Vector3 = h.point
 	match result:
 		"hit", "guardbreak":
@@ -1321,7 +1310,7 @@ func _jumped() -> void:
 func _landed(fall: float) -> void:
 	var k := clampf((fall - 2.0) / 6.0, 0.0, 1.0)
 	Sounds.step(self, global_position, _harness(), 3.0 + 4.0 * k, true)
-	Sounds.near(self, "kick", lerpf(-18.0, -6.0, k), 0.8, Sounds.STEPS)
+	Sounds.near(self, "thump", lerpf(-18.0, -6.0, k), 0.8, Sounds.STEPS)
 	get_tree().create_timer(0.07).timeout.connect(func() -> void:
 		if is_instance_valid(self):
 			Sounds.step(self, global_position, "", 2.0 + 3.0 * k, true))
