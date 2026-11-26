@@ -1,5 +1,5 @@
 class_name QuestsTab
-extends ScrollContainer
+extends VBoxContainer
 ## Quest cards, icon first: each objective is an icon in its state's colour with progress pips.
 ## Ready quests come first (green, with a Claim button), then active (amber), locked (grey,
 ## with why), done (faded). The day's contracts are marked "today".
@@ -13,12 +13,7 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	add_child(grid)
+	add_theme_constant_override("separation", 10)
 	var quests := camp.quests.all_quests().duplicate()
 	quests.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var sa: int = ORDER[camp.quests.state(a, camp)]
@@ -27,7 +22,7 @@ func _init(s: CampScreen) -> void:
 			return sa < sb
 		return a.get("daily", false) and not b.get("daily", false))
 	for q in quests:
-		grid.add_child(_card(q))
+		add_child(_card(q))
 
 
 func _card(q: Dictionary) -> Control:
@@ -35,7 +30,6 @@ func _card(q: Dictionary) -> Control:
 	var giver := Palette.trader(q.by)
 	var state_col: Color = Palette.QUEST_STATE[state]
 	var card := UiKit.panel(Palette.PANEL if state != "ready" else Palette.PANEL_HI, state_col if state == "ready" else Palette.BORDER, giver)
-	card.custom_minimum_size = Vector2(500, 0)
 	if state == "done":
 		card.modulate.a = 0.5
 	var v := UiKit.vbox(5)

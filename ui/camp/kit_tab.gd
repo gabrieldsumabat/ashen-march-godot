@@ -1,7 +1,13 @@
 class_name KitTab
 extends HBoxContainer
-## Your kit on the left (slots, belt, pack, the secure pouch), the stash on the right. Drag items
-## between them; right-click for actions; double-click sends an item across.
+## Yourself on the left (your body, what you wear, belt, pack, the secure pouch), the stash beside
+## it, as in the browser version: always in view whichever tab is open on the right. Drag items
+## between them, or onto a trader to sell; right-click for actions; double-click sends across.
+
+const SLOT := Vector2(84, 84)
+const KIT_CELL := 44
+const STASH_CELL := 46
+const KIT_WIDTH := 372.0
 
 var screen: CampScreen
 var camp: Campaign
@@ -10,24 +16,29 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 18)
+	add_theme_constant_override("separation", 16)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_kit_column())
 	add_child(_stash_column())
 
 
 func _kit_column() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.x = KIT_WIDTH
 	var col := UiKit.vbox(10)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(col)
 	col.add_child(_body_block())
 	col.add_child(UiKit.label("What you take up", 18, Palette.EMBER))
 	var slots := GridContainer.new()
-	slots.columns = 3
+	slots.columns = 4
 	slots.add_theme_constant_override("h_separation", 8)
 	slots.add_theme_constant_override("v_separation", 8)
 	for s in ["weapon", "head", "body", "legs", "belt", "pack"]:
 		var box := UiKit.vbox(2)
 		box.add_child(UiKit.label(s.capitalize(), 12, Palette.TEXT_DIM))
-		var sv := SlotView.new().setup(camp.loadout, s, Vector2(110, 110))
+		var sv := SlotView.new().setup(camp.loadout, s, SLOT)
 		sv.offer_for = screen.offer_text
 		sv.changed.connect(_changed)
 		sv.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
@@ -48,24 +59,24 @@ func _kit_column() -> Control:
 		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", 13, Palette.WARN))
 	if camp.loadout.item_in("weapon") == null:
 		col.add_child(UiKit.label("You have no weapon.", 14, Palette.BAD))
-	return col
+	return scroll
 
 
 ## Your wounds from the last raid, healing: a third each night you eat; Brother Anselm mends
 ## them all for silver.
 func _body_block() -> Control:
-	var box := UiKit.hbox(10)
-	box.add_child(BodyPanel.new(Body.from_fractions(camp.wounds)))
 	var v := UiKit.vbox(4)
-	v.add_child(UiKit.label("Your body", 18, Palette.EMBER))
+	var top := UiKit.hbox(10)
+	top.add_child(UiKit.label("Your body", 18, Palette.EMBER))
 	if camp.is_hurt():
-		v.add_child(UiKit.label("Hurt. A third mends each night you eat.", 13, Palette.WARN, true))
-		v.add_child(UiKit.label("Brother Anselm tends it all for %d silver." % camp.tending_cost(), 13, Palette.TEXT_DIM, true))
+		top.add_child(UiKit.label("Hurt: a third mends each night you eat", 13, Palette.WARN))
 	else:
-		v.add_child(UiKit.label("Whole.", 13, Palette.GOOD))
-	v.custom_minimum_size.x = 150
-	box.add_child(v)
-	return box
+		top.add_child(UiKit.label("Whole", 13, Palette.GOOD))
+	v.add_child(top)
+	v.add_child(BodyPanel.new(Body.from_fractions(camp.wounds)))
+	if camp.is_hurt():
+		v.add_child(UiKit.label("Brother Anselm tends it all for %d silver." % camp.tending_cost(), 13, Palette.TEXT_DIM, true))
+	return v
 
 
 func _stash_column() -> Control:
@@ -95,9 +106,10 @@ func _stash_column() -> Control:
 		over.add_child(place)
 		col.add_child(over)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(10 * 36 + 16, 640)
+	scroll.custom_minimum_size = Vector2(Campaign.STASH_W * STASH_CELL + 14, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var gv := _grid_view(camp.stash, 36)
+	var gv := _grid_view(camp.stash, STASH_CELL)
 	scroll.add_child(gv)
 	col.add_child(scroll)
 	col.add_child(UiKit.label("Right-click: actions · Double-click: send across · Star: a quest wants it · Green dot: found in raid", 12, Palette.TEXT_FAINT))
@@ -107,7 +119,9 @@ func _stash_column() -> Control:
 func _grid_block(title: String, g: ItemGrid, col: Color) -> Control:
 	var v := UiKit.vbox(3)
 	v.add_child(UiKit.label(title, 13, col))
-	v.add_child(_grid_view(g, 38))
+	var gv := _grid_view(g, KIT_CELL)
+	gv.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(gv)
 	return v
 
 

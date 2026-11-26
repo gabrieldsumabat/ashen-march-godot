@@ -1,11 +1,16 @@
 class_name SoundBook
 extends RefCounted
-## Every sound the game makes, as the browser version's audio.js made it, rendered with Synth.
-## tools/bake_sounds.gd renders VARIANTS of each into assets/sounds/<name>_<n>.wav; the game
-## plays one of them at random (Sounds).
+## Every sound the game makes. Most are made as the browser version's audio.js made them, rendered
+## with Synth: tools/bake_sounds.gd renders VARIANTS of each into assets/sounds/<name>_<n>.wav.
+## The rest are recorded (recorded()): footfalls, blows, cloth and coin. The game plays one of a
+## sound's variants at random (Sounds).
 
 const SURFACES := ["grass", "dirt", "stone", "wood", "mud", "water"]
-const KITS := ["", "mail", "plate"]
+## Footfalls that are made, not recorded: the splash of water, the suck of mud.
+const MADE_STEPS := ["water", "mud"]
+## What a man's harness sounds like over his footfalls.
+const KITS := ["mail", "plate"]
+const KENNEY := "res://assets/kenney/"
 const VOICE_KINDS := ["effort", "oof", "pain", "death", "alert", "taunt", "call", "fear", "huh", "hmph", "sigh", "mutter", "laugh", "cough", "sniff", "yawn", "hum", "whistle"]
 const BOSS_KINDS := ["roar", "pain", "death", "taunt", "call", "effort", "oof"]
 const MEN := 8         # men's voices: each enemy keeps one, by his number
@@ -15,10 +20,10 @@ const BOSSES := 2
 const SOUNDS := {
 	"swing_light": [0.5, 4], "swing": [0.6, 4], "swing_heavy": [0.8, 4], "hit": [0.4, 4], "hitb": [0.4, 4], "mail": [0.4, 4],
 	"clang": [0.8, 4], "parry": [1.3, 4], "thud": [0.3, 4], "crack": [0.3, 3], "bodyfall": [0.5, 3], "bodyfall_mail": [0.5, 2],
-	"bodyfall_plate": [0.5, 2], "ui": [0.1, 2], "coin": [0.6, 3], "cloth": [0.5, 3], "open": [0.5, 3], "eat": [0.8, 2],
-	"drink": [0.8, 2], "whet": [0.9, 2], "lock": [0.8, 2], "find": [0.1, 2], "bell": [3.3, 1], "crow": [1.4, 3], "owl": [1.5, 3],
+	"bodyfall_plate": [0.5, 2], "ui": [0.1, 2], "eat": [0.8, 2],
+	"drink": [0.8, 2], "whet": [0.9, 2], "find": [0.1, 2], "bell": [3.3, 1], "crow": [1.4, 3], "owl": [1.5, 3],
 	"thunder": [4.0, 2], "breath": [0.9, 3], "heart": [0.4, 2], "sting_out": [2.8, 1], "sting_dead": [2.8, 1], "sting_begin": [2.0, 1],
-	"howl": [3.6, 3], "bird": [1.2, 8], "cricket": [0.2, 2], "creak": [0.8, 3], "crackle": [0.08, 6],
+	"howl": [3.6, 3], "bird": [1.2, 8], "cricket": [0.2, 2], "crackle": [0.08, 6],
 	"tabor": [0.3, 2], "drone": [8.6, 1], "lute": [5.0, 4],
 }
 
@@ -26,15 +31,54 @@ const SOUNDS := {
 ## Every name and its variant count, including steps and voices.
 static func all() -> Dictionary:
 	var out := SOUNDS.duplicate()
-	for s in SURFACES:
-		for k in KITS:
-			out["step_%s%s" % [s, "_" + k if k != "" else ""]] = [0.35, 5]
+	for s in MADE_STEPS:
+		out["step_" + s] = [0.35, 5]
+	for k in KITS:
+		out["rattle_" + k] = [0.2, 4]
 	for m in MEN:
 		for kind in VOICE_KINDS:
 			out["man%d_%s" % [m, kind]] = [_voice_len(kind), 2]
 	for b in BOSSES:
 		for kind in BOSS_KINDS:
 			out["boss%d_%s" % [b, kind]] = [_voice_len(kind), 2]
+	return out
+
+
+static var _recorded := {}
+
+
+## The recorded sounds, Kenney's CC0 Impact Sounds and RPG Audio (assets/kenney/):
+## name -> {"files": [...], "db": the gain that brings it level with the rest}.
+## A name here is played from these, not from the baked bank.
+static func recorded() -> Dictionary:
+	if _recorded.is_empty():
+		_recorded = {
+			"foot_grass": {"files": _files("impact/footstep_grass_%03d.ogg", [0, 1, 2, 3, 4]), "db": 3.0},
+			"foot_stone": {"files": _files("impact/footstep_concrete_%03d.ogg", [0, 1, 2, 3, 4]), "db": 3.0},
+			"foot_wood": {"files": _files("impact/footstep_wood_%03d.ogg", [0, 1, 2, 3, 4]), "db": -1.0},
+			"foot_dirt": {"files": _files("rpg/footstep%02d.ogg", [0, 1, 3, 6, 7]), "db": -2.0},
+			"foot_snow": {"files": _files("impact/footstep_snow_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
+			"punch": {"files": _files("impact/impactPunch_heavy_%03d.ogg", [0, 1, 2, 3, 4]) + _files("impact/impactPunch_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -6.0},
+			"metal_hit": {"files": _files("impact/impactMetal_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": 0.0},
+			"metal_ring": {"files": _files("impact/impactMetal_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": 0.0},
+			"mail_hit": {"files": _files("impact/impactMetal_light_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
+			"wood_hit": {"files": _files("impact/impactWood_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
+			"fall": {"files": _files("impact/impactSoft_heavy_%03d.ogg", [0, 1, 2, 3, 4]), "db": -5.0},
+			"kick": {"files": _files("impact/impactSoft_medium_%03d.ogg", [0, 1, 2, 3, 4]), "db": -3.0},
+			"cloth": {"files": _files("rpg/%s.ogg", ["cloth1", "cloth2", "clothBelt"]), "db": 2.0},
+			"coin": {"files": _files("rpg/%s.ogg", ["handleCoins"]), "db": -2.0},
+			"lock": {"files": _files("rpg/%s.ogg", ["metalLatch"]), "db": -2.0},
+			"open": {"files": _files("rpg/creak%d.ogg", [1, 2, 3]), "db": -2.0},
+			"creak": {"files": _files("rpg/creak%d.ogg", [1, 2, 3]), "db": -4.0},
+			"pack": {"files": _files("rpg/%s.ogg", ["dropLeather"]), "db": -8.0},
+		}
+	return _recorded
+
+
+static func _files(pattern: String, each: Array) -> Array:
+	var out: Array = []
+	for e in each:
+		out.append(KENNEY + pattern % e)
 	return out
 
 
@@ -46,8 +90,10 @@ static func render(name: String, variant: int) -> AudioStreamWAV:
 	var spec: Array = all()[name]
 	var s := Synth.new(float(spec[0]), hash([name, variant]))
 	if name.begins_with("step_"):
-		var parts := name.substr(5).split("_")
-		_step(s, parts[0], parts[1] if parts.size() > 1 else "")
+		_step(s, name.substr(5))
+	elif name.begins_with("rattle_"):
+		_rattle(s, 0.0, 1.0, name.substr(7))
+		return s.stream(0.8 / s.peak())
 	elif name.begins_with("man") or name.begins_with("boss"):
 		var who_type := "boss" if name.begins_with("boss") else "man"
 		var number := int(name.substr(4 if who_type == "boss" else 3, 1))
@@ -71,8 +117,8 @@ static func _rattle(s: Synth, at: float, v: float, kit: String) -> void:
 		s.nz(at + 0.01, 0.03, 3000, 1200, 0.07 * v, "bandpass", 2)
 
 
-## A footfall: what is underfoot, and what a man wears that you hear before you see him.
-static func _step(s: Synth, surf: String, kit: String) -> void:
+## A made footfall: the ground underfoot, where no recording fits it.
+static func _step(s: Synth, surf: String) -> void:
 	var v := 1.0
 	match surf:
 		"water":
@@ -97,7 +143,6 @@ static func _step(s: Synth, surf: String, kit: String) -> void:
 		_:
 			s.nz(0, 0.06, 420, 110, 0.22 * v)
 			s.nz(0, 0.04, 1900, 900, 0.05 * v, "bandpass", 1)
-	_rattle(s, 0, v, kit)
 
 
 static func _sound(s: Synth, name: String) -> void:
@@ -160,16 +205,6 @@ static func _sound(s: Synth, name: String) -> void:
 		"ui":
 			s.tn(0, 0.035, 640, 520, 0.07 * v, "triangle")
 			s.nz(0, 0.02, 3000, 1500, 0.03 * v, "bandpass", 2)
-		"coin":
-			s.ring(0, 0.22, s.rnd(2700, 3000), Synth.STEEL.slice(0, 4), 0.05 * v)
-			s.ring(0.06, 0.3, s.rnd(3300, 3700), Synth.STEEL.slice(0, 4), 0.05 * v)
-			s.ring(0.13, 0.25, s.rnd(2900, 3400), Synth.STEEL.slice(0, 3), 0.03 * v)
-		"cloth":
-			s.nz(0, 0.16, 1300, 600, 0.4 * v, "bandpass", 0.8, 0.04)
-			s.nz(0.12, 0.2, 900, 450, 0.35 * v, "bandpass", 0.8, 0.06)
-		"open":
-			s.tn(0, 0.28, 74, 96, 1.1 * v, "sawtooth", 0.06, s.rnd(600, 900), 9)
-			s.nz(0.16, 0.12, 700, 200, 0.5 * v)
 		"eat":
 			for i in 3:
 				s.nz(i * 0.24, 0.08, s.rnd(1000, 1400), 450, 0.8 * v, "bandpass", 2)
@@ -181,12 +216,6 @@ static func _sound(s: Synth, name: String) -> void:
 			for i in 2:
 				s.nz(i * 0.38, 0.25, 5200 + i * 200, 3700, 0.7 * v, "bandpass", 6, 0.03)
 				s.ring(i * 0.38 + 0.02, 0.2, s.rnd(4200, 5200), [[1, 1, 1]], 0.01 * v)
-		"lock":
-			s.tn(0, 0.03, 1600, 900, 0.3 * v, "square")
-			s.ring(0, 0.08, 2400, [[1, 1, 1], [1.6, 0.5, 0.6]], 0.03 * v)
-			s.tn(0.14, 0.05, 700, 300, 0.4 * v, "square")
-			s.nz(0.14, 0.2, 500, 120, 0.4 * v)
-			s.tn(0.26, 0.4, 68, 92, 0.25 * v, "sawtooth", 0.1, s.rnd(500, 800), 8)
 		"find":
 			s.tn(0, 0.05, 880, 990, 0.06 * v, "triangle")
 		"bell":
@@ -262,8 +291,6 @@ static func _sound(s: Synth, name: String) -> void:
 			var f: float = s.pick([4200.0, 4500.0])
 			for i in 3:
 				s.chirp(i * 0.045, 0.028, f, f, 1.0)
-		"creak":
-			s.tn(0, s.rnd(0.3, 0.7), s.rnd(58, 80), s.rnd(70, 100), 1.0, "sawtooth", 0.1, s.rnd(600, 1100), 9)
 		"tabor":
 			s.tn(0, 0.22, 92, 46, 0.9)
 			s.nz(0, 0.1, 300, 80, 0.5)

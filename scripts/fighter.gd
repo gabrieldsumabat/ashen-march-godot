@@ -171,7 +171,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			spend(cost)
 			say("Blocked" if front else "Blocked from behind")
 			on_blocked(heavy)
-			_stumble_from(from, heavy)
+			_stumble_from(from, heavy, not front)
 			return "block"
 		stamina = 0.0
 		stam_delay = 0.7
@@ -203,7 +203,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 
 const BROKEN_STAGGER := 1.5   # seconds reeling after a heavy breaks you
 const BROKEN_REGEN_DELAY := 2.5   # seconds before breath starts coming back after a break
-const BROKEN_PUSH := 1.8      # times the stumble shove: sent staggering back
+const BROKEN_PUSH := 1.2      # times a blocked heavy's shove: sent staggering back
 
 
 func _broken_by(from: Fighter) -> void:
@@ -212,9 +212,8 @@ func _broken_by(from: Fighter) -> void:
 	stam_delay = BROKEN_REGEN_DELAY
 	var away := global_position - from.global_position
 	away.y = 0.0
-	var w := from.weapon_weight()
 	stagger(BROKEN_STAGGER, 3.0)
-	on_stumble(BROKEN_STAGGER, away.normalized() * STUMBLE_PUSH * w * BROKEN_PUSH)
+	on_stumble(BROKEN_STAGGER, away.normalized() * GuardRules.push(from.weapon_weight(), 1.0, true) * BROKEN_PUSH)
 
 
 func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut") -> void:
@@ -275,7 +274,7 @@ func _footfalls(dt: float) -> void:
 
 
 func footfall(speed: float) -> void:
-	Sounds.step(get_parent(), global_position, Sounds.kit_of(armor), -8.0 + speed * 1.6)
+	Sounds.step(get_parent(), global_position, Sounds.kit_of(armor), -2.0 + speed * 1.2)
 
 
 func _die(from: Fighter) -> void:
@@ -339,24 +338,15 @@ func weapon_weight() -> float:
 	return 1.0
 
 
-const STUMBLE_HEAVY := 0.22   # seconds of stumble per unit of the attacker's weapon weight, heavy blow
-const STUMBLE_LIGHT := 0.3    # light blows: only weapons heavier than 1.1 rock a guard, this much per unit over
-const STUMBLE_PUSH := 2.2     # m/s of shove per unit of weight
-
-
-func _stumble_from(from: Fighter, heavy: bool) -> void:
-	## A blocked blow still has weight behind it: a heavy rocks the guard (and a big weapon's light
-	## blows do a little), shoving the blocker back. Unlike a stagger the guard stays up, but there
-	## is no attacking or dodging until they find their feet. A heavier weapon of one's own braces it.
-	var w := from.weapon_weight()
-	var brace := sqrt(clampf(weapon_weight(), 0.8, 1.6))
-	var t := (STUMBLE_HEAVY * w if heavy else maxf(0.0, w - 1.1) * STUMBLE_LIGHT) / brace
-	if t < 0.03:
-		return
+## A blocked blow still lands like a hit (GuardRules): the blocker is shoved back and stunned for a
+## moment. Unlike a stagger the guard stays up, but there is no attacking or dodging until they
+## find their feet.
+func _stumble_from(from: Fighter, heavy: bool, behind := false) -> void:
+	var t := GuardRules.stun(from.weapon_weight(), weapon_weight(), heavy, behind)
 	var away := global_position - from.global_position
 	away.y = 0.0
 	stumble_t = maxf(stumble_t, t)
-	on_stumble(t, away.normalized() * STUMBLE_PUSH * w / brace * (1.0 if heavy else 0.5))
+	on_stumble(t, away.normalized() * GuardRules.push(from.weapon_weight(), weapon_weight(), heavy, behind))
 
 
 func on_stumble(_t: float, push: Vector3) -> void:

@@ -2,8 +2,12 @@ class_name WarbandBridge
 extends Node
 ## Gives the director's parties bodies and keeps the two in step:
 ##   - each member is a Raider in its faction's coloured sash, walking to the director's orders
-##     in formation until one of them notices you; then the whole party fights with the roles
-##     its tactic gives (press, flank, hold)
+##     in formation, watching as he goes (Senses: he sees only where he looks, never through a
+##     wall, and comes to look at what he half sees or hears)
+##   - once one of them is sure of you the whole party turns on you, by its mood: a bold or
+##     savage party fights, with the roles its tactic gives (press, flank, hold), dealt out
+##     afresh each second to whoever is best placed; a wary one warns you off and fights if you
+##     crowd it; a timid one gives ground. Men of the same side near by come to look.
 ##   - positions, fights and deaths go back to the director
 ##   - the dead become searchable bodies with what they carried
 ## Above each enemy a pip shows what they know: white unaware, amber watching, red fighting,
@@ -34,6 +38,10 @@ var _dice: Dice
 var brawls: Brawls
 var _brawl_t := 0.0
 const BRAWL_EVERY := 0.5
+var _roles_t := 0.0
+const ROLES_EVERY := 1.0
+const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
+var _provoked := {}           # band id -> true once a wary or timid party has been given cause
 
 
 func setup(raid_scene: Node3D, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
@@ -45,8 +53,13 @@ func setup(raid_scene: Node3D, dir: RaidDirector, raid_state: RaidState, you: Pl
 	brawls = Brawls.new(self)
 	Raider.tokens.clear()
 	Raider.max_attackers = 1
+	Raider.layout = MapDb.layout(raid.map_id)
 	for b in director.bands:
 		spawn(b)
+
+
+func _exit_tree() -> void:
+	Raider.layout = null
 
 
 func spawn(b: Warband) -> void:
@@ -72,6 +85,7 @@ func spawn(b: Warband) -> void:
 		_dress(r, b, i)
 		r.died.connect(_on_died.bind(b.id, i))
 		r.noticed.connect(_on_noticed.bind(b.id))
+		r.provoked.connect(_on_provoked.bind(b.id))
 		list.append(r)
 	bodies[b.id] = list
 
@@ -103,7 +117,12 @@ func _physics_process(dt: float) -> void:
 		brawls.step()
 	_forget_freed()
 	_chatter(dt)
-	var rushing := false
+	Raider.dusk = raid.darkness()
+	Raider.raid_time = raid.elapsed
+	_roles_t += dt
+	var deal := _roles_t >= ROLES_EVERY
+	if deal:
+		_roles_t = 0.0
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
 		if list.is_empty():
@@ -117,13 +136,37 @@ func _physics_process(dt: float) -> void:
 				if r and not r.dead:
 					r.flee()
 		elif b.engaged:
-			rushing = rushing or b.tactic == "rush"
+			if deal:
+				_deal_roles(b, list)
 			_watch_for_disengage(b, list, dt)
 		else:
 			_walk(b, list)
 		_report(b, list)
 		_update_pips(b, list)
-	Raider.max_attackers = 2 if rushing else 1
+
+
+## The parts in a fight are dealt out afresh each second: the one best placed presses, the next
+## flank or hold. A man who is staggered or short of breath drops back; a captain stays in front.
+func _deal_roles(b: Warband, list: Array) -> void:
+	var order := []
+	var score := {}
+	for i in list.size():
+		var r: Raider = list[i]
+		if r == null or r.dead or not r.engaged:
+			continue
+		var s := r.global_position.distance_to(r.target.global_position if r.target and is_instance_valid(r.target) else player.global_position)
+		if r.role == "press":
+			s -= 2.5
+		if r.boss_voice:
+			s -= 30.0
+		if r.stagger_t > 0.0 or r.stamina < r.max_stamina * 0.22:
+			s += 4.5
+		order.append(i)
+		score[i] = s
+	order.sort_custom(func(x: int, y: int) -> bool: return score[x] < score[y])
+	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order)
+	for i in order:
+		(list[i] as Raider).role = roles[i]
 
 
 ## A man who breaks and runs frees himself once he is out of sight; nothing may touch him after.
@@ -146,14 +189,12 @@ func _walk(b: Warband, list: Array) -> void:
 	var leader: Raider = _leader(list)
 	if leader == null:
 		return
-	var notice := b.engage_range()
 	var heading := leader.global_transform.basis
 	var waypoint := _next_waypoint(b, leader)
 	for i in list.size():
 		var r: Raider = list[i]
 		if r == null or r.dead:
 			continue
-		r.notice_range = notice
 		if r == leader:
 			r.has_order = b.has_dest
 			r.order_pos = _ground(waypoint)
@@ -181,15 +222,22 @@ func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
 	return points[0] if not points.is_empty() else b.dest
 
 
+## A party gives up the fight when it has lost you: every man of it has gone to look for you
+## instead (Raider._hunt_lost), or you are far off for a while.
 func _watch_for_disengage(b: Warband, list: Array, dt: float) -> void:
 	if brawls.is_brawling(b.id):
 		_lost[b.id] = 0.0
 		return
 	var near := false
+	var fighting := false
 	for r in list:
-		if r and not r.dead and r.global_position.distance_to(player.global_position) < DISENGAGE_DISTANCE:
-			near = true
-	if near and not player.dead:
+		if r and not r.dead:
+			fighting = fighting or r.engaged
+			if r.global_position.distance_to(player.global_position) < DISENGAGE_DISTANCE:
+				near = true
+	if not fighting:
+		_lost[b.id] = DISENGAGE_AFTER
+	elif near and not player.dead:
 		_lost[b.id] = 0.0
 		return
 	_lost[b.id] = float(_lost.get(b.id, 0.0)) + dt
@@ -206,16 +254,63 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	var b := director.band(band_id)
 	if b == null or b.engaged:
 		return
-	who.voice("roar" if who.boss_voice else "alert", 4.0)
 	director.report_engaged(band_id, true)
+	var stance := _stance(b)
+	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", 4.0)
 	var roles := b.roles()
 	var list: Array = bodies.get(band_id, [])
 	for i in list.size():
 		var r: Raider = list[i]
 		if r and not r.dead:
 			r.role = roles[i]
+			r.standoff = stance
+			r.crowd = b.engage_range()
+			r.warn_t = 0.0
+			r.attackers = StrategyBook.attackers(b.tactic, b.aggression)
 			r.engage()
-	director.say("%s have seen you: they %s." % [b.display_name(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
+	match stance:
+		0:
+			director.say("%s have seen you: they %s." % [b.display_name(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
+		1:
+			director.say("%s square up to you and do not move. \"%s\"" % [b.display_name(), _dice.pick(WARNINGS)], "info", b.faction)
+		2:
+			director.say("%s back off with their hands wide. \"%s\"" % [b.display_name(), _dice.pick(PLEAS)], "info", b.faction)
+	_alert_kin(b, who)
+
+
+## What a wary party says to warn you off, and what a timid one says as it backs away.
+const WARNINGS := ["That is ours. Walk on.", "Not one step nearer.", "Find your own. Go on."]
+const PLEAS := ["No quarrel. No quarrel.", "We are going. Leave it.", "Easy. Easy now."]
+
+
+## 0 fights; 1 warns you off (wary); 2 gives ground (timid). Given cause, any party fights.
+func _stance(b: Warband) -> int:
+	if _provoked.get(b.id, false) or b.aggression >= 2:
+		return 0
+	return 1 if b.aggression == 1 else 2
+
+
+## A wary or timid party has had enough of you: every man of it sets on you.
+func _on_provoked(who: Raider, band_id: int) -> void:
+	var b := director.band(band_id)
+	if b == null or _provoked.get(band_id, false):
+		return
+	_provoked[band_id] = true
+	who.voice("alert", 4.0)
+	for r in members(b):
+		r.standoff = 0
+		r.engage()
+	director.say("%s have had enough of you." % b.display_name(), "threat", b.faction)
+
+
+## The shout carries: men of the same side near by who are not fighting come to look.
+func _alert_kin(b: Warband, who: Raider) -> void:
+	for other: Warband in director.bands:
+		if other == b or other.engaged or other.faction != b.faction or other.band_no != b.band_no:
+			continue
+		for r in members(other):
+			if r.global_position.distance_to(who.global_position) < KIN_HEAR:
+				r.come_to_look(player.global_position, 0.8, "huh")
 
 
 func _on_died(who: Fighter, band_id: int, index: int) -> void:

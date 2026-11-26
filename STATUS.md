@@ -35,8 +35,10 @@ and set out when the journey's four needs are met.
   ruined limbs, the medicines that treat them, wounds carried home and healed overnight or by
   Brother Anselm. A body diagram on the HUD.
 - **Sound:** made in code as the browser version made it, baked once (`tools/bake_sounds.gd`):
-  footfalls by ground and armour, blows, men's voices (cries, shouts, talk, whistling), the place
-  (wind, fire, water, birds, owl, the drone and tabor of a fight), the cellar's lute, stings.
+  men's voices (cries, shouts, talk, whistling), the place (wind, fire, water, birds, owl, the
+  drone and tabor of a fight), the cellar's lute, stings. Footfalls by ground, blows on flesh,
+  mail and plate, cloth, coin and creaks are recorded (Kenney, CC0). Enemy footfalls are heard
+  45 m off and placed left, right and behind you.
 - **Inventory:** a full-screen Tarkov-style screen: you (body and equipment), your belt, pack
   and pouch, and the chest or body you search; a fallen man keeps everything he wore. Every item
   has its picture, drawn as the browser version drew it.
@@ -45,11 +47,14 @@ and set out when the journey's four needs are met.
 - **Party (co-op):** the session rules for drop-in co-op on the host's session and a validated
   message format. No network transport yet; the demo runs a party of one through it.
 - **UI:** colour drives every interaction: green you can, amber at a cost, red you can't, gold
-  the story wants it, blue locked. Faction and trader colours on sashes, cards and messages.
+  the story wants it, blue locked. Faction and trader colours on sashes, cards and messages. The
+  camp is laid out as the browser version laid it out: yourself and the stash always in view,
+  the traders (drag to sell), quests, journey, cellar and going up in tabs beside them. A serif
+  face (Georgia) throughout, and the whole UI scales with the window.
 
 ### Tests
 
-288 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+318 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -78,8 +83,12 @@ compiles every script in the project.
 
 Six types share one skeleton: levy, thrall, marauder, raider, halberdier, knight. In a raid they
 belong to the director's parties and wear their faction's coloured sash; they walk their orders
-until one notices you, then the whole party fights in its tactic's roles. Bodies ragdoll and can
-be searched.
+watching as the browser version's men did: they see only where they look and never through a
+wall, grow sure of you over a moment, come to look at what they half see or hear, and search
+where they lost you. Once sure, a bold party fights in its tactic's roles (dealt afresh each
+second, two or three swinging at once); a wary one warns you off; a timid one gives ground.
+Bandits back away from a raised guard. A blocked blow shoves you back and stuns you for about
+half a second. Bodies ragdoll and can be searched.
 
 ### Art
 

@@ -26,6 +26,20 @@ The Poly Haven files were fetched for the browser version on 2026-11-24 and copi
 CC0 1.0 is a public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/): credit is
 not required, but given here anyway.
 
+## Recorded sound
+
+| Folder | Made from | Licence |
+|---|---|---|
+| `kenney/impact/` | Kenney, *Impact Sounds* 1.0 (footsteps on grass, concrete, wood, snow; blows on metal, wood, flesh), https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| `kenney/rpg/` | Kenney, *RPG Audio* (footsteps, cloth, coins, latches, creaks, doors), https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+
+Downloaded 2026-11-26 (audio and licence files only; each pack's `License.txt` is beside its
+sounds). `SoundBook.recorded` says which file plays as which sound. The rest of the game's sound
+is made in code (`game/audio/`, baked to `sounds/`).
+
+The camp's serif face is Georgia, a font that ships with Windows, named in `ui/serif.tres`: the game
+ships no font file.
+
 ## Source packs (on disk, not in git)
 
 The bake tools read these. They are git-ignored, and the game never loads them.

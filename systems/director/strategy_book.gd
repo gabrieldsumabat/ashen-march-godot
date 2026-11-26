@@ -25,13 +25,14 @@ const STRATEGIES := {
 	"prowl": {"objective": "prowl", "tactic": "rush", "label": "prowling"},
 }
 
-## attackers: how many may swing at once. engage: metres at which a bold party commits.
-## break_chance: the odds fodder run when their elite falls.
+## attackers: how many may swing at once (a savage party one more). crowd: how near you may come
+## to a wary party that has seen you before it sets on you. break_chance: the odds fodder run when
+## their elite falls.
 const TACTICS := {
-	"line": {"label": "holds a line", "attackers": 1, "engage": 14.0, "break_chance": 0.6},
-	"rush": {"label": "rushes", "attackers": 2, "engage": 18.0, "break_chance": 0.25},
-	"flank": {"label": "flanks", "attackers": 1, "engage": 16.0, "break_chance": 0.5},
-	"skirmish": {"label": "skirmishes", "attackers": 1, "engage": 10.0, "break_chance": 0.8},
+	"line": {"label": "holds a line", "attackers": 2, "crowd": 6.0, "break_chance": 0.6},
+	"rush": {"label": "rushes", "attackers": 3, "crowd": 8.0, "break_chance": 0.25},
+	"flank": {"label": "flanks", "attackers": 2, "crowd": 7.0, "break_chance": 0.5},
+	"skirmish": {"label": "skirmishes", "attackers": 2, "crowd": 4.5, "break_chance": 0.8},
 }
 
 const BOOK := {
@@ -92,15 +93,22 @@ static func tactic_of(strategy: String) -> String:
 
 ## One role per member (dead members get ""). Elites take the front.
 static func roles_for(tactic: String, units: Array, alive: Array) -> Array[String]:
-	var roles: Array[String] = []
-	roles.resize(units.size())
-	roles.fill("")
 	var order := []
 	for i in units.size():
 		if alive[i]:
 			order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return FactionDb.is_elite(units[a]) and not FactionDb.is_elite(units[b]))
+	return roles_in_order(tactic, units, order)
+
+
+## The roles dealt out down a line of members (indices into units), the first the one best placed
+## to take the front: as the browser version did each second, so that when the man in front falls,
+## tires or is beaten back, the parts move up.
+static func roles_in_order(tactic: String, units: Array, order: Array) -> Array[String]:
+	var roles: Array[String] = []
+	roles.resize(units.size())
+	roles.fill("")
 	for n in order.size():
 		var i: int = order[n]
 		match tactic:
@@ -117,14 +125,17 @@ static func roles_for(tactic: String, units: Array, alive: Array) -> Array[Strin
 	return roles
 
 
-## How close you can come before a party commits to the fight, by its mood.
+## How many of a party may swing at you at once.
+static func attackers(tactic: String, aggression: int) -> int:
+	return int(TACTICS[tactic].attackers) + (1 if aggression >= 3 else 0)
+
+
+## How near you may come, once a party has seen you, before it sets on you: a bold or savage party
+## at once, a wary one only if you crowd it, a timid one never (it gives ground instead).
 static func engage_range(tactic: String, aggression: int) -> float:
-	var base: float = TACTICS[tactic].engage
 	match aggression:
 		0:
-			return 0.0          # timid: never starts it
+			return 0.0
 		1:
-			return base * 0.45  # wary: only if you crowd them
-		3:
-			return base * 1.3
-	return base
+			return float(TACTICS[tactic].crowd)
+	return INF

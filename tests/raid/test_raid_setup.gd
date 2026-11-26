@@ -71,3 +71,14 @@ func _total_items(r: RaidState) -> int:
 
 func _ids(g: ItemGrid) -> Array:
 	return g.items().map(func(it: Item) -> String: return "%s×%d" % [it.id, it.count])
+
+
+func when_the_raid_begins_then_it_is_light_and_by_its_end_it_is_near_dark() -> void:
+	var r := RaidState.new()
+	r.duration = 1000.0
+	r.elapsed = 100.0
+	expect_near(r.darkness(), 0.0, 0.001)
+	r.elapsed = 650.0
+	expect(r.darkness() > 0.3 and r.darkness() < 0.7)
+	r.elapsed = 1000.0
+	expect_near(r.darkness(), 1.0, 0.001)

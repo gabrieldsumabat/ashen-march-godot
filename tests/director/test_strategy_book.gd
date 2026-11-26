@@ -52,6 +52,30 @@ func when_a_party_is_timid_then_it_never_starts_a_fight() -> void:
 	expect_near(StrategyBook.engage_range("rush", 0), 0.0, 0.0001)
 
 
-func when_a_party_is_wary_then_you_must_come_close_before_it_commits() -> void:
-	expect(StrategyBook.engage_range("line", 1) < StrategyBook.engage_range("line", 2))
-	expect(StrategyBook.engage_range("line", 3) > StrategyBook.engage_range("line", 2))
+func when_a_party_is_wary_then_you_must_crowd_it_before_it_commits() -> void:
+	var r := StrategyBook.engage_range("line", 1)
+	expect(r > 2.0 and r < 10.0, "%.1f m" % r)
+
+
+func when_a_party_is_bold_then_it_sets_on_you_as_soon_as_it_has_seen_you() -> void:
+	expect_eq(StrategyBook.engage_range("line", 2), INF)
+	expect_eq(StrategyBook.engage_range("skirmish", 3), INF)
+
+
+func when_the_man_in_front_falls_back_then_the_nearest_takes_his_part() -> void:
+	var units := ["levy", "levy", "levy", "levy"]
+	expect_eq(StrategyBook.roles_in_order("flank", units, [0, 1, 2, 3]), ["press", "flank", "flank", "hold"] as Array[String])
+	expect_eq(StrategyBook.roles_in_order("flank", units, [3, 1, 2, 0]), ["hold", "flank", "flank", "press"] as Array[String])
+
+
+func when_a_party_rushes_then_more_of_them_swing_at_once_than_when_it_holds_a_line() -> void:
+	expect(StrategyBook.attackers("rush", 2) > StrategyBook.attackers("line", 2))
+
+
+func when_a_party_is_savage_then_one_more_swings_at_once() -> void:
+	expect_eq(StrategyBook.attackers("line", 3), StrategyBook.attackers("line", 2) + 1)
+
+
+func when_any_party_fights_then_more_than_one_may_swing_at_you() -> void:
+	for t in StrategyBook.TACTICS:
+		expect(StrategyBook.attackers(t, 2) >= 2, t)

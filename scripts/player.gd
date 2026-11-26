@@ -56,6 +56,10 @@ var lean_z := 0.0             # the head's lean into sideways movement
 var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
 const REEL_SHARE := 0.45
 const REEL_FADE := 0.05       # fraction of the reel left after a second
+var shove := Vector3.ZERO     # knocked back by a blocked blow: it carries you whatever you press
+const SHOVE_FADE := 0.007     # fraction of the shove left after a second (gone in about a fifth)
+const STUNNED_FEET := 0.1     # how much of your pace is your own while you find your feet
+var impact_flash := 0.0       # a blow on the guard dims the edges of sight, as a hit reddens them
 const JOLT_STIFF := 260.0
 const JOLT_DAMP := 22.0
 var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
@@ -641,17 +645,19 @@ func on_blocked(heavy: bool) -> void:
 	var side := _blow_side()
 	if side.z > 0.0:
 		strength *= 1.4   # from behind: the guard is twisted round to meet it
+	# it lands like a hit: the head is thrown back, sight dims at the edges, the breath is knocked
+	# out of you (the shove and the stun come with it: on_stumble)
 	jolt_v += Vector3(-side.x * 0.55, 0.3, 1.2) * strength
-	kick_rot += Vector2(0.035, -side.x * 0.03) * strength
-	shake = 0.55 * strength
-	block_roll += -side.x * 0.035 * strength
-	if last_attacker and is_instance_valid(last_attacker):
-		var away := global_position - last_attacker.global_position
-		away.y = 0.0
-		walk_vel += away.normalized() * 1.2 * strength   # the heavy shove comes with the stumble
+	kick_rot += Vector2(0.06, -side.x * 0.04) * strength
+	shake = 0.6 * strength
+	block_roll += -side.x * 0.05 * strength
+	impact_flash = minf(1.0, 0.55 * strength)
 	var at := _guard_contact()
 	Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP * 0.4, 26 if heavy else 16)
 	Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
+	Fx.sound(self, "thud", global_position + Vector3.UP * 1.2, -2.0 if heavy else -6.0)
+	if heavy:
+		voice("oof", -4.0)
 
 
 func weapon_weight() -> float:
@@ -659,8 +665,10 @@ func weapon_weight() -> float:
 
 
 func on_stumble(t: float, push: Vector3) -> void:
-	# rocked back on your heels: shoved, the guard pressed down toward you, the head dips
-	walk_vel += push
+	# rocked back on your heels: shoved, the guard pressed down toward you, the head dips; what
+	# you were doing with your feet is lost
+	shove += push
+	walk_vel *= 0.2
 	if t >= Fighter.BROKEN_STAGGER:
 		reel = push * REEL_SHARE   # broken: you keep staggering back for a while, not just one shove
 	jolt_v += Vector3(0.0, -0.4, 0.8) * minf(t / 0.25, 1.6)
@@ -790,7 +798,7 @@ func _move(dt: float) -> void:
 	if stagger_t > 0.0:
 		speed *= 0.35
 	elif stumble_t > 0.0:
-		speed *= 0.5   # finding your feet after a heavy blow on the guard
+		speed *= STUNNED_FEET   # finding your feet after a blow on the guard
 	if leg_hurt_t > 0.0:
 		leg_hurt_t -= dt
 		speed *= 0.7
@@ -810,7 +818,7 @@ func _move(dt: float) -> void:
 			dodge_vel = Vector3.ZERO
 	else:
 		walk_vel = walk_vel.move_toward(target, rate * dt)
-		flat = walk_vel + dodge_vel + reel           # dodge_vel here only carries a lunge; reel: knocked back
+		flat = walk_vel + dodge_vel + shove + reel   # dodge_vel here only carries a lunge; shove and reel: knocked back
 		dodge_vel = dodge_vel.move_toward(Vector3.ZERO, 26.0 * dt)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -837,6 +845,10 @@ func _camera_feel(dt: float) -> void:
 	jolt += jolt_v * dt
 	block_roll = lerpf(block_roll, 0.0, 1.0 - pow(0.002, dt))
 	reel = reel * pow(REEL_FADE, dt)
+	shove = shove * pow(SHOVE_FADE, dt)
+	impact_flash = maxf(0.0, impact_flash - dt * 2.2)
+	# stunned on the guard: the head sags while you find your feet
+	cam.position.y -= 0.06 * clampf(stumble_t / 0.3, 0.0, 1.0)
 	var side_v := transform.basis.x.dot(velocity)
 	# a dodge dips the head and leans into it
 	var dodging := dodge_t > 0.0
@@ -975,7 +987,7 @@ func _land(h: Dictionary) -> void:
 			shake = 0.18 if swing.heavy else 0.1
 			kick_rot += Vector2(-0.015, -signf(hand.position.x) * 0.02)
 			Fx.blood(get_parent(), point, (point - target.global_position - Vector3.UP).normalized() + Vector3.UP * 0.3, 26 if swing.heavy else 16)
-			Fx.sound(self, "flesh", point, 3.0 if swing.heavy else 0.0)
+			Fx.sound(self, Fx.blow_on(target.armor), point, 3.0 if swing.heavy else 0.0)
 			if target.has_method("hitstop"):
 				target.hitstop(hitstop)
 			if hits_this_swing >= swing.cleave:
@@ -1253,7 +1265,7 @@ func footfall(speed: float) -> void:
 				kit = "plate"
 			elif id.contains("mail") and kit == "":
 				kit = "mail"
-	Sounds.step(get_parent(), global_position, kit, (-16.0 if crouching else -10.0) + speed * 1.4)
+	Sounds.step(self, global_position, kit, (-20.0 if crouching else -14.0) + speed * 1.2, true)
 
 
 var _breath_t := 0.0

@@ -19,9 +19,9 @@ the real thing").
 
 | Browser | Godot |
 |---|---|
-| Footfalls by ground (grass, dirt, stone, wood, mud, water), with mail or plate rattle; enemies' footfalls heard before they are seen | Ported |
-| Weapon swish by weight; blows on flesh, on mail, on plate; parry, crack of bone | Ported (in the bank; mail, parry and crack not yet wired to their moments) |
-| Voices: a buzz and breath through three mouth resonances, slid between vowels: cries, grunts, pain, death, alerts ("To me!"), taunts; each man his own pitch; muffled in a closed helm | Ported (eight men's voices and two captains'; no closed-helm muffling yet) |
+| Footfalls by ground (grass, dirt, stone, wood, mud, water), with mail or plate rattle; enemies' footfalls heard before they are seen | Ported, and better: recorded footfalls and blows (Kenney, CC0), enemy steps heard 45 m off, full panning, dulled behind you |
+| Weapon swish by weight; blows on flesh, on mail, on plate; parry, crack of bone | Ported (flesh, mail and plate wired; parry and crack not yet wired to their moments) |
+| Voices: a buzz and breath through three mouth resonances, slid between vowels: cries, grunts, pain, death, alerts ("To me!"), taunts; each man his own pitch; muffled in a closed helm | Ported (eight men's voices and two captains'; no closed-helm muffling yet). Asked for next: recorded human voices speaking English (2026-11-26), waiting on a pack |
 | Idle sounds that give men away: talk through a wall, whistling, humming, a cough; two men talking | Ported |
 | Beasts: wolves (howls at dusk), boar, deer, hounds | Partial: wolves howl far off at dusk; no beasts in the raid yet |
 | The place: wind that gusts and whistles in walls, rain hiss and drops (drumming under a roof), fire breath and crackle, timbers creaking, birds by day, an owl at dusk | Ported (no rain, as in the browser) |
@@ -39,8 +39,8 @@ the real thing").
 | Rain that comes, slackens and comes again through the raid | Missing: the day's weather holds |
 | Wolves come down on whoever is still up there at dusk | Missing (no wolves) |
 | Yielding: a man whose nerve goes drops his weapon and begs; F sends him off, he leaves his kit and sometimes tells you where a chest is (`raid-combat.js` yielded / freeMan) | Missing |
-| Noise: footfalls, blows and shouts heard by men nearby; a thrown stone (G) lures them | Missing |
-| Sight blocked by walls (line of sight) | Partial: TileLayout.sees exists, the enemies don't use it |
+| Noise: footfalls, blows and shouts heard by men nearby; a thrown stone (G) lures them | Partial: blows and shouts carry 24 m; footfalls and the stone not yet |
+| Sight blocked by walls (line of sight); sight cones, dusk, crouching; awareness that builds; coming to look; searching where you were lost | Ported (2026-11-26: `Senses`) |
 | HUD: marks toward men who have half noticed you (amber when they come to look), where the last blows came from, a closed helm's slit, pain and blood at the edges, film grain | Partial: pips over heads, a hurt flash |
 | HUD: what the quests ask, on screen, with counts | Missing |
 | The way you went: your path over the map, where men fell, where it ended (the reckoning) | Missing |
@@ -82,7 +82,8 @@ the real thing").
 | Varied kit per man (bandits with cudgels, pitchforks, knives; sergeants with maces and poleaxes; shields) | Partial: one weapon per kind of man, from his 3D rig |
 | Beasts: wolves circling and closing in as the light goes, boar, deer to hunt for venison, war hounds that go for bandits | Missing |
 | Bowmen and crossbowmen | Missing (open: the player has no bows, but may enemies?) |
-| Wary groups warn you off before they fight; bandits back away from a raised guard | Partial |
+| Wary groups warn you off before they fight; bandits back away from a raised guard | Ported (2026-11-26) |
+| Roles dealt afresh each second to whoever is best placed; going round walls by the map in a fight; more than one man swinging at once | Ported (2026-11-26) |
 | Named bosses of the other maps: Hob Crowmaster, Captain Aldric | Missing (their maps aren't built) |
 | Faces that move: brows, lids, a mouth that follows the voice | Deferred (block people, decided 2026-11-26) |
 

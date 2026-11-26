@@ -1,0 +1,32 @@
+class_name GuardRules
+extends RefCounted
+## What a blocked blow does to the one who blocked it, as in Vermintide: the guard holds, but the
+## blow lands like a hit. You are shoved back off your feet and stunned for a moment, with no
+## swing and no dodge until you find them again. A heavier weapon hits the guard harder; a heavier
+## weapon of your own braces it.
+
+const STUN_LIGHT := 0.4     # seconds rocked by a blocked light blow of an arming sword
+const STUN_HEAVY := 0.55    # and by a blocked heavy
+const PUSH := 2.6           # m/s of shove from a blocked light blow of an arming sword
+const HEAVY_PUSH := 1.9     # a heavy shoves this many times harder
+const FROM_BEHIND := 1.3    # caught on the guard from the side or behind: twisted round, rocked more
+
+
+## Seconds you are stunned. weights: 1 is an arming sword.
+static func stun(attacker_weight: float, own_weight: float, heavy: bool, behind := false) -> float:
+	var t := (STUN_HEAVY if heavy else STUN_LIGHT) * sqrt(_hit(attacker_weight)) / _brace(own_weight)
+	return t * (FROM_BEHIND if behind else 1.0)
+
+
+## How hard you are shoved back, in m/s.
+static func push(attacker_weight: float, own_weight: float, heavy: bool, behind := false) -> float:
+	var v := PUSH * _hit(attacker_weight) / _brace(own_weight) * (HEAVY_PUSH if heavy else 1.0)
+	return v * (FROM_BEHIND if behind else 1.0)
+
+
+static func _hit(weight: float) -> float:
+	return clampf(weight, 0.6, 2.0)
+
+
+static func _brace(weight: float) -> float:
+	return sqrt(clampf(weight, 0.8, 1.6))

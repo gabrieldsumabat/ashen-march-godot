@@ -1,8 +1,8 @@
 class_name ItemArt
 extends RefCounted
 ## How an item tile is drawn, shared by grids, equipment slots and trader shelves, in the
-## Tarkov manner: the item's picture (ItemPictures) on a dark tile tinted by category, a short
-## name top-right, and around it:
+## browser version's manner: the item's picture (ItemPictures) on a dark tile tinted by category
+## (its name is in the tooltip), and around it:
 ##   underline  value tier (grey, green, blue, purple, gold)
 ##   star       gold, top-left: a quest wants this
 ##   dot        green, bottom-left: found in raid
@@ -28,10 +28,6 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 	ci.draw_rect(r.grow(-1), Color(0, 0, 0, 0.5), false, 1.0)
 	ci.draw_rect(Rect2(r.position + Vector2(2, r.size.y - 3), Vector2(r.size.x - 4, 2)), tier)
 	var font := ThemeDB.fallback_font
-	if r.size.x >= 38.0:
-		var short := short_name(item)
-		ci.draw_string_outline(font, r.position + Vector2(3, 12), short, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 10, 3, Color(0, 0, 0, 0.8))
-		ci.draw_string(font, r.position + Vector2(3, 12), short, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 10, Palette.TEXT)
 	if item.count > 1:
 		var n := "×%d" % item.count
 		ci.draw_string_outline(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 12, 3, Color(0, 0, 0, 0.85))
@@ -49,14 +45,6 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 		Icons.draw(ci, "star", r.position + Vector2(10, 10), 14.0, Palette.GOLD)
 	if item.contents and not item.contents.is_empty():
 		Icons.draw(ci, "pack", r.position + Vector2(10, r.size.y - 22), 11.0, Palette.TEXT_DIM)
-
-
-## The first word of the name, cut short: what Tarkov prints in a tile's corner.
-static func short_name(item: Item) -> String:
-	var words := item.display_name().split(" ")
-	var w: String = words[words.size() - 1] if words.size() > 1 and words[0].length() <= 3 else words[0]
-	return w.substr(0, 8)
-
 
 
 ## What you wear and carry, to compare a hovered item against (set by the camp and the raid).

@@ -1,7 +1,8 @@
 class_name TradersTab
-extends HBoxContainer
-## The traders: cards on the left (locked ones show how they come to you), the chosen trader's
-## goods in the middle, your stash on the right to sell from (double-click to sell to them).
+extends VBoxContainer
+## The traders, beside your stash as in the browser version: a row of them across the top (locked
+## ones say how they come to you), then the chosen one's standing and goods. Drag anything from
+## your stash or kit onto the trader to sell it to them, or right-click it for the best offer.
 
 const UNLOCK_ICON := {"time": "hourglass", "rescue": "chain", "ransom": "coin", "boss": "crown"}
 
@@ -13,72 +14,68 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 16)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 8)
 	if not camp.trade.is_unlocked(chosen, camp):
 		chosen = "maud"
-	add_child(_cards())
-	add_child(_stock())
-	add_child(_sell_column())
+	add_child(_choices())
+	add_child(_trader())
+	if chosen == "anselm":
+		add_child(_tending())
+	add_child(SellZone.new(self))
+	for e in _stock_entries():
+		add_child(e)
 
 
-func _cards() -> Control:
-	var col := UiKit.vbox(8)
-	col.custom_minimum_size.x = 330
+func _choices() -> Control:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	for tid in TraderDb.ORDER:
 		var t := TraderDb.get_trader(tid)
 		var open := camp.trade.is_unlocked(tid, camp)
 		var colour := Palette.trader(tid) if open else Palette.TEXT_FAINT
-		var card := UiKit.panel(Palette.PANEL_HI if tid == chosen else Palette.PANEL, colour if tid == chosen else Palette.BORDER, colour)
-		var v := UiKit.vbox(3)
-		card.add_child(v)
-		var top := UiKit.hbox(6)
-		top.add_child(UiKit.label(t.name, 17, colour))
-		top.add_child(UiKit.label(t.title, 13, Palette.TEXT_DIM))
-		top.add_child(UiKit.spacer())
+		var b := UiKit.button(t.name, colour if tid == chosen else Palette.BORDER, 14)
+		b.add_theme_color_override("font_color", colour)
+		b.disabled = not open
 		if open:
-			top.add_child(UiKit.Pips.new(camp.trade.level(tid), 4, colour))
-		else:
-			top.add_child(Icons.Glyph.new("lock", Palette.COLD, 16))
-		v.add_child(top)
-		if open:
-			v.add_child(UiKit.label(t.blurb, 12, Palette.TEXT_DIM, true))
-		else:
-			var hint := UiKit.hbox(5)
-			hint.add_child(Icons.Glyph.new(UNLOCK_ICON.get(t.unlock.kind, "dot"), Palette.WARN, 16))
-			hint.add_child(UiKit.label(camp.trade.unlock_hint(tid), 13, Palette.WARN))
-			v.add_child(hint)
-		if open:
-			var b := Button.new()
-			b.flat = true
-			b.set_anchors_preset(Control.PRESET_FULL_RECT)
-			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			b.pressed.connect(func() -> void:
 				chosen = tid
 				screen.refresh())
-			card.add_child(b)
-		col.add_child(card)
-	return col
+		else:
+			b.tooltip_text = camp.trade.unlock_hint(tid)
+		row.add_child(b)
+	return row
 
 
-func _stock() -> Control:
-	var col := UiKit.vbox(6)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _trader() -> Control:
 	var t := TraderDb.get_trader(chosen)
-	col.add_child(UiKit.label("%s sells" % t.name, 18, Palette.trader(chosen)))
-	if chosen == "anselm":
-		col.add_child(_tending())
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(560, 640)
-	var list := UiKit.vbox(4)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	var colour := Palette.trader(chosen)
+	var card := UiKit.panel(Palette.PANEL_HI, colour.darkened(0.3), colour)
+	var v := UiKit.vbox(4)
+	card.add_child(v)
+	var top := UiKit.hbox(8)
+	top.add_child(UiKit.label(t.name, 19, colour))
+	top.add_child(UiKit.label(t.title, 14, Palette.TEXT_DIM))
+	top.add_child(UiKit.spacer())
+	top.add_child(UiKit.label("Standing", 12, Palette.TEXT_DIM))
+	top.add_child(UiKit.Pips.new(camp.trade.level(chosen), 4, colour))
+	v.add_child(top)
+	v.add_child(UiKit.label(t.blurb, 13, Palette.TEXT_DIM, true))
+	var locked := []
+	for tid in TraderDb.ORDER:
+		if not camp.trade.is_unlocked(tid, camp):
+			locked.append("%s: %s" % [TraderDb.get_trader(tid).name, camp.trade.unlock_hint(tid)])
+	if not locked.is_empty():
+		v.add_child(UiKit.label("Not here yet. " + " · ".join(locked), 12, Palette.WARN, true))
+	return card
+
+
+func _stock_entries() -> Array[Control]:
+	var out: Array[Control] = []
 	var stock := TraderDb.stock(chosen)
 	for i in stock.size():
-		list.add_child(_stock_row(i, stock[i]))
-	col.add_child(scroll)
-	return col
+		out.append(_stock_row(i, stock[i]))
+	return out
 
 
 ## Brother Anselm tends your wounds, as in the browser version: all of them, for silver by the
@@ -92,6 +89,19 @@ func _tending() -> Control:
 			screen.toast("He works in silence. It hurts, and then it does not.", Palette.GOOD)
 			screen.refresh())
 	return b
+
+
+## Sells what was dropped on the trader: from the grid it was dragged out of.
+func sell(it: Item, from: ItemGrid) -> void:
+	var name: String = TraderDb.get_trader(chosen).name
+	var paid := camp.trade.sell(chosen, it, from, camp)
+	if paid > 0:
+		Sounds.flat(screen, "coin", -6.0)
+		screen.toast("Sold %s to %s for %d silver." % [it.display_name(), name, paid], Palette.GOLD)
+		Game.save()
+	else:
+		screen.toast("%s won't buy that." % name, Palette.BAD)
+	screen.refresh()
 
 
 func _stock_row(i: int, e: Array) -> Control:
@@ -118,8 +128,6 @@ func _stock_row(i: int, e: Array) -> Control:
 	price.add_child(UiKit.label("· %d left today" % camp.trade.stock_left(chosen, i), 12, Palette.TEXT_FAINT))
 	v.add_child(price)
 	h.add_child(v)
-	var need := int(e[1])
-	h.add_child(UiKit.Pips.new(need, need, Palette.GOOD if camp.trade.level(chosen) >= need else Palette.BAD))
 	var buy := UiKit.button("Buy", Palette.GOOD if why == "" else Palette.BAD, 13)
 	buy.disabled = why != ""
 	buy.tooltip_text = why
@@ -131,33 +139,8 @@ func _stock_row(i: int, e: Array) -> Control:
 		screen.refresh())
 	h.add_child(buy)
 	if why != "":
-		h.add_child(UiKit.label(why, 12, Palette.BAD))
+		v.add_child(UiKit.label(why, 12, Palette.BAD, true))
 	return row
-
-
-func _sell_column() -> Control:
-	var col := UiKit.vbox(6)
-	col.add_child(UiKit.label("Sell to %s: double-click" % TraderDb.get_trader(chosen).name, 15, Palette.trader(chosen)))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(10 * 32 + 16, 640)
-	var gv := GridView.new().setup(camp.stash, 32)
-	gv.wanted = screen.wanted_ids()
-	gv.offer_for = func(it: Item) -> String:
-		var p := camp.trade.sell_price(chosen, it)
-		return "%s pays %d" % [TraderDb.get_trader(chosen).name, p] if p > 0 else "%s won't buy this" % TraderDb.get_trader(chosen).name
-	gv.item_activated.connect(func(it: Item, _v: GridView) -> void:
-		var paid := camp.trade.sell(chosen, it, camp.stash, camp)
-		if paid > 0:
-			Sounds.flat(screen, "coin", -6.0)
-			screen.toast("Sold %s for %d silver." % [it.display_name(), paid], Palette.GOLD)
-			Game.save()
-		else:
-			screen.toast("%s won't buy that." % TraderDb.get_trader(chosen).name, Palette.BAD)
-		screen.refresh())
-	gv.item_context.connect(func(it: Item, v: GridView) -> void: screen.item_menu(it, v))
-	scroll.add_child(gv)
-	col.add_child(scroll)
-	return col
 
 
 ## A single item drawn as a tile, for lists.
@@ -167,7 +150,7 @@ class ItemTile:
 
 	func _init(it: Item) -> void:
 		item = it
-		custom_minimum_size = Vector2(52, 52)
+		custom_minimum_size = Vector2(48, 48)
 		tooltip_text = " "
 
 	func _draw() -> void:
@@ -175,3 +158,44 @@ class ItemTile:
 
 	func _make_custom_tooltip(_t: String) -> Object:
 		return ItemArt.tooltip(item)
+
+
+## Where you drop things to sell them to the trader (the browser version's "Drag things here").
+class SellZone:
+	extends PanelContainer
+	var tab: TradersTab
+	var _over := false
+	var _label: Label
+
+	func _init(t: TradersTab) -> void:
+		tab = t
+		custom_minimum_size.y = 46
+		_label = UiKit.label("Drag things here to sell them to %s" % TraderDb.get_trader(TradersTab.chosen).name, 14, Palette.TEXT_DIM)
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(_label)
+		_style()
+
+	func _style() -> void:
+		var sb := UiKit.panel_style(Palette.PANEL if not _over else Palette.PANEL_HI, Palette.GOLD if _over else Palette.BORDER)
+		sb.set_border_width_all(1 if not _over else 2)
+		add_theme_stylebox_override("panel", sb)
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		var ok: bool = data is Dictionary and data.get("item") is Item and data.get("source") is GridView
+		if ok:
+			var p := tab.camp.trade.sell_price(TradersTab.chosen, data.item)
+			_label.text = "%s pays %d" % [TraderDb.get_trader(TradersTab.chosen).name, p] if p > 0 else "%s won't buy this" % TraderDb.get_trader(TradersTab.chosen).name
+		if ok != _over:
+			_over = ok
+			_style()
+		return ok
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		tab.sell(data.item, (data.source as GridView).grid)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT or what == NOTIFICATION_DRAG_END:
+			_over = false
+			_label.text = "Drag things here to sell them to %s" % TraderDb.get_trader(TradersTab.chosen).name
+			_style()

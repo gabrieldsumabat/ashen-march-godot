@@ -673,13 +673,12 @@ func _sound_state() -> Dictionary:
 	for b: Warband in director.bands:
 		if b.engaged and b.pos.distance_to(here) < 40.0:
 			tension = 1.0
-	var k := raid.elapsed / maxf(1.0, raid.duration)
 	return {
 		"shelter": 1.0 if world.roofed.has(Sounds.layout.to_tile(here)) else 0.0,
 		"fire": clampf(1.0 - (fire_d - 1.5) / 12.0, 0.0, 1.0),
 		"water": clampf(1.0 - (water_d - 2.0) / 14.0, 0.0, 1.0),
 		"tension": tension,
-		"dusk": clampf((k - 0.45) / 0.4, 0.0, 1.0),
+		"dusk": raid.darkness(),
 		"wind": float(WIND.get(raid.weather, 0.5)),
 		"rain": 0.6 if raid.weather == "rain" else 0.0,
 	}

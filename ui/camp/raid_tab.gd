@@ -1,7 +1,8 @@
 class_name RaidTab
-extends HBoxContainer
-## Choosing where to go: each map's danger, raid length, today's sky and word from the hills,
-## who holds it (in faction colours) and how much is left to find. Then where to come in.
+extends VBoxContainer
+## Choosing where to go: a row of the places, then the chosen one in full (its danger, raid
+## length, today's sky and word from the hills, who holds it in faction colours, how much is left
+## to find). Then where to come in, and going up.
 
 static var map_id := "dunmere"
 static var start_id := "south_ford"
@@ -12,21 +13,34 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 14)
-	for id in MapDb.ORDER:
-		add_child(_map_card(id))
+	add_theme_constant_override("separation", 10)
+	add_child(UiKit.label("Where to go", 19, Palette.EMBER))
+	add_child(_places())
+	add_child(_map_card(map_id))
 	add_child(_go_column())
+
+
+func _places() -> Control:
+	var row := UiKit.hbox(6)
+	for id in MapDb.ORDER:
+		var m := MapDb.get_map(id)
+		var built: bool = m.built
+		var tier_col: Color = [Palette.GOOD, Palette.WARN, Palette.BAD][int(m.tier) - 1]
+		var b := UiKit.button(m.name if built else "%s (not yet)" % m.name, Palette.EMBER if id == map_id else tier_col.darkened(0.3), 14)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = not built
+		b.pressed.connect(func() -> void:
+			map_id = id
+			start_id = m.starts[0].id
+			screen.refresh())
+		row.add_child(b)
+	return row
 
 
 func _map_card(id: String) -> Control:
 	var m := MapDb.get_map(id)
-	var built: bool = m.built
-	var chosen := id == map_id
 	var tier_col: Color = [Palette.GOOD, Palette.WARN, Palette.BAD][int(m.tier) - 1]
-	var card := UiKit.panel(Palette.PANEL_HI if chosen else Palette.PANEL, Palette.EMBER if chosen else Palette.BORDER, tier_col)
-	card.custom_minimum_size = Vector2(340, 0)
-	if not built:
-		card.modulate.a = 0.55
+	var card := UiKit.panel(Palette.PANEL_HI, Palette.BORDER, tier_col)
 	var v := UiKit.vbox(6)
 	card.add_child(v)
 	v.add_child(UiKit.label(m.name, 20, Palette.TEXT))
@@ -66,31 +80,24 @@ func _map_card(id: String) -> Control:
 	lm.set_value(left, 1.0, "")
 	loot.add_child(lm)
 	v.add_child(loot)
-	if built:
-		var pick := UiKit.button("Choose" if not chosen else "Chosen", Palette.EMBER, 14)
-		pick.disabled = chosen
-		pick.pressed.connect(func() -> void:
-			map_id = id
-			start_id = m.starts[0].id
-			screen.refresh())
-		v.add_child(pick)
-	else:
-		v.add_child(UiKit.label("Not built yet in this demo", 13, Palette.BAD))
 	return card
 
 
 func _go_column() -> Control:
 	var col := UiKit.vbox(8)
-	col.custom_minimum_size.x = 300
 	var m := MapDb.get_map(map_id)
 	col.add_child(UiKit.label("Come in by", 16, Palette.EMBER))
+	var ways := HFlowContainer.new()
+	ways.add_theme_constant_override("h_separation", 6)
+	ways.add_theme_constant_override("v_separation", 6)
 	for s in m.starts:
 		var b := UiKit.button(s.name, Palette.EMBER if s.id == start_id else Palette.BORDER, 14)
 		var sid: String = s.id
 		b.pressed.connect(func() -> void:
 			start_id = sid
 			screen.refresh())
-		col.add_child(b)
+		ways.add_child(b)
+	col.add_child(ways)
 	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", 12, Palette.TEXT_DIM, true))
 	var weapon := camp.loadout.item_in("weapon")
 	if weapon == null:

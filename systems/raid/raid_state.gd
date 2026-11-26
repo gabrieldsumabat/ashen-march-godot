@@ -38,6 +38,12 @@ func is_dusk() -> bool:
 	return elapsed >= dusk_at()
 
 
+## How far the light has gone, 0 (day) to 1 (near dark): it starts going before dusk proper and
+## is all but gone by the end.
+func darkness() -> float:
+	return clampf((elapsed / maxf(1.0, duration) - 0.45) / 0.4, 0.0, 1.0)
+
+
 func is_over() -> bool:
 	return elapsed >= duration
 

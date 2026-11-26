@@ -134,10 +134,15 @@ static func take_token(r: Raider) -> bool:
 	tokens = tokens.filter(func(x): return is_instance_valid(x) and not x.dead)
 	if r in tokens:
 		return true
-	if _holders(r.target) >= max_attackers:
+	if _holders(r.target) >= r.attacker_limit():
 		return false
 	tokens.append(r)
 	return true
+
+
+## How many may swing at his target at once: his party's tactic says (attackers), else the arena's.
+func attacker_limit() -> int:
+	return attackers if attackers > 0 else max_attackers
 
 
 static func release_token(r: Raider) -> void:
@@ -151,7 +156,7 @@ static func _holders(t: Fighter) -> int:
 func is_waiting() -> bool:
 	if self in Raider.tokens:
 		return false
-	return _holders(target) >= max_attackers
+	return _holders(target) >= attacker_limit()
 
 
 ## Turn on someone else (the director's bridge uses this when factions clash near you).
@@ -166,18 +171,23 @@ func retarget(t: Fighter) -> void:
 # In a raid the director moves a party until one of them notices you (engaged = false). In the
 # arena everyone starts engaged.
 signal noticed(who: Raider)
+## A man of a wary or timid party who has been crowded, outstayed or struck: his party sets on you.
+signal provoked(who: Raider)
 var engaged := true
 var order_pos := Vector3.ZERO
 var has_order := false
 var order_speed := 1.4
-var notice_range := 14.0
+var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
+var attackers := 0             # how many of his party may swing at once (0: the arena's max_attackers)
 
 
 func engage() -> void:
 	if engaged or dead:
 		return
 	engaged = true
-	next_attack = now() + randf_range(0.8, 1.6)
+	looking = false
+	lost_t = 0.0
+	next_attack = now() + randf_range(0.3, 0.8)
 	noticed.emit(self)
 
 
@@ -185,12 +195,21 @@ func disengage() -> void:
 	if dead or not engaged:
 		return
 	engaged = false
+	standoff = 0
 	release_token(self)
 
 
-## Walk toward the director's order and watch for the target: in front of him and within
-## notice_range, or anywhere close, and he commits.
+## Walk toward the director's order. In a raid he watches as he goes (Senses): what he half sees
+## or hears he goes to look at, and once he is sure of you he commits. In the arena he notices
+## anyone in front of him and within notice_range, or anywhere close.
 func _follow_order(dt: float) -> void:
+	if layout:
+		_sense(dt)
+		if engaged:
+			return
+		if looking:
+			_look_about(dt)
+			return
 	var v := Vector3.ZERO
 	if has_order:
 		var to := order_pos - global_position
@@ -199,7 +218,7 @@ func _follow_order(dt: float) -> void:
 			v = to.normalized() * order_speed
 			rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-5.0 * dt))
 	_idle_move(v, dt)
-	if target == null or target.dead or notice_range <= 0.0:
+	if layout or target == null or target.dead or notice_range <= 0.0:
 		return
 	var to_t := target.global_position - global_position
 	var d := to_t.length()
@@ -208,8 +227,193 @@ func _follow_order(dt: float) -> void:
 		engage()
 
 
+# ------------------------------------------------------------------ what he notices (in a raid)
+# As the browser version had it: he sees you only where he is looking and no wall stands between,
+# grows sure of you over a moment (Senses), comes to look at what he half saw or heard, and when
+# he loses you in a fight he goes to where you were and searches the corners round about.
+
+## Set by a raid: the tile map (walls he cannot see through or walk through), the light, the clock.
+static var layout: TileLayout = null
+static var dusk := 0.0
+static var raid_time := 999.0
+const SENSE_EVERY := 0.12
+const LOOK_PACE := 0.55        # of his running pace, going to look
+const LOOK_GIVE_UP := 12.0     # seconds walking to a place before he gives it up
+const SEARCH_ROUND := 8.0      # metres round where he lost you that he searches
+const LOSE_AFTER := 10.0       # seconds chasing where you were before he stops and searches
+const NOISE_REACH := 24.0      # a fight is heard this far off
+var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
+var skill := 0.5
+var awareness := 0.0
+var sees_target := false
+var last_seen := Vector3.ZERO
+var lost_t := 0.0
+var looking := false
+var poi := Vector3.ZERO
+var look_t := 0.0
+var look_wait := 0.0
+var search_left := 0
+var _sense_t := 0.0
+var _path: Array[Vector2] = []
+var _path_goal := Vector2.INF
+var _path_t := 0.0
+
+
+func _sense(dt: float) -> void:
+	_sense_t -= dt
+	if _sense_t > 0.0:
+		return
+	_sense_t = SENSE_EVERY
+	sees_target = _can_see(target)
+	if sees_target:
+		last_seen = target.global_position
+		lost_t = 0.0
+		if engaged:
+			return
+		var crouched := _crouched(target)
+		var sight_m := Senses.sight(view, dusk, crouched, false, raid_time)
+		awareness += Senses.gain(global_position.distance_to(target.global_position), sight_m, crouched) * SENSE_EVERY
+		if awareness >= Senses.SURE:
+			engage()
+		elif awareness > Senses.SUSPECT and not looking:
+			come_to_look(target.global_position, awareness)
+	elif not engaged:
+		awareness = maxf(0.0, awareness - Senses.FADE * SENSE_EVERY)
+
+
+func _can_see(t: Fighter) -> bool:
+	if t == null or t.dead or not is_instance_valid(t):
+		return false
+	var to := t.global_position - global_position
+	var flat := Vector2(to.x, to.z)
+	var crouched := _crouched(t)
+	if flat.length() > Senses.sight(view, dusk, crouched, engaged, raid_time):
+		return false
+	var face := facing()
+	var where := "fighting" if engaged else ("looking" if looking else "idle")
+	if not Senses.in_view(where, Vector2(face.x, face.z), flat, crouched):
+		return false
+	return layout.sees(Vector2(global_position.x, global_position.z), Vector2(t.global_position.x, t.global_position.z))
+
+
+static func _crouched(t: Fighter) -> bool:
+	return t is Player and (t as Player).crouching
+
+
+## Something half seen or heard: he goes to look. search: how many corners round about he tries
+## once there, if it was you he lost.
+func come_to_look(at: Vector3, aware := 0.35, cry := "huh", search := 0) -> void:
+	if engaged or dead or state == "flee":
+		return
+	awareness = maxf(awareness, aware)
+	if not looking and cry != "" and randf() < 0.7:
+		voice(cry, -4.0)
+	looking = true
+	poi = at
+	look_t = 0.0
+	look_wait = randf_range(2.5, 4.0)
+	search_left = maxi(search_left, search)
+
+
+func _look_about(dt: float) -> void:
+	look_t += dt
+	var to := poi - global_position
+	to.y = 0.0
+	if to.length() > 1.2 and look_t < LOOK_GIVE_UP:
+		var way := _way_to(poi)
+		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-6.0 * dt))
+		_idle_move(way * SPEED * LOOK_PACE, dt)
+		return
+	_idle_move(Vector3.ZERO, dt)
+	rotation.y += 1.3 * dt          # turning about, looking
+	look_wait -= dt
+	if look_wait > 0.0:
+		return
+	if search_left > 0:
+		search_left -= 1
+		awareness = maxf(awareness, 0.5)
+		poi = _spot_near(last_seen, SEARCH_ROUND)
+		look_t = 0.0
+		look_wait = randf_range(1.5, 3.0)
+		return
+	looking = false
+	if randf() < 0.6:
+		voice("hmph", -4.0)
+
+
+## A place he could stand, somewhere round a point.
+func _spot_near(at: Vector3, radius: float) -> Vector3:
+	for i in 8:
+		var p := Vector2(at.x, at.z) + Vector2(randf_range(-radius, radius), randf_range(-radius, radius))
+		if layout.walkable_at(p):
+			return Vector3(p.x, at.y, p.y)
+	return at
+
+
+## Fighting, he has lost sight of you: to where he saw you last, at a run, and if you are not
+## there he gives up the fight and searches round about. Returns true while he is about it.
+func _hunt_lost(dt: float) -> bool:
+	lost_t += dt
+	var to := last_seen - global_position
+	to.y = 0.0
+	if to.length() > 1.5 and lost_t < LOSE_AFTER:
+		var way := _way_to(last_seen)
+		_idle_move(way * SPEED * 1.2, dt)
+		return true
+	disengage()
+	come_to_look(_spot_near(last_seen, 3.0), 0.6, "call", 3 if skill > 0.5 else 2)
+	return true
+
+
+## A fight is heard: men within reach of it who are not fighting come to look.
+static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
+	if layout == null or tree == null:
+		return
+	for f in tree.get_nodes_in_group("fighters"):
+		var r := f as Raider
+		if r and not r.engaged and not r.dead and r.global_position.distance_to(at) < reach:
+			r.come_to_look(at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.35)
+
+
+## Which way to go to reach a place: straight if nothing is in the way, else round by the tile
+## map's paths (replanned now and then, and when the place moves).
+func _way_to(goal: Vector3) -> Vector3:
+	var here := Vector2(global_position.x, global_position.z)
+	var to := Vector2(goal.x, goal.z)
+	var step := to
+	if layout and not layout.clear_walk(here, to):
+		_path_t -= get_physics_process_delta_time()
+		if _path.is_empty() or _path_t <= 0.0 or _path_goal.distance_to(to) > 2.5:
+			_path = layout.path(here, to)
+			_path_t = randf_range(0.8, 1.1)
+			_path_goal = to
+		while _path.size() > 1 and here.distance_to(_path[0]) < 0.7:
+			_path.pop_front()
+		if _path.size() > 1 and layout.clear_walk(here, _path[1]):
+			_path.pop_front()
+		if not _path.is_empty():
+			step = _path[0]
+	else:
+		_path.clear()
+	var d := Vector3(step.x - here.x, 0.0, step.y - here.y)
+	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
+
+
 var kind := "raider"
 var role := "press"            # squad role: "press" (front), "flank" (works round), "hold" (waits for an opening)
+## A party not set on blood (wary or timid: the bridge says) does not rush you once it has seen
+## you: it faces you and keeps its distance. 1 wary: holds its ground and warns you off, and sets
+## on you if you crowd it (crowd, metres) or will not go away. 2 timid: gives ground, and runs if
+## you press it. Strike any one of them and the matter is settled for all.
+var standoff := 0
+var crowd := 6.0
+var warn_t := 0.0
+const WARY_KEEP := 7.8
+const TIMID_KEEP := 11.5
+const TIMID_RUN := 4.7         # press a timid man this close and he runs for it
+const OUTSTAYED := 9.0         # seconds a wary man stands you within WARN_NEAR before he has had enough
+const WARN_NEAR := 14.0
+var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
 var atk_feint := false
 var no_block_until := 0.0      # after being baited by a feint
 var leg_hurt_t := 0.0          # limping
@@ -245,6 +449,9 @@ func _ready() -> void:
 	dmg_light = T.dmg[0]
 	dmg_heavy = T.dmg[1]
 	heavy_chance = 0.3 if (T.heavy as Array).size() > 0 else 0.0
+	var unit: Dictionary = FactionDb.UNITS.get(kind, {})
+	view = float(unit.get("view", view))
+	skill = float(unit.get("skill", skill))
 	var outfit: String = T.outfit
 	var weapon: String = T.weapon
 	pace = randf_range(0.9, 1.1) * float(T.pace)
@@ -370,6 +577,8 @@ func resists_stagger(power: float) -> bool:
 
 func on_hurt(heavy: bool, zone: String) -> void:
 	engage()
+	if standoff > 0:
+		provoked.emit(self)
 	if resists_stagger(last_hit_power):
 		# he takes the wound but the blow keeps coming
 		voice("oof")
@@ -477,7 +686,7 @@ func on_death(killer: Fighter) -> void:
 	_play("mx/hit_gut", 0.06, 1.0)
 	get_tree().create_timer(0.6).timeout.connect(func() -> void:
 		if is_instance_valid(self):
-			Sounds.at(get_parent(), "bodyfall" + ("_" + Sounds.kit_of(armor) if Sounds.kit_of(armor) != "" else ""), global_position, 0.0, 30.0))
+			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
 	await get_tree().create_timer(0.22).timeout
 	if is_instance_valid(self):
 		_ragdoll((global_position - killer.global_position).normalized() if killer else -facing())
@@ -528,6 +737,7 @@ func _physics_process(dt: float) -> void:
 	tick_fighter(dt)
 	leg_hurt_t = maxf(0.0, leg_hurt_t - dt)
 	arm_hurt_t = maxf(0.0, arm_hurt_t - dt)
+	backoff_t = maxf(0.0, backoff_t - dt)
 	state_t += dt
 	if dead:
 		velocity = Vector3.ZERO
@@ -539,6 +749,11 @@ func _physics_process(dt: float) -> void:
 	if target == null or target.dead:
 		_idle_move(Vector3.ZERO, dt)
 		return
+	if layout and state != "flee":
+		_sense(dt)
+		if not sees_target and state != "attack" and state != "hurt" and _hunt_lost(dt):
+			_locomotion()
+			return
 	var to := target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
@@ -635,7 +850,11 @@ func _physics_process(dt: float) -> void:
 				_set_state("recover")
 				_play(idle_anim, 0.25)
 				loco_anim = idle_anim
-				next_attack = now() + randf_range(2.0, 3.2)
+				# then he looks for the next moment, the quicker the better he is; now and then he
+				# gives ground first (the browser version's cadence)
+				next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill)
+				if randf() < 0.3:
+					backoff_t = randf_range(0.4, 0.9)
 				Raider.release_token(self)
 			# creep in during the wind-up, step through as the blow falls
 			# (the clips swing in place and fall short otherwise)
@@ -681,6 +900,10 @@ func _physics_process(dt: float) -> void:
 				_play(idle_anim, 0.2)
 			_idle_move(-fwd * 0.3, dt)
 			return
+
+	if standoff > 0 and target is Player:
+		_stand_off(dist, fwd, right, dt)
+		return
 
 	# ---- reading the opponent
 	if target is Player:
@@ -750,11 +973,11 @@ func _physics_process(dt: float) -> void:
 		var behind: Vector3 = target.global_position - target.facing() * 2.2 + Vector3.UP.cross(target.facing()) * circle_dir * 1.2
 		var to_spot := behind - global_position
 		to_spot.y = 0.0
-		move = to_spot.normalized() * clampf(to_spot.length(), 0.0, 1.0)
+		move = _way_to(behind) * clampf(to_spot.length(), 0.0, 1.0)
 	elif dist > far + 2.5:
-		move = fwd * 1.6                      # run in from range
+		move = _way_to(target.global_position) * 1.6   # run in from range, round what is in the way
 	elif dist > far:
-		move = fwd
+		move = _way_to(target.global_position)
 	elif dist < near - 0.6:
 		move = -fwd * 0.8
 	else:
@@ -769,6 +992,15 @@ func _physics_process(dt: float) -> void:
 				move = -fwd * 0.6 * step_pace
 			"rush":
 				move = fwd * step_pace if dist > near - 0.3 else Vector3.ZERO
+	# a bandit will not trade blows with a man who is ready for him: faced by a raised guard he
+	# gives ground and waits for a better moment; and anyone short of breath gives ground
+	if team.begins_with("bandits") and not boss_voice and target.guard_up and dist < float(T.reach) + 1.9 and backoff_t <= 0.0 and randf() < dt * 1.4:
+		backoff_t = randf_range(0.5, 1.1)
+	var winded := stamina < max_stamina * 0.22
+	if (backoff_t > 0.0 or winded) and dist < far + 2.0:
+		move = -fwd * 0.7
+		if layout and not layout.walkable_at(Vector2(global_position.x - fwd.x * 1.2, global_position.z - fwd.z * 1.2)):
+			move = right * circle_dir * 0.6   # a wall at his back: round the side instead
 	move *= pace * (0.55 if leg_hurt_t > 0.0 else 1.0)   # a cut leg makes him limp
 	# keep apart from the others
 	for f in get_tree().get_nodes_in_group("fighters"):
@@ -784,7 +1016,8 @@ func _physics_process(dt: float) -> void:
 	# the one holding back strikes only when you are busy with someone else
 	var busy := target is Player and (target as Player).phase != Player.Phase.READY
 	var allowed := role != "hold" or busy or get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
-	if allowed and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
+	var giving_ground := (backoff_t > 0.0 or winded) and not opening
+	if allowed and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
 		atk_heavy = randf() < heavy_chance and not (T.heavy as Array).is_empty()   # a levy has no heavy
 		atk_feint = randf() < float(T.get("feint", 0.0))
 		# the held beat at the top: a little longer for heavies, never quite the same twice
@@ -826,6 +1059,33 @@ func _physics_process(dt: float) -> void:
 			tw.tween_property(flare, "scale", Vector3.ONE * 1.8, 0.12)
 			tw.tween_property(flare, "scale", Vector3.ONE * 0.8, 0.12)
 		next_attack = now() + 99.0
+
+
+## Seen you, but not set on blood (standoff): he faces you, keeps his distance, drifts and warns
+## you off. A wary man has had enough if you crowd him or will not go away; a timid one runs if
+## you press him.
+func _stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
+	warn_t += dt
+	if standoff == 1 and (dist < crowd or (warn_t > OUTSTAYED and dist < WARN_NEAR)):
+		provoked.emit(self)
+		return
+	if standoff == 2 and dist < TIMID_RUN and backoff_t <= 0.0:
+		backoff_t = randf_range(5.0, 8.0)
+		voice("fear")
+	if randf() < dt * 0.3:
+		voice("taunt", -3.0)
+	if now() > circle_flip:
+		circle_flip = now() + randf_range(1.5, 3.5)
+		circle_dir = -circle_dir
+	if backoff_t > 0.0:
+		# running for it: face the way he runs
+		var way := _way_to(global_position - fwd * 6.0)
+		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-8.0 * dt))
+		_idle_move(way * SPEED * 1.4, dt)
+		return
+	var keep := WARY_KEEP if standoff == 1 else TIMID_KEEP
+	var s := -0.75 if dist < keep - 1.0 else (0.5 if dist > keep + 2.5 else 0.0)
+	_idle_move((right * circle_dir * 0.2 + fwd * s) * SPEED * pace, dt)
 
 
 func _idle_move(v: Vector3, dt: float) -> void:

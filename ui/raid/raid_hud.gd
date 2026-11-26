@@ -86,12 +86,15 @@ func _draw() -> void:
 
 
 func _draw_hurt(p: Player) -> void:
+	if p.impact_flash > 0.01:
+		_draw_edges(Color(0.02, 0.015, 0.01, p.impact_flash * 0.45), 120.0)
 	var low := 1.0 - p.health / p.max_health
 	var a := maxf(p.hurt_flash * 0.5, maxf(0.0, low - 0.6) * 0.8)
-	if a <= 0.01:
-		return
-	var edge := 90.0
-	var col := Color(0.6, 0.02, 0.0, a)
+	if a > 0.01:
+		_draw_edges(Color(0.6, 0.02, 0.0, a), 90.0)
+
+
+func _draw_edges(col: Color, edge: float) -> void:
 	draw_rect(Rect2(0, 0, size.x, edge), col)
 	draw_rect(Rect2(0, size.y - edge, size.x, edge), col)
 	draw_rect(Rect2(0, 0, edge, size.y), col)
@@ -310,5 +313,5 @@ func _draw_enemy(font: Font, p: Player) -> void:
 
 ## Text with a dark outline, so it reads against bright sky and dark wood alike.
 func _txt(font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, px: int, col: Color) -> void:
-	draw_string_outline(font, pos, text, align, width, px, 4 if px >= 16 else 2, Color(0, 0, 0, 0.75 * col.a))
+	draw_string_outline(font, pos, text, align, width, px, 5 if px >= 16 else 4, Color(0, 0, 0, 0.85 * col.a))
 	draw_string(font, pos, text, align, width, px, col)

@@ -7,15 +7,16 @@ extends RefCounted
 ##               sight), 3 savage (never breaks). Blood and dusk raise it.
 ##   wants:      what the faction's looting bands come for (see WANTS)
 ## Units map onto the 3D roster in Raider.TYPES; "built" says whether a body exists yet.
+##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 
 const UNITS := {
-	"levy": {"name": "Levy", "pool": "fodder", "strength": 1.0, "loot": "pockets_poor", "built": true},
-	"thrall": {"name": "Thrall", "pool": "fodder", "strength": 1.4, "loot": "pockets_poor", "built": true},
-	"marauder": {"name": "Marauder", "pool": "fodder", "strength": 2.0, "loot": "pockets", "built": true},
-	"raider": {"name": "Raider", "pool": "elite", "strength": 3.5, "loot": "pockets", "built": true},
-	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "loot": "pockets_rich", "built": true},
-	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "loot": "pockets_rich", "built": true},
-	"wolf": {"name": "Wolf", "pool": "fodder", "strength": 1.2, "loot": "wolf", "built": false},
+	"levy": {"name": "Levy", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true},
+	"thrall": {"name": "Thrall", "pool": "fodder", "strength": 1.4, "view": 31.0, "skill": 0.4, "loot": "pockets_poor", "built": true},
+	"marauder": {"name": "Marauder", "pool": "fodder", "strength": 2.0, "view": 33.0, "skill": 0.45, "loot": "pockets", "built": true},
+	"raider": {"name": "Raider", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true},
+	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.6, "loot": "pockets_rich", "built": true},
+	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
+	"wolf": {"name": "Wolf", "pool": "fodder", "strength": 1.2, "view": 40.0, "skill": 0.5, "loot": "wolf", "built": false},
 }
 
 const FACTIONS := {

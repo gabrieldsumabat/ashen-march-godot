@@ -1,16 +1,21 @@
 class_name CampScreen
 extends Control
-## The cellar between raids. A top bar of meters (day, silver, mouths, food, medicine, journey),
-## five tabs, a toast line for feedback, and overlays for the raid summary and morning report.
+## The cellar between raids, laid out as the browser version laid it out: a top bar of meters
+## (day, silver, mouths, food, medicine, journey); yourself on the left and the stash beside you,
+## always in view (KitTab); and on the right, tabs for the traders, quests, the journey, the
+## cellar's works and going up. A toast line for feedback, and overlays for the raid summary and
+## the morning report.
 
-const TABS := [["kit", "Kit & Stash", "pack"], ["traders", "Traders", "coin"], ["quests", "Quests", "flag"],
-	["journey", "Journey", "wheel"], ["works", "Cellar", "hand"], ["raid", "Go Up", "door"]]
+const TABS := [["traders", "Traders", "coin"], ["quests", "Quests", "flag"], ["journey", "Journey", "wheel"],
+	["works", "Cellar", "hand"], ["raid", "Go Up", "door"]]
+const SIDE_WIDTH := 560.0
 
 var camp: Campaign
-var tab := "kit"
+var tab := "traders"
 var _bar: HBoxContainer
+var _kit: Control
 var _tabs: HBoxContainer
-var _body: MarginContainer
+var _page: ScrollContainer
 var _toast: Label
 var _overlay: Control
 
@@ -19,29 +24,39 @@ func _ready() -> void:
 	camp = Game.campaign
 	_cellar_sound()
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--tab="):
+		if a.begins_with("--tab=") and a.substr(6) != "kit":
 			tab = a.substr(6)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Palette.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var root := UiKit.vbox(8)
+	var root := UiKit.vbox(10)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 16
 	root.offset_right = -16
 	root.offset_top = 12
-	root.offset_bottom = -12
+	root.offset_bottom = -10
 	add_child(root)
 	var bar_panel := UiKit.panel(Palette.PANEL)
-	_bar = UiKit.hbox(18)
+	_bar = UiKit.hbox(14)
 	bar_panel.add_child(_bar)
 	root.add_child(bar_panel)
-	_tabs = UiKit.hbox(6)
-	root.add_child(_tabs)
-	_body = MarginContainer.new()
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(_body)
+	var body := UiKit.hbox(16)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
+	_kit = MarginContainer.new()
+	body.add_child(_kit)
+	var side := UiKit.vbox(10)
+	side.custom_minimum_size.x = SIDE_WIDTH
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(side)
+	_tabs = UiKit.hbox(4)
+	side.add_child(_tabs)
+	_page = ScrollContainer.new()
+	_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(_page)
 	_toast = UiKit.label("", 15, Palette.TEXT_DIM)
 	root.add_child(_toast)
 	refresh()
@@ -57,12 +72,12 @@ func refresh() -> void:
 	ItemArt.wearing = camp.loadout
 	ItemArt.works = camp.works
 	_build_bar()
+	UiKit.clear(_kit)
+	_kit.add_child(KitTab.new(self))
 	_build_tabs()
-	UiKit.clear(_body)
+	UiKit.clear(_page)
 	var page: Control
 	match tab:
-		"kit":
-			page = KitTab.new(self)
 		"traders":
 			page = TradersTab.new(self)
 		"quests":
@@ -73,7 +88,8 @@ func refresh() -> void:
 			page = WorksTab.new(self)
 		_:
 			page = RaidTab.new(self)
-	_body.add_child(page)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page.add_child(page)
 
 
 func toast(text: String, col := Palette.TEXT_DIM) -> void:
@@ -124,13 +140,14 @@ func _build_tabs() -> void:
 	for t in TABS:
 		var label: String = t[1]
 		if t[0] == "quests" and ready_quests > 0:
-			label += "  (%d ready)" % ready_quests
+			label += " (%d)" % ready_quests
 		var accent: Color = Palette.EMBER if tab == t[0] else Palette.BORDER
 		if t[0] == "quests" and ready_quests > 0 and tab != "quests":
 			accent = Palette.GOOD
-		var b := UiKit.button(label, accent, 16)
+		var b := UiKit.button(label, accent, 15)
 		b.icon = null
-		b.custom_minimum_size = Vector2(170, 38)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 36
 		var id: String = t[0]
 		b.pressed.connect(func() -> void:
 			tab = id

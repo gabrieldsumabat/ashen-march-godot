@@ -1,5 +1,5 @@
 class_name JourneyTab
-extends HBoxContainer
+extends VBoxContainer
 ## What the long road south needs, each line green when met and red when short, the cart's
 ## stages, and the people you are taking.
 
@@ -10,14 +10,13 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 24)
+	add_theme_constant_override("separation", 18)
 	add_child(_needs())
 	add_child(_people())
 
 
 func _needs() -> Control:
 	var col := UiKit.vbox(12)
-	col.custom_minimum_size.x = 760
 	col.add_child(UiKit.label("The road south", 22, Palette.EMBER))
 	col.add_child(UiKit.label("%d days on the road for %d mouths. Everything must be in store when you set out." % [Journey.DAYS_ON_ROAD, camp.mouths()], 14, Palette.TEXT_DIM, true))
 	var r := camp.journey.readiness(camp)
@@ -46,7 +45,7 @@ func _need_row(icon: String, title: String, v: Vector2i, hint: String) -> Contro
 	t.add_child(UiKit.label(title, 16, Palette.TEXT))
 	t.add_child(UiKit.label(hint, 12, Palette.TEXT_DIM, true))
 	h.add_child(t)
-	var m := UiKit.Meter.new(220, 18)
+	var m := UiKit.Meter.new(170, 18)
 	m.colour = col
 	m.set_value(v.x, v.y, "%d / %d" % [v.x, v.y])
 	h.add_child(m)

@@ -96,16 +96,31 @@ close you can come before it commits, and how easily it breaks.
 
 | Tactic | Roles | Attackers | Character |
 |---|---|---|---|
-| line | elites press, fodder hold | 1 | drilled, steady |
-| rush | everyone presses | 2 | a full rush |
-| flank | one presses, two flank, the rest hold | 1 | works round you |
-| skirmish | one holds, the rest flank | 1 | circles; breaks easily |
+| line | elites press, fodder hold | 2 | drilled, steady |
+| rush | everyone presses | 3 | a full rush |
+| flank | one presses, two flank, the rest hold | 2 | works round you |
+| skirmish | one holds, the rest flank | 2 | circles; breaks easily |
 
-**Aggression:** timid parties never start a fight, wary ones only if you crowd them, bold ones on
-sight, savage ones never break. Blood and dusk raise it.
+**Aggression:** once a party has seen you, a bold one fights; a wary one squares up, warns you off
+and fights if you crowd it, outstay its patience (9 s) or strike one of them; a timid one gives
+ground and runs if pressed. A savage party has one more swinging at once and never breaks. Blood
+and dusk raise it. Roles are dealt out afresh each second to whoever is best placed
+(`StrategyBook.roles_in_order`), as the browser version did.
+
+**Senses** (`systems/raid/senses.gd`, from the browser version's raid-ai.js): a man sees only
+where he is looking (a narrow cone at his ease, wider looking about, nearly all round fighting),
+never through a wall, less far at dusk and much less far of a man who crouches. What he sees
+builds his awareness over a moment: past a third he comes to look ("huh?"), at full he has seen
+you and shouts, and men of his side within 24 m come to look too. Blows are heard 24 m off. In a
+fight he goes round walls by the tile map's paths; if he loses sight of you he runs to where
+you were, then searches the corners round about, and gives up ("hmph").
+
+**Blocking** (`systems/raid/guard_rules.gd`): a blocked blow lands like a hit, as in
+Vermintide: you are shoved back and stunned for about half a second (longer for a heavy or a
+heavier weapon, shorter if your own weapon is heavy enough to brace with).
 
 **3D side:** `game/raid/warband_bridge.gd` gives parties bodies (Raiders in faction sashes),
-walks them in formation along planned routes, engages them when one notices you, reports
+walks them in formation along planned routes, turns the party on you when one is sure of you, reports
 positions, fights and deaths back, and turns the dead into bodies to search. `brawls.gd` plays out
 fights between hostile parties within 70 m of you: each fighter turns on the nearest enemy of the
 other party, and anyone you strike turns on you. Their pips go amber while they fight someone else.
@@ -167,14 +182,17 @@ meanings (a chime for gold, a horn for red).
 
 ## Sound: `game/audio/`
 
-As the browser version made it (its audio.js): nothing recorded, every sound built from
-oscillators and filtered noise.
+Most of it as the browser version made it (its audio.js): built from oscillators and filtered
+noise. Footfalls, blows, cloth, coin and creaks are recorded (Kenney's CC0 Impact Sounds and
+RPG Audio, `assets/kenney/`), each brought level with the rest by a gain in `SoundBook.recorded`.
+Enemy footfalls carry 45 m, louder than your own, panned at full strength and dulled when behind
+you.
 
 | File | What it does |
 |---|---|
 | `synth.gd` | The raw stuff: filtered noise bursts, sliding tones, struck metal, rounded notes, plucked strings |
 | `voice.gd` | A voice: a buzz and breath through three mouth resonances, slid between vowels. Cries, grunts, alarms, talk through a wall, whistling, humming |
-| `sound_book.gd` | Every sound the game makes and how many variants. `tools/bake_sounds.gd` renders them to `assets/sounds/` |
+| `sound_book.gd` | Every sound the game makes: the made ones and how many variants (`tools/bake_sounds.gd` renders them to `assets/sounds/`), and the recorded ones and their files |
 | `sounds.gd` | Plays them: placed in the world, dulled through walls, a stone room's echo under a roof; footfalls by the ground underfoot; each man his own voice |
 | `ambience.gd` | The standing sound of a place: gusting wind, fire, water, birds, owl and crickets at dusk, creaking timbers, the drone and tabor of a fight, the cellar's lute |
 

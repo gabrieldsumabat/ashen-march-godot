@@ -33,7 +33,9 @@ marauders. We use our own equivalents.
   - **Press:** one enemy presses you.
   - **Flank:** one works round your side.
   - **Hold:** the rest wait for you to be busy.
-- **Attack tokens:** only a few enemies attack at once.
+- **Attack tokens:** two or three attack at once, by the party's tactic (one more when savage).
+- **Senses (built):** sight cones, walls, dusk, crouching; awareness that builds; coming to look,
+  searching where you were lost (from the browser version).
 - **Morale (built):** when an elite falls, fodder may lose heart and flee.
 - **Yielding (decided, from the browser version):** enemies may yield and can be sent off.
 - **Feints:** part of the target depth.
