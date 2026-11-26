@@ -80,7 +80,9 @@ the ruins to find. A trader's level of trade is their work in the cellar (Maud's
 Osric's Bench, the Herb Bed, the Barred Door): 1 before it is built, 2 and 3 as it is built and
 improved. Each level above a barter's own takes a fifth off what it costs and opens that level's
 barters. Quests pay in cellar materials and barter goods, and some open a barter of their own.
-Silver comes from selling (valuables in one go, to whoever pays most) and pays for tending,
+Silver comes from selling (valuables in one go, from the stash and your kit, to whoever pays most,
+keeping back what a quest asks for and as many of each barter good as the dearest barter open now
+takes) and pays for tending,
 ransoms, the ferryman and the basic goods themselves: each trader sells a few of theirs a day
 (linen, timber, nails, iron and the like) at twice their worth, a fifth less per level of trade,
 never as dear as anyone buys them back. **Mending** (`systems/campaign/mending.gd`): once Osric is

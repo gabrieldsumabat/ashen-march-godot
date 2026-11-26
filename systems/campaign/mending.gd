@@ -7,6 +7,7 @@ extends RefCounted
 ## plate. A piece worn half through takes half its STUFF, never less than one of each.
 
 const SOUND := 0.99    # condition at which a piece needs nothing
+const WORN_STOPS := 0.35   # armour worn right through still stops this share of what it would whole
 const BENCH_LEVEL := 1
 
 ## What mending a piece worn right through takes.
@@ -26,6 +27,11 @@ const STUFF := {
 	"plate_harness": {"iron_ingot": 4, "charcoal": 3, "leather": 1},
 }
 const ARMOUR := ["head", "body", "legs"]
+
+
+## The share of its protection a piece gives at this condition.
+static func stops_share(condition: float) -> float:
+	return WORN_STOPS + (1.0 - WORN_STOPS) * condition
 
 
 static func is_armour(item: Item) -> bool:

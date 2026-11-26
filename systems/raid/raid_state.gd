@@ -75,7 +75,7 @@ func exit_state(exit_id: String, carrier: Dictionary) -> Dictionary:
 			if turned.has(str(e.key)):
 				return {"state": "open", "reason": "The key is already in the lock"}
 			if str(e.key) in carrier.get("keys", []):
-				return {"state": "open", "reason": "Your key opens it"}
+				return {"state": "open", "reason": "Your key opens it, and stays in the lock"}
 			return {"state": "closed", "reason": "Needs the %s" % ItemDb.display_name(str(e.key))}
 		"dusk":
 			if is_dusk():

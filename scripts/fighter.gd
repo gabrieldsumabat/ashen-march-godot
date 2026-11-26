@@ -37,7 +37,7 @@ const ARMOR_MULT := {
 	"super": [0.08, 0.45, 0.4, 0.9],
 }
 @export var max_health := 100.0
-@export var max_stamina := 50.0   # breath: shallow, so every swing, block and shove bites
+@export var max_stamina := GuardRules.BREATH   # shallow, so every swing, block and shove bites
 
 var health := 100.0
 var stamina := 100.0
@@ -237,7 +237,7 @@ func _through_armour(part: String, amount: float, kind: String, quiet: bool) -> 
 	var d := it.def()
 	if not d.has("prot") or (part.ends_with("_arm") and not d.get("arms", false)):
 		return amount
-	var prot := float(d.prot.get(kind, 0.0)) * (0.35 + 0.65 * it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
+	var prot := float(d.prot.get(kind, 0.0)) * Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
 	it.condition = maxf(0.0, it.condition - amount * 0.0022 * (0.6 if kind == "blunt" else 1.0))
 	if prot > 0.6 and not quiet:
 		say("It glances off the helm" if slot == "head" else "The armour turns it")

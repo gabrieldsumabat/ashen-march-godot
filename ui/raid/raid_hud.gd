@@ -185,7 +185,7 @@ func _draw_meters(font: Font, p: Player) -> void:
 	var v: Vitals = scene.vitals
 	_meter(x, y + 20, 140, 8, v.energy / 100.0, _vital_colour(v, "energy", Palette.ENERGY), "bowl")
 	_meter(x + 160, y + 20, 140, 8, v.water / 100.0, _vital_colour(v, "water", Palette.WATER), "flask")
-	_txt(font, Vector2(x, size.y - 30), "F search · Tab pack · H treat · 1-9 quick use · T thrust · Space+dir dodge · M map · O ways out", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+	_txt(font, Vector2(x, size.y - 30), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · O ways out", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
 
 
 ## Binding a wound or eating takes a moment: what you are doing, and how far along.

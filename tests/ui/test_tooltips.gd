@@ -20,7 +20,7 @@ func when_a_heavier_weapon_is_compared_then_its_gains_are_green_and_losses_red()
 	var text := ItemArt.versus(Item.make("arming_sword"))
 	expect(text.begins_with("Against your hatchet:"), text)
 	expect(text.contains("[color=#%s]+5 harm[/color]" % Palette.GOOD.to_html(false)), "more harm is better: " + text)
-	expect(text.contains("[color=#%s]−1 stamina[/color]" % Palette.GOOD.to_html(false)), "less stamina is better: " + text)
+	expect(text.contains("[color=#%s]−0.7 breath a light[/color]" % Palette.GOOD.to_html(false)), "less breath a swing is better: " + text)
 	ItemArt.wearing = null
 
 
@@ -42,7 +42,7 @@ func when_a_poultice_is_hovered_then_its_pot_and_effect_are_shown() -> void:
 	ItemArt.wearing = null
 	var text := ItemArt.tooltip_text(Item.make("poultice"))
 	expect(text.contains("70 of 70 health left in the pot"), text)
-	expect(text.contains("key 3"), text)
+	expect(text.contains("quick use 3"), text)
 
 
 func when_a_great_helm_takes_a_cut_to_the_head_then_almost_nothing_gets_through() -> void:
@@ -86,3 +86,38 @@ func when_the_mouse_moves_from_one_item_to_another_then_the_tooltip_changes_with
 	expect_eq(gv._get_tooltip(Vector2(5 * 40 + 10, 3 * 40 + 10)), "", "none over an empty cell")
 	expect(gv._make_custom_tooltip(over_b) != null, "it is made for the item under the mouse")
 	gv.free()
+
+
+func when_a_key_is_hovered_then_it_says_it_turns_once() -> void:
+	ItemArt.wearing = null
+	var text := ItemArt.tooltip_text(Item.make("reeve_key"))
+	expect(text.contains("Turns once"), text)
+	expect_false(text.contains("not used up"), text)
+
+
+func when_worn_armour_is_hovered_then_it_says_what_it_stops_and_what_osric_takes_to_mend_it() -> void:
+	ItemArt.wearing = null
+	var mail := Item.make("mail_hauberk")
+	mail.condition = 0.5
+	var text := ItemArt.tooltip_text(mail)
+	expect(text.contains("it stops 68% of the above"), text)
+	expect(text.contains("Osric mends it at his bench for 1 Iron Bloom, 2 Handful of Nails"), text)
+
+
+func when_a_weapon_is_hovered_then_it_says_what_its_swings_and_blows_cost_in_breath() -> void:
+	ItemArt.wearing = null
+	var text := ItemArt.tooltip_text(Item.make("arming_sword"))
+	expect(text.contains("a light 8, a heavy 18, of 50"), text)
+	expect(text.contains("takes 12 breath with a light, 26 with a heavy"), text)
+
+
+func when_a_quest_item_is_hovered_then_it_names_its_quest() -> void:
+	ItemArt.wearing = null
+	expect(ItemArt.tooltip_text(Item.make("tom_seal")).contains("For the quest Black Tom"))
+
+
+func when_a_barter_good_is_hovered_then_it_says_who_barters_for_it_and_who_sells_it() -> void:
+	ItemArt.wearing = null
+	var text := ItemArt.tooltip_text(Item.make("iron_ingot"))
+	expect(text.contains("barter for it"), text)
+	expect(text.contains("Sold for silver by Osric"), text)

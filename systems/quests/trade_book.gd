@@ -158,13 +158,20 @@ static func _silver_key(trader_id: String, index: int) -> String:
 	return "%s:silver:%d" % [trader_id, index]
 
 
-## Goods some trader here would take in a barter: kept back when valuables are sold off.
-func barter_goods(camp: Campaign) -> Dictionary:
+## What selling valuables keeps back for bartering: each good the barters open now take, as many
+## as the dearest of them takes, so any barter open today can still be made. good -> n.
+func barter_reserve(camp: Campaign) -> Dictionary:
 	var out := {}
 	for tid in TraderDb.ORDER:
-		if is_unlocked(tid, camp):
-			for id in TraderDb.get_trader(tid).get("wants", []):
-				out[id] = true
+		if not is_unlocked(tid, camp):
+			continue
+		var stock := TraderDb.stock(tid)
+		for i in stock.size():
+			if not is_open(tid, i, camp):
+				continue
+			var price := cost(tid, i, camp)
+			for id in price:
+				out[id] = maxi(int(out.get(id, 0)), int(price[id]))
 	return out
 
 

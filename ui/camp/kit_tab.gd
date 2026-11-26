@@ -102,7 +102,7 @@ func _stash_column() -> Control:
 	var worth := camp.valuables_worth()
 	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, 13)
 	sell.disabled = int(worth.count) == 0
-	sell.tooltip_text = "Every valuable, each to whoever here pays most. Never food, tools, building stuff or arms, nor anything a quest asks for."
+	sell.tooltip_text = "Every valuable, each to whoever here pays most. Never food, tools, building stuff or arms, nor anything a quest asks for or a trader here barters for."
 	sell.pressed.connect(func() -> void:
 		var res := camp.sell_valuables()
 		Sounds.flat(screen, "coin", -6.0)

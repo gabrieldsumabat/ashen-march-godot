@@ -216,7 +216,7 @@ func _sell_valuables() -> Control:
 	var n := int(worth.count)
 	var b := UiKit.button("Sell all valuables, each to whoever pays most (%d for %d silver)" % [n, int(worth.silver)] if n > 0 else "No valuables to sell", Palette.GOLD if n > 0 else Palette.BORDER, 13)
 	b.disabled = n == 0
-	b.tooltip_text = "Rings, cups, relics and the like. Never food, tools, building stuff or arms, nor anything a quest asks for."
+	b.tooltip_text = "Rings, cups, relics and the like. Never food, tools, building stuff or arms, nor anything a quest asks for or a trader here barters for."
 	b.pressed.connect(func() -> void:
 		var res := camp.sell_valuables()
 		Sounds.flat(screen, "coin", -6.0)

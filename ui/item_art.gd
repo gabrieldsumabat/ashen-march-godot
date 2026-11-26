@@ -82,30 +82,39 @@ static func tooltip_text(item: Item, offer := "") -> String:
 	lines.append("[b][color=#%s]%s[/color][/b]   [color=#%s]%s[/color]" % [_hex(Palette.value_tier(item.value()).lightened(0.25)), item.display_name(), _hex(Palette.TEXT_DIM), str(KIND.get(cat, "Goods")).to_upper()])
 	if cat == "weapon" and d.has("dmg"):
 		lines.append("%s %d · reach %.1f m · a blow every %.2fs" % [str(d.type).capitalize(), int(d.dmg), float(d.reach), float(d.blow)])
-		var extra := "Stamina %d · guard cost ×%.2f" % [int(d.stam), float(d.guard)]
+		lines.append_array(_weapon_breath(d))
+		var extra := PackedStringArray()
 		if d.get("two_hand", false):
-			extra += " · two-handed"
+			extra.append("Two-handed")
 		if d.has("pen"):
-			extra += " · ignores %d%% of armour" % roundi(float(d.pen) * 100.0)
-		lines.append(extra)
+			extra.append("ignores %d%% of armour" % roundi(float(d.pen) * 100.0))
+		if not extra.is_empty():
+			lines.append(" · ".join(extra))
 	if d.has("prot"):
 		var covers := "the head" if cat == "head" else ("the legs" if cat == "legs" else ("chest, belly and arms" if d.get("arms", false) else "chest and belly"))
 		lines.append("Armour class %d · covers %s" % [int(d.cls), covers])
-		lines.append("Stops cut %d%% · pierce %d%% · blunt %d%%" % [roundi(float(d.prot.cut) * 100.0), roundi(float(d.prot.pierce) * 100.0), roundi(float(d.prot.blunt) * 100.0)])
+		lines.append("Stops cut %d%% · pierce %d%% · blunt %d%% when whole" % [roundi(float(d.prot.cut) * 100.0), roundi(float(d.prot.pierce) * 100.0), roundi(float(d.prot.blunt) * 100.0)])
 		if d.get("closed", false):
 			lines.append("Closed helm: you see through a slit.")
+		if d.get("heavy", false):
+			lines.append("Heavy: there is no wading out by water in it.")
 	if d.has("box"):
 		var holds := "Holds %d×%d" % [int(d.box[0]), int(d.box[1])]
+		if d.has("only"):
+			holds += " of %ss only" % str(KIND.get(str(d.only), d.only)).to_lower()
 		if item.contents and not item.contents.is_empty():
 			var names := PackedStringArray()
 			for it in item.contents.items():
 				names.append(it.display_name())
 			holds += ": " + ", ".join(names)
 		lines.append(holds)
+		if cat in ["pack", "belt"]:
+			lines.append("No pack or belt goes inside another.")
 	if cat == "key":
-		lines.append("Keys are not used up. Fall with one outside the secure pouch and it is gone.")
+		lines.append("[color=#%s]Turns once: it stays in the first lock it opens, and every lock of its own on that map opens with it for the rest of the raid.[/color]" % _hex(Palette.COLD))
+		lines.append("Fall with it outside the secure pouch and it is gone.")
 	if d.get("cond", false):
-		lines.append("Condition [color=#%s]%d%%[/color]" % [_hex(Palette.meter(item.condition)), roundi(item.condition * 100.0)])
+		lines.append(_condition(item))
 	if d.has("energy") or d.has("water") or d.has("portions"):
 		var parts := PackedStringArray()
 		if float(d.get("energy", 0)) != 0.0:
@@ -120,8 +129,13 @@ static func tooltip_text(item: Item, offer := "") -> String:
 		lines.append("%d of %d %s" % [item.uses, int(d.pool), "health left in the pot" if heal_pot else "uses left"])
 	if d.has("fx"):
 		lines.append(_effect(d.fx))
+	if item.id == "whetstone":
+		lines.append("Each use puts back %d%% of a weapon's edge, up to whole." % roundi(ItemUse.HONE * 100.0))
 	if d.has("use"):
-		lines.append("Takes %.1fs to use%s" % [float(d.use), " · key %d" % int(d.key) if d.has("key") else ""])
+		lines.append("Takes %.1fs to use%s" % [float(d.use), " · quick use %d" % int(d.key) if d.has("key") else ""])
+	var how := _how_to_use(item)
+	if how != "":
+		lines.append(how)
 	if d.has("medicine"):
 		lines.append("[color=#%s]%d medicine for the journey[/color]" % [_hex(Palette.COLD), int(d.medicine)])
 	var vs := versus(item)
@@ -130,7 +144,7 @@ static func tooltip_text(item: Item, offer := "") -> String:
 	if item.found_in_raid:
 		lines.append("[color=#%s]Found in the ruins[/color]" % _hex(Palette.GOOD))
 	if d.get("quest", false):
-		lines.append("[color=#%s]Asked for by a quest: it cannot be sold[/color]" % _hex(Palette.GOLD))
+		lines.append("[color=#%s]%s[/color]" % [_hex(Palette.GOLD), _quest_line(item.id)])
 	lines.append("[i][color=#%s]%s[/color][/i]" % [_hex(Palette.TEXT_DIM), str(d.get("desc", ""))])
 	for u in _uses(item.id):
 		lines.append("[color=#%s]%s[/color]" % [_hex(Palette.WARN), u])
@@ -143,6 +157,61 @@ static func tooltip_text(item: Item, offer := "") -> String:
 
 static func _hex(c: Color) -> String:
 	return c.to_html(false)
+
+
+## What a weapon does to breath (GuardRules): its swings to yours, its blows to a guard, and how
+## well it guards you.
+static func _weapon_breath(d: Dictionary) -> Array[String]:
+	var stam := float(d.stam)
+	var kg := float(d.weight)
+	var guard := float(d.guard)
+	var how := "well" if guard < 0.8 else ("poorly" if guard > 1.05 else "fairly")
+	return [
+		"Swinging it costs your breath: a light %d, a heavy %d, of %d" % [roundi(GuardRules.swing_cost(stam, false)), roundi(GuardRules.swing_cost(stam, true)), roundi(GuardRules.BREATH)],
+		"Struck on a guard it takes %d breath with a light, %d with a heavy" % [roundi(GuardRules.guard_damage(kg, false, 1.0)), roundi(GuardRules.guard_damage(kg, true, 1.0))],
+		"Guards %s: blows on it cost you ×%.2f breath" % [how, guard],
+	]
+
+
+## Condition: a weapon's edge and what share of its harm it does; armour's wear and what share of
+## its protection it gives, and what Osric would take to mend it.
+static func _condition(item: Item) -> String:
+	var pct := "[color=#%s]%d%%[/color]" % [_hex(Palette.meter(item.condition)), roundi(item.condition * 100.0)]
+	if item.category() == "weapon":
+		return "Edge %s · its blows do %d%% of their harm (a whetstone puts it back)" % [pct, roundi(ItemUse.edge_share(item.condition) * 100.0)]
+	if not Mending.is_armour(item):
+		return "Condition " + pct
+	var line := "Condition %s · it stops %d%% of the above" % [pct, roundi(Mending.stops_share(item.condition) * 100.0)]
+	if item.condition < Mending.SOUND:
+		var parts := PackedStringArray()
+		var cost := Mending.cost(item)
+		for id in cost:
+			parts.append("%d %s" % [int(cost[id]), ItemDb.display_name(id)])
+		line += "\nOsric mends it at his bench for " + ", ".join(parts)
+	return line
+
+
+## How it is used, for things you use: eaten in the ruins or stored at home, a whetstone, physic.
+static func _how_to_use(item: Item) -> String:
+	var d := item.def()
+	if d.get("raw", false):
+		return "Raw: it needs cooking. Into the larder with it."
+	var verb := ItemUse.verb(item)
+	if verb == "" or not ItemUse.can_use(item):
+		return ""
+	if d.has("energy") or d.has("water"):
+		return "Right-click to %s it in the ruins; at home it goes in the larder." % verb.to_lower()
+	return "Right-click to %s." % verb.to_lower()
+
+
+## A quest item: the quests it is for, and that it stops turning up once they are done.
+static func _quest_line(item_id: String) -> String:
+	var names := PackedStringArray()
+	for q in QuestDb.quests_for_item(item_id):
+		names.append(str(QuestDb.find(q).name))
+	if names.is_empty():
+		return "Asked for by a quest: it cannot be sold"
+	return "For the quest %s: it cannot be sold, and once the quest is done it no longer turns up" % ", ".join(names)
 
 
 static func _effect(fx: Dictionary) -> String:
@@ -180,7 +249,8 @@ static func versus(item: Item) -> String:
 		parts.append(_diff(float(d.dmg) - float(c.dmg), " harm", true, 0))
 		parts.append(_diff(float(d.reach) - float(c.reach), " m reach", true, 1))
 		parts.append(_diff(float(d.blow) - float(c.blow), "s a blow", false, 2))
-		parts.append(_diff(float(d.stam) - float(c.stam), " stamina", false, 0))
+		parts.append(_diff(GuardRules.swing_cost(float(d.stam), false) - GuardRules.swing_cost(float(c.stam), false), " breath a light", false, 1))
+		parts.append(_diff(float(d.guard) - float(c.guard), "× breath on guard", false, 2))
 	elif d.has("prot") and c.has("prot"):
 		for k in ["cut", "pierce", "blunt"]:
 			parts.append(_diff((float(d.prot[k]) - float(c.prot[k])) * 100.0, "% " + k, true, 0))
@@ -204,7 +274,8 @@ static func _diff(v: float, unit: String, more_is_better: bool, places: int) -> 
 	return "[color=#%s]%s[/color]" % [_hex(Palette.GOOD if good else Palette.BAD), text]
 
 
-## What it still goes into: a cellar work not yet built, or something that can be made.
+## What it is good for at home: the cellar works not yet built that need it, what can be made of
+## it, Osric's mending, the traders who barter for it, and who sells it for silver.
 static func _uses(item_id: String) -> Array[String]:
 	var out: Array[String] = []
 	var for_works := PackedStringArray()
@@ -226,4 +297,22 @@ static func _uses(item_id: String) -> Array[String]:
 			makes.append(made)
 	if not makes.is_empty():
 		out.append("Goes into: " + ", ".join(makes))
+	for full in Mending.STUFF.values():
+		if (full as Dictionary).has(item_id):
+			out.append("Osric mends armour with it")
+			break
+	var barter := PackedStringArray()
+	var for_silver := PackedStringArray()
+	for tid in TraderDb.ORDER:
+		var t := TraderDb.get_trader(tid)
+		if item_id in t.get("wants", []):
+			barter.append(str(t.name))
+		for e in t.get("silver", []):
+			if str(e.item) == item_id:
+				for_silver.append(str(t.name))
+	if not barter.is_empty():
+		var kept := " (kept back when valuables are sold)" if ItemDb.category(item_id) == "valuable" else ""
+		out.append("%s %s for it%s" % [", ".join(barter), "barters" if barter.size() == 1 else "barter", kept])
+	if not for_silver.is_empty():
+		out.append("Sold for silver by " + ", ".join(for_silver))
 	return out

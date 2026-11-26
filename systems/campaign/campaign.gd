@@ -101,45 +101,59 @@ func sharpen(stone: Item, from: ItemGrid) -> Dictionary:
 	return {"ok": res.ok, "text": "Your %s: %s" % [edge.display_name().to_lower(), res.text] if res.ok else res.text}
 
 
-## Every valuable in the stash sold, each to whoever here pays most (the browser version's "Sell
-## all valuables"): never food, tools, building stuff or arms, nor anything a quest asks for or
-## a trader here barters for. Returns {"sold": how many, "silver": paid}.
+## Every valuable in the stash and in what you carry sold, each to whoever here pays most (the
+## browser version's "Sell all valuables"): never food, tools, building stuff or arms, nor anything
+## a quest asks for, nor what the barters open now would take (TradeBook.barter_reserve). Returns
+## {"sold": how many, "silver": paid}.
 func sell_valuables() -> Dictionary:
 	var sold := 0
 	var silver := 0
-	var keep := _kept_back()
-	for it in stash.items():
-		if it.category() != "valuable" or keep.has(it.id):
-			continue
-		var offer := trade.best_offer(it, self)
-		if offer.is_empty():
-			continue
-		var paid := trade.sell(offer.trader, it, stash, self)
+	for s in _valuables_for_sale():
+		var it: Item = s.item
+		var paid := 0
+		if int(s.n) >= it.count:
+			paid = trade.sell(s.trader, it, s.grid, self)
+		else:
+			it.count -= int(s.n)
+			coin += int(s.price)
+			paid = int(s.price)
 		if paid > 0:
-			sold += 1
+			sold += int(s.n)
 			silver += paid
 	return {"sold": sold, "silver": silver}
-
-
-## What selling valuables keeps back: what a quest asks for and what a trader here barters for.
-func _kept_back() -> Dictionary:
-	var keep := quests.wanted(self)
-	keep.merge(trade.barter_goods(self))
-	return keep
 
 
 ## What selling every valuable would fetch, before you do it: {"count", "silver"}.
 func valuables_worth() -> Dictionary:
 	var n := 0
 	var silver := 0
-	var keep := _kept_back()
-	for it in stash.items():
-		if it.category() == "valuable" and not keep.has(it.id):
-			var offer := trade.best_offer(it, self)
-			if not offer.is_empty():
-				n += 1
-				silver += int(offer.price)
+	for s in _valuables_for_sale():
+		n += int(s.n)
+		silver += int(s.price)
 	return {"count": n, "silver": silver}
+
+
+## The valuables that would be sold: [{"item", "grid", "n" (how many of its stack), "trader",
+## "price"}]. The stash is looked through first, so what is kept back stays there.
+func _valuables_for_sale() -> Array:
+	var wanted := quests.wanted(self)
+	var keep := trade.barter_reserve(self)
+	var grids: Array[ItemGrid] = [stash]
+	grids.append_array(loadout.all_grids())
+	var out := []
+	for g in grids:
+		for it in g.items():
+			if it.category() != "valuable" or it.id == "coin" or wanted.has(it.id):
+				continue
+			var kept := mini(int(keep.get(it.id, 0)), it.count)
+			keep[it.id] = int(keep.get(it.id, 0)) - kept
+			var n := it.count - kept
+			if n <= 0:
+				continue
+			var offer := trade.best_offer(it if n == it.count else Item.make(it.id, n), self)
+			if not offer.is_empty():
+				out.append({"item": it, "grid": g, "n": n, "trader": offer.trader, "price": int(offer.price)})
+	return out
 
 
 ## Everything in your belt, pack and secure pouch into the stash (the browser version's "Unload

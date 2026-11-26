@@ -10,6 +10,13 @@ const DRINK := 7
 const EAT := 8
 const WHET := 9
 const SHARP := 0.97    # an edge better than this needs no whetstone
+const HONE := 0.3      # what a whetstone puts back of an edge
+const DULL_HARM := 0.7 # a blade worn right through still does this share of its harm
+
+
+## The share of its harm a blade does at this edge.
+static func edge_share(condition: float) -> float:
+	return DULL_HARM + (1.0 - DULL_HARM) * condition
 
 
 ## Why it can't be used now, or "" if it can.
@@ -67,7 +74,7 @@ static func use(item: Item, vitals: Vitals, body: Body, weapon: Item = null) -> 
 		spent = int(r.spent)
 		text = str(r.text)
 	elif item.id == "whetstone":
-		weapon.condition = minf(1.0, weapon.condition + 0.3)
+		weapon.condition = minf(1.0, weapon.condition + HONE)
 		text = "The edge comes back."
 		sound = "whet"
 	else:

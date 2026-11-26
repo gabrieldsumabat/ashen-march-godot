@@ -432,7 +432,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	if weapon_item and RIG_REF.has(weapon_id):
 		var own := weapon_item.def()
 		var ref := ItemDb.def(RIG_REF[weapon_id])
-		dmg *= float(own.get("dmg", ref.dmg)) / float(ref.dmg) * (0.7 + 0.3 * weapon_item.condition)
+		dmg *= float(own.get("dmg", ref.dmg)) / float(ref.dmg) * ItemUse.edge_share(weapon_item.condition)
 		speed *= float(own.get("blow", ref.blow)) / float(ref.blow)
 		item_pierce = own.get("type", "") == "pierce"
 	if riposte_t > 0.0:

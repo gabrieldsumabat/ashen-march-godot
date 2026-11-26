@@ -8,8 +8,8 @@ extends RefCounted
 
 const MODULES := {
 	"kitchen": {"name": "Maud's Pot", "levels": [
-		{"need": {"iron_ingot": 1, "timber": 2, "flint": 1}, "text": "Food goes a quarter further in the larder."},
-		{"need": {"iron_ingot": 2, "charcoal": 3, "rope": 1}, "tool": ["hammer"], "text": "A smoke-rack: food goes half as far again."}]},
+		{"need": {"iron_ingot": 1, "timber": 2, "flint": 1}, "text": "The larder: food goes a quarter further."},
+		{"need": {"iron_ingot": 2, "charcoal": 3, "rope": 1}, "tool": ["hammer"], "text": "The larder gets a smoke-rack: food goes half as far again as at first."}]},
 	"door": {"name": "Barred Door", "levels": [
 		{"need": {"timber": 6, "nails": 4}, "text": "Night raids on the cellar are half as likely."},
 		{"need": {"timber": 10, "rope": 2, "iron_ingot": 2}, "tool": ["hammer", "saw"], "text": "No one finds the cellar door."}]},

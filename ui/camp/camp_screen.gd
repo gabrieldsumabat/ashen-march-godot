@@ -103,18 +103,18 @@ func _build_bar() -> void:
 	UiKit.clear(_bar)
 	_bar.add_child(UiKit.label("ASHEN MARCH", 20, Palette.EMBER))
 	_stat("sun", "Day %d" % camp.day, Palette.TEXT)
-	_stat("coin", "%d silver" % camp.coin, Palette.GOLD)
-	_stat("hand", "%d mouths" % camp.mouths(), Palette.TEXT)
+	_stat("coin", "%d silver" % camp.coin, Palette.GOLD, "Silver comes from selling to the traders. It pays Brother Anselm's tending, ransoms, the ferry, and the basic goods each trader sells.")
+	_stat("hand", "%d mouths" % camp.mouths(), Palette.TEXT, "Everyone in the cellar, you too, eats a portion from the larder each night.")
 	var days := camp.days_of_food()
-	_stat("bowl", "%d portions · %.1f days" % [int(camp.larder), days], Palette.meter(days / 4.0))
+	_stat("bowl", "%d portions · %.1f days" % [int(camp.larder), days], Palette.meter(days / 4.0), _larder_tip(days))
 	var need_med := camp.journey.medicine_needed(camp)
-	_stat("cross", "Medicine %d/%d" % [int(camp.medicine), need_med], Palette.meter(camp.medicine / float(need_med)))
+	_stat("cross", "Medicine %d/%d" % [int(camp.medicine), need_med], Palette.meter(camp.medicine / float(need_med)), "The medicine chest for the journey south. Right-click physic in the stash to put it in.")
 	var ready := 0
 	var r := camp.journey.readiness(camp)
 	for v in r.values():
 		if v.x >= v.y:
 			ready += 1
-	_stat("wheel", "Journey %d/%d" % [ready, r.size()], Palette.meter(ready / float(r.size())))
+	_stat("wheel", "Journey %d/%d" % [ready, r.size()], Palette.meter(ready / float(r.size())), "What the road south still needs: see the Journey tab.")
 	_bar.add_child(UiKit.spacer())
 	var wait := UiKit.button("Wait a day", Palette.TEXT_DIM, 13)
 	wait.tooltip_text = "Stay in the cellar. Everyone still eats."
@@ -126,8 +126,24 @@ func _build_bar() -> void:
 	_bar.add_child(fresh)
 
 
-func _stat(icon: String, text: String, col: Color) -> void:
+## How the larder works and how it is built up: Maud's Pot in the cellar.
+func _larder_tip(days: float) -> String:
+	var pot: String = CampWorks.MODULES.kitchen.name
+	var next := camp.works.next_level("kitchen")
+	var lines := PackedStringArray([
+		"The larder: %d portions, %.1f days for %d mouths. Everyone eats one a night." % [int(camp.larder), days, camp.mouths()],
+		"Put food in from your kit: \"All food to the larder\", or right-click a food.",
+		"%s in the Cellar is the larder's work: food goes ×%.2f now." % [pot, camp.works.food_mult()],
+	])
+	if not next.is_empty():
+		lines.append("Next, in the Cellar tab: " + str(next.text))
+	return "\n".join(lines)
+
+
+func _stat(icon: String, text: String, col: Color, tip := "") -> void:
 	var h := UiKit.hbox(5)
+	h.tooltip_text = tip
+	h.mouse_filter = Control.MOUSE_FILTER_STOP if tip != "" else Control.MOUSE_FILTER_IGNORE
 	h.add_child(Icons.Glyph.new(icon, col, 18))
 	h.add_child(UiKit.label(text, 15, col))
 	_bar.add_child(h)

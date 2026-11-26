@@ -167,12 +167,39 @@ func when_valuables_are_sold_then_each_goes_to_whoever_pays_most_and_nothing_els
 	expect_eq(c.stash.count("bread"), bread, "food is not sold")
 
 
-func when_a_trader_here_barters_for_a_valuable_then_selling_all_keeps_it() -> void:
+func when_an_open_barter_takes_a_valuable_then_selling_all_keeps_enough_for_it() -> void:
 	var c := Campaign.new_game(3)
 	c.day = 10
-	c.stash.add(Item.make("tally", 4))
+	var before := c.stash.count("silver_ring")
+	c.stash.add(Item.make("silver_ring"))
 	c.sell_valuables()
-	expect_eq(c.stash.count("tally"), 4, "Ysolde takes tallies in barter")
+	expect_eq(c.stash.count("silver_ring"), maxi(1, before), "Ysolde's undercroft key takes a ring")
+
+
+func when_more_of_a_barter_good_is_held_than_any_open_barter_takes_then_the_rest_is_sold() -> void:
+	var c := Campaign.new_game(3)
+	c.day = 10
+	for i in 3:
+		c.stash.add(Item.make("silver_ring"))
+	c.sell_valuables()
+	expect_eq(c.stash.count("silver_ring"), 1, "one kept for the undercroft key")
+
+
+func when_no_open_barter_takes_a_valuable_then_it_is_sold() -> void:
+	var c := Campaign.new_game(3)
+	c.day = 10
+	c.stash.add(Item.make("candlestick"))
+	c.sell_valuables()
+	expect_eq(c.stash.count("candlestick"), 0, "the saw it buys is not open before Ysolde's second level")
+
+
+func when_a_valuable_is_carried_in_your_kit_then_it_is_sold_too() -> void:
+	var c := Campaign.new_game(3)
+	c.day = 10
+	c.loadout.pouch.add(Item.make("goblet"))
+	expect(int(c.valuables_worth().count) >= 1)
+	c.sell_valuables()
+	expect_eq(c.loadout.count_carried("goblet"), 0)
 func when_a_quest_wants_a_valuable_then_selling_all_keeps_it() -> void:
 	var c := Campaign.new_game(3)
 	var wanted := c.quests.wanted(c)
