@@ -111,6 +111,7 @@ func _ready() -> void:
 			player.load_kg = float(a.substr(7))
 		elif a.begins_with("--item="):
 			player.weapon_item = Item.make(a.substr(7))
+			player.equip(str(player.weapon_item.def().rig), str(player.weapon_item.def().get("model", "")))
 		elif a.begins_with("--shield="):
 			player.take_up_shield(Item.make(a.substr(9)))
 	if drill_only != "":

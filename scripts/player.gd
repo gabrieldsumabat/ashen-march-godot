@@ -24,7 +24,8 @@ const RUN_BREATH := 4.5
 const WINDED_UNTIL := 12.5      # run your breath out and you cannot run again until it is back past this
 ## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
 ## pace by its own numbers (the browser version's, in ItemDb).
-const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword"}
+const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword",
+	"knife": "seax", "mace": "flanged_mace", "staff": "quarterstaff", "polearm": "halberd", "estoc": "estoc"}
 const WEAR_PER_HIT := 0.003
 const SPRINT := 6.0      # (head-bob scale only)
 const CROUCH := 1.5
@@ -87,6 +88,7 @@ var READY_POSE := {"pos": Vector3(0.27, -0.3, -0.42), "dir": Vector3(-0.25, 0.85
 var GUARD_POSE := {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)}
 const PUSH_POSE := {"pos": Vector3(0.0, -0.1, -0.68), "dir": Vector3(-0.95, 0.25, -0.15), "guardgrip": true}
 var weapon_id := "sword"
+var model_id := "sword"   # the weapon you see in your hand (Sword kinds)
 var last_weapon := ""
 var feint_at := -100.0
 var sway := Vector2.ZERO          # weapon lag behind mouse movement
@@ -201,7 +203,13 @@ func _weapon_key(e: InputEvent) -> String:
 	return ""
 
 
-func equip(id: String) -> void:
+## What you call the weapon in your hand: the item's name, or the moveset's without one.
+func weapon_name() -> String:
+	return weapon_item.display_name() if weapon_item else str(wdef.get("name", ""))
+
+
+## model: the weapon you see in your hand (ItemDb "model"); the moveset's own without one.
+func equip(id: String, model := "") -> void:
 	if not Weapons.ALL.has(id):
 		return
 	if weapon_id != id and wdef.size() > 0:
@@ -214,7 +222,8 @@ func equip(id: String) -> void:
 	wdef = Weapons.ALL[id]
 	READY_POSE = wdef.ready
 	_set_guard_pose()
-	sword = Weapons.make_model(wdef.model)
+	model_id = model if model != "" else str(wdef.model)
+	sword = Weapons.make_model(model_id)
 	hand.add_child(sword)
 	_roll = 0.0
 	sweep = BladeSweep.new(self, sword, wdef.reach)
@@ -227,7 +236,7 @@ func equip(id: String) -> void:
 	chain_i = -1
 	heavy_i = -1
 	_apply_pose(READY_POSE)
-	say(wdef.name)
+	say(weapon_name())
 
 
 var arms_rig: FPArms
@@ -289,8 +298,8 @@ func _left_hand() -> void:
 
 
 const SHIELD_GUARD_SHIFT := Vector3(0.04, 0.05, 0.1)
-const OFF_HAND := {"spear": 0.45, "greatsword": -0.14}
-const OFF_HAND_GUARD := {"greatsword": 0.22}   # where the off hand goes while blocking
+const OFF_HAND := {"spear": 0.45, "greatsword": -0.14, "staff": 0.5, "polearm": 0.55, "estoc": -0.14}
+const OFF_HAND_GUARD := {"greatsword": 0.22, "estoc": 0.22}   # where the off hand goes while blocking
 # the right forearm comes from out to the side and below the hand, so the knuckles point in
 # toward the middle of the view and the back of the fist faces you (as first-person melee games show it)
 # where the first-person arms model sits under the camera: the shoulder (in the sword idle) about
@@ -489,13 +498,15 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	if body and body.arm_bad("right"):
 		speed *= 1.0 + ARM_SLOW   # as the browser version: a ruined right arm strikes a fifth slower
 	var dmg := float(entry.dmg) * (1.0 - ARM_WEAK * arms)
-	var item_pierce := false
+	var blow_type := str(wdef.get("type", "cut"))   # cut, pierce or blunt (BlowRules)
+	var pen := 0.0
 	if weapon_item and RIG_REF.has(weapon_id):
 		var own := weapon_item.def()
 		var ref := ItemDb.def(RIG_REF[weapon_id])
 		dmg *= float(own.get("dmg", ref.dmg)) / float(ref.dmg) * ItemUse.edge_share(weapon_item.condition)
 		speed *= float(own.get("blow", ref.blow)) / float(ref.blow)
-		item_pierce = own.get("type", "") == "pierce"
+		blow_type = BlowRules.kind_of(own)
+		pen = float(own.get("pen", 0.0))
 	if riposte_t > 0.0:
 		speed *= 0.7
 		dmg *= 1.3
@@ -515,7 +526,8 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	swing = {
 		"kind": kind, "keys": CUTS.get(kind, []), "heavy": heavy, "dmg": dmg,
 		"cleave": int(entry.get("cleave", 1)), "stagger": float(entry.get("stagger", 0.6)),
-		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or item_pierce,
+		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or blow_type == "pierce",
+		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "pen": pen,
 		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
 		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
 		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
@@ -1092,7 +1104,7 @@ func _land(h: Dictionary) -> void:
 	# each body the blade passes through takes it slower and blunts it
 	var falloff: float = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4][mini(hits_this_swing, 5)]
 	var staggers: bool = swing.stagger >= 1.0
-	var result := target.receive_blow(self, swing.dmg * falloff, h.zone, staggers or swing.heavy, false, swing.pierce, swing.stagger)
+	var result := target.receive_blow(self, swing.dmg * falloff, h.zone, staggers or swing.heavy, false, str(swing.get("type", "cut")), swing.stagger, false, float(swing.get("pen", 0.0)))
 	var point: Vector3 = h.point
 	match result:
 		"hit", "guardbreak":

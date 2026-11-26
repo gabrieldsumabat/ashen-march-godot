@@ -143,10 +143,10 @@ func when_a_gang_grows_then_its_parties_are_bigger_and_its_boss_tougher() -> voi
 	expect(gang.boss_hp_mult() > weak)
 
 
-func when_a_brute_is_armed_then_he_carries_his_gang_s_axe() -> void:
+func when_a_brute_is_armed_then_he_carries_an_axe_a_hammer_or_a_club() -> void:
 	for i in 10:
 		var kit := UnitKits.roll("marauder", Dice.new(i), GangStyles.kit_for("brutes", "marauder"))
-		expect_eq((kit.weapon as Item).id, "bearded_axe")
+		expect_has(["bearded_axe", "war_hammer", "cudgel"], (kit.weapon as Item).id)
 		var knife := UnitKits.roll("levy", Dice.new(i), GangStyles.kit_for("knifemen", "levy"))
 		expect_false(knife.has("head"), "the knifemen go bareheaded")
 

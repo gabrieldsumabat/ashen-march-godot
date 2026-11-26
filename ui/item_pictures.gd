@@ -16,6 +16,9 @@ const PIC := {
 	"hatchet": ["axe"], "bearded_axe": ["axe", "", {"beard": true}], "falchion": ["sword", "", {"bw": 0.13}],
 	"arming_sword": ["sword"], "spear": ["spear"], "boar_spear": ["spear", "", {"lugs": true}], "longsword": ["sword"],
 	"greatsword": ["sword", "", {"bw": 0.1}], "halberd": ["halberd"],
+	"rusty_knife": ["sword", "#7d6a58"], "seax": ["sword", "", {"bw": 0.11}], "rondel_dagger": ["sword", "", {"bw": 0.06}], "estoc": ["sword", "", {"bw": 0.05}],
+	"cudgel": ["club"], "flanged_mace": ["mace"], "war_hammer": ["hammer"], "quarterstaff": ["staff"], "pitchfork": ["fork"],
+	"billhook": ["bill"], "poleaxe": ["poleaxe"],
 	"buckler": ["shieldR", "#70757a", {"steel": true}], "round_shield": ["shieldR", "#6b4a2b"], "kite_shield": ["shieldK", "#3d4a5a"],
 	"heater_shield": ["shieldH", "#5a2420"],
 	"coif": ["coif", "#b3a488"], "nasal_helm": ["helm", "#7d8389", {"nasal": true}], "kettle_helm": ["helm", "#8d9399"],
@@ -155,6 +158,35 @@ class Painter:
 				poly([[0.5, py(2)], [0.58, py(16)], [0.42, py(16)]], STEEL)
 				poly([[0.5, py(14)], [0.9, py(9)], [0.96, py(36)], [0.5, py(28)]], STEEL)
 				poly([[0.5, py(18)], [0.16, py(22)], [0.24, py(30)], [0.5, py(26)]], DARK)
+			"club":
+				poly([[0.44, 1.0 - e], [0.56, 1.0 - e], [0.66, 0.14], [0.34, 0.14]], WOOD)
+				circ(0.5, 0.14, 6.5, WOOD)
+			"staff":
+				line(0.5, e, 0.5, 1.0 - e, WOOD, 4.5)
+				line(0.5, e, 0.5, py(14), DARK, 5)
+				line(0.5, 1.0 - py(14), 0.5, 1.0 - e, DARK, 5)
+			"mace":
+				shaft(0.2)
+				circ(0.5, py(12), 8, DARK)
+				for i in 6:
+					line(0.5, py(12), 0.5 + cos(i * 1.05) * 11.0 / w, (12.0 + sin(i * 1.05) * 11.0) / h, DARK, 3)
+			"hammer":
+				shaft(e)
+				rect(0.3, py(6), 0.34, py(12), DARK)
+				poly([[0.64, py(7)], [0.95, py(12)], [0.64, py(17)]], STEEL)
+			"fork":
+				shaft(py(22))
+				for x in [0.35, 0.5, 0.65]:
+					line(x, py(5), x, py(22), DARK, 2.5)
+				line(0.35, py(22), 0.65, py(22), DARK, 2.5)
+			"poleaxe":
+				shaft(py(12))
+				poly([[0.5, py(3)], [0.56, py(16)], [0.44, py(16)]], STEEL)
+				poly([[0.5, py(16)], [0.86, py(12)], [0.9, py(32)], [0.5, py(27)]], STEEL)
+				poly([[0.5, py(18)], [0.22, py(17)], [0.22, py(27)], [0.5, py(26)]], DARK)
+			"bill":
+				shaft(py(20))
+				poly([[0.44, py(34)], [0.44, py(9)], [0.56, py(3)], [0.8, py(9)], [0.66, py(15)], [0.58, py(34)]], STEEL)
 			"spear":
 				shaft(py(18))
 				poly([[0.5, py(3)], [0.62, py(15)], [0.5, py(24)], [0.38, py(15)]], STEEL)

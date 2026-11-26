@@ -242,7 +242,7 @@ func _spawn_player() -> void:
 	var hub: Vector2 = raid.map.anchors.hub
 	player.yaw = atan2(-(hub.x - at.x), -(hub.y - at.y))
 	var rig := camp.loadout.weapon_rig()
-	player.equip(rig if rig != "" else "axe")
+	player.equip(rig if rig != "" else "axe", camp.loadout.weapon_model())
 	player.armor = "none"   # a body takes blows part by part, through what is worn on each (Fighter.worn)
 	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
 	player.weapon_item = camp.loadout.item_in("weapon")
@@ -350,7 +350,7 @@ func _smite_nearest() -> void:
 		if f != player and not f.dead and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
 			best = f
 	if best:
-		best.receive_blow(player, 9999.0, "head", true, false, false, -1.0, true)
+		best.receive_blow(player, 9999.0, "head", true, false, "cut", -1.0, true)
 		print("SMITE %s, %d kills, %d containers" % [best.display_name, raid.ledger(0).kills.size(), raid.containers.size()])
 
 
@@ -520,8 +520,10 @@ func _refresh_gear() -> void:
 	player.weapon_item = camp.loadout.item_in("weapon")
 	player.load_kg = camp.loadout.total_weight()
 	var rig := camp.loadout.weapon_rig()
-	if rig != "" and rig != player.weapon_id:
-		player.equip(rig)
+	var model := camp.loadout.weapon_model()
+	var seen := model if model != "" or rig == "" else str(Weapons.ALL.get(rig, {}).get("model", ""))
+	if rig != "" and (rig != player.weapon_id or seen != player.model_id):
+		player.equip(rig, model)
 	player.take_up_shield(camp.loadout.shield_in_use())
 
 

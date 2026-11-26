@@ -23,9 +23,13 @@ func when_a_looting_band_works_a_container_then_it_takes_only_what_it_came_for()
 	var s := _setup("loot")
 	var b: Warband = s[1]
 	b.want = "food"
-	_run(s[0], 240)
-	expect(b.loot.size() > 0, "the band took something")
-	for it in b.loot:
+	var taken: Array = []   # what it carried at its fullest, before it got away with it
+	for i in 240:
+		_run(s[0], 1)
+		if b.loot.size() > taken.size():
+			taken = b.loot.duplicate()
+	expect(taken.size() > 0, "the band took something")
+	for it in taken:
 		expect_eq(it.category(), "food")
 
 

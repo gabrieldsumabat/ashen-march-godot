@@ -1,9 +1,13 @@
 class_name Sword
 extends Node3D
 ## A low-poly hand weapon built in code: grip at the origin, striking end along local +Y.
-## Kinds: sword, axe, spear, greatsword. Markers "Base" and "Tip" span the part that cuts.
+## Kinds (ItemDb "model"): sword, axe, spear, halberd, greatsword, longsword, knife, seax, rondel,
+## cudgel, mace, hammer, staff, fork, bill, poleaxe, estoc. Markers "Base" and "Tip" span the part
+## that strikes.
 
 const BLADE_LEN := 0.82
+const KINDS := ["sword", "axe", "spear", "halberd", "greatsword", "longsword", "knife", "seax", "rondel", "cudgel", "mace",
+	"hammer", "staff", "fork", "bill", "poleaxe", "estoc"]
 var kind := "sword"
 
 
@@ -59,6 +63,94 @@ func _init(k := "sword") -> void:
 			_part(spike, steel, Vector3(0, 1.42, 0))                                   # top spike
 			_part(_cyl(0.026, 0.026, 0.16, 6), iron, Vector3(0, 1.1, 0))               # langets
 			_markers(Vector3(0, 0.95, 0), Vector3(0.12, 1.58, 0))
+		"knife":
+			_part(_box(0.028, 0.16, 0.006), iron, Vector3(0, 0.13, 0))
+			_point_on(0.028, 0.05, iron, 0.235)
+			_part(_box(0.05, 0.014, 0.02), iron, Vector3(0, 0.045, 0))
+			_part(_cyl(0.014, 0.015, 0.1, 6), wood, Vector3(0, -0.01, 0))
+			_markers(Vector3(0, 0.06, 0), Vector3(0, 0.26, 0))
+		"seax":
+			_part(_box(0.04, 0.28, 0.007), steel, Vector3(0.004, 0.19, 0))
+			_point_on(0.04, 0.07, steel, 0.365)
+			_part(_cyl(0.016, 0.017, 0.12, 6), wood, Vector3(0, -0.01, 0))
+			_markers(Vector3(0, 0.07, 0), Vector3(0, 0.4, 0))
+		"rondel":
+			_part(_cyl(0.003, 0.012, 0.27, 4), steel, Vector3(0, 0.185, 0))   # a square spike
+			_part(_cyl(0.034, 0.034, 0.012, 8), iron, Vector3(0, 0.045, 0))  # the rondels either end of the grip
+			_part(_cyl(0.03, 0.03, 0.012, 8), iron, Vector3(0, -0.075, 0))
+			_part(_cyl(0.014, 0.015, 0.11, 6), wood, Vector3(0, -0.015, 0))
+			_markers(Vector3(0, 0.06, 0), Vector3(0, 0.32, 0))
+		"cudgel":
+			_part(_cyl(0.036, 0.02, 0.62, 6), wood, Vector3(0, 0.25, 0))
+			_part(_sphere(0.045), wood, Vector3(0, 0.54, 0))
+			_markers(Vector3(0, 0.25, 0), Vector3(0, 0.58, 0))
+		"mace":
+			_part(_cyl(0.016, 0.018, 0.56, 6), iron, Vector3(0, 0.2, 0))
+			for n in 4:
+				var fl := _part(_box(0.1, 0.14, 0.012), iron, Vector3(0, 0.5, 0))   # flanges round the head
+				fl.rotation.y = n * PI * 0.25
+			_part(_sphere(0.025), iron, Vector3(0, 0.59, 0))
+			_part(_cyl(0.018, 0.018, 0.1, 6), leather, Vector3(0, -0.02, 0))
+			_markers(Vector3(0, 0.4, 0), Vector3(0, 0.6, 0))
+		"hammer":
+			_part(_cyl(0.017, 0.02, 0.72, 6), wood, Vector3(0, 0.23, 0))
+			_part(_box(0.08, 0.055, 0.055), steel, Vector3(0.04, 0.56, 0))    # the hammer face
+			var beak := PrismMesh.new()
+			beak.size = Vector3(0.05, 0.13, 0.03)
+			var bk := _part(beak, steel, Vector3(-0.08, 0.56, 0))           # the beak behind it
+			bk.rotation.z = PI * 0.5
+			var top := PrismMesh.new()
+			top.size = Vector3(0.03, 0.1, 0.03)
+			_part(top, steel, Vector3(0, 0.63, 0))
+			_markers(Vector3(0.04, 0.42, 0), Vector3(0.08, 0.6, 0))
+		"staff":
+			_part(_cyl(0.02, 0.02, 1.9, 6), wood, Vector3(0, 0.45, 0))        # held a third of the way along
+			_part(_cyl(0.022, 0.022, 0.06, 6), iron, Vector3(0, 1.37, 0))
+			_part(_cyl(0.022, 0.022, 0.06, 6), iron, Vector3(0, -0.47, 0))
+			_markers(Vector3(0, 0.9, 0), Vector3(0, 1.4, 0))
+		"fork":
+			_part(_cyl(0.017, 0.02, 1.9, 6), wood, Vector3(0, 0.4, 0))
+			_part(_box(0.14, 0.022, 0.022), iron, Vector3(0, 1.36, 0))
+			for x in [-0.06, 0.0, 0.06]:
+				_part(_cyl(0.004, 0.007, 0.3, 4), iron, Vector3(x, 1.52, 0))   # the tines
+			_markers(Vector3(0, 1.2, 0), Vector3(0, 1.67, 0))
+		"bill":
+			_part(_cyl(0.019, 0.022, 2.0, 6), wood, Vector3(0, 0.25, 0))
+			_part(_box(0.07, 0.3, 0.012), steel, Vector3(0.035, 1.38, 0))       # the broad blade
+			var hook := _part(_box(0.1, 0.04, 0.012), steel, Vector3(0.09, 1.52, 0))
+			hook.rotation.z = -0.6
+			var bspike := PrismMesh.new()
+			bspike.size = Vector3(0.03, 0.12, 0.012)
+			var bs := _part(bspike, steel, Vector3(-0.05, 1.36, 0))             # a spike out of its back
+			bs.rotation.z = PI * 0.5
+			_markers(Vector3(0, 1.15, 0), Vector3(0.06, 1.58, 0))
+		"poleaxe":
+			_part(_cyl(0.02, 0.022, 2.0, 6), wood, Vector3(0, 0.25, 0))
+			_part(_box(0.09, 0.06, 0.06), steel, Vector3(-0.07, 1.3, 0))        # the hammer
+			_part(_box(0.14, 0.17, 0.012), steel, Vector3(0.1, 1.3, 0))         # the axe
+			var pspike := PrismMesh.new()
+			pspike.size = Vector3(0.045, 0.26, 0.03)
+			_part(pspike, steel, Vector3(0, 1.48, 0))
+			_part(_cyl(0.026, 0.026, 0.2, 6), iron, Vector3(0, 1.17, 0))       # langets
+			_markers(Vector3(0, 1.15, 0), Vector3(0, 1.6, 0))
+		"estoc":
+			_part(_box(0.024, 1.0, 0.018), steel, Vector3(0, 0.27 + 0.5, 0))   # a stiff square needle
+			var et := PrismMesh.new()
+			et.size = Vector3(0.024, 0.12, 0.018)
+			_part(et, steel, Vector3(0, 1.33, 0))
+			_part(_box(0.26, 0.025, 0.03), iron, Vector3(0, 0.25, 0))
+			_part(_cyl(0.018, 0.02, 0.38, 6), leather, Vector3(0, 0.04, 0))
+			_part(_sphere(0.032), iron, Vector3(0, -0.17, 0))
+			_markers(Vector3(0, 0.32, 0), Vector3(0, 1.39, 0))
+		"longsword":
+			_part(_box(0.05, 0.92, 0.009), steel, Vector3(0, 0.25 + 0.46, 0))
+			var lt := PrismMesh.new()
+			lt.size = Vector3(0.05, 0.1, 0.009)
+			_part(lt, steel, Vector3(0, 1.22, 0))
+			_part(_box(0.24, 0.025, 0.032), iron, Vector3(0, 0.23, 0))
+			_part(_cyl(0.018, 0.02, 0.34, 6), leather, Vector3(0, 0.04, 0))
+			_part(_sphere(0.03), iron, Vector3(0, -0.16, 0))
+			_markers(Vector3(0, 0.3, 0), Vector3(0, 1.27, 0))
 		"greatsword":
 			_part(_box(0.058, 1.05, 0.01), steel, Vector3(0, 0.27 + 0.525, 0))
 			var gtip := PrismMesh.new()
@@ -77,6 +169,13 @@ func _init(k := "sword") -> void:
 			_part(_cyl(0.016, 0.018, 0.16, 6), leather, Vector3.ZERO)
 			_part(_sphere(0.028), iron, Vector3(0, -0.095, 0))
 			_markers(Vector3(0, 0.12, 0), Vector3(0, BLADE_LEN + 0.1, 0))
+
+
+func _point_on(w: float, h: float, mat: Material, at_y: float) -> void:
+	## a blade's point, its base at at_y - h/2
+	var p := PrismMesh.new()
+	p.size = Vector3(w, h, 0.006)
+	_part(p, mat, Vector3(0, at_y, 0))
 
 
 func _markers(b: Vector3, t: Vector3) -> void:

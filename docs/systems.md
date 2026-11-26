@@ -243,6 +243,19 @@ band, the Order's white with a red cross (`ShieldModel`). In first person it rid
 and comes up to your waistline view when you guard (`FPShield`), the weapon cocked over it. No bows
 or crossbows: the browser's ranged fighting was too strong (decided 2026-11-26).
 
+**Weapons** (decided 2026-11-26): the browser's melee weapons, twenty in all. Each moveset (`Weapons.ALL`)
+serves a family: sword, axe, spear, greatsword, knife (rusty knife, seax, rondel dagger), mace
+(cudgel, flanged mace, war hammer), staff (quarterstaff), polearm (billhook, poleaxe, halberd) and
+estoc; the item's numbers scale its moveset (`Player.RIG_REF`) and its `model` is what you see in
+your hand. A blow cuts, pierces or crushes (ItemDb "type") and ignores part of the armour (ItemDb
+"pen"), as `BlowRules` says: a light cut glances off mail and plate, a point or a mace does not,
+mail does little against a mace, and a rondel or a war hammer opens plate. An enemy fights with the
+weapon in his kit: it sets his model, and stretches his reach and his harm against his kind's usual
+weapon (`UnitKits.fit`, within what his animations allow); one-handed men carry one-handed weapons,
+halberdiers and knights two-handed ones. The gangs and sides carry what suits them: knives for the
+knifemen and the Crows, clubs and hammers for the brutes and the rabble, maces and hammers for the
+Host (and poleaxes for its halberdiers), maces for the Order.
+
 **Footwork in a swing:** a blow plants your feet (`GuardRules.footwork`): 45% of your walk in a light,
 25% in a heavy, 65% while you recover, less with a heavier weapon, and half that again backing
 away, so nobody fights walking backwards. **Arms:** a bad right arm makes your blows a fifth

@@ -180,7 +180,7 @@ func _draw_meters(font: Font, p: Player) -> void:
 			sy += 20.0
 	else:
 		_meter(x, y - 20, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
-	_txt(font, Vector2(x, y - 8), p.wdef.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
+	_txt(font, Vector2(x, y - 8), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
 	_meter(x, y, 300, 8, p.stamina / p.max_stamina, Palette.BREATH, "")
 	var v: Vitals = scene.vitals
 	_meter(x, y + 20, 140, 8, v.energy / 100.0, _vital_colour(v, "energy", Palette.ENERGY), "bowl")

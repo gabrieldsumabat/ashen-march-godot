@@ -20,8 +20,9 @@ const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg"
 
 @export var display_name := "Fighter"
 @export var team := "raiders"   # blades pass through allies (no friendly fire within a faction)
-## "none", "armored" (light blows glance off unless they pierce) or "super" (only heavy or piercing
-## blows do real harm). The head is always the soft spot... unless there is a helm on it.
+## "none", "armored" (mail: light cuts glance off; points and maces get through) or "super" (plate:
+## only heavies, points and hammers do real harm): BlowRules. The head is always the soft spot...
+## unless there is a helm on it.
 @export var armor := "none"
 @export var helmed := false
 ## Stagger resistance: a blow staggers us if its stagger power reaches this. 0 = any hit interrupts.
@@ -29,12 +30,6 @@ const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg"
 var last_hit_power := 0.0
 var last_attacker: Fighter   # who the last blow came from (for reactions)
 
-# damage multipliers: [armor][light non-pierce, light pierce, heavy non-pierce, heavy pierce]
-const ARMOR_MULT := {
-	"none": [1.0, 1.0, 1.0, 1.0],
-	"armored": [0.2, 0.8, 0.65, 1.0],
-	"super": [0.08, 0.45, 0.4, 0.9],
-}
 @export var max_health := 100.0
 @export var max_stamina := GuardRules.BREATH   # shallow, so every swing, block and shove bites
 
@@ -120,15 +115,14 @@ func is_busy() -> bool:
 	return dead or stagger_t > 0.0
 
 
-## A blow reaches us. Returns "miss", "parry", "block", "guardbreak" or "hit".
-## Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or "hit".
+## A blow reaches us. Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or
+## "hit". kind: "cut", "pierce" or "blunt"; pen: the share of armour it ignores (BlowRules).
 ## crushing: an enemy's flared heavy. Blocked, it breaks the guard; landed, it knocks the wind out
 ## of you. Either way: no breath, staggering back.
-func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crushing := false, pierce := false, stagger_power := -1.0, unblockable := false) -> String:
+func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crushing := false, kind := "cut", stagger_power := -1.0, unblockable := false, pen := 0.0) -> String:
 	if dead or iframes > 0.0:
 		return "miss"
 	last_attacker = from
-	var kind := "blunt" if crushing else ("pierce" if pierce else "cut")
 	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
 	var to_attacker := (from.global_position - global_position)
 	to_attacker.y = 0.0
@@ -172,7 +166,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 		stam_delay = GuardRules.BROKEN_WAIT
 		say("Guard beaten down")
 		on_guard_broken()
-		_take(damage * 0.5, zone, from, false, kind)
+		_take(damage * 0.5, zone, from, false, kind, pen)
 		if not dead:
 			stagger(0.9)
 		return "guardbreak"
@@ -182,14 +176,13 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 		say("From behind")
 	var soft := zone == "head" and not helmed
 	if armor != "none" and not soft:
-		var row: Array = ARMOR_MULT.get(armor, ARMOR_MULT.none)
-		mult *= float(row[(2 if heavy else 0) + (1 if pierce else 0)])
-		if not heavy and not pierce:
+		mult *= BlowRules.through(armor, heavy, kind, pen)
+		if BlowRules.glances(armor, heavy, kind):
 			# the edge skates off plate: almost nothing gets through, and the blade bounces
-			_take(damage * mult, zone, from, true, kind)
+			_take(damage * mult, zone, from, true, kind, pen)
 			say("Glances off armour")
 			return "glance"
-	_take(damage * mult, zone, from, false, kind)
+	_take(damage * mult, zone, from, false, kind, pen)
 	if not dead:
 		on_hurt(heavy, zone)
 		if crushing:
@@ -212,10 +205,10 @@ func _broken_by(from: Fighter) -> void:
 	on_stumble(BROKEN_STAGGER, away.normalized() * GuardRules.push(from.weapon_weight(), 1.0, true) * BROKEN_PUSH)
 
 
-func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut") -> void:
+func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut", pen := 0.0) -> void:
 	if body:
 		var part := body_part(zone, from)
-		amount = _through_armour(part, amount, kind, quiet)
+		amount = _through_armour(part, amount, kind, quiet, pen)
 		for what in body.wound(part, amount, kind, _dice):
 			wounded.emit(part, what)
 		_sync_health()
@@ -234,7 +227,7 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "
 ## What gets through the armour on a part (the browser version's rule): it stops its share of
 ## that kind of blow, less as it wears; mail on the arms only if the coat has sleeves. Each blow
 ## wears it.
-func _through_armour(part: String, amount: float, kind: String, quiet: bool) -> float:
+func _through_armour(part: String, amount: float, kind: String, quiet: bool, pen := 0.0) -> float:
 	var slot := "head" if part == "head" else ("legs" if part.ends_with("_leg") else "body")
 	var it: Item = worn.get(slot)
 	if it == null:
@@ -242,7 +235,7 @@ func _through_armour(part: String, amount: float, kind: String, quiet: bool) -> 
 	var d := it.def()
 	if not d.has("prot") or (part.ends_with("_arm") and not d.get("arms", false)):
 		return amount
-	var prot := float(d.prot.get(kind, 0.0)) * Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
+	var prot := BlowRules.stops(float(d.prot.get(kind, 0.0)), pen) * Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
 	it.condition = maxf(0.0, it.condition - amount * 0.0022 * (0.6 if kind == "blunt" else 1.0))
 	if prot > 0.6 and not quiet:
 		say("It glances off the helm" if slot == "head" else "The armour turns it")

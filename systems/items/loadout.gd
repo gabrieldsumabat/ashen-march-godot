@@ -145,6 +145,12 @@ func weapon_rig() -> String:
 	return w.def().get("rig", "") if w else ""
 
 
+## The weapon you see in your hand (ItemDb "model"); "" for the moveset's own.
+func weapon_model() -> String:
+	var w: Item = slots.weapon
+	return str(w.def().get("model", "")) if w else ""
+
+
 ## The shield on your arm, if the weapon in hand leaves a hand free for it; with a two-handed
 ## weapon it is slung on your back and does nothing. null without one.
 func shield_in_use() -> Item:

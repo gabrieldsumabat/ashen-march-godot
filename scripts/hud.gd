@@ -49,7 +49,7 @@ func _draw() -> void:
 			if to.length() < 25.0 and dot > best:
 				best = dot
 				raider = f
-		draw_string(font, Vector2(40, sz.y - 96), player.wdef.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
+		draw_string(font, Vector2(40, sz.y - 96), player.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
 	if raider and not raider.dead:
 		var x := sz.x * 0.5 - 180
 		draw_string(font, Vector2(x, 30), raider.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)

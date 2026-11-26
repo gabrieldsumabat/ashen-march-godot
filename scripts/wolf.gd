@@ -267,7 +267,7 @@ static func _busy(t: Fighter) -> bool:
 
 func _bite() -> void:
 	_bitten = true
-	var r := target.receive_blow(self, dmg_light, "leg", false, false, false, 0.35, false)
+	var r := target.receive_blow(self, dmg_light, "leg", false, false, "cut", 0.35, false)
 	if r == "hit" or r == "guardbreak":
 		Fx.blood(get_parent(), target.global_position + Vector3.UP * 0.5, _lunge_dir * 0.5 + Vector3.UP * 0.2, 10)
 	elif r == "block" or r == "parry":

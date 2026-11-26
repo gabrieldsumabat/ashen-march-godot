@@ -89,7 +89,7 @@ func _resolve_blow(_dist: float, _fwd: Vector3) -> void:
 			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
 		var elite: bool = T.get("pool", "") == "elite"
 		var unblockable: bool = atk_unblockable
-		var r := t.receive_blow(self, dmg_heavy if atk_heavy else dmg_light, zone, atk_heavy or elite, atk_heavy, false, -1.0, unblockable)
+		var r := t.receive_blow(self, dmg_heavy if atk_heavy else dmg_light, zone, atk_heavy or elite, atk_heavy, BlowRules.kind_of(weapon_def), -1.0, unblockable, float(weapon_def.get("pen", 0.0)))
 		if r == "block" or r == "parry":
 			Fx.sound(self, "clang", sword.tip_point(), 0.0)
 		elif r == "hit" or r == "guardbreak":
@@ -490,12 +490,13 @@ func _ready() -> void:
 		load_kg = UnitKits.weight_of(kit)
 		if kit.has("weapon"):
 			weapon_def = (kit.weapon as Item).def()
+			_take_up(weapon_def)
 		if kit.has("body"):
 			armor = str((kit.body as Item).def().get("armor", armor))
 		helmed = kit.has("head") and int((kit.head as Item).def().get("cls", 0)) >= 2
 	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
 	var outfit: String = T.outfit
-	var weapon: String = T.weapon
+	var weapon: String = str(weapon_def.get("model", Weapons.ALL.get(str(weapon_def.get("rig", "")), {}).get("model", T.weapon))) if kit.has("weapon") else str(T.weapon)
 	pace = randf_range(0.9, 1.1) * float(T.pace)
 	fighter_ready()
 	var col := CollisionShape3D.new()
@@ -537,7 +538,7 @@ func _ready() -> void:
 	# hands: fingers closed round the grip; the off hand on the shaft of a two-handed weapon
 	var rig := GripRig.new()
 	rig.weapon = sword
-	rig.off_hand_at = {"halberd": 0.55, "greatsword": -0.14}.get(weapon, 0.0)
+	rig.off_hand_at = float(OFF_HAND.get(weapon, 0.0))
 	skel.add_child(rig)
 	_orient_weapon()
 	sweep = BladeSweep.new(self, sword, 0.1)
@@ -558,6 +559,17 @@ func _ready() -> void:
 	_play(idle_anim, 0.0)
 	loco_anim = idle_anim
 
+
+## The weapon he really carries (his kit) against his kind's usual one: it lengthens or shortens his
+## reach and makes his blows harder or lighter (UnitKits.fit).
+func _take_up(w: Dictionary) -> void:
+	var usual := UnitKits.main_weapon(kind)
+	if usual == "" or w.is_empty():
+		return
+	var fit := UnitKits.fit(ItemDb.def(usual), w)
+	T["reach"] = float(T.reach) * fit.reach
+	dmg_light *= fit.harm
+	dmg_heavy *= fit.harm
 
 ## A gang's boss or a lieutenant (WarbandBridge): harder to stop, to wear down and to get past.
 ## A boss shrugs off light blows, has twice the breath, guards and parries far better, swings
@@ -1261,6 +1273,7 @@ const WAIT_AT := 7.5
 const REACT := 0.05            # seconds he needs to answer a blow he sees coming
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
+const OFF_HAND := {"halberd": 0.55, "bill": 0.55, "poleaxe": 0.55, "staff": 0.5, "fork": 0.5, "greatsword": -0.14, "longsword": -0.14, "estoc": -0.14}
 const LINE_SPACING := 1.5     # metres between men in a line
 const LINE_GAP := 0.3         # a line stands this far outside its reach of you
 const CAPTAIN_BEHIND := 2.4   # a captain stands this far behind his line

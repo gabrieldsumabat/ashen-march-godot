@@ -66,3 +66,32 @@ func when_any_kit_gives_a_shield_then_its_man_fights_one_handed() -> void:
 			expect_eq(ItemDb.def(choice[0]).get("cat", ""), "shield", choice[0])
 			expect_lacks(Raider.TWO_HANDED, str(Raider.TYPES[pair[0]].weapon), "%s carries %s" % [pair[0], choice[0]])
 	expect(shields > 10, "shields are about")
+
+
+## His animations hold a weapon one way: men who fight one-handed never carry a two-handed weapon,
+## and halberdiers and knights carry nothing else.
+func when_any_kit_arms_a_man_then_the_weapon_fits_his_hands() -> void:
+	var kits: Array = []
+	for unit in UnitKits.KITS:
+		kits.append([unit, UnitKits.KITS[unit]])
+	for faction in UnitKits.FACTION_KITS:
+		for unit in UnitKits.FACTION_KITS[faction]:
+			kits.append([unit, UnitKits.FACTION_KITS[faction][unit]])
+	for style in GangStyles.STYLES:
+		for unit in GangStyles.STYLES[style].kits:
+			kits.append([unit, GangStyles.STYLES[style].kits[unit]])
+	for pair: Array in kits:
+		var two_handed_man := str(Raider.TYPES[pair[0]].weapon) in Raider.TWO_HANDED
+		for choice in (pair[1] as Dictionary).get("weapon", []):
+			if choice[0] != "":
+				expect_eq(bool(ItemDb.def(choice[0]).get("two_hand", false)), two_handed_man, "%s with %s" % [pair[0], choice[0]])
+
+
+func when_an_enemy_carries_a_shorter_lighter_weapon_then_his_reach_and_harm_shrink() -> void:
+	var fit := UnitKits.fit(ItemDb.def("arming_sword"), ItemDb.def("seax"))
+	expect(fit.reach < 1.0 and fit.harm < 1.0, str(fit))
+	var big := UnitKits.fit(ItemDb.def("hatchet"), ItemDb.def("war_hammer"))
+	expect(big.reach > 1.0 and big.harm > 1.0, str(big))
+	var knife := UnitKits.fit(ItemDb.def("greatsword"), ItemDb.def("rusty_knife"))
+	expect_near(knife.reach, UnitKits.REACH_SPAN.x, 0.001, "his arms only stretch so far")
+	expect_near(knife.harm, UnitKits.HARM_SPAN.x, 0.001)
