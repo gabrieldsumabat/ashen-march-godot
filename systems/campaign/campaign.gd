@@ -78,6 +78,49 @@ func receive(item: Item) -> void:
 		overflow.append(item)
 
 
+## The edge in most need of a whetstone: the weapon you carry or any in the stash, the dullest
+## first (the browser version's whetstone at home). Null if every edge is good.
+func dullest_edge() -> Item:
+	var best: Item = null
+	var edges: Array = stash.items()
+	edges.append(loadout.item_in("weapon"))
+	for it in edges:
+		if it and it.def().get("cond", false) and it.condition < ItemUse.SHARP and (best == null or it.condition < best.condition):
+			best = it
+	return best
+
+
+## Puts an edge back with a whetstone from a grid: {"ok", "text"}.
+func sharpen(stone: Item, from: ItemGrid) -> Dictionary:
+	var edge := dullest_edge()
+	if edge == null:
+		return {"ok": false, "text": "Every edge you own is good."}
+	var res := ItemUse.use(stone, null, null, edge)
+	if res.ok and res.used_up:
+		from.remove(stone)
+	return {"ok": res.ok, "text": "Your %s: %s" % [edge.display_name().to_lower(), res.text] if res.ok else res.text}
+
+
+## Everything in your belt and pack into the stash (the browser version's "Unload hands, belt and
+## pack"); what you wear and the pouch stay. Returns how many things moved.
+func unload_carried() -> int:
+	var moved := 0
+	for g in loadout.carry_grids():
+		for it in g.items():
+			if g.remove(it):
+				receive(it)
+				moved += 1
+	return moved
+
+
+## How many things your belt and pack hold.
+func carried_count() -> int:
+	var n := 0
+	for g in loadout.carry_grids():
+		n += g.items().size()
+	return n
+
+
 func clear_overflow() -> int:
 	var placed := 0
 	for it in overflow.duplicate():

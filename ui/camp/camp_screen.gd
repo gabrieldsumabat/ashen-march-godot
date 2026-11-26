@@ -285,6 +285,16 @@ func item_menu(it: Item, source: Object) -> void:
 		add.call("Put in the larder (+%.1f portions)" % camp.portions_for(it), func() -> void:
 			camp.store_food(it, from_grid)
 			toast("The larder holds %d portions." % int(camp.larder), Palette.GOOD))
+	if from_grid and it.id == "whetstone":
+		var edge := camp.dullest_edge()
+		if edge:
+			add.call("Sharpen your %s (edge %d%%)" % [edge.display_name().to_lower(), roundi(edge.condition * 100.0)], func() -> void:
+				var res := camp.sharpen(it, from_grid)
+				if res.ok:
+					Sounds.flat(self, "whet", -6.0)
+				toast(str(res.text), Palette.GOOD if res.ok else Palette.TEXT_DIM))
+		else:
+			add.call("Every edge you own is good", func() -> void: pass)
 	if from_grid and it.category() == "med" and Campaign.medicine_in(it) > 0.0:
 		add.call("Put in the medicine chest (+%.1f)" % Campaign.medicine_in(it), func() -> void:
 			camp.store_medicine(it, from_grid)

@@ -172,7 +172,10 @@ func _draw_meters(font: Font, p: Player) -> void:
 		BodyFigure.draw_figure(self, p.body, Vector2(x, top), 1.0, 0.5 + 0.5 * sin(_beat * 8.0))
 		BodyFigure.draw_numbers(self, p.body, Vector2(x + 84, top + 12), 13)
 		var sy := top + 148.0
-		for s in BodyFigure.states(p.body):
+		var states := BodyFigure.states(p.body)
+		if Burden.burdened(p.load_kg):
+			states.append(["Burdened: %d%% pace" % roundi(Burden.pace(p.load_kg) * 100.0), Palette.WARN])
+		for s in states:
 			_txt(font, Vector2(x + 300, sy - 120.0), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, s[1])
 			sy += 20.0
 	else:

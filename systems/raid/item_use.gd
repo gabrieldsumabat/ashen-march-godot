@@ -9,6 +9,7 @@ extends RefCounted
 const DRINK := 7
 const EAT := 8
 const WHET := 9
+const SHARP := 0.97    # an edge better than this needs no whetstone
 
 
 ## Why it can't be used now, or "" if it can.
@@ -23,7 +24,7 @@ static func problem(item: Item, body: Body, weapon: Item = null) -> String:
 	if item.id == "whetstone":
 		if weapon == null or not weapon.def().get("cond", false):
 			return "Nothing to sharpen."
-		return "The edge is already good." if weapon.condition > 0.97 else ""
+		return "The edge is already good." if weapon.condition >= SHARP else ""
 	return "You can't use that here."
 
 

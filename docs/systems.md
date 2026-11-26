@@ -101,6 +101,12 @@ close you can come before it commits, and how easily it breaks.
 | flank | one presses, two flank, the rest hold | 2 | works round you |
 | skirmish | one holds, the rest flank | 2 | circles; breaks easily |
 
+**Roles** (`scripts/raider.gd`, as the browser version's squads): press comes at you face to face;
+flank goes wide round to your side or back and strikes only from there (or when you are busy with
+another, or he is the last); hold stands off at 6.5 m and closes 0.45 m a second, striking only in
+reach; past four men the rest wait out of it (but for a rush). The parts are dealt afresh each
+second. Two or three may swing at once, by tactic.
+
 **Aggression:** once a party has seen you, a bold one fights; a wary one squares up, warns you off
 and fights if you crowd it, outstay its patience (9 s) or strike one of them; a timid one gives
 ground and runs if pressed. A savage party has one more swinging at once and never breaks. Blood

@@ -79,3 +79,11 @@ func when_a_party_is_savage_then_one_more_swings_at_once() -> void:
 func when_any_party_fights_then_more_than_one_may_swing_at_you() -> void:
 	for t in StrategyBook.TACTICS:
 		expect(StrategyBook.attackers(t, 2) >= 2, t)
+
+
+func when_more_than_four_fight_then_the_rest_wait_their_turn_but_not_in_a_rush() -> void:
+	var units := ["levy", "levy", "levy", "levy", "levy", "levy"]
+	var roles := StrategyBook.roles_in_order("flank", units, [0, 1, 2, 3, 4, 5])
+	expect_eq(roles[4], "wait")
+	expect_eq(roles[5], "wait")
+	expect_eq(StrategyBook.roles_in_order("rush", units, [0, 1, 2, 3, 4, 5])[5], "press")

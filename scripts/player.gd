@@ -10,8 +10,8 @@ extends Fighter
 ##   Shift: walk. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Stamina is shields:
 ##   only blocking and pushing spend it.
 
-const WALK := 3.5        # a steady pace
-const RUN := 5.4         # Shift: running, as in the browser version (hunger and thirst go twice as fast)
+const WALK := 3.0        # a steady pace, a little under the browser version's 3.25 m/s
+const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser version (hunger and thirst go twice as fast)
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
 const ARM_SLOW := 0.2    # each broken or ruined arm makes your blows this much slower
 const DODGE_BREATH := 12.0      # breath spent by a dodge, a jump, and each second of running
@@ -23,9 +23,7 @@ const RUN_MIN_BREATH := 8.0     # below this you can't start running
 const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword"}
 const WEAR_PER_HIT := 0.003
 const SPRINT := 6.0      # (head-bob scale only)
-const CROUCH := 1.8
-const ACCEL := 24.0      # weight: you take a moment to get going and to stop
-const DECEL := 30.0
+const CROUCH := 1.5
 const EYE := 1.62
 const MOUSE_SENS := 0.0022
 const SHOULDER := Vector3(0.28, -0.5, 0.12)
@@ -44,6 +42,7 @@ var crouching := false
 var dodge_vel := Vector3.ZERO
 var dodge_t := 0.0
 var walk_vel := Vector3.ZERO
+var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): set by the raid; it slows you (Burden)
 const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
 const DODGE_TIME := 0.3
 var dodge_cd := 0.0
@@ -783,8 +782,8 @@ func _move(dt: float) -> void:
 	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
 	sprinting = wants_run and stamina > (0.0 if sprinting else RUN_MIN_BREATH)
 	if sprinting:
-		spend(RUN_BREATH * dt)
-	var speed := CROUCH if crouching else (RUN if sprinting else WALK)
+		spend(RUN_BREATH * Burden.breath(load_kg) * dt)
+	var speed := (CROUCH if crouching else (RUN if sprinting else WALK)) * Burden.pace(load_kg)
 	if busy:
 		speed *= 0.5
 	if body:
@@ -805,7 +804,8 @@ func _move(dt: float) -> void:
 		speed *= 0.7
 	var wish := _wish_dir()
 	var target := wish * speed
-	var rate := ACCEL if target.length() > walk_vel.length() else DECEL
+	# weight has momentum: the more you carry, the longer to get going, to stop and to turn
+	var rate := Burden.accel(load_kg) if target.length() > walk_vel.length() else Burden.decel(load_kg)
 	if not is_on_floor():
 		rate *= 0.25
 	var flat: Vector3
@@ -814,7 +814,7 @@ func _move(dt: float) -> void:
 		dodge_t -= dt
 		var k := clampf(dodge_t / DODGE_TIME, 0.0, 1.0)
 		flat = dodge_vel * (0.4 + 1.2 * k)          # quick off the mark, settling at the end
-		walk_vel = walk_vel.move_toward(Vector3.ZERO, DECEL * dt)
+		walk_vel = walk_vel.move_toward(Vector3.ZERO, Burden.decel(load_kg) * dt)
 		if dodge_t <= 0.0:
 			dodge_vel = Vector3.ZERO
 	else:

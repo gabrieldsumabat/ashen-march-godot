@@ -52,9 +52,18 @@ func _kit_column() -> Control:
 		col.add_child(_grid_block("Belt: quick to reach", belt.contents, Palette.TEXT_DIM))
 	if pack:
 		col.add_child(_grid_block("Pack", pack.contents, Palette.TEXT_DIM))
+	var carried := camp.carried_count()
+	var unload := UiKit.button("Unload belt and pack into the stash (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
+	unload.disabled = carried == 0
+	unload.pressed.connect(func() -> void:
+		screen.toast("%d things into the stash." % camp.unload_carried(), Palette.GOOD)
+		Sounds.flat(screen, "cloth", -8.0)
+		_changed())
+	col.add_child(unload)
 	col.add_child(_grid_block("Secure pouch: kept if you fall", camp.loadout.pouch, Palette.GOLD))
-	var facts := "Carrying %.1f kg · worth %d silver at risk" % [camp.loadout.total_weight(), int(camp.loadout.total_value() - camp.loadout.pouch.total_value())]
-	col.add_child(UiKit.label(facts, 13, Palette.TEXT_DIM))
+	var kg := camp.loadout.total_weight()
+	var facts := "Carrying %.1f kg · pace %d%% · worth %d silver at risk" % [kg, roundi(Burden.pace(kg) * 100.0), int(camp.loadout.total_value() - camp.loadout.pouch.total_value())]
+	col.add_child(UiKit.label(facts, 13, Palette.WARN if Burden.burdened(kg) else Palette.TEXT_DIM))
 	if camp.loadout.wears_heavy():
 		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", 13, Palette.WARN))
 	if camp.loadout.item_in("weapon") == null:

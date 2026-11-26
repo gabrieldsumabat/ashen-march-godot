@@ -11,7 +11,8 @@ extends RefCounted
 ##   beasts       animals
 ##
 ## Tactics give every member a combat role for the 3D fighters (Raider.role):
-##   press  closes in and attacks     flank  works round your side     hold  waits for an opening
+##   press  closes in and attacks     flank  works round your side     hold  stands off, closing
+##   wait   hangs back until a part falls to it (past four men, but for a rush)
 
 const STRATEGIES := {
 	"patrol_line": {"objective": "patrol", "tactic": "line", "label": "on patrol"},
@@ -122,7 +123,13 @@ static func roles_in_order(tactic: String, units: Array, order: Array) -> Array[
 				roles[i] = "hold" if n == 0 else "flank"
 			_:
 				roles[i] = "press" if n == 0 else "hold"
+		if n >= MOST_IN_A_FIGHT and tactic != "rush":
+			roles[i] = "wait"   # more than four: the rest wait their turn
 	return roles
+
+
+## Past this many in a fight the rest wait their turn (all but a rush).
+const MOST_IN_A_FIGHT := 4
 
 
 ## How many of a party may swing at you at once.

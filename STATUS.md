@@ -31,6 +31,8 @@ and set out when the journey's four needs are met.
   hunters answering alarms, arrivals by the roads, notables, dusk boldness. Hostile parties fight
   each other: played out in 3D near you, settled on paper far away. Between days, factions
   recover, bandits drift toward the richest map, the Order arrives.
+- **Load:** what you wear and carry slows you past 10 kg, to six tenths in full plate, and has
+  momentum (longer to get going, stop and turn); running costs more breath under it.
 - **Body:** seven parts with their own health, as in the browser version: bleeds, broken and
   ruined limbs, the medicines that treat them, wounds carried home and healed overnight or by
   Brother Anselm. A body diagram on the HUD.
@@ -56,7 +58,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-334 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+348 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)

@@ -55,7 +55,7 @@ the real thing").
 | Skills that grow with use (`state.js` SKILLS): vigor, might, hardiness, fieldcraft, scavenging, leechcraft, guard, blades, hafted, polearms; each level a small bonus | Missing |
 | Character level and experience; traders' standing and some quests need a level | Missing |
 | Fed and watered between raids: a hungry night means going up weak | Partial: the larder, not your own hunger |
-| Carrying weight: over the limit you are slow and quickly winded | Missing |
+| Carrying weight: over the limit you are slow and quickly winded | Ported (2026-11-26: `Burden`), with momentum: the more you carry, the longer to get going, stop and turn |
 | Pockets (a small grid of their own) and the hidden pouch | Partial: the pouch only |
 | An off-hand shield and a sidearm | Missing (shields and sidearms are an open question) |
 | Aim decides the zone: level for the head, lower for the body, down for the legs | Partial: blows land where the blade meets a hitbox |
@@ -69,10 +69,10 @@ the real thing").
 | Shields: buckler, round, kite, heater | Missing |
 | Wine, tusks, antlers, relics, signets and the other loot and quest goods | Partial |
 | Armour patching at home with linen or hide (better with a needle); Osric mends for silver | Missing |
-| Whetstone at home on the dullest edge you own | Partial: in a raid only |
+| Whetstone at home on the dullest edge you own | Ported (2026-11-26: right-click it in the camp) |
 | Splitting a stack; turning a thing in place (right-click menu) | Missing |
 | Stash filters (arms, armour, physic, food, goods, wanted) and its worth | Missing |
-| "Unload everything into the stash"; remembered kits | Missing |
+| "Unload everything into the stash"; remembered kits | Partial: the unload button (belt and pack); no remembered kits. Packs and belts no longer go inside packs or the pouch |
 
 ## 5. Director and enemies
 
@@ -83,7 +83,7 @@ the real thing").
 | Beasts: wolves circling and closing in as the light goes, boar, deer to hunt for venison, war hounds that go for bandits | Missing |
 | Bowmen and crossbowmen | Missing (open: the player has no bows, but may enemies?) |
 | Wary groups warn you off before they fight; bandits back away from a raised guard | Ported (2026-11-26) |
-| Roles dealt afresh each second to whoever is best placed; going round walls by the map in a fight; more than one man swinging at once | Ported (2026-11-26) |
+| Roles dealt afresh each second to whoever is best placed, each fought its own way (press face to face, flank from your back, hold closing a pace at a time, wait out of it); going round walls by the map in a fight; more than one man swinging at once | Ported (2026-11-26) |
 | Named bosses of the other maps: Hob Crowmaster, Captain Aldric | Missing (their maps aren't built) |
 | Faces that move: brows, lids, a mouth that follows the voice | Deferred (block people, decided 2026-11-26) |
 

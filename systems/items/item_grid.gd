@@ -5,6 +5,10 @@ extends RefCounted
 var width: int
 var height: int
 var only := ""                     # a category this grid accepts exclusively ("" = anything)
+## False for a grid inside something you carry (a belt, a pack, the secure pouch): no packs or
+## belts go in there.
+var holds_gear := true
+const GEAR := ["pack", "belt"]
 var entries: Array[Dictionary] = [] # {"item": Item, "x": int, "y": int}
 
 
@@ -16,6 +20,8 @@ func _init(w := 1, h := 1, only_category := "") -> void:
 
 func accepts(item: Item) -> bool:
 	if only != "" and item.category() != only:
+		return false
+	if not holds_gear and GEAR.has(item.category()):
 		return false
 	return item.contents != self
 
@@ -207,6 +213,8 @@ func to_dict() -> Dictionary:
 func load_from(d: Dictionary) -> int:
 	entries.clear()
 	var lost := 0
+	var strict := holds_gear
+	holds_gear = true   # what a save already holds stays where it was put, rules or no
 	for raw in d.get("entries", []):
 		if not raw is Dictionary or not raw.get("item") is Dictionary:
 			lost += 1
@@ -217,4 +225,5 @@ func load_from(d: Dictionary) -> int:
 			continue
 		if not place(it, int(raw.get("x", 0)), int(raw.get("y", 0)), it.rotated) and not add(it):
 			lost += 1
+	holds_gear = strict
 	return lost

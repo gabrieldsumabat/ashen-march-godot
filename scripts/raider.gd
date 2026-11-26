@@ -960,44 +960,26 @@ func _physics_process(dt: float) -> void:
 			step_pace = randf_range(1.5, 1.9)
 			circle_flip = now() + randf_range(0.3, 0.5)
 	var move := Vector3.ZERO
-	# those waiting their turn hang back a little and look for a way round
-	var waiting := is_waiting()
-	var near := 3.0 if waiting else 1.9
-	var far := 3.8 if waiting else 2.6
-	if role == "hold" and waiting:
-		near = 3.6
-		far = 4.4
-	var flanking := role == "flank" and waiting and dist < 6.0
-	if flanking:
-		# work round to the target's side or back, where his guard costs him twice
-		var behind: Vector3 = target.global_position - target.facing() * 2.2 + Vector3.UP.cross(target.facing()) * circle_dir * 1.2
-		var to_spot := behind - global_position
-		to_spot.y = 0.0
-		move = _way_to(behind) * clampf(to_spot.length(), 0.0, 1.0)
-	elif dist > far + 2.5:
-		move = _way_to(target.global_position) * 1.6   # run in from range, round what is in the way
-	elif dist > far:
-		move = _way_to(target.global_position)
-	elif dist < near - 0.6:
-		move = -fwd * 0.8
+	var reach := float(T.reach)
+	if role != _role_was:
+		_role_was = role
+		push = clampf(dist, reach + 0.3, HOLD_FROM)
+	var flanked := _on_flank()
+	if role == "flank" and not flanked and dist < FLANK_FROM:
+		move = _round_the_flank()
+	elif role == "hold" and dist > reach + 0.4:
+		push = maxf(reach + 0.3, push - HOLD_CLOSE * dt)
+		move = _keep_at(push, dist, fwd, right)
+	elif role == "wait":
+		move = _keep_at(WAIT_AT, dist, fwd, right)
 	else:
-		match step_intent:
-			"hold":
-				move = Vector3.ZERO
-			"drift":
-				move = (right * circle_dir + fwd * (0.25 if dist > near else 0.0)) * step_pace
-			"in":
-				move = fwd * 0.8 * step_pace if dist > near - 0.2 else right * circle_dir * 0.4
-			"out":
-				move = -fwd * 0.6 * step_pace
-			"rush":
-				move = fwd * step_pace if dist > near - 0.3 else Vector3.ZERO
+		move = _press(dist, fwd, right)
 	# a bandit will not trade blows with a man who is ready for him: faced by a raised guard he
 	# gives ground and waits for a better moment; and anyone short of breath gives ground
 	if team.begins_with("bandits") and not boss_voice and target.guard_up and dist < float(T.reach) + 1.9 and backoff_t <= 0.0 and randf() < dt * 1.4:
 		backoff_t = randf_range(0.5, 1.1)
 	var winded := stamina < max_stamina * 0.22
-	if (backoff_t > 0.0 or winded) and dist < far + 2.0:
+	if (backoff_t > 0.0 or winded) and dist < reach + 2.5:
 		move = -fwd * 0.7
 		if layout and not layout.walkable_at(Vector2(global_position.x - fwd.x * 1.2, global_position.z - fwd.z * 1.2)):
 			move = right * circle_dir * 0.6   # a wall at his back: round the side instead
@@ -1013,9 +995,19 @@ func _physics_process(dt: float) -> void:
 
 	# ---- pick a moment; punish a staggered or recovering opponent
 	var opening := target.stagger_t > 0.0
-	# the one holding back strikes only when you are busy with someone else
+	# each part strikes when it is his to: the one in front whenever he can; a flanker from your side
+	# or back; a holder once he has closed to reach; a waiting man not at all. Any of them when you
+	# are busy with someone else, or he is the last of them.
 	var busy := target is Player and (target as Player).phase != Player.Phase.READY
-	var allowed := role != "hold" or busy or get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
+	var alone := get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
+	var allowed := true
+	match role:
+		"wait":
+			allowed = alone
+		"hold":
+			allowed = dist <= reach + 0.5 or busy or alone
+		"flank":
+			allowed = flanked or busy or alone
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
 	if allowed and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
 		atk_heavy = randf() < heavy_chance and not (T.heavy as Array).is_empty()   # a levy has no heavy
@@ -1059,6 +1051,85 @@ func _physics_process(dt: float) -> void:
 			tw.tween_property(flare, "scale", Vector3.ONE * 1.8, 0.12)
 			tw.tween_property(flare, "scale", Vector3.ONE * 0.8, 0.12)
 		next_attack = now() + 99.0
+
+
+# ------------------------------------------------------------------ his part in the fight
+# As the browser version's squads (raid-ai.js, squad): the parts are dealt out each second (the
+# bridge), and each part is its own way of fighting, not only a way of waiting a turn.
+#   press  comes at you face to face
+#   flank  goes wide round to your side or back, and strikes only from there (or when you are busy
+#          with another, or he is the last)
+#   hold   stands off and closes a pace at a time, and strikes only once he is in reach
+#   wait   hangs back out of it until a part falls to him
+const FLANK_FROM := 16.0       # metres: further off than this he simply comes on
+const FLANK_RING := 3.2        # how wide he goes round
+const HOLD_FROM := 6.5         # where a holding man stands off
+const HOLD_CLOSE := 0.45       # m/s he closes while holding
+const WAIT_AT := 7.5
+var push := HOLD_FROM          # a holding man's distance, closing
+var _role_was := ""
+
+
+## Whether he is at your side or back: behind the line of your shoulders.
+func _on_flank() -> bool:
+	if target == null:
+		return false
+	var to_me := global_position - target.global_position
+	to_me.y = 0.0
+	var face := target.facing()
+	face.y = 0.0
+	return to_me.length() > 0.01 and face.normalized().dot(to_me.normalized()) < -0.15
+
+
+## Going wide round to your back (on his side of you), by the ways round walls.
+func _round_the_flank() -> Vector3:
+	var face := target.facing()
+	face.y = 0.0
+	var back := -face.normalized()
+	var side := Vector3.UP.cross(back) * circle_dir
+	var spot := target.global_position + (back * 0.8 + side * 0.6).normalized() * maxf(float(T.reach) + 1.2, FLANK_RING)
+	var to := spot - global_position
+	to.y = 0.0
+	return _way_to(spot) * clampf(to.length() / 2.0, 0.4, 1.6)
+
+
+## Standing off at a distance, drifting from side to side.
+func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vector3:
+	if now() > circle_flip:
+		circle_flip = now() + randf_range(1.5, 3.5)
+		circle_dir = -circle_dir
+	if dist > range_m + 6.0:
+		return _way_to(target.global_position) * 1.5
+	var drift := right * circle_dir * 0.35
+	if dist > range_m + 0.6:
+		return _way_to(target.global_position) * 0.7 + drift
+	if dist < range_m - 0.6:
+		return -fwd * 0.6 + drift
+	return drift
+
+
+## Face to face: in from range round what is in the way, then the footwork at the edge of reach.
+## Waiting a turn to swing, he hangs back a little.
+func _press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
+	var waiting := is_waiting()
+	var near := 3.0 if waiting else 1.9
+	var far := 3.8 if waiting else 2.6
+	if dist > far + 2.5:
+		return _way_to(target.global_position) * 1.6
+	if dist > far:
+		return _way_to(target.global_position)
+	if dist < near - 0.6:
+		return -fwd * 0.8
+	match step_intent:
+		"drift":
+			return (right * circle_dir + fwd * (0.25 if dist > near else 0.0)) * step_pace
+		"in":
+			return fwd * 0.8 * step_pace if dist > near - 0.2 else right * circle_dir * 0.4
+		"out":
+			return -fwd * 0.6 * step_pace
+		"rush":
+			return fwd * step_pace if dist > near - 0.3 else Vector3.ZERO
+	return Vector3.ZERO
 
 
 ## Seen you, but not set on blood (standoff): he faces you, keeps his distance, drifts and warns

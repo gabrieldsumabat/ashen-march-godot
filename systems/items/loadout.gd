@@ -11,6 +11,7 @@ var pouch := ItemGrid.new(POUCH_W, POUCH_H)
 
 
 func _init() -> void:
+	pouch.holds_gear = false   # no packs or belts in the pouch
 	for s in SLOTS:
 		slots[s] = null
 

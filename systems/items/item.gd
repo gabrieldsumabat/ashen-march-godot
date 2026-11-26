@@ -22,6 +22,7 @@ static func make(item_id: String, n := 1) -> Item:
 		it.uses = int(d.pool)
 	if d.has("box"):
 		it.contents = ItemGrid.new(int(d.box[0]), int(d.box[1]), d.get("only", ""))
+		it.contents.holds_gear = false
 	return it
 
 

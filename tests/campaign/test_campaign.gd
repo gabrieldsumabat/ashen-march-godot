@@ -183,3 +183,51 @@ func when_wounds_are_saved_then_they_load_back() -> void:
 	c.take_wounds({"belly": 0.4}, false)
 	var again := Campaign.from_dict(c.to_dict())
 	expect_near(float(again.wounds.belly), 0.4, 0.001)
+
+
+func when_you_unload_then_your_belt_and_pack_empty_into_the_stash_and_the_pouch_stays() -> void:
+	var c := Campaign.new_game(3)
+	c.loadout.equip(Item.make("leather_belt"), "belt")
+	c.loadout.equip(Item.make("rucksack"), "pack")
+	c.loadout.item_in("belt").contents.add(Item.make("bandage"))
+	c.loadout.item_in("pack").contents.add(Item.make("bread"))
+	c.loadout.pouch.add(Item.make("whetstone"))
+	var bandages := c.stash.count("bandage")
+	var bread := c.stash.count("bread")
+	expect_eq(c.carried_count(), 2)
+	expect_eq(c.unload_carried(), 2)
+	expect_eq(c.carried_count(), 0)
+	expect_eq(c.stash.count("bandage"), bandages + 1)
+	expect_eq(c.stash.count("bread"), bread + 1)
+	expect_eq(c.loadout.pouch.items().size(), 1, "the pouch is kept")
+	expect(c.loadout.item_in("pack") != null, "you still wear the pack")
+
+
+func when_a_whetstone_is_used_at_home_then_the_dullest_edge_you_own_is_sharpened() -> void:
+	var c := Campaign.new_game(3)
+	var worn := Item.make("arming_sword")
+	worn.condition = 0.8
+	c.loadout.equip(worn, "weapon")
+	var dull := Item.make("bearded_axe")
+	dull.condition = 0.4
+	c.stash.add(dull)
+	var stone := Item.make("whetstone")
+	c.stash.add(stone)
+	expect_eq(c.dullest_edge(), dull)
+	var res := c.sharpen(stone, c.stash)
+	expect(res.ok, str(res.text))
+	expect_near(dull.condition, 0.7, 0.001)
+	expect_near(worn.condition, 0.8, 0.001, "the other edge waits its turn")
+
+
+func when_every_edge_is_good_then_the_whetstone_is_not_spent() -> void:
+	var c := Campaign.new_game(3)
+	for it in c.stash.items():
+		if it.def().get("cond", false):
+			it.condition = 1.0
+	var w := c.loadout.item_in("weapon")
+	if w:
+		w.condition = 1.0
+	var stone := Item.make("whetstone")
+	expect_false(c.sharpen(stone, c.stash).ok)
+	expect_eq(stone.uses, 4)

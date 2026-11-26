@@ -245,6 +245,7 @@ func _spawn_player() -> void:
 	player.armor = "none"   # a body takes blows part by part, through what is worn on each (Fighter.worn)
 	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
 	player.weapon_item = camp.loadout.item_in("weapon")
+	player.load_kg = camp.loadout.total_weight()
 	player.body = Body.from_fractions(camp.wounds)
 	player.health = player.max_health * player.body.total() / player.body.total_max()
 	player.wounded.connect(_on_wounded)
@@ -284,7 +285,7 @@ func _physics_process(dt: float) -> void:
 		bridge.spawn(b)
 		_herald(b)
 	vitals.tick(dt * (2.0 if player.sprinting else 1.0))
-	player.stamina_regen_mult = vitals.breath_recovery_mult()
+	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.pace(player.load_kg)
 	var drain := vitals.health_drain_per_second() * dt
 	if drain > 0.0 and not player.dead:
 		player.body.hurt("chest", drain)
@@ -335,6 +336,9 @@ func _print_trace() -> void:
 			continue
 		print("  band %d %-8s %-12s obj=%-6s tactic=%-8s agg=%d engaged=%s alive=%d pos=%s dest=%s" % [b.id, b.faction, b.template, b.objective_kind(),
 			b.tactic, b.aggression, str(b.engaged), b.alive_count(), str(Vector2i(b.pos)), str(Vector2i(b.dest)) if b.has_dest else "-"])
+		if b.engaged:
+			for r in bridge.members(b):
+				print("    %-10s %-5s %4.1f m  %s%s" % [r.kind, r.role, r.global_position.distance_to(player.global_position), r.state, " (on your flank)" if r._on_flank() else ""])
 
 
 func _smite_nearest() -> void:
@@ -508,6 +512,7 @@ func _on_loot_closed(c: RaidContainer) -> void:
 func _refresh_gear() -> void:
 	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
 	player.weapon_item = camp.loadout.item_in("weapon")
+	player.load_kg = camp.loadout.total_weight()
 	var rig := camp.loadout.weapon_rig()
 	if rig != "" and rig != player.weapon_id:
 		player.equip(rig)

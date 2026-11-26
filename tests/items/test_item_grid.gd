@@ -129,3 +129,27 @@ func when_tidied_then_every_item_is_kept() -> void:
 	g.tidy()
 	expect_eq(g.entries.size(), 3)
 	expect_eq(g.item_at(0, 0).id, "satchel", "the biggest goes top-left")
+
+
+func when_a_pack_is_put_in_another_pack_then_it_will_not_go() -> void:
+	var rucksack := Item.make("rucksack")
+	expect_false(rucksack.contents.add(Item.make("satchel")), "a pack in a pack")
+	expect_false(rucksack.contents.add(Item.make("leather_belt")), "a belt in a pack")
+	expect(rucksack.contents.add(Item.make("bandage")), "a bandage goes in")
+
+
+func when_a_pack_is_put_in_the_secure_pouch_then_it_will_not_go() -> void:
+	expect_false(Loadout.new().pouch.add(Item.make("sack")))
+
+
+func when_a_pack_is_put_in_the_stash_or_a_chest_then_it_goes() -> void:
+	expect(ItemGrid.new(10, 10).add(Item.make("rucksack")))
+
+
+func when_a_save_already_has_a_pack_inside_a_pack_then_it_is_kept() -> void:
+	var outer := Item.make("pack_frame")
+	outer.contents.holds_gear = true
+	expect(outer.contents.add(Item.make("satchel")), "put there before the rule")
+	var back := Item.from_dict(outer.to_dict())
+	expect_eq(back.contents.items().size(), 1, "nothing lost on loading")
+	expect_false(back.contents.add(Item.make("sack")), "but no more go in")
