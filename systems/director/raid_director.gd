@@ -54,6 +54,7 @@ var _wants := {}                      # bandit band number -> what it came for
 var gangs: Gangs = null               # the campaign's bandit gangs (Gangs)
 var _named := {}                      # bosses and lieutenants on the map this raid
 var _feuds_told := {}
+var _church_posts := 0
 ## What happened that the campaign remembers (Gangs, CampaignDirector): who died and at whose
 ## hand, and which parties got away.
 ##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
@@ -93,7 +94,7 @@ func populate() -> void:
 		var b := _roll_band()
 		if b == null:
 			continue
-		if b.objective_kind() == "guard":
+		if b.objective_kind() == "guard" and b.post == Vector2.ZERO:
 			if free_posts.is_empty():
 				b.strategy = "patrol_line" if b.faction != "bandits" else "scavenge"
 				b.set_objective(StrategyBook.objective_of(b.strategy))
@@ -128,10 +129,13 @@ func _spawn_point(b: Warband) -> Vector2:
 	return p
 
 
-func _roll_band() -> Warband:
+## arriving: a party coming in by a road (never the Order, who keep their church).
+func _roll_band(arriving := false) -> Warband:
 	var factions := []
 	var weights := []
 	for f in presence:
+		if arriving and f == "order":
+			continue
 		if float(presence[f]) > 0.0 and not _templates(f).is_empty():
 			factions.append(f)
 			weights.append(float(presence[f]))
@@ -173,11 +177,32 @@ func make_band(faction: String, template_id := "") -> Warband:
 		b.band_no = _next_band_no
 		_next_band_no += 1
 	b.want = _want_for(b)
+	if faction == "order" and not _keep_church(b):
+		return null
 	return b
 
 
 ## Whoever holds the hall (the map's boss post) sits there with his guard: Black Tom while he
 ## lives, then the boss of whichever gang holds it.
+## The Order keeps the church and nothing else: a post by it, a line, and they never run. False if
+## the map has no church.
+func _keep_church(b: Warband) -> bool:
+	var church := {}
+	for z in raid.map.get("zones", []):
+		if z.id == "church":
+			church = z
+	if church.is_empty():
+		return false
+	var a := _church_posts * 2.4
+	_church_posts += 1
+	b.post = clamp_to_map(church.pos + Vector2(cos(a), sin(a)) * float(church.get("radius", 8.0)) * 0.55)
+	b.strategy = "hold_post"
+	b.tactic = "line"
+	b.set_objective("guard")
+	b.morale = 0.0
+	return true
+
+
 func _add_hall_band(at: Vector2) -> void:
 	var g := gangs.hall_holder()
 	if g == null:
@@ -210,6 +235,17 @@ func _add_hall_band(at: Vector2) -> void:
 	b.pos = at
 	b.want = "silver"
 	_add(b)
+
+
+## One of the Order killed by you: the brothers at the church close ranks and fight on sight.
+func _close_ranks() -> void:
+	var told := false
+	for o in bands:
+		if o.faction == "order" and not o.is_gone() and o.aggression < 2:
+			o.aggression = 2
+			if not told:
+				told = true
+				say("A bell at the church: the brothers of the White Hart close ranks.", "threat", "order")
 
 
 ## A boss from FactionDb.BOSSES with his guard, or null if his body can't be built.
@@ -406,7 +442,7 @@ func _run_arrivals() -> void:
 		var progress := raid.elapsed / maxf(1.0, raid.duration)
 		var live := bands.filter(func(x: Warband) -> bool: return not x.is_gone()).size()
 		_next_arrival = dice.range_f(ARRIVAL_GAP[0], ARRIVAL_GAP[1]) * (1.0 - 0.25 * progress) * (1.6 if live > 9 else 1.0)
-		var b := _roll_band()
+		var b := _roll_band(true)
 		if b:
 			_arrive(b, "")
 	if _notable_at >= 0.0 and raid.elapsed >= _notable_at:
@@ -614,6 +650,8 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	var was_elite := FactionDb.is_elite(b.units[index])
 	if by_player and FactionDb.FACTIONS[b.faction].answers_alarm and _alarm.is_empty():
 		_alarm = {"at": at, "faction": b.faction, "t": dice.range_f(ALARM_DELAY[0], ALARM_DELAY[1])}
+	if by_player and b.faction == "order":
+		_close_ranks()
 	if b.alive_count() == 0:
 		return
 	if was_elite and not b.has_elite() and b.aggression < 3:

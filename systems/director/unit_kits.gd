@@ -35,6 +35,10 @@ const FACTION_KITS := {
 		"raider": {"weapon": [["arming_sword", 0.8], ["falchion", 0.2]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]],
 			"legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["pouch_belt", 1.0]]},
 	},
+	"order": {
+		"marauder": {"weapon": [["bearded_axe", 1.0]], "body": [["mail_hauberk", 0.7], ["gambeson", 0.3]], "head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]],
+			"legs": [["padded_chausses", 1.0]], "belt": [["leather_belt", 1.0]]},
+	},
 }
 const WEAR := Vector2(0.25, 0.8)
 

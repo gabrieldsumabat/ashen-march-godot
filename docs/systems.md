@@ -152,6 +152,13 @@ new gangs). The Host starts strong and grows every day; every man it loses on a 
 drains it there, and half of that goes to the gangs and the Order on that map. Every man's kit is
 drawn on him (`Armour.from_kit`): his helm or coif, mail, brigandine, plates or leather.
 
+**The Order of the White Hart** (decided 2026-11-26): keeps the church (a zone with id "church") and
+nothing else: every party holds a post around it, none walk or arrive by road, and they never run.
+Wary at first (they warn you off), they close ranks when you kill one of theirs (a bell; every
+party grows bold) but stay at the church. Their men guard and parry better and wear white
+surcoats with a hart. Killed by them, you keep your kit; they keep the silver you carried and a
+third of your purse as ransom (`Campaign.ransomed`).
+
 **A strategy is an objective plus a tactic.** The objective moves the party; the tactic decides,
 once it fights, each member's role (press, flank or hold), how many may attack at once, how
 close you can come before it commits, and how easily it breaks.

@@ -1,0 +1,44 @@
+extends TestCase
+
+
+func _director(seed_value := 3) -> RaidDirector:
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 9, "start_id": "south_ford", "minutes": 18.0})
+	var d := RaidDirector.new(raid, {"host": 0.0, "bandits": 0.0, "order": 1.0, "beasts": 0.0}, Dice.new(seed_value))
+	d.populate()
+	return d
+
+
+func _church(d: RaidDirector) -> Dictionary:
+	for z in d.raid.map.zones:
+		if z.id == "church":
+			return z
+	return {}
+
+
+func when_the_order_comes_then_every_party_holds_a_post_by_the_church() -> void:
+	var d := _director()
+	var church := _church(d)
+	var order := d.bands.filter(func(b: Warband) -> bool: return b.faction == "order")
+	expect(not order.is_empty())
+	for b in order:
+		expect_eq(b.objective_kind(), "guard")
+		expect(b.post.distance_to(church.pos) <= float(church.radius), "%s from the church" % b.post.distance_to(church.pos))
+		expect_eq(b.morale, 0.0, "they never run")
+
+
+func when_parties_arrive_by_road_then_none_are_the_order() -> void:
+	var d := _director(4)
+	for i in 30:
+		var b := d._roll_band(true)
+		expect(b == null or b.faction != "order")
+
+
+func when_you_kill_one_of_the_order_then_the_brothers_close_ranks() -> void:
+	var d := _director(5)
+	var order := d.bands.filter(func(b: Warband) -> bool: return b.faction == "order")
+	var a: Warband = order[0]
+	expect(a.aggression < 2, "wary at first")
+	d.report_death(a.id, a.units.size() - 1, true, a.pos)
+	for b in order:
+		expect(b.aggression >= 2)
+		expect_eq(b.objective_kind(), "guard", "they stay by the church")

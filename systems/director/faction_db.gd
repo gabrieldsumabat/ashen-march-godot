@@ -38,8 +38,8 @@ const FACTIONS := {
 			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": 2, "answers_alarm": true, "infights": false, "wants": ["silver"],
-		"blurb": "Knights who came to claim the March for their abbey. They fight in formation and give no quarter.",
+	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": 1, "answers_alarm": false, "drill": 1.2, "livery": "d6dbe0", "infights": false, "wants": ["silver"],
+		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
 			{"id": "brothers", "units": ["halberdier", "marauder", "marauder"], "tiers": [1, 3], "weight": 2.0},

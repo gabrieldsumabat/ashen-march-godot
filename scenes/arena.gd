@@ -149,6 +149,8 @@ func _spawn_wave() -> void:
 			r.shirt = Color(str(FactionDb.FACTIONS[faction].get("livery", "808080")))
 		add_child(r)
 		GangLooks.mark(r, style)
+		if faction == "order":
+			GangLooks.surcoat(r)
 		# they come out of the trees in a loose arc ahead of you
 		var a := -PI * 0.5 + randf_range(-1.1, 1.1)
 		var d := 3.5 if duel else randf_range(7.0, 10.0)

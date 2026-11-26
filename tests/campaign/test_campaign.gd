@@ -300,3 +300,25 @@ func when_a_save_from_before_the_gangs_had_black_tom_dead_then_his_lieutenant_le
 	var hall := loaded.world.gangs.hall_holder()
 	expect(hall.boss != Gangs.BLACK_TOM, hall.boss)
 	expect(hall.has_grudge("player"))
+
+
+func when_the_order_kills_you_then_you_keep_your_kit_but_lose_your_silver_and_a_third_of_the_purse() -> void:
+	var c := _camp()
+	c.coin = 300
+	c.loadout.add_carried(Item.found("coin", 40))
+	var sword := c.loadout.item_in("weapon")
+	var r := _result("died")
+	r.killed_by = "order"
+	var lines := c.apply_raid_result(r)
+	expect_eq(c.loadout.item_in("weapon"), sword, "your kit is left you")
+	expect_eq(c.loadout.coin_carried(), 0, "the silver you carried is theirs")
+	expect_eq(c.coin, 200, "and a third of the purse")
+	expect(" ".join(lines).contains("ransom"), str(lines))
+
+
+func when_anyone_else_kills_you_then_your_kit_is_lost_as_before() -> void:
+	var c := _camp()
+	var r := _result("died")
+	r.killed_by = "gang:2"
+	c.apply_raid_result(r)
+	expect_eq(c.loadout.item_in("weapon"), null)

@@ -15,6 +15,7 @@ const CAMP_RAID_CHANCE := 0.1
 const HEAL_PER_NIGHT := 0.35        # of each part's health, on a full belly
 const HEAL_HUNGRY := 0.4            # how much of that heals on an empty one
 const TENDING_PER_POINT := 1.1      # Brother Anselm's silver for each point of health he mends
+const RANSOM_SHARE := 1.0 / 3.0     # of the purse, when the Order of the White Hart takes you
 
 var day := 1
 var coin := 150
@@ -285,7 +286,12 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 	for k in result.kills:
 		if str(k.get("boss", "")) != "":
 			flags.bosses[k.boss] = true
-	if result.outcome == "died":
+	if result.outcome == "died" and result.killed_by == "order":
+		stats.died += 1
+		var ransom := ransomed()
+		lines.append("The Order of the White Hart took you for ransom. They kept the silver you carried and %d from the purse, and sent you home in your own kit." % ransom)
+		note("The White Hart sold me back to my own people.")
+	elif result.outcome == "died":
 		stats.died += 1
 		loadout.lose_all_but_pouch()
 		lines.append("You fell. They carried you back, but everything you had on you is gone.")
@@ -312,6 +318,18 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 	lines.append_array(quests.apply_raid(result, self))
 	lines.append_array(world.on_raid(result, result.searched, Dice.new(hash([day, result.map_id, "gangs"]))))
 	return lines
+
+
+## Taken by the Order of the White Hart: they keep the silver you carry and a third of the purse at
+## home as your ransom, and leave you your kit. Returns what they took from the purse.
+func ransomed() -> int:
+	for g in loadout.all_grids():
+		for it in g.items():
+			if it.id == "coin":
+				g.remove(it)
+	var ransom := ceili(coin * RANSOM_SHARE)
+	coin -= ransom
+	return ransom
 
 
 ## Silver found in a raid goes into the purse.

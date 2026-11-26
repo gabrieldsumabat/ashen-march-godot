@@ -19,3 +19,16 @@ static func mark(r: Raider, style: String) -> void:
 	var front := Blocky._front(r.skel)
 	for blk in BLOCKS.get(str(GangStyles.style(style).get("mark", "")), []):
 		Blocky._block(r.skel, "Head", blk[0], mat, blk[1], front)
+
+
+## The Order of the White Hart's surcoat: white over the chest and belly, over whatever armour,
+## with a dark hart's antlers on the breast.
+static func surcoat(r: Raider) -> void:
+	var white := Mats.flat(Color("e4e7ea"))
+	var dark := Mats.flat(Color("5a2a22"))
+	var front := Blocky._front(r.skel)
+	Blocky._block(r.skel, "spine_03", Vector3(0.5, 0.36, 0.06), white, Vector3(0, 0.08, 0.17), front)
+	Blocky._block(r.skel, "spine_01", Vector3(0.44, 0.3, 0.06), white, Vector3(0, 0.02, 0.16), front)
+	Blocky._block(r.skel, "spine_03", Vector3(0.05, 0.14, 0.02), dark, Vector3(0, 0.1, 0.205), front)
+	for x in [-0.06, 0.06]:
+		Blocky._block(r.skel, "spine_03", Vector3(0.04, 0.1, 0.02), dark, Vector3(x * 1.6, 0.17, 0.205), front)

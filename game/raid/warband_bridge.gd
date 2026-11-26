@@ -38,6 +38,7 @@ var _dice: Dice
 var brawls: Brawls
 var _brawl_t := 0.0
 const BRAWL_EVERY := 0.5
+const ORDER_GUARD := 0.2       # how much better the Order's men are at guarding and parrying
 var _roles_t := 0.0
 const ROLES_EVERY := 1.0
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
@@ -126,6 +127,11 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 		r.parry_skill = minf(0.9, r.parry_skill + float(s.parry))
 		r.pace *= float(s.pace)
 	GangLooks.mark(r, b.style)
+	if b.faction == "order":
+		GangLooks.surcoat(r)
+	if b.faction == "order":   # defensive: quick to raise a guard, good at turning a blow
+		r.skill = minf(0.95, r.skill + ORDER_GUARD)
+		r.parry_skill = minf(0.9, r.parry_skill + ORDER_GUARD)
 	var sash := Mats.flat(GangStyles.colour(b.style) if b.style != "" else Palette.faction(b.faction))
 	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), sash, Vector3(0, -0.02, 0), Blocky._front(r.skel))
 	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), sash, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
