@@ -29,12 +29,12 @@ func when_an_id_has_strange_characters_then_it_is_refused() -> void:
 
 
 func when_items_name_something_unknown_then_the_message_is_refused() -> void:
-	var bad := JSON.stringify({"k": "put", "p": {"container": "c1_sack", "items": [{"id": "dragon_egg"}]}})
+	var bad := JSON.stringify({"k": "put", "p": {"container": "c2_sack", "items": [{"id": "dragon_egg"}]}})
 	expect_false(PartyWire.decode(bad).ok)
 
 
 func when_items_are_real_then_they_arrive_clean() -> void:
-	var good := JSON.stringify({"k": "put", "p": {"container": "c1_sack", "items": [{"id": "bandage", "n": 99}]}})
+	var good := JSON.stringify({"k": "put", "p": {"container": "c2_sack", "items": [{"id": "bandage", "n": 99}]}})
 	var res := PartyWire.decode(good)
 	expect(res.ok)
 	expect_eq(res.payload.items[0].n, 3, "stack count clamped to the stack size")

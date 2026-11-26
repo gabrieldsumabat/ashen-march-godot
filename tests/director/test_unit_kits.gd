@@ -1,0 +1,46 @@
+extends TestCase
+
+
+func when_any_kit_names_an_item_then_it_exists_and_fits_its_slot() -> void:
+	for unit in UnitKits.KITS:
+		var kit: Dictionary = UnitKits.KITS[unit]
+		for slot in kit:
+			expect_has(Loadout.SLOTS, slot, "%s slot %s" % [unit, slot])
+			for choice in kit[slot]:
+				if choice[0] == "":
+					continue
+				expect(ItemDb.has(choice[0]), "%s %s" % [unit, choice[0]])
+				expect_eq(Loadout.slot_for(Item.make(choice[0])), slot, "%s %s goes in %s" % [unit, choice[0], slot])
+
+
+func when_a_built_unit_is_listed_then_it_has_a_kit_with_a_weapon() -> void:
+	for unit in FactionDb.UNITS:
+		if FactionDb.UNITS[unit].get("built", false):
+			expect(UnitKits.has(unit), unit)
+			expect(UnitKits.KITS[unit].has("weapon"), unit + " weapon")
+
+
+## Only the armoured kinds wear metal: a levy in mail would not match the man you fought.
+func when_an_unarmoured_unit_is_kitted_then_it_wears_no_metal() -> void:
+	var metal := ["nasal_helm", "kettle_helm", "bascinet", "great_helm", "mail_hauberk", "brigandine", "plate_harness", "mail_chausses", "plate_greaves"]
+	for unit in ["levy", "thrall", "marauder", "raider"]:
+		for slot in UnitKits.KITS[unit]:
+			for choice in UnitKits.KITS[unit][slot]:
+				expect_lacks(metal, choice[0], "%s wears %s" % [unit, choice[0]])
+
+
+func when_a_knight_falls_then_his_body_holds_his_weapon_and_armour_worn_and_found() -> void:
+	var gear := UnitKits.roll("knight", Dice.new(4))
+	expect(gear.has("weapon") and gear.has("head") and gear.has("body") and gear.has("legs"))
+	var sword: Item = gear.weapon
+	expect(sword.found_in_raid)
+	expect(sword.condition >= UnitKits.WEAR.x and sword.condition <= UnitKits.WEAR.y)
+
+
+func when_a_body_is_added_with_gear_then_it_is_not_empty_until_the_gear_is_taken() -> void:
+	var r := RaidSetup.create({"map_id": "dunmere", "seed": 2})
+	var id := r.add_body(Vector2.ZERO, [] as Array[Item], "Levy", {"weapon": Item.found("hatchet")})
+	var c := r.container(id)
+	expect_false(c.is_empty())
+	expect_eq(c.take_gear("weapon").id, "hatchet")
+	expect(c.is_empty())

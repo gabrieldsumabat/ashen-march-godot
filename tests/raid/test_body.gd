@@ -1,0 +1,195 @@
+extends TestCase
+
+
+## Every chance comes up: what can happen does.
+class Sure extends Dice:
+	func chance(_p: float) -> bool:
+		return true
+
+
+## No chance comes up.
+class Never extends Dice:
+	func chance(_p: float) -> bool:
+		return false
+
+
+func when_a_body_is_made_then_it_has_the_browser_versions_seven_parts() -> void:
+	var b := Body.new()
+	expect_eq(b.hp.size(), 7)
+	expect_near(b.max_hp.head, 35.0, 0.01)
+	expect_near(b.max_hp.chest, 85.0, 0.01)
+	expect_near(b.total_max(), 440.0, 0.01)
+
+
+func when_the_head_or_chest_is_emptied_then_the_body_is_dead() -> void:
+	var b := Body.new()
+	b.hurt("head", 40.0)
+	expect(b.is_dead(), "head")
+	var c := Body.new()
+	c.hurt("chest", 90.0)
+	expect(c.is_dead(), "chest")
+
+
+func when_an_arm_is_emptied_then_it_is_ruined_but_you_live() -> void:
+	var b := Body.new()
+	b.hurt("left_arm", 60.0)
+	expect(b.ruined("left_arm"))
+	expect_false(b.is_dead())
+
+
+## A ruined limb can't soak blows any more: what it takes goes to the rest of the body.
+func when_a_ruined_limb_is_struck_then_the_other_parts_take_it() -> void:
+	var b := Body.new()
+	b.hurt("left_leg", 65.0)
+	var before := b.total()
+	b.hurt("left_leg", 20.0)
+	expect_near(before - b.total(), 14.0, 0.01, "70% of the blow spread")
+	expect(b.hp.chest < 85.0, "the chest felt it")
+
+
+func when_a_ruined_belly_is_struck_then_it_spreads_half_again() -> void:
+	var b := Body.new()
+	b.hurt("belly", 70.0)
+	var before := b.total()
+	b.hurt("belly", 10.0)
+	expect_near(before - b.total(), 15.0, 0.01)
+
+
+func when_a_heavy_cut_lands_then_it_can_open_a_heavy_bleed() -> void:
+	var b := Body.new()
+	var got := b.wound("chest", 30.0, "cut", Sure.new())
+	expect_has(got, "heavy_bleed")
+	expect(b.heavy.chest)
+
+
+func when_a_light_cut_lands_then_it_can_open_a_light_bleed() -> void:
+	var b := Body.new()
+	var got := b.wound("left_arm", 10.0, "cut", Sure.new())
+	expect_has(got, "bleed")
+	expect_eq(b.light.left_arm, 1)
+
+
+func when_a_cut_is_tiny_then_it_never_bleeds() -> void:
+	var b := Body.new()
+	expect(b.wound("left_arm", 5.0, "cut", Sure.new()).is_empty())
+
+
+func when_a_blunt_blow_lands_on_a_limb_then_it_can_break_it_but_not_bleed() -> void:
+	var b := Body.new()
+	var got := b.wound("right_leg", 20.0, "blunt", Sure.new())
+	expect_has(got, "broken")
+	expect_eq(b.bleeding(), Vector2i(0, 0))
+	expect_eq(b.legs_bad(), 1)
+
+
+func when_a_blunt_blow_lands_on_the_chest_then_nothing_breaks() -> void:
+	var b := Body.new()
+	expect_lacks(b.wound("chest", 30.0, "blunt", Sure.new()), "broken")
+
+
+func when_luck_holds_then_a_cut_does_no_more_than_hurt() -> void:
+	var b := Body.new()
+	expect(b.wound("chest", 30.0, "cut", Never.new()).is_empty())
+
+
+func when_a_limb_is_emptied_by_a_blow_then_the_blow_reports_it_ruined() -> void:
+	var b := Body.new()
+	expect_has(b.wound("left_arm", 70.0, "blunt", Never.new()), "ruined")
+
+
+func when_a_heavy_bleed_runs_for_ten_seconds_then_it_costs_about_ten_health() -> void:
+	var b := Body.new()
+	b.heavy.chest = true
+	for i in 100:
+		b.tick(0.1)
+	expect_near(b.hp.chest, 85.0 - 10.5, 0.1)
+
+
+func when_two_light_bleeds_run_then_they_drain_twice_as_fast_as_one() -> void:
+	var b := Body.new()
+	b.light.belly = 2
+	b.tick(10.0)
+	expect_near(b.hp.belly, 70.0 - 6.0, 0.01)
+
+
+func when_a_bandage_is_used_on_a_light_bleed_then_it_stops() -> void:
+	var b := Body.new()
+	b.light.left_leg = 2
+	var r := b.treat({"bleed": 1})
+	expect_eq(b.bleeding(), Vector2i(0, 0))
+	expect(str(r.text).contains("left leg"))
+
+
+## Linen won't hold a heavy bleed: it slows it to two light ones, and a ligature is still wanted.
+func when_a_bandage_is_used_on_a_heavy_bleed_then_it_only_slows_it() -> void:
+	var b := Body.new()
+	b.heavy.chest = true
+	b.treat({"bleed": 1})
+	expect_false(b.heavy.chest)
+	expect_eq(b.light.chest, 2)
+
+
+func when_a_ligature_is_used_then_a_heavy_bleed_stops() -> void:
+	var b := Body.new()
+	b.heavy.right_arm = true
+	b.treat({"heavy": 1})
+	expect_eq(b.bleeding(), Vector2i(0, 0))
+
+
+func when_a_splint_is_used_then_a_broken_limb_is_set() -> void:
+	var b := Body.new()
+	b.broken.left_arm = true
+	b.treat({"frac": 1})
+	expect_false(b.broken.left_arm)
+	expect_eq(b.arms_bad(), 0)
+
+
+func when_a_surgeons_roll_is_used_then_a_ruined_leg_works_again_but_smaller() -> void:
+	var b := Body.new()
+	b.hurt("left_leg", 65.0)
+	b.treat({"surgery": 1})
+	expect_false(b.ruined("left_leg"))
+	expect_near(b.max_hp.left_leg, roundf(65.0 * 0.85), 0.01)
+
+
+func when_a_poultice_is_used_then_the_worst_hurt_mends_first_from_its_pool() -> void:
+	var b := Body.new()
+	b.hurt("left_arm", 30.0)
+	b.hurt("chest", 10.0)
+	var r := b.treat({"heal": 70}, 70.0)
+	expect_near(float(r.spent), 35.0, 0.01, "one use mends up to 35")
+	expect_near(b.hp.left_arm, 60.0, 0.01)
+	expect_near(b.hp.chest, 80.0, 0.01)
+
+
+func when_poppy_is_taken_then_broken_limbs_stop_counting_for_a_while() -> void:
+	var b := Body.new()
+	b.broken.left_leg = true
+	b.treat({"pain": 150})
+	expect_eq(b.legs_bad(), 0)
+	expect_false(b.in_pain())
+	b.tick(151.0)
+	expect_eq(b.legs_bad(), 1)
+
+
+func when_nothing_is_wrong_then_medicine_says_why_it_would_not_help() -> void:
+	var b := Body.new()
+	expect_eq(b.treat_problem({"bleed": 1}), "You are not bleeding.")
+	expect_eq(b.treat_problem({"frac": 1}), "Nothing is broken.")
+	expect_eq(b.treat_problem({"heal": 30}), "Nothing a poultice can mend.")
+	expect_eq(b.treat_problem({"pain": 45}), "")
+
+
+func when_you_bleed_heavily_and_are_broken_then_the_heavy_bleed_is_seen_to_first() -> void:
+	var b := Body.new()
+	b.broken.left_leg = true
+	b.heavy.chest = true
+	expect_eq(b.needs()[0], "heavy")
+
+
+func when_a_body_is_kept_between_raids_then_its_hurts_come_back_the_same() -> void:
+	var b := Body.new()
+	b.hurt("left_arm", 30.0)
+	var again := Body.from_fractions(b.fractions())
+	expect_near(again.hp.left_arm, 30.0, 0.01)
+	expect_near(again.hp.chest, 85.0, 0.01)

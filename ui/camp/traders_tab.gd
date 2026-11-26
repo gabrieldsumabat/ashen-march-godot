@@ -154,7 +154,7 @@ class ItemTile:
 		tooltip_text = " "
 
 	func _draw() -> void:
-		ItemArt.draw_item(self, item, Rect2(Vector2.ZERO, size))
+		ItemArt.draw_item(self, item, Rect2(Vector2.ZERO, size), false, false, true)
 
 	func _make_custom_tooltip(_t: String) -> Object:
 		return ItemArt.tooltip(item)

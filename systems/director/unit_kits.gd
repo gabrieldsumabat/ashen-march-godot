@@ -1,0 +1,55 @@
+class_name UnitKits
+extends RefCounted
+## What each kind of enemy wears and carries, so his body can be stripped of all of it: his
+## weapon, helm, coat, leggings, belt and pack. A kit matches the man in 3D: his weapon is the
+## one he swings, and only the armoured (halberdiers, knights) wear metal. Everything taken off a
+## body is worn from use and counts as found in the raid.
+##   slot: [[item id, weight], ...]   ("" = nothing in that slot)
+
+const KITS := {
+	"levy": {
+		"weapon": [["hatchet", 1.0]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.25], ["", 0.75]],
+		"belt": [["rope_belt", 0.6], ["", 0.4]]},
+	"thrall": {
+		"weapon": [["hatchet", 0.6], ["bearded_axe", 0.4]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.4], ["", 0.6]],
+		"belt": [["rope_belt", 0.7], ["", 0.3]], "pack": [["sack", 0.2], ["", 0.8]]},
+	"marauder": {
+		"weapon": [["bearded_axe", 1.0]], "head": [["coif", 0.4], ["", 0.6]], "body": [["leather_jack", 0.5], ["gambeson", 0.3], ["", 0.2]],
+		"legs": [["padded_chausses", 0.3], ["", 0.7]], "belt": [["leather_belt", 1.0]], "pack": [["satchel", 0.25], ["", 0.75]]},
+	"raider": {
+		"weapon": [["arming_sword", 0.7], ["falchion", 0.3]], "head": [["coif", 0.4], ["", 0.6]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
+		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 0.6], ["pouch_belt", 0.4]], "pack": [["satchel", 0.3], ["", 0.7]]},
+	"halberdier": {
+		"weapon": [["halberd", 1.0]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]],
+		"legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["pouch_belt", 1.0]]},
+	"knight": {
+		"weapon": [["greatsword", 0.7], ["longsword", 0.3]], "head": [["great_helm", 0.5], ["bascinet", 0.5]], "body": [["plate_harness", 0.5], ["brigandine", 0.5]],
+		"legs": [["plate_greaves", 0.5], ["mail_chausses", 0.5]], "belt": [["baldric", 0.4], ["pouch_belt", 0.6]]},
+}
+const WEAR := Vector2(0.25, 0.8)
+
+
+static func has(unit: String) -> bool:
+	return KITS.has(unit)
+
+
+## slot -> Item for one man of this kind. Wearable items come worn.
+static func roll(unit: String, dice: Dice) -> Dictionary:
+	var out := {}
+	var kit: Dictionary = KITS.get(unit, {})
+	for slot in Loadout.SLOTS:
+		if not kit.has(slot):
+			continue
+		var ids := []
+		var weights := []
+		for choice in kit[slot]:
+			ids.append(choice[0])
+			weights.append(float(choice[1]))
+		var id := str(dice.pick_weighted(ids, weights))
+		if id == "":
+			continue
+		var it := Item.found(id)
+		if it.def().get("cond", false):
+			it.condition = dice.range_f(WEAR.x, WEAR.y)
+		out[slot] = it
+	return out

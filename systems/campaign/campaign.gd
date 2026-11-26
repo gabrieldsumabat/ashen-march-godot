@@ -12,6 +12,9 @@ const PORTIONS_PER_MOUTH := 1.0
 const HUNGRY_DAYS_BEFORE_LOSS := 3
 const STARTING_SURVIVORS := 4   # besides Maud
 const CAMP_RAID_CHANCE := 0.1
+const HEAL_PER_NIGHT := 0.35        # of each part's health, on a full belly
+const HEAL_HUNGRY := 0.4            # how much of that heals on an empty one
+const TENDING_PER_POINT := 1.1      # Brother Anselm's silver for each point of health he mends
 
 var day := 1
 var coin := 150
@@ -31,6 +34,7 @@ var flags := {"rescued": {}, "bosses": {}}
 var stats := {"raids": 0, "extracted": 0, "died": 0, "kills": 0, "freed": 0}
 var journal: Array[String] = []
 var departed := false
+var wounds := {}                 # body part -> share of its health left (missing: whole)
 
 
 static func new_game(seed_value := 1) -> Campaign:
@@ -201,6 +205,7 @@ func end_day(dice: Dice) -> Array[String]:
 			lines.append("%s left in the night, to take their chances on the road alone." % gone.name)
 	if larder < mouths() * 2:
 		lines.append("Food is short.")
+	_heal_overnight(hungry_days == 0, lines)
 	for it in works.morning_yield(day):
 		receive(it)
 		lines.append("The herb bed gave a %s this morning." % it.display_name().to_lower())
@@ -213,6 +218,56 @@ func end_day(dice: Dice) -> Array[String]:
 	for l in lines:
 		note(l)
 	return lines
+
+
+# ------------------------------------------------------------------ wounds
+
+## What the raid left you with. Carried home after falling, no part is better than DOWNED_CAP.
+func take_wounds(fractions: Dictionary, fell: bool) -> void:
+	wounds = {}
+	for p in Body.PARTS:
+		var f := clampf(float(fractions.get(p, 1.0)), 0.0, 1.0)
+		if fell:
+			f = minf(f, Body.DOWNED_CAP)
+		if f < 0.995:
+			wounds[p] = f
+
+
+func is_hurt() -> bool:
+	return not wounds.is_empty()
+
+
+## Health still to mend, in points across all seven parts.
+func hurt_points() -> int:
+	var n := 0.0
+	for p in wounds:
+		n += (1.0 - float(wounds[p])) * float(Body.BASE[p])
+	return roundi(n)
+
+
+func tending_cost() -> int:
+	return ceili(hurt_points() * TENDING_PER_POINT)
+
+
+## Brother Anselm mends everything, for silver.
+func tend_all() -> bool:
+	var cost := tending_cost()
+	if cost <= 0 or coin < cost:
+		return false
+	coin -= cost
+	wounds = {}
+	return true
+
+
+func _heal_overnight(fed: bool, lines: Array[String]) -> void:
+	if wounds.is_empty():
+		return
+	var rate := HEAL_PER_NIGHT * (1.0 if fed else HEAL_HUNGRY)
+	for p in wounds.keys():
+		wounds[p] = float(wounds[p]) + rate
+		if wounds[p] >= 0.995:
+			wounds.erase(p)
+	lines.append("Your wounds have closed." if wounds.is_empty() else "You are still hurt. Brother Anselm, a poultice, or another night would help.")
 
 
 func _night_event(dice: Dice, lines: Array[String]) -> void:
@@ -243,7 +298,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
 		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
-		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed}
+		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate()}
 
 
 ## Rebuilds a campaign from a save. Every value is checked: a save file is outside data.
@@ -282,4 +337,7 @@ static func from_dict(d: Dictionary) -> Campaign:
 	for line in d.get("journal", []):
 		c.journal.append(str(line).left(400))
 	c.departed = bool(d.get("departed", false))
+	var raw_wounds: Variant = d.get("wounds", {})
+	if raw_wounds is Dictionary:
+		c.take_wounds(raw_wounds, false)
 	return c

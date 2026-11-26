@@ -3,10 +3,12 @@ extends CharacterBody3D
 ## Shared combat rules for anyone who fights (player, raiders, later beasts).
 ## The rules follow Ashen March: guard from the front, a guard raised in the last 0.2 s parries
 ## and staggers the attacker, a parry earns a quicker, harder riposte, blocking costs stamina and
-## an empty bar breaks the guard, blows land on body zones with their own multipliers.
+## an empty bar breaks the guard, blows land on body zones with their own multipliers. A fighter
+## with a Body (the player) takes blows on its seven parts instead: they bleed, break and ruin.
 
 signal event(text: String)
 signal died(who: Fighter)
+signal wounded(part: String, what: String)
 
 const LAYER_WORLD := 1
 const LAYER_BODIES := 2
@@ -51,6 +53,8 @@ var dead := false
 var hitbox_rids: Array[RID] = []   # so our own blade passes through our own body
 var last_event := ""
 var last_event_at := -100.0
+var body: Body = null          # seven parts with their own health (Body); null: one pool of health
+var _dice := Dice.new(randi())
 
 
 static func now() -> float:
@@ -79,6 +83,11 @@ func tick_fighter(dt: float) -> void:
 	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)
 	iframes = max(0.0, iframes - dt)
+	if body:
+		body.tick(dt)
+		_sync_health()
+		if body.is_dead():
+			_die(null)
 
 
 func spend(n: float) -> void:
@@ -115,6 +124,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 	if dead or iframes > 0.0:
 		return "miss"
 	last_attacker = from
+	var kind := "blunt" if kick or crushing else ("pierce" if pierce else "cut")
 	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
 	var to_attacker := (from.global_position - global_position)
 	to_attacker.y = 0.0
@@ -125,7 +135,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			spend(20.0)
 			stagger(0.9)
 			return "guardbreak"
-		_take(damage, "chest", from)
+		_take(damage, "chest", from, false, "blunt")
 		if not dead:
 			stagger(0.7)
 		return "hit"
@@ -151,7 +161,7 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 			_broken_by(from)
 			return "guardbreak"
 		# half a shield for a light blow, a whole one for a heavy; twice that from behind
-		var cost := (25.0 if heavy else 12.5) * (1.0 if front else 2.0)
+		var cost := (25.0 if heavy else 12.5) * (1.0 if front else 2.0) * (1.0 + 0.25 * (body.arms_bad() if body else 0))
 		if stamina >= cost:
 			spend(cost)
 			say("Blocked" if front else "Blocked from behind")
@@ -161,11 +171,11 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 		stamina = 0.0
 		stam_delay = 0.7
 		say("Guard beaten down")
-		_take(damage * 0.5, zone, from)
+		_take(damage * 0.5, zone, from, false, kind)
 		if not dead:
 			stagger(0.9)
 		return "guardbreak"
-	var mult := float(ZONE_MULT.get(zone, 1.0))
+	var mult := 1.0 if body else float(ZONE_MULT.get(zone, 1.0))
 	if not front:
 		mult *= 1.5   # caught from behind with no guard up
 		say("From behind")
@@ -175,10 +185,10 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, kick 
 		mult *= float(row[(2 if heavy else 0) + (1 if pierce else 0)])
 		if not heavy and not pierce:
 			# the edge skates off plate: almost nothing gets through, and the blade bounces
-			_take(damage * mult, zone, from, true)
+			_take(damage * mult, zone, from, true, kind)
 			say("Glances off armour")
 			return "glance"
-	_take(damage * mult, zone, from)
+	_take(damage * mult, zone, from, false, kind)
 	if not dead:
 		on_hurt(heavy, zone)
 		if crushing:
@@ -202,17 +212,56 @@ func _broken_by(from: Fighter) -> void:
 	on_stumble(BROKEN_STAGGER, away.normalized() * STUMBLE_PUSH * w * BROKEN_PUSH)
 
 
-func _take(amount: float, zone: String, from: Fighter, quiet := false) -> void:
+func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut") -> void:
+	if body:
+		var part := body_part(zone, from)
+		for what in body.wound(part, amount, kind, _dice):
+			wounded.emit(part, what)
+		_sync_health()
+		if not quiet:
+			say("Hit in the %s (%.0f)" % [Body.NAMES[part], amount])
+		if body.is_dead():
+			_die(from)
+		return
 	health -= amount
 	if not quiet:
 		say("Hit in the %s (%.0f)" % [zone, amount])
 	if health <= 0.0:
-		health = 0.0
-		dead = true
-		guard_up = false
-		say("Dead")
-		on_death(from)
-		died.emit(self)
+		_die(from)
+
+
+func _die(from: Fighter) -> void:
+	if dead:
+		return
+	health = 0.0
+	dead = true
+	guard_up = false
+	say("Dead")
+	on_death(from)
+	died.emit(self)
+
+
+func _sync_health() -> void:
+	health = max_health * body.total() / body.total_max()
+
+
+## Which of the seven parts a blow to a hit zone lands on. Arms and legs are on the side the
+## blow came from; a blow at the chest sometimes takes the arm instead.
+func body_part(zone: String, from: Fighter) -> String:
+	var side := "left"
+	if from:
+		var to := from.global_position - global_position
+		side = "right" if to.dot(global_transform.basis.x) > 0.0 else "left"
+	match zone:
+		"head":
+			return "head"
+		"stomach":
+			return side + "_arm" if _dice.chance(0.15) else "belly"
+		"leg":
+			return side + "_leg"
+		"arm":
+			return side + "_arm"
+	return side + "_arm" if _dice.chance(0.3) else "chest"
 
 
 ## power: how hard the thing that staggers us hits (a push about 0.5, a heavy blow 1.0+, a parry 2.0).

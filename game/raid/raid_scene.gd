@@ -9,6 +9,9 @@ const INTERACT_RANGE := 2.6
 const EXTRACT_TIME := 5.0
 const END_DELAY := 2.5
 ## The sky through the raid: day until halfway, dusk by two-thirds, near-night at the end.
+## The sun stands in the south-west, as in the browser version, so the faces you see coming in
+## from the south are lit.
+const SUN_YAW := -59.0
 const SKY := {
 	"day": {"top": Color(0.3, 0.4, 0.52), "horizon": Color(0.6, 0.63, 0.62), "sun": Color(1.0, 0.9, 0.76), "energy": 1.05, "pitch": -30.0, "fog": 0.009, "ambient": 0.5},
 	"dusk": {"top": Color(0.2, 0.25, 0.38), "horizon": Color(0.95, 0.6, 0.38), "sun": Color(1.0, 0.66, 0.4), "energy": 1.5, "pitch": -11.0, "fog": 0.022, "ambient": 0.45},
@@ -20,9 +23,11 @@ var director: RaidDirector
 var camp: Campaign
 var player: Player
 var bridge: WarbandBridge
+var world: TileWorld
 var hud: RaidHud
-var loot: LootWindow
+var loot: InventoryScreen
 var vitals := Vitals.new()
+var using := {}            # an item being used: {"item", "grid", "t", "dur", "health"}
 var props := {}            # container id -> ContainerProp
 var exits: Array[ExitMarker] = []
 var captive_props := {}    # captive key -> CaptiveProp
@@ -45,9 +50,12 @@ var _test_still := false
 var _trace := false
 var _test_open := ""   # --open=<container id>: open it at once (Tab's kit view for "kit")
 var _test_smite := false   # --smite: every 4 s the nearest enemy falls to an unblockable blow (checks kills and bodies)
+var _test_hurt := false    # --hurt: start with a bleed, a heavy bleed and a broken leg (checks the body)
+var _test_map := false     # --map: open the map at once
 
 
-## For captures: --at=x,z puts you somewhere, --face=degrees turns you, --still keeps the
+## For captures: --at=x,z puts you somewhere, --face=degrees turns you, --open=<id>|kit|body opens
+## a container (or your kit, or a knight's body dropped beside you), --hurt wounds you, --still keeps the
 ## player out of the input loop (the camera holds still for the shot).
 func _read_test_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -64,6 +72,10 @@ func _read_test_args() -> void:
 			_test_open = a.substr(7)
 		elif a == "--smite":
 			_test_smite = true
+		elif a == "--hurt":
+			_test_hurt = true
+		elif a == "--map":
+			_test_map = true
 
 
 func _ready() -> void:
@@ -80,15 +92,15 @@ func _ready() -> void:
 	detail.frequency = 0.08
 	_environment()
 	_grab_environment()
+	_sun.directional_shadow_max_distance = 70.0
+	_sun.rotation_degrees.y = SUN_YAW
 	_env.volumetric_fog_albedo = Color(0.5, 0.54, 0.54)
-	_env.tonemap_exposure = 0.9
+	_env.tonemap_exposure = 1.35
+	_env.sdfgi_enabled = false
+	_env.ssao_intensity = 1.2
 	_fog_mult = float(Weather.KINDS[raid.weather].fog)
 	_read_test_args()
-	_terrain()
-	_tint_ground()
-	VillageBuilder.build(self, raid.map, rng)
-	_grass()
-	_thin_grass()
+	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
 	_find_quest_targets()
 	_place_containers()
 	_place_exits()
@@ -103,12 +115,22 @@ func _ready() -> void:
 	hud = RaidHud.new()
 	layer.add_child(hud)
 	hud.setup(self)
-	loot = LootWindow.new()
+	loot = InventoryScreen.new()
 	layer.add_child(loot)
 	loot.closed.connect(_on_loot_closed)
 	loot.used.connect(_on_item_used)
 	_opening_lines()
 	_apply_sky()
+	hud.show_map = _test_map
+	if _test_hurt:
+		player.body.hurt("left_arm", 25.0)
+		player.body.hurt("chest", 30.0)
+		player.body.heavy.left_arm = true
+		player.body.light.belly = 1
+		player.body.broken.right_leg = true
+	if _test_open == "body":
+		var at := Vector2(player.global_position.x, player.global_position.z) + Vector2(1.5, 0)
+		_test_open = raid.add_body(at, LootRoller.roll("pockets_rich", raid.tier, Dice.new(3)), "Knight (Order of the White Hart)", UnitKits.roll("knight", Dice.new(3)))
 	if _test_open == "kit":
 		_open_window(null)
 	elif _test_open != "" and raid.open_container(_test_open, 0, camp.loadout.carrier_view(camp.coin)).ok:
@@ -125,11 +147,9 @@ func _roll_own_raid() -> void:
 	Game.director.populate()
 
 
-## A gentle bowl: flat in the village, rising into the woods at the edge.
-func height(x: float, z: float) -> float:
-	var r := Vector2(x, z).length()
-	var h := noise.get_noise_2d(x, z) * 2.2 * (0.2 + 0.8 * smoothstep(30.0, 70.0, r))
-	return h + clampf((r - 64.0) * 0.45, 0.0, 7.0)
+## The browser version's maps are flat: walls, props and plants all stand at y = 0.
+func height(_x: float, _z: float) -> float:
+	return 0.0
 
 
 # ------------------------------------------------------------------ building the raid
@@ -141,55 +161,6 @@ func _grab_environment() -> void:
 			_sky_mat = _env.sky.sky_material as ProceduralSkyMaterial
 		elif c is DirectionalLight3D:
 			_sun = c
-
-
-## The look-dev ground is tuned for dusk; a raid starts in daylight, so it is toned down.
-func _tint_ground() -> void:
-	var terrain := _last_child_of(MeshInstance3D) as MeshInstance3D
-	if terrain and terrain.material_override is StandardMaterial3D:
-		(terrain.material_override as StandardMaterial3D).albedo_color = Color(0.76, 0.8, 0.7)
-
-
-## The look-dev meadow is dense; in the village it is trampled: a quarter of it, none inside
-## buildings or on the roads.
-func _thin_grass() -> void:
-	var mmi := _last_child_of(MultiMeshInstance3D) as MultiMeshInstance3D
-	if mmi == null:
-		return
-	var mm := mmi.multimesh
-	var keep: Array[Transform3D] = []
-	for i in mm.instance_count:
-		var t := mm.get_instance_transform(i)
-		var p := Vector2(t.origin.x, t.origin.z)
-		if rng.randf() < 0.25 and not _in_building(p, 1.0) and _road_distance(p) > 2.0:
-			keep.append(t)
-	mm.instance_count = keep.size()
-	for i in keep.size():
-		mm.set_instance_transform(i, keep[i])
-
-
-func _in_building(p: Vector2, margin: float) -> bool:
-	for b in raid.map.get("buildings", []):
-		var half: Vector2 = b.size * 0.5 + Vector2(margin, margin)
-		if absf(p.x - b.pos.x) < half.x and absf(p.y - b.pos.y) < half.y:
-			return true
-	return false
-
-
-func _road_distance(p: Vector2) -> float:
-	var hub: Vector2 = raid.map.anchors.hub
-	var best := INF
-	for list_name in ["starts", "exits"]:
-		for e in raid.map.get(list_name, []):
-			best = minf(best, Geometry2D.get_closest_point_to_segment(p, e.pos, hub).distance_to(p))
-	return best
-
-
-func _last_child_of(type: Variant) -> Node:
-	for i in range(get_child_count() - 1, -1, -1):
-		if is_instance_of(get_child(i), type):
-			return get_child(i)
-	return null
 
 
 func _find_quest_targets() -> void:
@@ -258,6 +229,9 @@ func _spawn_player() -> void:
 	var rig := camp.loadout.weapon_rig()
 	player.equip(rig if rig != "" else "axe")
 	player.armor = camp.loadout.armor_class()
+	player.body = Body.from_fractions(camp.wounds)
+	player.health = player.max_health * player.body.total() / player.body.total_max()
+	player.wounded.connect(_on_wounded)
 	if _test_at.x < INF:
 		player.global_position = ground(_test_at.x, _test_at.y) + Vector3(0, 0.2, 0)
 		player.yaw = deg_to_rad(_test_face)
@@ -283,7 +257,7 @@ func _physics_process(dt: float) -> void:
 		if _end_t >= END_DELAY:
 			var outcome := ending
 			ending = "done"
-			Game.finish_raid(outcome, extract_exit)
+			Game.finish_raid(outcome, extract_exit, player.body.fractions())
 		return
 	raid.advance(dt)
 	var me: Array[Vector2] = [Vector2(player.global_position.x, player.global_position.z)]
@@ -292,15 +266,12 @@ func _physics_process(dt: float) -> void:
 		hud.say(e.text, e.severity, e.faction)
 	for b in director.drain_new_bands():
 		bridge.spawn(b)
-	vitals.tick(dt)
+	vitals.tick(dt * (2.0 if player.sprinting else 1.0))
 	player.stamina_regen_mult = vitals.breath_recovery_mult()
 	var drain := vitals.health_drain_per_second() * dt
 	if drain > 0.0 and not player.dead:
-		player.health -= drain
-		if player.health <= 0.0:
-			player.health = 0.0
-			player.dead = true
-			player.on_death(null)
+		player.body.hurt("chest", drain)
+	_update_use(dt)
 	_second += dt
 	if _second >= 1.0:
 		_second -= 1.0
@@ -376,16 +347,19 @@ func _apply_sky() -> void:
 		b = SKY.night
 		t = (k - 0.85) / 0.15
 	t = clampf(t, 0.0, 1.0)
-	_sky_mat.sky_top_color = (a.top as Color).lerp(b.top, t)
+	var cover := float(Weather.KINDS[raid.weather].cover)
 	_sky_mat.sky_horizon_color = (a.horizon as Color).lerp(b.horizon, t)
+	_sky_mat.sky_top_color = (a.top as Color).lerp(b.top, t).lerp(_sky_mat.sky_horizon_color * 0.8, cover * 0.85)
 	_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color * 0.55
 	_sky_mat.ground_bottom_color = _sky_mat.ground_horizon_color * 0.5
 	_sun.light_color = (a.sun as Color).lerp(b.sun, t)
-	_sun.light_energy = lerpf(a.energy, b.energy, t)
+	var wx: Dictionary = Weather.KINDS[raid.weather]
+	_sun.light_energy = lerpf(a.energy, b.energy, t) * float(wx.sun)
 	_sun.rotation_degrees.x = lerpf(a.pitch, b.pitch, t)
 	_env.volumetric_fog_density = lerpf(a.fog, b.fog, t) * _fog_mult
-	_env.ambient_light_energy = lerpf(a.ambient, b.ambient, t)
+	_env.ambient_light_energy = lerpf(a.ambient, b.ambient, t) * float(wx.sky_light)
 	_env.fog_light_color = _sky_mat.sky_horizon_color
+	world.set_horizon(_sky_mat.sky_horizon_color)
 
 
 func _refresh_exits() -> void:
@@ -451,6 +425,19 @@ func _unhandled_input(e: InputEvent) -> void:
 			_open_window(null)
 	elif e.is_action_pressed("release_mouse") and loot.visible:
 		loot.close()
+	elif loot.visible or player.dead:
+		return
+	elif e.is_action_pressed("treat"):
+		_begin_use(ItemUse.treat_worst(camp.loadout.carry_grids(), player.body))
+	elif e.is_action_pressed("map"):
+		hud.show_map = not hud.show_map
+	elif e.is_action_pressed("ways_out"):
+		hud.show_exits = not hud.show_exits
+	else:
+		for i in 9:
+			if e.is_action_pressed("quick_%d" % (i + 1)):
+				_begin_use(ItemUse.quick(i + 1, camp.loadout.carry_grids(), player.body, camp.loadout.item_in("weapon")))
+				break
 
 
 func _interact() -> void:
@@ -468,7 +455,7 @@ func _open_window(c: RaidContainer) -> void:
 	player.frozen = true
 	player.raise_guard(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	loot.open(c, camp.loadout, wanted, vitals)
+	loot.open(c, camp.loadout, wanted, vitals, player.body)
 
 
 func _on_loot_closed(c: RaidContainer) -> void:
@@ -482,9 +469,54 @@ func _on_loot_closed(c: RaidContainer) -> void:
 
 
 func _on_item_used(res: Dictionary) -> void:
-	if float(res.heal) > 0.0:
-		player.health = minf(player.max_health, player.health + float(res.heal))
-	hud.say("Used: %s." % res.text, "good", "")
+	hud.say(str(res.text), "good" if res.ok else "info", "")
+
+
+## Binding a wound or eating takes a few breaths, as in the browser version: no blows meanwhile,
+## and a blow that lands spoils it. found: from ItemUse.quick or treat_worst.
+func _begin_use(found: Dictionary) -> void:
+	if not using.is_empty():
+		return
+	if not found.has("item"):
+		hud.say(str(found.why), "info", "")
+		return
+	var it: Item = found.item
+	using = {"item": it, "grid": found.grid, "t": 0.0, "dur": ItemUse.seconds(it), "health": player.body.total()}
+	player.busy = true
+
+
+func _update_use(dt: float) -> void:
+	if using.is_empty():
+		return
+	if player.dead or player.body.total() < float(using.health) - 2.0 or player.phase != Player.Phase.READY:
+		hud.say("You are interrupted.", "threat", "")
+		using = {}
+		player.busy = false
+		return
+	using.t += dt
+	if using.t < using.dur:
+		return
+	var it: Item = using.item
+	var res := ItemUse.use(it, vitals, player.body, camp.loadout.item_in("weapon"))
+	if res.ok and res.used_up:
+		(using.grid as ItemGrid).remove(it)
+	_on_item_used(res)
+	using = {}
+	player.busy = false
+
+
+## What a blow did beyond the hurt, said once as it happens.
+func _on_wounded(part: String, what: String) -> void:
+	var name := str(Body.NAMES[part])
+	match what:
+		"heavy_bleed":
+			hud.say("Blood is pouring from your %s. A ligature (2), or H." % name, "threat", "")
+		"bleed":
+			hud.say("You are bleeding from the %s. A bandage (1), or H." % name, "threat", "")
+		"broken":
+			hud.say("Something in your %s breaks. A splint (4)." % name, "threat", "")
+		"ruined":
+			hud.say("Your %s is ruined." % name, "threat", "")
 
 
 func _free_captive(key: String) -> void:
@@ -494,7 +526,7 @@ func _free_captive(key: String) -> void:
 	var cp: CaptiveProp = captive_props[key]
 	var exit := _nearest_exit_pos(cp.global_position)
 	var route: Array[Vector3] = []
-	for p in MapPaths.route(raid.map, Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):
+	for p in MapDb.layout(raid.map_id).path(Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):
 		route.append(ground(p.x, p.y))
 	cp.free_and_run(route)
 	var named := str(c.id) != ""
@@ -519,7 +551,7 @@ func _on_body_dropped(container_id: String, at: Vector3) -> void:
 	var p := ContainerProp.new()
 	add_child(p)
 	p.build(c)
-	p.global_position = Vector3(at.x, block_top(at.x, at.z), at.z)
+	p.global_position = ground(at.x, at.z)
 	p.refresh(c, wanted)
 	props[container_id] = p
 

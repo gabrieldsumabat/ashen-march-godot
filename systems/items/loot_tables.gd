@@ -20,6 +20,7 @@ const TABLES := {
 	"cache": {"rolls": [2, 3], "items": [["coin", 4, 20, 80], ["silver_ring", 2], ["amber", 1.5], ["tincture", 1], ["spice", 1], ["comb", 1], ["goblet", 1], ["whetstone", 1]]},
 	"remains": {"rolls": [1, 2], "items": [["coin", 4, 2, 20], ["rosary", 2], ["bandage", 2], ["hatchet", 1], ["silver_ring", 1], ["bread", 1], ["cloth", 2, 1, 2], ["rope", 1], ["willow", 1], ["", 2]]},
 	"woodpile": {"rolls": [2, 3], "items": [["timber", 5, 1, 3], ["nails", 1, 1, 3], ["charcoal", 1, 1, 2]]},
+	"courier": {"rolls": [1, 3], "items": [["dispatch", 3], ["coin", 3, 5, 30], ["bread", 2], ["waterskin", 1.5], ["writ", 0.5, 1, 1, 2], ["bandage", 1], ["", 1]]},
 	"herbpatch": {"rolls": [1, 2], "items": [["herbs", 3, 1, 3], ["willow", 1, 1, 2]]},
 	"cartwreck": {"rolls": [1, 2], "items": [["wheel", 2], ["timber", 3, 1, 2], ["nails", 2, 1, 3], ["rope", 1.5], ["iron_ingot", 1]]},
 	"pockets_poor": {"rolls": [0, 2], "items": [["coin", 4, 1, 9], ["bread", 3], ["turnip", 2], ["bandage", 1], ["tallow", 1], ["nails", 1], ["rosary", 1], ["ale", 1], ["cloth", 1], ["apple", 2], ["willow", 1]]},

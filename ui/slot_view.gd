@@ -31,7 +31,7 @@ func _draw() -> void:
 	draw_rect(r, Color(0, 0, 0, 0.35))
 	var it := item()
 	if it:
-		ItemArt.draw_item(self, it, r)
+		ItemArt.draw_item(self, it, r, false, false, true)
 	else:
 		Icons.draw(self, ICON.get(slot, "dot"), size * 0.5 - Vector2(0, 6), 30.0, Palette.TEXT_FAINT)
 		draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 8), slot.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.TEXT_FAINT)

@@ -8,7 +8,10 @@ extends RefCounted
 ##   armor     body armour class for Fighter.armor ("none", "armored", "super")
 ##   heavy     too heavy for the cliff path     portions  larder portions when stored at camp
 ##   medicine  points for the journey's medicine chest
-##   heal      health restored per use in a raid           energy / water  restored when eaten
+##   fx        what a medicine does to the body (Body.treat): bleed, heavy, heal (from its pool),
+##             frac, surgery, pain (seconds)
+##   use       seconds it takes to use in a raid    key   its quick-use number (1-9)
+##   energy / water  restored when eaten or drunk
 ##   quest     cannot be sold                   raw       cannot be eaten (only stored)
 ## Player ranged weapons are not in the game (decided 2026-11-26).
 
@@ -32,6 +35,8 @@ const ITEMS := {
 		"desc": "Two-handed. Guards as well as it cuts."},
 	"greatsword": {"name": "Greatsword", "cat": "weapon", "w": 1, "h": 5, "value": 380, "weight": 3.0, "cond": true, "rig": "greatsword",
 		"desc": "Two-handed. Slow, wide and final."},
+	"halberd": {"name": "Halberd", "cat": "weapon", "w": 1, "h": 5, "value": 170, "weight": 2.6, "cond": true, "rig": "spear",
+		"desc": "Axe, spike and hook on a long haft. The Host's sergeants carry them."},
 	# ---------------------------------------------------------------- armour
 	"coif": {"name": "Padded Coif", "cat": "head", "w": 2, "h": 2, "value": 22, "weight": 0.5, "cond": true, "desc": "Quilted linen. Better than hair."},
 	"nasal_helm": {"name": "Nasal Helm", "cat": "head", "w": 2, "h": 2, "value": 70, "weight": 1.3, "cond": true, "desc": "An old iron cap with a bar for the nose."},
@@ -57,14 +62,14 @@ const ITEMS := {
 	"baldric": {"name": "Quartermaster's Harness", "cat": "belt", "w": 2, "h": 2, "value": 260, "weight": 1.2, "box": [5, 2], "desc": "Belt, baldric and five pouches."},
 	"keyring": {"name": "Key Ring", "cat": "case", "w": 1, "h": 1, "value": 120, "weight": 0.1, "box": [3, 2], "only": "key", "desc": "Six keys in the space of one."},
 	# ---------------------------------------------------------------- medicine
-	"bandage": {"name": "Linen Bandage", "cat": "med", "w": 1, "h": 1, "value": 14, "weight": 0.1, "stack": 3, "heal": 10, "medicine": 1, "desc": "Stops a light bleed."},
-	"ligature": {"name": "Leather Ligature", "cat": "med", "w": 1, "h": 1, "value": 22, "weight": 0.1, "stack": 2, "heal": 15, "medicine": 1, "desc": "A strap and a stick to twist it."},
-	"salve": {"name": "Goose-grease Salve", "cat": "med", "w": 1, "h": 1, "value": 18, "weight": 0.2, "pool": 3, "heal": 12, "medicine": 2, "desc": "Three dabs, a little health each."},
-	"poultice": {"name": "Yarrow Poultice", "cat": "med", "w": 1, "h": 1, "value": 45, "weight": 0.3, "pool": 3, "heal": 25, "medicine": 3, "desc": "Three good mendings."},
-	"splint": {"name": "Splint", "cat": "med", "w": 1, "h": 2, "value": 30, "weight": 0.4, "heal": 20, "medicine": 1, "desc": "Sets a broken arm or leg."},
-	"surgeon_roll": {"name": "Surgeon's Roll", "cat": "med", "w": 1, "h": 2, "value": 160, "weight": 0.4, "pool": 3, "heal": 45, "medicine": 4, "desc": "Needle, gut and lancet."},
-	"willow": {"name": "Willow Bark", "cat": "med", "w": 1, "h": 1, "value": 6, "weight": 0.05, "stack": 4, "heal": 4, "medicine": 1, "desc": "Chewed, it dulls pain."},
-	"tincture": {"name": "Poppy Tincture", "cat": "med", "w": 1, "h": 1, "value": 70, "weight": 0.1, "pool": 2, "heal": 20, "medicine": 2, "desc": "Two swallows."},
+	"bandage": {"name": "Linen Bandage", "cat": "med", "w": 1, "h": 1, "value": 14, "weight": 0.1, "stack": 3, "fx": {"bleed": 1}, "use": 2.5, "key": 1, "medicine": 1, "desc": "Stops a light bleed. Takes a few breaths to tie."},
+	"ligature": {"name": "Leather Ligature", "cat": "med", "w": 1, "h": 1, "value": 22, "weight": 0.1, "stack": 2, "fx": {"heavy": 1}, "use": 3.5, "key": 2, "medicine": 1, "desc": "A strap and a stick to twist it. Stops a heavy bleed."},
+	"salve": {"name": "Goose-grease Salve", "cat": "med", "w": 1, "h": 1, "value": 18, "weight": 0.2, "pool": 30, "fx": {"heal": 30}, "use": 2.5, "key": 3, "medicine": 2, "desc": "Mends 30 health in all before the pot is empty."},
+	"poultice": {"name": "Yarrow Poultice", "cat": "med", "w": 1, "h": 1, "value": 45, "weight": 0.3, "pool": 70, "fx": {"heal": 70}, "use": 3.0, "key": 3, "medicine": 3, "desc": "Mends 70 health in all before the pot is empty."},
+	"splint": {"name": "Splint", "cat": "med", "w": 1, "h": 2, "value": 30, "weight": 0.4, "fx": {"frac": 1}, "use": 5.0, "key": 4, "medicine": 1, "desc": "Sets a broken arm or leg."},
+	"surgeon_roll": {"name": "Surgeon's Roll", "cat": "med", "w": 1, "h": 2, "value": 160, "weight": 0.4, "pool": 3, "fx": {"surgery": 1}, "use": 9.0, "key": 5, "medicine": 4, "desc": "Needle, gut and lancet. Brings a ruined limb back to use, three times."},
+	"willow": {"name": "Willow Bark", "cat": "med", "w": 1, "h": 1, "value": 6, "weight": 0.05, "stack": 4, "fx": {"pain": 45}, "use": 1.5, "key": 6, "medicine": 1, "desc": "Chewed, it dulls pain for a short while."},
+	"tincture": {"name": "Poppy Tincture", "cat": "med", "w": 1, "h": 1, "value": 70, "weight": 0.1, "pool": 2, "fx": {"pain": 150}, "use": 2.0, "key": 6, "medicine": 2, "desc": "Two swallows. For a time you ignore ruined limbs."},
 	# ---------------------------------------------------------------- food and drink
 	"bread": {"name": "Black Bread", "cat": "food", "w": 1, "h": 1, "value": 5, "weight": 0.3, "stack": 3, "portions": 1, "energy": 20, "water": -3, "desc": "Dense as a brick."},
 	"turnip": {"name": "Turnips", "cat": "food", "w": 1, "h": 1, "value": 3, "weight": 0.4, "stack": 4, "portions": 1, "energy": 10, "water": 3, "desc": "Dug from a trampled field."},

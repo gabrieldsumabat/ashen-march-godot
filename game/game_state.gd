@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Game": the campaign and the co-op party between scenes. Starts a raid (rolls it,
 ## sets up its director), finishes it (applies the result, passes the night) and saves.
-## Options after --: --new-game  --raid-minutes=N (shorter raids for testing)  --seed=N
+## Options after --: --new-game  --raid-minutes=N (shorter raids for testing)  --seed=N  --no-save
 
 const SAVE_PATH := "user://ashen_march.json"
 const CAMP_SCENE := "res://scenes/camp.tscn"
@@ -17,6 +17,7 @@ var raid_seed := 0
 var raid_minutes := -1.0
 var fixed_seed := -1
 var summary := {}          # what the camp shows after a raid: {"outcome", "lines", "morning"}
+var saving := true         # --no-save: captures and checks never touch the real save
 
 
 func _ready() -> void:
@@ -28,6 +29,8 @@ func _ready() -> void:
 			raid_minutes = float(a.substr(15))
 		elif a.begins_with("--seed="):
 			fixed_seed = int(a.substr(7))
+		elif a == "--no-save":
+			saving = false
 	if fresh or not load_save():
 		new_game()
 	party = Party.solo("You")
@@ -40,6 +43,8 @@ func new_game() -> void:
 
 
 func save() -> void:
+	if not saving:
+		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(campaign.to_dict()))
@@ -70,10 +75,12 @@ func begin_raid(map_id: String, start_id: String) -> void:
 
 
 ## outcome: "extracted" or "died". Applies the raid, passes the night, saves, goes home.
-func finish_raid(outcome: String, exit_id := "") -> void:
+## wounds: the body as you left the raid (Body.fractions).
+func finish_raid(outcome: String, exit_id := "", wounds := {}) -> void:
 	var host_id := party.host().id
 	var result := raid.result_for(host_id, outcome, exit_id)
 	var lines := campaign.apply_raid_result(result)
+	campaign.take_wounds(wounds, outcome == "died")
 	party.mark_out(host_id, outcome)
 	party.end_raid()
 	var morning := campaign.end_day(Dice.new(raid_seed).fork("night"))

@@ -11,8 +11,8 @@ func when_an_item_is_worn_then_it_is_worth_less() -> void:
 
 func when_a_pot_is_half_used_then_it_is_worth_half() -> void:
 	var pot := Item.make("poultice")
-	pot.uses = 1
-	expect_near(pot.value(), 45.0 / 3.0, 0.01)
+	pot.uses = 35
+	expect_near(pot.value(), 45.0 / 2.0, 0.01)
 
 
 func when_a_pack_holds_things_then_its_weight_includes_them() -> void:
@@ -34,8 +34,8 @@ func when_made_with_more_than_a_stack_then_the_count_is_capped() -> void:
 
 
 func when_loaded_with_out_of_range_numbers_then_they_are_clamped() -> void:
-	var it := Item.from_dict({"id": "poultice", "uses": 99})
-	expect_eq(it.uses, 3)
+	var it := Item.from_dict({"id": "poultice", "uses": 999})
+	expect_eq(it.uses, 70)
 	var sword := Item.from_dict({"id": "arming_sword", "cond": -4.0})
 	expect_near(sword.condition, 0.0, 0.0001)
 

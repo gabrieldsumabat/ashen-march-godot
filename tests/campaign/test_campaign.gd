@@ -41,9 +41,9 @@ func when_something_that_is_not_food_is_stored_then_nothing_happens() -> void:
 func when_a_half_used_pot_goes_in_the_medicine_chest_then_it_counts_half() -> void:
 	var c := _camp()
 	var pot := Item.make("poultice")
-	pot.uses = 1
+	pot.uses = 35
 	c.stash.add(pot)
-	expect_near(c.store_medicine(pot, c.stash), 1.0, 0.001)
+	expect_near(c.store_medicine(pot, c.stash), 1.5, 0.001)
 
 
 func when_night_falls_with_enough_food_then_everyone_eats_one_portion() -> void:
@@ -141,3 +141,45 @@ func when_a_save_has_absurd_numbers_then_they_are_clamped() -> void:
 	expect_eq(c.day, 1)
 	expect_eq(c.coin, 0)
 	expect_eq(c.journey.cart_stage, Journey.CART_STAGES.size())
+
+
+func when_you_fall_in_a_raid_then_no_part_comes_home_better_than_the_cap() -> void:
+	var c := _camp()
+	c.take_wounds({"chest": 0.9}, true)
+	expect_near(float(c.wounds.chest), Body.DOWNED_CAP, 0.001)
+	expect_near(float(c.wounds.head), Body.DOWNED_CAP, 0.001, "even an unhurt head")
+
+
+func when_a_hurt_night_passes_fed_then_each_wound_mends_a_third() -> void:
+	var c := _camp()
+	c.take_wounds({"left_arm": 0.3}, false)
+	c.larder = 100.0
+	c.end_day(Dice.new(1))
+	expect_near(float(c.wounds.left_arm), 0.3 + Campaign.HEAL_PER_NIGHT, 0.001)
+
+
+func when_a_wound_is_nearly_whole_then_a_night_closes_it() -> void:
+	var c := _camp()
+	c.take_wounds({"left_arm": 0.8}, false)
+	c.larder = 100.0
+	var lines := c.end_day(Dice.new(1))
+	expect_false(c.is_hurt())
+	expect_has(lines, "Your wounds have closed.")
+
+
+func when_anselm_tends_you_then_it_costs_silver_by_the_health_mended() -> void:
+	var c := _camp()
+	c.take_wounds({"chest": 0.5}, false)
+	expect_eq(c.hurt_points(), roundi(0.5 * 85.0))
+	var cost := c.tending_cost()
+	var before := c.coin
+	expect(c.tend_all())
+	expect_eq(c.coin, before - cost)
+	expect_false(c.is_hurt())
+
+
+func when_wounds_are_saved_then_they_load_back() -> void:
+	var c := _camp()
+	c.take_wounds({"belly": 0.4}, false)
+	var again := Campaign.from_dict(c.to_dict())
+	expect_near(float(again.wounds.belly), 0.4, 0.001)

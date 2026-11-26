@@ -10,8 +10,10 @@ extends Fighter
 ##   Shift: walk. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Stamina is shields:
 ##   only blocking and pushing spend it.
 
-const WALK := 3.5        # a steady pace; there is no sprint key
-const WALK_SLOW := 2.0   # Shift: walk
+const WALK := 3.5        # a steady pace
+const RUN := 5.4         # Shift: running, as in the browser version (hunger and thirst go twice as fast)
+const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
+const ARM_SLOW := 0.2    # each broken or ruined arm makes your blows this much slower
 const SPRINT := 6.0      # (head-bob scale only)
 const CROUCH := 1.8
 const ACCEL := 24.0      # weight: you take a moment to get going and to stop
@@ -123,6 +125,8 @@ const CUTS := {
 var bot := false
 var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
 var frozen := false          # a window is open: no looking, moving or fighting
+var busy := false            # binding a wound or eating: no blows, no guard
+var sprinting := false
 var bot_move := Vector2.ZERO
 var bot_look_at := Vector3.ZERO
 var bot_has_look := false
@@ -330,7 +334,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if dead:
 		return
-	if e.is_action_pressed("attack"):
+	if e.is_action_pressed("kick"):
+		kick()
+	elif e.is_action_pressed("thrust"):
+		thrust()
+	elif e.is_action_pressed("attack"):
 		press_attack()
 	elif e.is_action_released("attack"):
 		release_attack()
@@ -354,7 +362,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func press_attack() -> void:
 	attack_held = true
-	if dead or stagger_t > 0.0 or stumble_t > 0.0:
+	if dead or busy or stagger_t > 0.0 or stumble_t > 0.0:
 		return
 	if guard_up:
 		push()
@@ -405,6 +413,8 @@ func _start_light() -> bool:
 
 
 func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
+	if body:
+		speed *= 1.0 + ARM_SLOW * body.arms_bad()
 	var dmg := float(entry.dmg)
 	if riposte_t > 0.0:
 		speed *= 0.7
@@ -534,8 +544,21 @@ func _do_push_hit() -> void:
 				(fi as CharacterBody3D).velocity += to.normalized() * 3.5
 
 
+## T or the middle button: a thrust, for a weapon that has one among its blows. It finds the
+## gaps in mail and plate.
+func thrust() -> void:
+	if dead or busy or frozen or stagger_t > 0.0 or stumble_t > 0.0 or not (phase == Phase.READY or _can_chain()):
+		return
+	for entry in wdef.light:
+		if str(entry.get("cut", "")) == "thrust":
+			_begin_swing(entry, false, 1.0)
+			released_early = true
+			_enter(Phase.WINDUP, swing.windup)
+			return
+
+
 func kick() -> void:
-	if dead or kick_cd > 0.0 or phase != Phase.READY or stagger_t > 0.0 or stumble_t > 0.0:
+	if dead or busy or frozen or kick_cd > 0.0 or phase != Phase.READY or stagger_t > 0.0 or stumble_t > 0.0:
 		return
 	kick_cd = 1.0
 	spend(10.0)
@@ -712,7 +735,7 @@ func _physics_process(dt: float) -> void:
 		return
 
 	if not bot:
-		raise_guard(Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0 and not frozen)
+		raise_guard(Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0 and not frozen and not busy)
 	_move(dt)
 	_swing(dt)
 	_camera_feel(dt)
@@ -726,9 +749,13 @@ func _wish_dir() -> Vector3:
 
 
 func _move(dt: float) -> void:
-	crouching = (not bot) and Input.is_action_pressed("crouch")
-	var walking := (not bot) and Input.is_action_pressed("walk")
-	var speed := CROUCH if crouching else (WALK_SLOW if walking else WALK)
+	crouching = (not bot) and not frozen and Input.is_action_pressed("crouch")
+	sprinting = (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
+	var speed := CROUCH if crouching else (RUN if sprinting else WALK)
+	if busy:
+		speed *= 0.5
+	if body:
+		speed *= maxf(0.4, 1.0 - LEG_SLOW * body.legs_bad())
 	match phase:
 		Phase.CHARGE:
 			speed *= 0.6

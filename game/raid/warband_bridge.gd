@@ -99,6 +99,7 @@ func _physics_process(dt: float) -> void:
 	if _brawl_t >= BRAWL_EVERY:
 		_brawl_t = 0.0
 		brawls.step()
+	_forget_freed()
 	var rushing := false
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
@@ -120,6 +121,21 @@ func _physics_process(dt: float) -> void:
 		_report(b, list)
 		_update_pips(b, list)
 	Raider.max_attackers = 2 if rushing else 1
+
+
+## A man who breaks and runs frees himself once he is out of sight; nothing may touch him after.
+func _forget_freed() -> void:
+	for list: Array in bodies.values():
+		for i in list.size():
+			var who: Variant = list[i]
+			if typeof(who) == TYPE_OBJECT and not is_instance_valid(who):
+				list[i] = null
+	for who: Variant in _pips.keys():
+		if not is_instance_valid(who):
+			var pip: Variant = _pips[who]
+			if is_instance_valid(pip):
+				(pip as Node).queue_free()
+			_pips.erase(who)
 
 
 ## Walk to the director's order: the leader goes to the destination, the rest keep formation.
@@ -149,12 +165,12 @@ func _walk(b: Warband, list: Array) -> void:
 			r.order_speed = b.speed * (1.35 if behind > 3.0 else 1.0)
 
 
-## The leader walks a route round the buildings (MapPaths), replanned when the order changes.
+## The leader walks a route round walls and trees (the tile map), replanned when the order changes.
 func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
 	var here := Vector2(leader.global_position.x, leader.global_position.z)
 	var plan: Dictionary = _routes.get(b.id, {})
 	if plan.is_empty() or plan.dest != b.dest:
-		plan = {"dest": b.dest, "points": MapPaths.route(raid.map, here, b.dest)}
+		plan = {"dest": b.dest, "points": MapDb.layout(raid.map_id).path(here, b.dest)}
 		_routes[b.id] = plan
 	var points: Array[Vector2] = plan.points
 	while points.size() > 1 and here.distance_to(points[0]) < WAYPOINT_REACHED:
@@ -234,7 +250,7 @@ func _drop_body(b: Warband, index: int, at3: Vector3) -> void:
 		items.append_array(b.loot)
 		b.loot.clear()
 	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), FactionDb.faction_name(b.faction)]
-	var id := raid.add_body(Vector2(at3.x, at3.z), items, label)
+	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, UnitKits.roll(unit, _dice))
 	body_dropped.emit(id, at3)
 
 

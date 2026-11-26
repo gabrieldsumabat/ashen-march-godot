@@ -1,6 +1,7 @@
 class_name GridView
 extends Control
-## Shows an ItemGrid and lets items be dragged between grids and equipment slots. The drop
+## Shows an ItemGrid and lets items be dragged between grids and equipment slots (R turns what
+## you drag: the "turn" in the drag data). The drop
 ## highlight is green where the item fits and red where it doesn't. Double-click (or shift-click)
 ## asks the owner to send the item somewhere sensible; right-click asks for its actions.
 
@@ -94,7 +95,7 @@ func _get_drag_data(at: Vector2) -> Variant:
 	var origin := grid.position_of(it)
 	var preview := ItemPreview.new(it, cell)
 	set_drag_preview(preview)
-	return {"item": it, "source": self, "grab": c - origin}
+	return {"item": it, "source": self, "grab": c - origin, "preview": preview}
 
 
 func _can_drop_data(at: Vector2, data: Variant) -> bool:
@@ -145,12 +146,13 @@ func _spot_for(at: Vector2, data: Dictionary) -> Dictionary:
 	var grab: Vector2i = data.get("grab", Vector2i.ZERO)
 	var origin := under - grab
 	var ignore: Item = it if data.source == self else null
-	for rotated in [it.rotated, not it.rotated]:
+	var preferred: bool = it.rotated != bool(data.get("turn", false))
+	for rotated in [preferred, not preferred]:
 		if rotated != it.rotated and it.is_square():
 			continue
 		if grid.fits(it, origin.x, origin.y, rotated, ignore):
 			return {"x": origin.x, "y": origin.y, "rotated": rotated, "ok": true, "merge": false}
-	return {"x": origin.x, "y": origin.y, "rotated": it.rotated, "ok": false, "merge": false}
+	return {"x": origin.x, "y": origin.y, "rotated": preferred, "ok": false, "merge": false}
 
 
 ## Drag sources implement take_out (remove the item, true if it was there) and put_back.
@@ -174,6 +176,7 @@ class ItemPreview:
 	extends Control
 	var item: Item
 	var cell := 38
+	var turned := false
 
 	func _init(it: Item, cell_px: int) -> void:
 		item = it
@@ -181,5 +184,11 @@ class ItemPreview:
 		size = Vector2(it.width() * cell, it.height() * cell)
 		modulate.a = 0.85
 
+	## R while dragging: the thing turns in your hand before you set it down.
+	func set_turned(t: bool) -> void:
+		turned = t
+		size = Vector2(item.height() * cell, item.width() * cell) if turned else Vector2(item.width() * cell, item.height() * cell)
+		queue_redraw()
+
 	func _draw() -> void:
-		ItemArt.draw_item(self, item, Rect2(Vector2.ZERO, size))
+		ItemArt.draw_item(self, item, Rect2(Vector2.ZERO, size), false, false, false, turned)

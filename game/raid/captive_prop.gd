@@ -35,7 +35,7 @@ func build(c: Dictionary, wanted: bool) -> void:
 	add_child(label)
 
 
-## route: waypoints round the buildings (MapPaths) on the ground, ending at the way out.
+## route: waypoints round walls and trees on the ground, ending at the way out.
 func free_and_run(route: Array[Vector3]) -> void:
 	freed = true
 	_pip.visible = false

@@ -3,12 +3,14 @@ extends RefCounted
 ## The sky over a raid and the day's word from the hills. Both come from the day and the map,
 ## so everyone in a party sees the same and can read them before choosing where to go.
 ##   sight: how far enemies see you (×)    fog: fog density in the 3D world (×)
+##   sun, sky_light: direct sunlight and light from the whole sky (×): under cloud the light comes
+##   from everywhere, so shadows are soft. cover: how much of the sky is cloud (greys it)
 
 const KINDS := {
-	"overcast": {"name": "Overcast", "sight": 1.0, "fog": 1.0, "text": "A plain grey day."},
-	"rain": {"name": "Rain", "sight": 0.85, "fog": 1.2, "text": "Steps are muffled; men see and hear less."},
-	"fog": {"name": "Fog", "sight": 0.6, "fog": 2.2, "text": "Nobody sees far, you included."},
-	"clear": {"name": "Clear", "sight": 1.2, "fog": 0.75, "text": "Long sight. You will be seen from far off."},
+	"overcast": {"name": "Overcast", "sight": 1.0, "fog": 1.0, "sun": 0.45, "sky_light": 2.0, "cover": 0.86, "text": "A plain grey day."},
+	"rain": {"name": "Rain", "sight": 0.85, "fog": 1.2, "sun": 0.3, "sky_light": 1.85, "cover": 0.95, "text": "Steps are muffled; men see and hear less."},
+	"fog": {"name": "Fog", "sight": 0.6, "fog": 2.2, "sun": 0.25, "sky_light": 1.85, "cover": 0.9, "text": "Nobody sees far, you included."},
+	"clear": {"name": "Clear", "sight": 1.2, "fog": 0.75, "sun": 1.25, "sky_light": 1.0, "cover": 0.42, "text": "Long sight. You will be seen from far off."},
 }
 const WEIGHTS := {"overcast": 3.0, "rain": 3.0, "fog": 1.5, "clear": 1.5}
 

@@ -9,15 +9,15 @@ func _raid() -> RaidState:
 
 func when_one_member_is_searching_then_another_cannot_open_it() -> void:
 	var r := _raid()
-	expect(r.open_container("c1_sack", 0, NOBODY).ok)
-	expect_false(r.open_container("c1_sack", 1, NOBODY).ok)
+	expect(r.open_container("c2_sack", 0, NOBODY).ok)
+	expect_false(r.open_container("c2_sack", 1, NOBODY).ok)
 
 
 func when_the_searcher_releases_it_then_another_can_open_it() -> void:
 	var r := _raid()
-	r.open_container("c1_sack", 0, NOBODY)
-	r.release_container("c1_sack", 0)
-	expect(r.open_container("c1_sack", 1, NOBODY).ok)
+	r.open_container("c2_sack", 0, NOBODY)
+	r.release_container("c2_sack", 0)
+	expect(r.open_container("c2_sack", 1, NOBODY).ok)
 
 
 func when_locked_and_no_key_is_carried_then_it_will_not_open() -> void:

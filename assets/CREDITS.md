@@ -9,7 +9,19 @@
 | `anims/mixamo_lib.res` | Adobe Mixamo clips (*Sword And Shield Pack*, *Pro Melee Axe Pack*), retargeted onto the skeleton above | Mixamo terms: usable in games; keep this repository private, or remove this file before publishing |
 | `anims/authored_lib.res`, `anims/fp_swings.json`, `anims/grip_spin.json` | Our own (hand-authored moves, baked swing paths) | ours |
 
-Everything you see (block bodies, armour, weapons, terrain, trees, fire) is built in code.
+The people (block bodies, armour, weapons) are built in code. The raid world is made from the files below.
+
+## The raid world (from the browser version)
+
+| Folder | Made from | Licence |
+|---|---|---|
+| `polyhaven/tex/` | Poly Haven photographed textures (leafy_grass, dirt, brown_mud, mossy_cobblestone, rock_tile_floor, old_wood_floor, forest_ground_04, river_small_rocks, old_stone_wall, medieval_blocks_05, clay_plaster, thatch_roof_angled, pine_bark, weathered_planks, rock_boulder_dry, rust_coarse_01, rough_linen, brown_leather, tree_small_02 leaves), 1k, https://polyhaven.com | CC0 1.0 |
+| `polyhaven/models/` | Poly Haven models: wine_barrel_01, wooden_crate_01, WoodenTable_01, rock_07, rock_09, fern_02, grass_medium_02 | CC0 1.0 |
+| `drawn/` | The browser version's own textures, saved from it: fir boughs, leaf clumps, timber-framed daub, noise, mail; its toned copies of the Poly Haven walls, thatch and bark; and the eight ground layers baked from the Poly Haven photographs by `tools/bake_ground.gd` | ours, and CC0 1.0 for the photographs in them |
+| `../data/maps/` | Dunmere, St Osyth's Abbey and Aldric's Hold as the browser version laid them out, exported tile by tile | ours |
+
+The Poly Haven files were fetched for the browser version on 2026-11-24 and copied from it on
+2026-11-26; nothing new was downloaded. Each asset's page is `https://polyhaven.com/a/<asset>`.
 
 CC0 1.0 is a public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/): credit is
 not required, but given here anyway.

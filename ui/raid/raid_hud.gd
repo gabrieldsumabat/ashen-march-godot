@@ -5,7 +5,10 @@ extends Control
 ##   compass     each exit as a tick in its state's colour; quest places in gold
 ##   exits list  nearest first, green / amber / red, with why a red one is shut
 ##   prompt      what E will do, in the colour of what it offers
-##   meters      health, breath, food and water: amber when low, red when empty
+##   body        the seven parts (BodyFigure): green whole, amber hurt, red badly hurt, black
+##               ruined; drops for bleeding, a crack for a break; what is wrong beside it
+##   meters      breath, food and water: amber when low, red when empty
+##   map (M)     the parchment map: ways out in their colours, you as a red arrow
 ##   messages    red threats, amber news, green good, gold quests; a dot in the faction's colour
 ##   enemy       the one under your crosshair, named in their faction's colour
 
@@ -18,6 +21,13 @@ var scene
 var _feed: Array[Dictionary] = []
 var _place := ""
 var _place_t := 0.0
+var show_map := false
+var show_exits := true
+var _map_tex: ImageTexture
+var _beat := 0.0
+
+## Tile kind -> its colour on the parchment map (the browser version's).
+const MAP_COLOURS := ["#b3a274", "#c7b68a", "#a88c5e", "#a39c8e", "#3a3128", "#4a3524", "#6f7a4c", "#8fa8ae", "#909a62", "#5f7f8c", "#6a5f50", "#9a8a62", "#b0a898", "#7a2a1c", "#a8a060", "#77736a"]
 
 
 func setup(raid_scene) -> void:
@@ -43,6 +53,7 @@ func _process(dt: float) -> void:
 		f.t += dt
 	_feed = _feed.filter(func(f: Dictionary) -> bool: return f.t < FEED_LIFE)
 	_place_t += dt
+	_beat += dt
 	queue_redraw()
 
 
@@ -55,8 +66,10 @@ func _draw() -> void:
 	draw_circle(size * 0.5, 2.0, Color(1, 1, 1, 0.55))
 	_draw_clock(font)
 	_draw_compass(font, p)
-	_draw_exits(font, p)
+	if show_exits and not show_map:
+		_draw_exits(font, p)
 	_draw_meters(font, p)
+	_draw_use(font)
 	_draw_feed(font)
 	_draw_prompt(font)
 	_draw_extraction(font)
@@ -64,6 +77,8 @@ func _draw() -> void:
 	if _place != "" and _place_t < 3.0:
 		var a := clampf(3.0 - _place_t, 0.0, 1.0)
 		_txt(font, Vector2(0, 150), _place, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color(Palette.TEXT, a))
+	if show_map:
+		_draw_map(font, p)
 	if scene.ending == "died":
 		_txt(font, Vector2(0, size.y * 0.42), "You fall.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Palette.BAD)
 	elif scene.ending == "extracted":
@@ -147,14 +162,72 @@ func _draw_exits(font: Font, p: Player) -> void:
 
 func _draw_meters(font: Font, p: Player) -> void:
 	var x := 40.0
-	var y := size.y - 120.0
+	var y := size.y - 92.0
+	if p.body:
+		var top := size.y - 262.0
+		draw_rect(Rect2(x - 12, top - 10, 290, 162), Color(0, 0, 0, 0.42))
+		BodyFigure.draw_figure(self, p.body, Vector2(x, top), 1.0, 0.5 + 0.5 * sin(_beat * 8.0))
+		BodyFigure.draw_numbers(self, p.body, Vector2(x + 84, top + 12), 13)
+		var sy := top + 148.0
+		for s in BodyFigure.states(p.body):
+			_txt(font, Vector2(x + 300, sy - 120.0), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, s[1])
+			sy += 20.0
+	else:
+		_meter(x, y - 20, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
 	_txt(font, Vector2(x, y - 8), p.wdef.get("name", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
-	_meter(x, y, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
-	_meter(x, y + 20, 300, 8, p.stamina / p.max_stamina, Palette.BREATH, "")
+	_meter(x, y, 300, 8, p.stamina / p.max_stamina, Palette.BREATH, "")
 	var v: Vitals = scene.vitals
-	_meter(x, y + 40, 140, 8, v.energy / 100.0, _vital_colour(v, "energy", Palette.ENERGY), "bowl")
-	_meter(x + 160, y + 40, 140, 8, v.water / 100.0, _vital_colour(v, "water", Palette.WATER), "flask")
-	_txt(font, Vector2(x, size.y - 30), "E: search / free   Tab: kit   LMB: attack   RMB: block   Space+dir: dodge", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+	_meter(x, y + 20, 140, 8, v.energy / 100.0, _vital_colour(v, "energy", Palette.ENERGY), "bowl")
+	_meter(x + 160, y + 20, 140, 8, v.water / 100.0, _vital_colour(v, "water", Palette.WATER), "flask")
+	_txt(font, Vector2(x, size.y - 30), "F search · Tab pack · H treat · 1-9 quick use · V kick · T thrust · Space+dir dodge · M map · O ways out", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+
+
+## Binding a wound or eating takes a moment: what you are doing, and how far along.
+func _draw_use(font: Font) -> void:
+	var u: Dictionary = scene.using
+	if u.is_empty():
+		return
+	var frac: float = clampf(u.t / u.dur, 0.0, 1.0)
+	var w := 260.0
+	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.72, w, 8)
+	_txt(font, Vector2(0, r.position.y - 8), (u.item as Item).display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Palette.GOOD)
+	draw_rect(r.grow(2), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(r.position, Vector2(w * frac, r.size.y)), Palette.GOOD)
+
+
+## The parchment map, as the browser version drew it: the layout tile by tile, the places named,
+## the ways out in their state's colour, and you as a red arrow.
+func _draw_map(font: Font, p: Player) -> void:
+	var layout: TileLayout = MapDb.layout(scene.raid.map_id)
+	if layout == null:
+		return
+	if _map_tex == null:
+		var img := Image.create(layout.width, layout.height, false, Image.FORMAT_RGB8)
+		for ty in layout.height:
+			for tx in layout.width:
+				img.set_pixel(tx, ty, Color(MAP_COLOURS[layout.kind(Vector2i(tx, ty))]))
+		_map_tex = ImageTexture.create_from_image(img)
+	var s := floorf(minf(size.x, size.y) * 0.82 / layout.width)
+	var area := Vector2(layout.width, layout.height) * s
+	var o := (size - area) * 0.5
+	draw_rect(Rect2(o - Vector2(14, 14), area + Vector2(28, 28)), Color("#c2b186"))
+	draw_rect(Rect2(o - Vector2(8, 8), area + Vector2(16, 16)), Color("#5a4a30"), false, 2.0)
+	draw_texture_rect(_map_tex, Rect2(o, area), false)
+	for l in layout.data.get("labels", []):
+		var at := o + Vector2(float(l.x), float(l.y)) * s
+		var w := font.get_string_size(str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_rect(Rect2(at - Vector2(w * 0.5 + 3, 11), Vector2(w + 6, 15)), Color(0.76, 0.69, 0.53, 0.8))
+		draw_string(font, at - Vector2(w * 0.5, -1), str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#2e2416"))
+	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
+	var to_map := func(wx: float, wz: float) -> Vector2: return o + (Vector2(wx, wz) / TileLayout.TILE + Vector2(layout.width, layout.height) * 0.5) * s
+	for m in scene.exits:
+		var col: Color = Palette.EXIT_STATE[scene.raid.exit_state(m.exit_id, carrier).state]
+		var at: Vector2 = to_map.call(m.global_position.x, m.global_position.z)
+		draw_arc(at, s * 2.4, 0, TAU, 24, col.darkened(0.3), 3.0)
+		_txt(font, at + Vector2(-60, -s * 3.2), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, col.darkened(0.2))
+	var me: Vector2 = to_map.call(p.global_position.x, p.global_position.z)
+	var fwd := Vector2(-sin(p.yaw), -cos(p.yaw))
+	draw_colored_polygon(PackedVector2Array([me + fwd * 10, me + fwd.rotated(2.5) * 7, me + fwd.rotated(-2.5) * 7]), Color("#a01f14"))
 
 
 func _vital_colour(v: Vitals, which: String, normal: Color) -> Color:

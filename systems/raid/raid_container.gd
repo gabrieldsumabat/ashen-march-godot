@@ -7,13 +7,13 @@ const SIZES := {
 	"rack": Vector2i(4, 5), "armoury": Vector2i(6, 5), "desk": Vector2i(4, 3), "coffer": Vector2i(5, 4),
 	"altar": Vector2i(5, 3), "medchest": Vector2i(5, 3), "toolbox": Vector2i(5, 3), "cache": Vector2i(4, 3),
 	"remains": Vector2i(4, 3), "woodpile": Vector2i(4, 4), "herbpatch": Vector2i(3, 2), "cartwreck": Vector2i(5, 4),
-	"body": Vector2i(5, 4),
+	"courier": Vector2i(4, 3), "body": Vector2i(5, 4),
 }
 const LABELS := {
 	"chest": "Iron-bound Chest", "crate": "Crate", "sack": "Sack", "barrel": "Barrel", "rack": "Arms Rack",
 	"armoury": "Arms Chest", "desk": "Writing Desk", "coffer": "Strongbox", "altar": "Altar", "medchest": "Physic Chest",
 	"toolbox": "Tool Chest", "cache": "Disturbed Earth", "remains": "Old Remains", "woodpile": "Woodpile",
-	"herbpatch": "Yarrow Patch", "cartwreck": "Wrecked Cart", "body": "Body",
+	"herbpatch": "Yarrow Patch", "cartwreck": "Wrecked Cart", "courier": "Dead Courier", "body": "Body",
 }
 
 var id: String
@@ -26,6 +26,7 @@ var unlocked := false
 var claimed_by := -1      # the party member searching it right now (one at a time)
 var searched := false     # someone has opened it
 var rifled := false       # an enemy band has taken from it
+var gear := {}            # a body: slot -> Item, what the man wore (Loadout.SLOTS)
 
 
 static func make(container_id: String, container_kind: String, at: Vector2, lock := "") -> RaidContainer:
@@ -38,6 +39,26 @@ static func make(container_id: String, container_kind: String, at: Vector2, lock
 	c.grid = ItemGrid.new(size.x, size.y)
 	c.lock_key = lock
 	return c
+
+
+## Nothing left in it, worn or loose (a belt or pack still on a body counts while it holds anything).
+func is_empty() -> bool:
+	return grid.is_empty() and gear.is_empty()
+
+
+## Takes what a body wore in that slot (null if nothing).
+func take_gear(slot: String) -> Item:
+	var it: Item = gear.get(slot)
+	gear.erase(slot)
+	return it
+
+
+## Puts something back on a body, if that slot is free and it belongs there.
+func put_gear(slot: String, item: Item) -> bool:
+	if gear.has(slot) or Loadout.slot_for(item) != slot:
+		return false
+	gear[slot] = item
+	return true
 
 
 func is_locked() -> bool:
