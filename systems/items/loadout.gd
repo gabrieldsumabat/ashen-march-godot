@@ -61,9 +61,23 @@ func all_grids() -> Array[ItemGrid]:
 	return out
 
 
-## Into what you carry: first onto matching stacks in your belt or pack, then wherever there is
-## room, belt first.
+## Cases you carry in your belt, pack or pouch (a key ring): each opens as storage of its own
+## while it is on you.
+func cases() -> Array[Item]:
+	var out: Array[Item] = []
+	for g in all_grids():
+		for it in g.items():
+			if it.category() == "case" and it.contents:
+				out.append(it)
+	return out
+
+
+## Into what you carry: a case made for it first (a key into the key ring), then onto matching
+## stacks in your belt or pack, then wherever there is room, belt first.
 func add_carried(item: Item) -> bool:
+	for c in cases():
+		if c.contents.only != "" and c.contents.accepts(item) and c.contents.add(item):
+			return true
 	for g in carry_grids():
 		g.top_up(item)
 		if item.count <= 0:

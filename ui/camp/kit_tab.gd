@@ -11,6 +11,9 @@ const KIT_WIDTH := 372.0
 
 var screen: CampScreen
 var camp: Campaign
+## Where the kit and stash columns were scrolled to: the camp redraws after every change, and
+## they come back where they were.
+static var scrolled := {"kit": 0, "stash": 0}
 
 
 func _init(s: CampScreen) -> void:
@@ -52,6 +55,8 @@ func _kit_column() -> Control:
 		col.add_child(_grid_block("Belt: quick to reach", belt.contents, Palette.TEXT_DIM))
 	if pack:
 		col.add_child(_grid_block("Pack", pack.contents, Palette.TEXT_DIM))
+	for c in camp.loadout.cases():
+		col.add_child(_grid_block(case_title(c), c.contents, Palette.COLD))
 	var carried := camp.carried_count()
 	var unload := UiKit.button("Unload belt, pack and pouch into the stash (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
 	unload.disabled = carried == 0
@@ -68,7 +73,23 @@ func _kit_column() -> Control:
 		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", 13, Palette.WARN))
 	if camp.loadout.item_in("weapon") == null:
 		col.add_child(UiKit.label("You have no weapon.", 14, Palette.BAD))
+	keep_scroll(scroll, scrolled, "kit")
 	return scroll
+
+
+## Puts a scroll back where it was before a redraw (once its content has its size), then keeps
+## track of it in memo[key].
+static func keep_scroll(scroll: ScrollContainer, memo: Dictionary, key: String) -> void:
+	scroll.ready.connect(func() -> void:
+		var tree := scroll.get_tree()
+		await tree.process_frame
+		await tree.process_frame
+		if not is_instance_valid(scroll) or not scroll.is_inside_tree():
+			return
+		scroll.scroll_vertical = int(memo.get(key, 0))
+		scroll.get_v_scroll_bar().value_changed.connect(func(v: float) -> void:
+			if scroll.is_inside_tree():
+				memo[key] = int(v)), CONNECT_ONE_SHOT)
 
 
 ## Your wounds from the last raid, healing: a third each night you eat; Brother Anselm mends
@@ -133,9 +154,16 @@ func _stash_column() -> Control:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var gv := _grid_view(camp.stash, STASH_CELL)
 	scroll.add_child(gv)
+	keep_scroll(scroll, scrolled, "stash")
 	col.add_child(scroll)
 	col.add_child(UiKit.label("Right-click: actions · Double-click: send across · Star: a quest wants it · Green dot: found in raid", 12, Palette.TEXT_FAINT))
 	return col
+
+
+## A carried case's title: "Key Ring: keys only".
+static func case_title(c: Item) -> String:
+	var only := c.contents.only
+	return c.display_name() + (": %ss only" % str(ItemArt.KIND.get(only, only)).to_lower() if only != "" else "")
 
 
 func _grid_block(title: String, g: ItemGrid, col: Color) -> Control:

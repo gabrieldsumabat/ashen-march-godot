@@ -154,6 +154,9 @@ func _column_carried() -> Control:
 	if pack:
 		v.add_child(_section(pack.display_name()))
 		v.add_child(_view(pack.contents, true))
+	for c in loadout.cases():
+		v.add_child(_section(KitTab.case_title(c), Palette.COLD))
+		v.add_child(_view(c.contents, true))
 	if belt == null and pack == null:
 		v.add_child(UiKit.label("You have nothing to carry things in.", 13, Palette.BAD))
 	v.add_child(_section("Secure pouch: kept if you fall", Palette.GOLD))

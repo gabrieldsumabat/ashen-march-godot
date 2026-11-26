@@ -93,3 +93,18 @@ func when_a_key_on_a_key_ring_is_used_then_it_is_gone_and_the_ring_stays() -> vo
 
 func when_no_such_key_is_carried_then_none_is_used() -> void:
 	expect_false(_kit().use_key("postern_key"))
+
+
+func when_a_key_ring_is_carried_then_it_opens_as_storage_and_keys_go_on_it_first() -> void:
+	var l := _kit()
+	var ring := Item.make("keyring")
+	l.pouch.add(ring)
+	expect_eq(l.cases(), [ring] as Array[Item])
+	expect(l.add_carried(Item.make("postern_key")))
+	expect_eq(ring.contents.count("postern_key"), 1)
+	expect(l.add_carried(Item.make("bread")))
+	expect_eq(ring.contents.count("bread"), 0, "only keys go on the ring")
+
+
+func when_no_case_is_carried_then_none_opens() -> void:
+	expect(_kit().cases().is_empty())

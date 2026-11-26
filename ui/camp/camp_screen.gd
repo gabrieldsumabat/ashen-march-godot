@@ -16,6 +16,7 @@ var _bar: HBoxContainer
 var _kit: Control
 var _tabs: HBoxContainer
 var _page: ScrollContainer
+var _page_tab := ""
 var _toast: Label
 var _overlay: Control
 
@@ -77,7 +78,10 @@ func refresh() -> void:
 	UiKit.clear(_kit)
 	_kit.add_child(KitTab.new(self))
 	_build_tabs()
+	var keep := _page.scroll_vertical if tab == _page_tab else 0   # the same tab redrawn stays put
+	_page_tab = tab
 	UiKit.clear(_page)
+	_scroll_back(_page, keep)
 	var page: Control
 	match tab:
 		"traders":
@@ -92,6 +96,16 @@ func refresh() -> void:
 			page = RaidTab.new(self)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page.add_child(page)
+
+
+## Scrolls back to where it was once the redrawn page has its size.
+func _scroll_back(scroll: ScrollContainer, to: int) -> void:
+	if to == 0 or not is_inside_tree():
+		return
+	var tree := get_tree()
+	await tree.process_frame
+	await tree.process_frame
+	scroll.scroll_vertical = to
 
 
 func toast(text: String, col := Palette.TEXT_DIM) -> void:

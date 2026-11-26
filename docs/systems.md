@@ -40,7 +40,8 @@ one you came in by); a toll, a key, dusk or wearing no heavy armour opens the re
 
 **Keys turn once** (decided 2026-11-26): a key stays in the first lock it opens, and with it every
 lock of that key on the map opens for the rest of the raid (a room of chests, the undercroft and
-the tunnel beyond). Leaving by a key gate leaves the key in it. **Quest items stop turning up**
+the tunnel beyond). Leaving by a key gate leaves the key in it. A key ring on you (belt, pack or
+pouch) opens as storage of its own, and keys you pick up go on it first. **Quest items stop turning up**
 once every quest they serve is done: a chest's ledger or colours, and Black Tom's seal (proof he
 is dead) once his quest is handed in; his key still drops.
 
