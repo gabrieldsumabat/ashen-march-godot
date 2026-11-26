@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 	var path := paths[_taken]
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	img.save_png(path)
-	print("SHOT ", path)
+	print("SHOT ", path, "  fps=", Engine.get_frames_per_second(), "  draw calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "  primitives=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	_taken += 1
 	if _taken >= paths.size():
 		get_tree().quit()

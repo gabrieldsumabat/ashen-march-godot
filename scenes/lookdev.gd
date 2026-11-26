@@ -4,7 +4,9 @@ extends Node3D
 ##   -- --time=dusk|day|night
 
 const SIZE := 160.0        # metres across
-const CELLS := 80          # terrain grid (2 m cells: chunky, faceted)
+const CELLS := 80          # collision grid (2 m cells, the smooth surface)
+const BLOCK := 1.0         # terrain blocks: 1 m columns
+const STEP := 0.25         # terrace height of the block terrain
 const CLEARING := Vector3(0, 0, -6)
 
 var time_of_day := "dusk"
@@ -149,78 +151,120 @@ func _environment() -> void:
 # ------------------------------------------------------------------ world
 
 func _terrain() -> void:
+	## Block terrain: square columns, their tops stepped in terraces, side faces where a step drops.
+	## The collision stays on the smooth surface underneath (never more than half a step off), so
+	## walking and fighting feel the same as before.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)  # flat-shaded facets
-	var step := SIZE / CELLS
+	var n := int(SIZE / BLOCK)
 	var half := SIZE * 0.5
-	var grass := Color(0.36, 0.42, 0.22)
+	var grass := Color(0.34, 0.41, 0.21)
 	var dry := Color(0.5, 0.46, 0.28)
-	var dirt := Color(0.38, 0.3, 0.22)
-	var rock := Color(0.42, 0.41, 0.4)
-	for iz in CELLS:
-		for ix in CELLS:
-			var x0 := -half + ix * step
-			var z0 := -half + iz * step
-			var q := [ground(x0, z0), ground(x0 + step, z0), ground(x0 + step, z0 + step), ground(x0, z0 + step)]
-			for tri in [[0, 1, 2], [0, 2, 3]]:
-				var a: Vector3 = q[tri[0]]
-				var b: Vector3 = q[tri[1]]
-				var c: Vector3 = q[tri[2]]
-				var n := (c - a).cross(b - a).normalized()
-				if n.y < 0.0:
-					n = -n
-				var mid := (a + b + c) / 3.0
-				var col := grass.lerp(dry, clamp(detail.get_noise_2d(mid.x, mid.z) + 0.3, 0.0, 1.0))
-				if Vector2(mid.x - CLEARING.x, mid.z - CLEARING.z).length() < 7.0:
-					col = col.lerp(dirt, 0.7)
-				col = col.lerp(rock, smoothstep(0.82, 0.62, n.y))
-				col = col.darkened(rng.randf_range(0.0, 0.08))  # per-facet variation
-				for v in [a, b, c]:
-					st.set_color(col)
-					st.add_vertex(v)
+	var dirt := Color(0.4, 0.31, 0.22)
+	var rock := Color(0.44, 0.43, 0.42)
+	var tops := PackedFloat32Array()
+	tops.resize(n * n)
+	for iz in n:
+		for ix in n:
+			var cx := -half + (ix + 0.5) * BLOCK
+			var cz := -half + (iz + 0.5) * BLOCK
+			tops[iz * n + ix] = snappedf(height(cx, cz), STEP)
+	for iz in n:
+		for ix in n:
+			var x0 := -half + ix * BLOCK
+			var z0 := -half + iz * BLOCK
+			var h := tops[iz * n + ix]
+			var cx := x0 + BLOCK * 0.5
+			var cz := z0 + BLOCK * 0.5
+			# steepness from the neighbours decides grass or rock
+			var hx := tops[iz * n + mini(ix + 1, n - 1)]
+			var hz := tops[mini(iz + 1, n - 1) * n + ix]
+			var slope := maxf(absf(hx - h), absf(hz - h)) / BLOCK
+			var col := grass.lerp(dry, clampf(detail.get_noise_2d(cx, cz) + 0.3, 0.0, 1.0))
+			if Vector2(cx - CLEARING.x, cz - CLEARING.z).length() < 7.0:
+				col = col.lerp(dirt, 0.7)
+			col = col.lerp(rock, smoothstep(0.6, 1.4, slope))
+			col = col.darkened(rng.randf_range(0.0, 0.07))   # each block a touch different
+			_quad(st, Vector3(x0, h, z0), Vector3(x0 + BLOCK, h, z0), Vector3(x0 + BLOCK, h, z0 + BLOCK), Vector3(x0, h, z0 + BLOCK), col)
+			# side faces down to each lower neighbour (earth-coloured)
+			var side := col.lerp(dirt, 0.5).darkened(0.15)
+			for nb in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+				var jx: int = ix + nb[0]
+				var jz: int = iz + nb[1]
+				if jx < 0 or jz < 0 or jx >= n or jz >= n:
+					continue
+				var lo := tops[jz * n + jx]
+				if lo >= h:
+					continue
+				var ax: float
+				var az: float
+				var bx: float
+				var bz: float
+				match nb:
+					[1, 0]:
+						ax = x0 + BLOCK; az = z0 + BLOCK; bx = x0 + BLOCK; bz = z0
+					[-1, 0]:
+						ax = x0; az = z0; bx = x0; bz = z0 + BLOCK
+					[0, 1]:
+						ax = x0; az = z0 + BLOCK; bx = x0 + BLOCK; bz = z0 + BLOCK
+					_:
+						ax = x0 + BLOCK; az = z0; bx = x0; bz = z0
+				_quad(st, Vector3(ax, h, az), Vector3(bx, h, bz), Vector3(bx, lo, bz), Vector3(ax, lo, az), side)
 	st.generate_normals()
-	var mesh := st.commit()
-	var mat := flat_material(Color.WHITE, crunchy_texture(32, 0.72, 1.0, 0.18), 0.35)
-	mat.vertex_color_use_as_albedo = true
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
+	mi.mesh = st.commit()
+	var mat := flat_material(Color.WHITE, crunchy_texture(16, 0.78, 1.0, 0.3), 1.0)
+	mat.vertex_color_use_as_albedo = true
 	mi.material_override = mat
 	add_child(mi)
+	# collision: the smooth surface the steps were cut from
+	var cst := SurfaceTool.new()
+	cst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step := SIZE / CELLS
+	for iz in CELLS:
+		for ix in CELLS:
+			var a := ground(-half + ix * step, -half + iz * step)
+			var b := ground(-half + (ix + 1) * step, -half + iz * step)
+			var c := ground(-half + (ix + 1) * step, -half + (iz + 1) * step)
+			var d := ground(-half + ix * step, -half + (iz + 1) * step)
+			for v in [a, b, c, a, c, d]:
+				cst.add_vertex(v)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
-	cs.shape = mesh.create_trimesh_shape()
+	cs.shape = cst.commit().create_trimesh_shape()
 	body.add_child(cs)
 	add_child(body)
 
 
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	## one flat face (wound so it faces out), coloured
+	for v in [a, b, c, a, c, d]:
+		st.set_color(col)
+		st.add_vertex(v)
+
 func _pine_mesh() -> ArrayMesh:
+	## a block pine: a square trunk and stacked square tiers, smaller toward the top, each turned a little
 	var mesh := ArrayMesh.new()
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.12
-	trunk.bottom_radius = 0.22
-	trunk.height = 3.0
-	trunk.radial_segments = 6
-	trunk.rings = 1
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var trunk := BoxMesh.new()
+	trunk.size = Vector3(0.34, 3.0, 0.34)
 	st.append_from(trunk, 0, Transform3D(Basis(), Vector3(0, 1.5, 0)))
 	st.commit(mesh)
 	mesh.surface_set_material(0, flat_material(Color(0.3, 0.22, 0.16), crunchy_texture(16, 0.7, 1.0, 0.5), 2.0))
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 4:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 2.1 - i * 0.42
-		cone.height = 2.6 - i * 0.3
-		cone.radial_segments = 7
-		cone.rings = 1
-		st.append_from(cone, 0, Transform3D(Basis(Vector3.UP, i * 0.7), Vector3(0, 2.2 + i * 1.35, 0)))
+	for i in 5:
+		var tier := BoxMesh.new()
+		var w := 3.0 - i * 0.58
+		tier.size = Vector3(w, 1.0, w)
+		st.append_from(tier, 0, Transform3D(Basis(Vector3.UP, i * 0.45), Vector3(0, 2.3 + i * 1.0, 0)))
+	var cap := BoxMesh.new()
+	cap.size = Vector3(0.4, 0.7, 0.4)
+	st.append_from(cap, 0, Transform3D(Basis(), Vector3(0, 7.1, 0)))
 	st.commit(mesh)
-	mesh.surface_set_material(1, flat_material(Color(0.16, 0.24, 0.15), crunchy_texture(16, 0.6, 1.0, 0.6), 1.5))
+	mesh.surface_set_material(1, flat_material(Color(0.15, 0.24, 0.15), crunchy_texture(16, 0.65, 1.0, 0.6), 1.5))
 	return mesh
-
 
 func _forest() -> void:
 	var mm := MultiMesh.new()
@@ -237,7 +281,7 @@ func _forest() -> void:
 			continue  # glades
 		var s := rng.randf_range(0.8, 1.6)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.25), s))
-		spots.append(Transform3D(b, ground(x, z) - Vector3(0, 0.2, 0)))
+		spots.append(Transform3D(b, Vector3(x, block_top(x, z) - 0.05, z)))
 	mm.instance_count = spots.size()
 	var trunks := StaticBody3D.new()
 	add_child(trunks)
@@ -258,25 +302,28 @@ func _forest() -> void:
 
 
 func _grass() -> void:
-	var blade := ArrayMesh.new()
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.09, 0, 0), Vector3(0.09, 0, 0), Vector3(0.02, 0.55, 0.05)])
-	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
-	blade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	## block grass: little upright blocks in tufts, swaying in the wind, darker at the root
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.07, 0.32, 0.07)
+	var tuft := ArrayMesh.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:
+		var off := Vector3(cos(k * 2.1) * 0.07, 0.16 - k * 0.03, sin(k * 2.1) * 0.07)
+		st.append_from(blade, 0, Transform3D(Basis(Vector3.UP, k * 0.6).scaled(Vector3(1, 1.0 - k * 0.18, 1)), off))
+	st.commit(tuft)
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
-uniform vec3 base_col = vec3(0.16, 0.22, 0.09);
-uniform vec3 tip_col = vec3(0.52, 0.55, 0.26);
+render_mode specular_disabled;
+uniform vec3 base_col = vec3(0.12, 0.18, 0.08);
+uniform vec3 tip_col = vec3(0.33, 0.42, 0.18);
 varying float t;
 void vertex() {
-	t = clamp(VERTEX.y / 0.55, 0.0, 1.0);
+	t = clamp(VERTEX.y / 0.32, 0.0, 1.0);
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float sway = sin(TIME * 1.6 + wp.x * 0.35 + wp.z * 0.27) + 0.4 * sin(TIME * 3.1 + wp.z * 0.9);
-	VERTEX.x += sway * 0.07 * t * t;
-	NORMAL = vec3(0.0, 1.0, 0.0);
+	VERTEX.x += sway * 0.05 * t * t;
 }
 void fragment() {
 	ALBEDO = mix(base_col, tip_col, t);
@@ -285,19 +332,21 @@ void fragment() {
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
-	blade.surface_set_material(0, mat)
+	tuft.surface_set_material(0, mat)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = blade
+	mm.mesh = tuft
 	var spots: Array[Transform3D] = []
-	for i in 220000:
+	for i in 45000:
 		var x := rng.randf_range(-40.0, 40.0)
 		var z := rng.randf_range(-45.0, 20.0)
 		var dc := Vector2(x - CLEARING.x, z - CLEARING.z).length()
 		if dc < 5.0 or (dc < 7.5 and rng.randf() < 0.7):
 			continue
-		var s := rng.randf_range(0.5, 1.1)
-		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), ground(x, z)))
+		var s := rng.randf_range(0.6, 1.3)
+		# stand on the block top under it, not the smooth surface
+		var y := snappedf(height(_cell_centre(x), _cell_centre(z)), STEP)
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z)))
 	mm.instance_count = spots.size()
 	for i in spots.size():
 		mm.set_instance_transform(i, spots[i])
@@ -307,25 +356,35 @@ void fragment() {
 	add_child(mmi)
 
 
+func _cell_centre(v: float) -> float:
+	## the centre of the terrain block that v falls in (along one axis)
+	var half := SIZE * 0.5
+	return -half + (floorf((v + half) / BLOCK) + 0.5) * BLOCK
+
+
+func block_top(x: float, z: float) -> float:
+	## the height of the terrain block's top at (x, z)
+	return snappedf(height(_cell_centre(x), _cell_centre(z)), STEP)
+
 func _rocks() -> void:
-	var mat := flat_material(Color(0.5, 0.49, 0.47), crunchy_texture(32, 0.55, 1.0, 0.25), 0.8)
+	## block boulders: tilted boxes, some in clusters of two or three
+	var mat := flat_material(Color(0.5, 0.49, 0.47), crunchy_texture(16, 0.6, 1.0, 0.35), 1.2)
 	for i in 70:
 		var x := rng.randf_range(-60.0, 60.0)
 		var z := rng.randf_range(-70.0, 20.0)
 		if Vector2(x - CLEARING.x, z - CLEARING.z).length() < 6.0:
 			continue
-		var m := SphereMesh.new()
-		m.radial_segments = 7
-		m.rings = 4
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = mat
-		var s := rng.randf_range(0.4, 2.2)
-		mi.scale = Vector3(s * rng.randf_range(0.8, 1.6), s * rng.randf_range(0.5, 0.9), s * rng.randf_range(0.8, 1.4))
-		mi.rotation = Vector3(rng.randf() * 0.4, rng.randf() * TAU, rng.randf() * 0.4)
-		mi.position = ground(x, z) + Vector3(0, s * 0.15, 0)
-		add_child(mi)
-
+		var s := rng.randf_range(0.4, 2.0)
+		for k in rng.randi_range(1, 3):
+			var mi := MeshInstance3D.new()
+			mi.mesh = _box(1.0, 1.0, 1.0)
+			mi.material_override = mat
+			var ks := s * (1.0 if k == 0 else rng.randf_range(0.4, 0.7))
+			mi.scale = Vector3(ks * rng.randf_range(0.9, 1.5), ks * rng.randf_range(0.6, 1.0), ks * rng.randf_range(0.8, 1.3))
+			mi.rotation = Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
+			var off := Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)) * s * (0.0 if k == 0 else 1.0)
+			mi.position = Vector3(x, block_top(x, z), z) + off + Vector3(0, mi.scale.y * 0.3, 0)
+			add_child(mi)
 
 # ------------------------------------------------------------------ stand-ins for people and props
 
@@ -452,34 +511,46 @@ func _villager(at: Vector3, yaw_deg: float) -> void:
 
 
 func _campfire(at: Vector3) -> void:
-	var base := ground(at.x, at.z)
-	var wood := flat_material(Color(0.26, 0.18, 0.12), crunchy_texture(16, 0.6, 1.0, 0.6), 2.0)
-	for i in 5:
-		var stick := MeshInstance3D.new()
-		stick.mesh = _cyl(0.07, 0.08, 0.9, 5)
-		stick.material_override = wood
-		stick.position = base + Vector3(0, 0.12, 0)
-		stick.rotation = Vector3(deg_to_rad(70), i * TAU / 5.0, 0)
-		add_child(stick)
-	var stones := flat_material(Color(0.4, 0.39, 0.37))
+	## block campfire: crossed log blocks, a ring of stone blocks, glowing flame blocks that flicker
+	var base := Vector3(at.x, block_top(at.x, at.z), at.z)
+	var wood := flat_material(Color(0.28, 0.19, 0.12), crunchy_texture(16, 0.6, 1.0, 0.6), 2.0)
+	for i in 4:
+		var log := MeshInstance3D.new()
+		log.mesh = _box(0.14, 0.14, 0.9)
+		log.material_override = wood
+		log.position = base + Vector3(0, 0.1 + (i % 2) * 0.12, 0)
+		log.rotation = Vector3(0, i * PI / 4.0, 0)
+		add_child(log)
+	var stones := flat_material(Color(0.42, 0.41, 0.39), crunchy_texture(16, 0.6, 1.0, 0.5), 2.0)
 	for i in 9:
 		var s := MeshInstance3D.new()
-		s.mesh = _sphere(0.16)
+		s.mesh = _box(0.26, 0.18, 0.22)
 		s.material_override = stones
 		var a := i * TAU / 9.0
-		s.position = base + Vector3(cos(a) * 0.7, 0.05, sin(a) * 0.7)
-		s.scale = Vector3(1.2, 0.7, 1.0)
+		s.position = base + Vector3(cos(a) * 0.72, 0.09, sin(a) * 0.72)
+		s.rotation.y = -a + rng.randf_range(-0.2, 0.2)
 		add_child(s)
 	var ember := StandardMaterial3D.new()
-	ember.albedo_color = Color(1.0, 0.45, 0.1)
+	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ember.albedo_color = Color(1.0, 0.5, 0.12)
 	ember.emission_enabled = true
 	ember.emission = Color(1.0, 0.42, 0.08)
 	ember.emission_energy_multiplier = 6.0
-	var flame := MeshInstance3D.new()
-	flame.mesh = _cyl(0.0, 0.25, 0.6, 6)
-	flame.material_override = ember
-	flame.position = base + Vector3(0, 0.35, 0)
-	add_child(flame)
+	var core := ember.duplicate() as StandardMaterial3D
+	core.albedo_color = Color(1.0, 0.85, 0.35)
+	core.emission = Color(1.0, 0.75, 0.3)
+	for f in [[0.36, 0.3, 0.32, ember], [0.24, 0.3, 0.6, ember], [0.14, 0.22, 0.85, core], [0.18, 0.2, 0.45, core]]:
+		var flame := MeshInstance3D.new()
+		flame.mesh = _box(f[0], f[1], f[0])
+		flame.material_override = f[3]
+		flame.position = base + Vector3(rng.randf_range(-0.04, 0.04), f[2], rng.randf_range(-0.04, 0.04))
+		flame.rotation.y = rng.randf() * TAU
+		add_child(flame)
+		# flicker: each block breathes on its own beat
+		var tw := flame.create_tween().set_loops()
+		var t := rng.randf_range(0.12, 0.22)
+		tw.tween_property(flame, "scale", Vector3(1.0, 1.25, 1.0), t)
+		tw.tween_property(flame, "scale", Vector3(0.85, 0.8, 0.85), t * 1.3)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.55, 0.25)
 	light.light_energy = 3.0 if time_of_day == "night" else 1.2
@@ -488,7 +559,9 @@ func _campfire(at: Vector3) -> void:
 	light.light_volumetric_fog_energy = 2.0
 	light.position = base + Vector3(0, 0.9, 0)
 	add_child(light)
-
+	var ltw := light.create_tween().set_loops()
+	ltw.tween_property(light, "light_energy", light.light_energy * 0.8, 0.13)
+	ltw.tween_property(light, "light_energy", light.light_energy, 0.17)
 
 func _cyl(top: float, bottom: float, h: float, seg: int) -> CylinderMesh:
 	var m := CylinderMesh.new()
