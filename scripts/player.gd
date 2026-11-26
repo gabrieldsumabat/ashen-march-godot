@@ -86,10 +86,12 @@ const CUTS := {
 		{"pos": Vector3(0.45, 0.22, -0.16), "dir": Vector3(0.55, 0.75, 0.35)},
 		{"pos": Vector3(0.05, 0.0, -0.62), "dir": Vector3(-0.2, 0.35, -1.0)},
 		{"pos": Vector3(-0.42, -0.36, -0.3), "dir": Vector3(-0.8, -0.5, 0.1)}],
-	"diag_l": [  # the mirror of diag_r: high left down to low right
-		{"pos": Vector3(-0.45, 0.22, -0.16), "dir": Vector3(-0.55, 0.75, 0.35)},
-		{"pos": Vector3(-0.05, 0.0, -0.62), "dir": Vector3(0.2, 0.35, -1.0)},
-		{"pos": Vector3(0.42, -0.36, -0.3), "dir": Vector3(0.8, -0.5, 0.1)}],
+	"diag_l": [  # a straight backhand cut, high left down to low right: the sword keeps its angle
+		# (pointing ahead, up and to the left) and travels along one line, the pommel leading
+		# and the blade drawn in behind it
+		{"pos": Vector3(-0.52, 0.04, -0.42), "dir": Vector3(-0.75, 0.35, -0.55)},
+		{"pos": Vector3(-0.02, -0.16, -0.56), "dir": Vector3(-0.6, 0.45, -0.65)},
+		{"pos": Vector3(0.52, -0.4, -0.34), "dir": Vector3(0.55, -0.35, -0.75)}],   # follow-through: the blade comes round past the hand
 	"right": [
 		{"pos": Vector3(0.5, 0.06, -0.18), "dir": Vector3(0.75, 0.45, 0.5)},
 		{"pos": Vector3(0.08, -0.02, -0.6), "dir": Vector3(-0.1, 0.12, -1.0)},
@@ -450,6 +452,25 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 				ks[i].q = Quaternion(d1, di) * q1
 		swing.keys = ks
 	swing.backhand = BACKHANDS.has(kind)
+	if swing.backhand and not swing.has("path"):
+		# a backhand: the fist takes its grip at the impact and holds it through the whole cut,
+		# turning only as much as the blade does, so the sword travels straight instead of wheeling.
+		# The knuckles point straight on from the shoulder, so the wrist stays in line with the
+		# forearm (never bent back on itself) and the edge on the knuckle side leads the cut.
+		var kb: Array = []
+		var k1: Dictionary = (swing.keys as Array)[1]
+		var d1: Vector3 = (k1.dir as Vector3).normalized()
+		var q1 := _hand_basis(d1).get_rotation_quaternion()
+		var along := (k1.pos as Vector3) - SHOULDER
+		var kx := along - d1 * along.dot(d1)
+		if kx.length() > 0.05:
+			kx = kx.normalized()
+			q1 = Basis(kx, d1, kx.cross(d1).normalized()).get_rotation_quaternion()
+		for kk in swing.keys:
+			var k2 := (kk as Dictionary).duplicate()
+			k2.q = Quaternion(d1, (k2.dir as Vector3).normalized()) * q1
+			kb.append(k2)
+		swing.keys = kb
 	swing.roll = _strike_roll()
 	hits_this_swing = 0
 	pose_from = _current_pose()
@@ -1011,14 +1032,11 @@ func _strike_roll() -> float:
 	var across := v - d * v.dot(d)
 	if across.length() < 0.001:
 		return 0.0
-	var r := _roll_toward(_hand_basis(d), across.normalized())
-	# a backhand leads with the sword's back edge (the hand keeps its grip); other cuts lead with
-	# whichever edge is nearer, the smaller turn
-	if weapon_id != "axe":
-		if swing.get("backhand", false):
-			r = wrapf(r + PI, -PI, PI)
-		elif absf(wrapf(r, -PI, PI)) > PI * 0.5:
-			r = wrapf(r + PI, -PI, PI)
+	var r := _roll_toward(Basis(_pose_q(k[1])), across.normalized())
+	# a sword leads with whichever edge is nearer, the smaller turn (a backhand's grip already
+	# turns the knuckles, and so the edge, into the cut)
+	if weapon_id != "axe" and absf(wrapf(r, -PI, PI)) > PI * 0.5:
+		r = wrapf(r + PI, -PI, PI)
 	return r
 
 

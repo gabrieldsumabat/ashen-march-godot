@@ -50,6 +50,10 @@ func _ready() -> void:
 	eye.add_child(hand)
 	_hand = hand
 	var p: Dictionary = wdef.ready
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--key="):   # a swing key pose: --key=diag_l:0
+			var kk := a.substr(6).split(":")
+			p = (Player.CUTS[kk[0]] as Array)[int(kk[1])]
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	var from_elbow: Vector3 = -ELBOW_R
 	var x := (from_elbow - d * from_elbow.dot(d)).normalized()

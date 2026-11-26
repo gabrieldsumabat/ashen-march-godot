@@ -14,6 +14,7 @@ var passive := false   # bot stands still and only watches (tests enemy reach)
 var turtle := false    # bot stands still with its guard always up (tests blocking)
 var drill := ""        # "light" or "heavy": no enemies, the bot swings the chain in place (for review)
 var start_weapon := "sword"
+var drill_only := ""   # review: the drill swings only this cut (--only=diag_l)
 var bot_next := 0.0
 var bot_guard_until := 0.0
 var bot_release := -1.0
@@ -41,6 +42,10 @@ func _ready() -> void:
 			# review mode: no enemies; the bot swings its weapon's whole chain in place
 			bot = true
 			drill = a.substr(8)
+		elif a.begins_with("--only="):
+			drill_only = a.substr(7)
+		elif a.begins_with("--slow="):
+			Engine.time_scale = float(a.substr(7))   # review: slow the whole game down
 		elif a == "--duel":
 			duel = true
 		elif a.begins_with("--weapon="):
@@ -64,6 +69,9 @@ func _ready() -> void:
 	add_child(player)
 	player.global_position = ground(fight_at.x, fight_at.z + 3.0) + Vector3(0, 0.1, 0)
 	player.equip(start_weapon)
+	if drill_only != "":
+		player.wdef = player.wdef.duplicate()
+		player.wdef.light = (player.wdef.light as Array).filter(func(e): return e.cut == drill_only)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = HUD.new()
@@ -187,7 +195,9 @@ func _drill() -> void:
 	## Swing the weapon's chain in place on a steady beat, so each attack can be captured cleanly:
 	## lights chain one into the next; heavies are held to full charge.
 	player.bot_move = Vector2.ZERO
-	player.bot_has_look = false
+	# look level, straight ahead, so the weapon sits where a player sees it
+	player.bot_look_at = player.global_position + Vector3(0, 1.6, -6.0)
+	player.bot_has_look = true
 	var t := Fighter.now()
 	if bot_release > 0.0 and t > bot_release:
 		bot_release = -1.0
