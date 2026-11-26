@@ -24,8 +24,10 @@ and set out when the journey's four needs are met.
   toll, a key, dusk or wearing no heavy armour for the rest. The light fails from day to dusk to
   night over the raid's 18 minutes. Hunger and thirst drain.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
-  Anselm by ransom; Sergeant Brand by killing Black Tom), 16 story quests, two daily contracts,
-  standing levels, daily stock limits, barter.
+  Anselm by ransom; Sergeant Brand by killing Black Tom), 16 story quests, two daily contracts.
+  Everything is bartered for goods found in the ruins; a trader's level of trade is their work in
+  the cellar, which you build by handing materials over as you find them. Quests pay in
+  materials and goods, and some open barters. Valuables sell for silver in one go.
 - **Director:** four factions with playbooks; every party has a strategy (objective + tactic)
   chosen by its faction and make-up. Patrols, guards, looters who strip containers before you,
   hunters answering alarms, arrivals by the roads, notables, dusk boldness. Hostile parties fight
@@ -58,7 +60,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-362 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+366 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)

@@ -5,14 +5,17 @@ func _camp() -> Campaign:
 	return Campaign.new_game(1)
 
 
-func _index_of(trader_id: String, item_id: String, barter := false) -> int:
+func _index_of(trader_id: String, item_id: String, opened_by_quest := false) -> int:
 	var stock := TraderDb.stock(trader_id)
 	for i in stock.size():
-		if stock[i][0] == item_id and (stock[i].size() > 4) == barter:
+		if stock[i].item == item_id and stock[i].has("quest") == opened_by_quest:
 			return i
 	return -1
 
 
+func _goods(c: Campaign, pairs: Dictionary) -> void:
+	for id in pairs:
+		c.stash.add(Item.make(id, int(pairs[id])))
 func when_the_game_starts_then_only_maud_is_trading() -> void:
 	var c := _camp()
 	expect(c.trade.is_unlocked("maud", c))
@@ -43,59 +46,70 @@ func when_the_unlocking_quest_is_done_then_the_trader_opens() -> void:
 	expect(c.trade.is_unlocked("osric", c))
 
 
-func when_bread_is_bought_then_silver_goes_and_bread_arrives() -> void:
+func when_bread_is_bartered_then_the_goods_go_and_the_bread_comes() -> void:
 	var c := _camp()
-	var i := _index_of("maud", "bread")
-	var price := c.trade.buy_price("maud", i)
-	var before := c.stash.count("bread")
-	expect(c.trade.buy("maud", i, c))
-	expect_eq(c.coin, 150 - price)
-	expect_eq(c.stash.count("bread"), before + 1)
+	_goods(c, {"grain": 1})
+	var bread := c.stash.count("bread")
+	var silver := c.coin
+	expect(c.trade.buy("maud", _index_of("maud", "bread"), c))
+	expect_eq(c.stash.count("grain"), 0)
+	expect_eq(c.stash.count("bread"), bread + 2)
+	expect_eq(c.coin, silver, "no silver changes hands")
 
 
-func when_bought_out_for_the_day_then_the_next_purchase_is_refused() -> void:
+func when_the_goods_are_missing_then_the_barter_says_what_is_needed() -> void:
 	var c := _camp()
-	c.coin = 10000
-	var i := _index_of("maud", "waterskin")
+	expect_eq(c.trade.why_not_buy("maud", _index_of("maud", "satchel"), c), "Needs 6 Linen Scraps")
+
+
+func when_a_barter_is_used_up_for_the_day_then_it_comes_back_tomorrow() -> void:
+	var c := _camp()
+	var i := _index_of("maud", "satchel")
+	_goods(c, {"cloth": 6, "rope": 1})
 	expect(c.trade.buy("maud", i, c))
-	expect(c.trade.buy("maud", i, c))
-	expect_eq(c.trade.why_not_buy("maud", i, c), "Sold out today")
+	_goods(c, {"cloth": 6, "rope": 1})
+	expect_eq(c.trade.why_not_buy("maud", i, c), "None left today")
 	c.trade.new_day()
 	expect_eq(c.trade.why_not_buy("maud", i, c), "")
 
 
-func when_standing_is_too_low_then_the_item_is_refused() -> void:
+func when_a_traders_work_in_the_cellar_is_built_then_their_trade_rises() -> void:
 	var c := _camp()
-	c.coin = 10000
-	expect_eq(c.trade.why_not_buy("maud", _index_of("maud", "pack_frame"), c), "Needs standing 4")
+	expect_eq(TradeBook.level("maud", c), 1)
+	c.works.levels["kitchen"] = 1
+	expect_eq(TradeBook.level("maud", c), 2)
+	c.works.levels["kitchen"] = 2
+	expect_eq(TradeBook.level("maud", c), 3)
 
 
-func when_rep_and_spending_both_pass_a_threshold_then_standing_rises() -> void:
+func when_trade_rises_then_new_barters_open_and_old_ones_cost_less() -> void:
 	var c := _camp()
-	c.trade.add_rep("maud", 0.2)
-	expect_eq(c.trade.level("maud"), 1, "rep alone is not enough")
-	c.trade.spent["maud"] = 300
-	expect_eq(c.trade.level("maud"), 2)
+	var cheese := _index_of("maud", "cheese")
+	expect_false(TradeBook.is_open("maud", cheese, c), "cheese wants Maud's Pot built")
+	expect_eq(TradeBook.closed_because("maud", cheese, c), "Needs Maud's Pot built")
+	var satchel := _index_of("maud", "satchel")
+	var at_one := TradeBook.cost("maud", satchel, c)
+	c.works.levels["kitchen"] = 2
+	expect(TradeBook.is_open("maud", cheese, c))
+	var at_three := TradeBook.cost("maud", satchel, c)
+	expect(int(at_three.cloth) < int(at_one.cloth), "%s then %s" % [at_one, at_three])
+	expect(int(at_three.rope) >= 1, "never below one")
 
 
-func when_standing_rises_then_buying_is_cheaper() -> void:
+func when_a_barter_is_opened_by_a_quest_then_it_waits_for_that_quest() -> void:
 	var c := _camp()
-	var i := _index_of("maud", "bandage")
-	var at_one := c.trade.buy_price("maud", i)
-	c.trade.add_rep("maud", 0.2)
-	c.trade.spent["maud"] = 300
-	expect(c.trade.buy_price("maud", i) <= at_one)
+	c.quests.done["m_free_osric"] = true
+	var helm := _index_of("osric", "kettle_helm", true)
+	expect_false(TradeBook.is_open("osric", helm, c))
+	expect(TradeBook.closed_because("osric", helm, c).contains("My Forge"))
+	c.quests.done["o_forge"] = true
+	expect(TradeBook.is_open("osric", helm, c))
+	expect_eq(TraderDb.opened_by("o_forge"), [["osric", helm]])
 
 
-func when_bartering_then_goods_are_paid_instead_of_silver() -> void:
-	var c := _camp()
-	c.stash.add(Item.make("cloth", 6))
-	c.stash.add(Item.make("rope", 1))
-	var i := _index_of("maud", "satchel", true)
-	expect(c.trade.buy("maud", i, c))
-	expect_eq(c.coin, 150)
-	expect_eq(c.stash.count("cloth"), 0)
-	expect_eq(c.stash.count("satchel"), 1)
+func when_every_trader_is_checked_then_their_work_is_a_real_cellar_work() -> void:
+	for tid in TraderDb.TRADERS:
+		expect(CampWorks.MODULES.has(str(TraderDb.get_trader(tid).works)), tid)
 
 
 func when_a_trader_does_not_deal_in_a_category_then_they_offer_nothing() -> void:
@@ -123,21 +137,25 @@ func when_several_traders_buy_an_item_then_best_offer_picks_the_highest() -> voi
 	expect_eq(best.trader, "maud", "Maud's rate beats Ysolde's")
 
 
-func when_every_stock_entry_is_checked_then_it_names_a_real_item_and_level() -> void:
+func when_every_stock_entry_is_checked_then_it_names_real_goods_and_a_real_level() -> void:
 	for tid in TraderDb.TRADERS:
 		for e in TraderDb.stock(tid):
-			expect(ItemDb.has(e[0]), "%s sells unknown %s" % [tid, e[0]])
-			expect(int(e[1]) >= 1 and int(e[1]) <= 4, "%s %s level" % [tid, e[0]])
-			if e.size() > 4:
-				for id in e[4]:
-					expect(ItemDb.has(id), "%s barter %s" % [tid, id])
+			expect(ItemDb.has(e.item), "%s barters unknown %s" % [tid, e.item])
+			expect(int(e.level) >= 1 and int(e.level) <= TradeBook.MOST_LEVEL, "%s %s level" % [tid, e.item])
+			expect(not (e.for as Dictionary).is_empty(), "%s %s costs nothing" % [tid, e.item])
+			for id in e.for:
+				expect(ItemDb.has(id), "%s %s wants unknown %s" % [tid, e.item, id])
+			if e.has("quest"):
+				expect(not QuestDb.find(str(e.quest)).is_empty(), "%s %s opened by unknown quest" % [tid, e.item])
+		for id in TraderDb.get_trader(tid).wants:
+			expect(ItemDb.has(id), "%s wants unknown %s" % [tid, id])
 
 
 func when_valuables_are_sold_then_each_goes_to_whoever_pays_most_and_nothing_else_is_sold() -> void:
 	var c := Campaign.new_game(3)
 	c.day = 10   # Ysolde, who buys anything, is here
-	c.stash.add(Item.make("silver_ring"))
-	c.stash.add(Item.make("rosary"))
+	c.stash.add(Item.make("goblet"))
+	c.stash.add(Item.make("silver_dish"))
 	var bread := c.stash.count("bread")
 	var worth := c.valuables_worth()
 	var before := c.coin
@@ -145,10 +163,16 @@ func when_valuables_are_sold_then_each_goes_to_whoever_pays_most_and_nothing_els
 	expect(int(res.sold) >= 2, str(res))
 	expect_eq(c.coin, before + int(res.silver))
 	expect_eq(int(res.silver), int(worth.silver), "the estimate is what is paid")
-	expect_eq(c.stash.count("silver_ring"), 0)
+	expect_eq(c.stash.count("goblet"), 0)
 	expect_eq(c.stash.count("bread"), bread, "food is not sold")
 
 
+func when_a_trader_here_barters_for_a_valuable_then_selling_all_keeps_it() -> void:
+	var c := Campaign.new_game(3)
+	c.day = 10
+	c.stash.add(Item.make("tally", 4))
+	c.sell_valuables()
+	expect_eq(c.stash.count("tally"), 4, "Ysolde takes tallies in barter")
 func when_a_quest_wants_a_valuable_then_selling_all_keeps_it() -> void:
 	var c := Campaign.new_game(3)
 	var wanted := c.quests.wanted(c)
@@ -160,10 +184,3 @@ func when_a_quest_wants_a_valuable_then_selling_all_keeps_it() -> void:
 			return
 
 
-func when_a_quest_is_claimed_then_the_standing_it_shows_is_what_the_trader_gains() -> void:
-	var t := TradeBook.new()
-	t.add_rep("maud", 0.1)
-	expect_eq(TradeBook.points(0.1), 10)
-	var next := t.next_level("maud")
-	expect_eq(next.points, [10, 15])
-	expect_eq(next.traded, [0, 250])

@@ -91,7 +91,7 @@ the real thing").
 
 | Browser | Godot |
 |---|---|
-| Traders, standing, barter, quests, daily contracts, the journey | Ported (with the new story's traders) |
+| Traders, standing, barter, quests, daily contracts, the journey | Ported (with the new story's traders), then changed (2026-11-26): barter only, a trader's level is their cellar work |
 | The browser's quest chains (about 30) | **Decided 2026-11-26: rewrite them for the new story**, keeping the browser's mechanics: chains, level gates, kills with a kind of weapon, building a work, coming home alive N times |
 | Works: kitchen, door, shelves, herb bed, bench | Ported |
 | Works: hearth (wounds mend faster overnight), rain butt (wake watered), pell (train a weapon skill each night), the boy's perch (Wat scavenges for silver; gleaners sooner) | Missing |

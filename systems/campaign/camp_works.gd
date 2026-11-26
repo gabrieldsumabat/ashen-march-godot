@@ -1,8 +1,10 @@
 class_name CampWorks
 extends RefCounted
 ## What you build in the cellar, and what can be made there (from the browser version's shelter).
-## Each work has levels; a level needs materials from the stash and sometimes tools (kept, not
-## spent). Recipes need a work at some level.
+## Each work has levels; a level needs materials and sometimes tools (kept, not spent). You hand
+## the materials over as you find them, a few at a time (given), and the level is built once all
+## of them are in and the tools are at hand. Each work is also a trader's level of trade
+## (TradeBook.level). Recipes need a work at some level.
 
 const MODULES := {
 	"kitchen": {"name": "Maud's Pot", "levels": [
@@ -38,6 +40,7 @@ const NIGHT_RAID_MULT := [1.0, 0.5, 0.0]
 const ROWS_PER_SHELF := 4
 
 var levels := {}
+var given := {}    # work id -> {item id: n} handed over toward its next level
 
 
 func level(module_id: String) -> int:
@@ -49,18 +52,64 @@ func next_level(module_id: String) -> Dictionary:
 	return list[level(module_id)] if level(module_id) < list.size() else {}
 
 
-## "" when the next level can be built, else what's missing.
+## How many of an item have been handed over toward a work's next level.
+func handed(module_id: String, item_id: String) -> int:
+	return int(given.get(module_id, {}).get(item_id, 0))
+
+
+## What the next level still needs handed over: {item id: n}.
+func still_needs(module_id: String) -> Dictionary:
+	var out := {}
+	var lv := next_level(module_id)
+	for id in lv.get("need", {}):
+		var left := int(lv.need[id]) - handed(module_id, id)
+		if left > 0:
+			out[id] = left
+	return out
+
+
+## How many of what the next level still needs the stash could hand over now.
+func could_give(module_id: String, camp: Campaign) -> int:
+	var n := 0
+	var left := still_needs(module_id)
+	for id in left:
+		n += mini(int(left[id]), camp.stash.count(id))
+	return n
+
+
+## Hands over from the stash what it has of what the next level still needs, and builds the level
+## if that completes it. Returns {"given": how many things, "built": whether it was built}.
+func give(module_id: String, camp: Campaign) -> Dictionary:
+	var moved := 0
+	var left := still_needs(module_id)
+	if not given.has(module_id):
+		given[module_id] = {}
+	for id in left:
+		var n := mini(int(left[id]), camp.stash.count(id))
+		if n > 0 and camp.stash.take(id, n):
+			given[module_id][id] = handed(module_id, id) + n
+			moved += n
+	return {"given": moved, "built": build(module_id, camp)}
+
+
+## "" when the next level can be built (all handed over, tools at hand), else what is missing.
 func why_not_build(module_id: String, camp: Campaign) -> String:
 	var lv := next_level(module_id)
 	if lv.is_empty():
 		return "Fully built"
-	return _missing(lv.need, lv.get("tool", []), camp.stash)
+	var left := still_needs(module_id)
+	for id in left:
+		return "Still needs %d %s" % [int(left[id]), ItemDb.display_name(id)]
+	for t in lv.get("tool", []):
+		if camp.stash.count(t) < 1:
+			return "Needs a %s at hand" % ItemDb.display_name(t)
+	return ""
 
 
 func build(module_id: String, camp: Campaign) -> bool:
 	if why_not_build(module_id, camp) != "":
 		return false
-	_spend(next_level(module_id).need, camp.stash)
+	given.erase(module_id)
 	levels[module_id] = level(module_id) + 1
 	if module_id == "shelves":
 		camp.stash.height += ROWS_PER_SHELF
@@ -120,10 +169,20 @@ func _spend(need: Dictionary, stash: ItemGrid) -> void:
 
 
 func to_dict() -> Dictionary:
-	return levels.duplicate()
+	return {"levels": levels.duplicate(), "given": given.duplicate(true)}
 
 
+## Reads both this shape and the older one (work id -> level).
 func load_from(d: Dictionary) -> void:
+	var lv: Dictionary = d.get("levels", d)
 	levels = {}
+	given = {}
 	for id in MODULES:
-		levels[id] = clampi(int(d.get(id, 0)), 0, (MODULES[id].levels as Array).size())
+		levels[id] = clampi(int(lv.get(id, 0)), 0, (MODULES[id].levels as Array).size())
+		var g: Variant = d.get("given", {}).get(id, {})
+		if g is Dictionary:
+			for item_id in g:
+				if ItemDb.has(str(item_id)):
+					if not given.has(id):
+						given[id] = {}
+					given[id][str(item_id)] = maxi(0, int(g[item_id]))

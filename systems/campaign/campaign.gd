@@ -102,12 +102,12 @@ func sharpen(stone: Item, from: ItemGrid) -> Dictionary:
 
 
 ## Every valuable in the stash sold, each to whoever here pays most (the browser version's "Sell
-## all valuables"): never food, tools, building stuff or arms, nor anything a quest asks for.
-## Returns {"sold": how many, "silver": paid}.
+## all valuables"): never food, tools, building stuff or arms, nor anything a quest asks for or
+## a trader here barters for. Returns {"sold": how many, "silver": paid}.
 func sell_valuables() -> Dictionary:
 	var sold := 0
 	var silver := 0
-	var keep := quests.wanted(self)
+	var keep := _kept_back()
 	for it in stash.items():
 		if it.category() != "valuable" or keep.has(it.id):
 			continue
@@ -121,11 +121,18 @@ func sell_valuables() -> Dictionary:
 	return {"sold": sold, "silver": silver}
 
 
+## What selling valuables keeps back: what a quest asks for and what a trader here barters for.
+func _kept_back() -> Dictionary:
+	var keep := quests.wanted(self)
+	keep.merge(trade.barter_goods(self))
+	return keep
+
+
 ## What selling every valuable would fetch, before you do it: {"count", "silver"}.
 func valuables_worth() -> Dictionary:
 	var n := 0
 	var silver := 0
-	var keep := quests.wanted(self)
+	var keep := _kept_back()
 	for it in stash.items():
 		if it.category() == "valuable" and not keep.has(it.id):
 			var offer := trade.best_offer(it, self)

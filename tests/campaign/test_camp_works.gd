@@ -18,14 +18,14 @@ func _give(c: Campaign, pairs: Array) -> void:
 
 func when_the_materials_are_missing_then_a_work_cannot_be_built() -> void:
 	var c := _camp()
-	expect(c.works.why_not_build("door", c).begins_with("Needs"))
+	expect(c.works.why_not_build("door", c).begins_with("Still needs"))
 	expect_false(c.works.build("door", c))
 
 
-func when_a_work_is_built_then_its_materials_are_spent() -> void:
+func when_everything_is_handed_over_then_the_work_is_built_and_its_materials_are_spent() -> void:
 	var c := _camp()
 	_give(c, [["timber", 6], ["nails", 4]])
-	expect(c.works.build("door", c))
+	expect(c.works.give("door", c).built)
 	expect_eq(c.works.level("door"), 1)
 	expect_eq(c.stash.count("timber"), 0)
 
@@ -34,7 +34,8 @@ func when_a_level_needs_a_tool_then_the_tool_is_needed_but_not_spent() -> void:
 	var c := _camp()
 	c.works.levels["shelves"] = 1
 	_give(c, [["timber", 8], ["nails", 6]])
-	expect_eq(c.works.why_not_build("shelves", c), "Needs a Frame Saw")
+	expect_false(c.works.give("shelves", c).built, "everything handed over, but no saw")
+	expect_eq(c.works.why_not_build("shelves", c), "Needs a Frame Saw at hand")
 	_give(c, [["saw", 1]])
 	expect(c.works.build("shelves", c))
 	expect_eq(c.stash.count("saw"), 1)
@@ -66,7 +67,7 @@ func when_the_door_is_barred_twice_then_night_raids_stop() -> void:
 func when_shelves_are_built_then_the_stash_grows_and_stays_grown_after_loading() -> void:
 	var c := _camp()
 	_give(c, [["timber", 4], ["nails", 4]])
-	c.works.build("shelves", c)
+	c.works.give("shelves", c)
 	expect_eq(c.stash.height, Campaign.STASH_H + CampWorks.ROWS_PER_SHELF)
 	c.stash.place(Item.make("goblet"), 0, Campaign.STASH_H + 2, false)
 	var copy := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
@@ -116,3 +117,25 @@ func when_a_saved_level_is_too_high_then_it_is_clamped() -> void:
 	w.load_from({"door": 99, "bogus": 3})
 	expect_eq(w.level("door"), 2)
 	expect_false(w.levels.has("bogus"))
+
+
+func when_only_some_of_the_materials_are_found_then_they_can_be_handed_over_now_and_kept() -> void:
+	var c := _camp()
+	_give(c, [["timber", 4]])
+	var res := c.works.give("door", c)
+	expect_eq(int(res.given), 4)
+	expect_false(res.built)
+	expect_eq(c.stash.count("timber"), 0, "handed over")
+	expect_eq(c.works.still_needs("door"), {"timber": 2, "nails": 4})
+	var copy := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	expect_eq(copy.works.handed("door", "timber"), 4, "kept through saving")
+	_give(copy, [["timber", 3], ["nails", 4]])
+	expect(copy.works.give("door", copy).built, "the rest completes it")
+	expect_eq(copy.stash.count("timber"), 1, "only what was still needed is taken")
+
+
+func when_an_old_save_lists_only_levels_then_they_load() -> void:
+	var w := CampWorks.new()
+	w.load_from({"door": 1, "shelves": 2})
+	expect_eq(w.level("door"), 1)
+	expect_eq(w.level("shelves"), 2)

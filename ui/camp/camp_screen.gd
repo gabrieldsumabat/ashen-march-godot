@@ -6,8 +6,8 @@ extends Control
 ## cellar's works and going up. A toast line for feedback, and overlays for the raid summary and
 ## the morning report.
 
-const TABS := [["traders", "Traders", "coin"], ["quests", "Quests", "flag"], ["journey", "Journey", "wheel"],
-	["works", "Cellar", "hand"], ["raid", "Go Up", "door"]]
+## [id, label]: each tab shows its picture (CampPictures) beside its name.
+const TABS := [["traders", "Traders"], ["quests", "Quests"], ["journey", "Journey"], ["works", "Cellar"], ["raid", "Go Up"]]
 const SIDE_WIDTH := 560.0
 
 var camp: Campaign
@@ -144,11 +144,21 @@ func _build_tabs() -> void:
 		var accent: Color = Palette.EMBER if tab == t[0] else Palette.BORDER
 		if t[0] == "quests" and ready_quests > 0 and tab != "quests":
 			accent = Palette.GOOD
-		var b := UiKit.button(label, accent, 15)
-		b.icon = null
+		var b := UiKit.button("", accent, 15)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 36
+		b.custom_minimum_size.y = 44
 		var id: String = t[0]
+		var inner := UiKit.hbox(6)
+		inner.alignment = BoxContainer.ALIGNMENT_CENTER
+		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pic := CampPictures.Picture.new(id, 32)
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		inner.add_child(pic)
+		var name_label := UiKit.label(label, 15, Palette.TEXT if tab == id else Palette.TEXT_DIM)
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(name_label)
+		b.add_child(inner)
 		b.pressed.connect(func() -> void:
 			tab = id
 			toast("")

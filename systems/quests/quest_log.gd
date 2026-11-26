@@ -186,7 +186,7 @@ func claim(quest_id: String, camp: Campaign) -> bool:
 	camp.coin += int(r.get("coin", 0))
 	for pair in r.get("items", []):
 		camp.receive(Item.make(pair[0], int(pair[1])))
-	camp.trade.add_rep(q.by, float(r.get("rep", 0.0)))
+
 	if r.has("flag"):
 		camp.flags[r.flag] = true
 	done[quest_id] = true

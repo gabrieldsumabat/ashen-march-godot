@@ -57,8 +57,8 @@ props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stone
 
 | File | What it does |
 |---|---|
-| `trader_db.gd` | The five fixed traders and how each is unlocked |
-| `trade_book.gd` | Standing (four levels from reputation and silver), prices, daily stock limits, barter, selling |
+| `trader_db.gd` | The five fixed traders: how each is unlocked, their work in the cellar, what they want, and their barters |
+| `trade_book.gd` | A trader's level of trade (their cellar work), what a barter costs at that level, daily limits, barters opened by quests, selling for silver |
 | `quest_db.gd` | The story quests |
 | `quest_log.gd` | Quest state (locked, active, ready, done), progress from raid events, claiming rewards |
 | `daily_contracts.gd` | Two small contracts each morning: a hunt and an errand |
@@ -66,6 +66,17 @@ props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stone
 **Unlocks:** Maud from the start and Ysolde on day 3 (time); Osric by rescuing him from his
 smithy (rescue); Brother Anselm by paying the Order his ransom (ransom); Sergeant Brand by
 killing Black Tom (boss).
+
+**Barter, not silver** (decided 2026-11-26): nothing is bought for silver. Each trader barters for
+goods they want (Maud grain, linen and tallow; Ysolde tallies and trinkets; Osric iron, charcoal
+and timber; Anselm yarrow, linen and honey; Brand tallies, iron and writs), which you go up into
+the ruins to find. A trader's level of trade is their work in the cellar (Maud's Pot, Shelves,
+Osric's Bench, the Herb Bed, the Barred Door): 1 before it is built, 2 and 3 as it is built and
+improved. Each level above a barter's own takes a fifth off what it costs and opens that level's
+barters. Quests pay in cellar materials and barter goods, and some open a barter of their own.
+Silver comes from selling (valuables in one go, to whoever pays most) and pays for tending,
+ransoms and the ferryman. Cellar works take their materials a few at a time and are built when
+all are in. Needs, costs and rewards are shown as item pictures.
 
 **Objective kinds:** kill, kill a boss, hand over (optionally found in raid only), visit a zone,
 get out alive, rescue, pay a ransom, larder portions, reach a day, build the cart. Kills and

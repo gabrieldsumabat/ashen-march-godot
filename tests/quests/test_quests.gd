@@ -78,10 +78,10 @@ func when_a_ready_quest_is_claimed_then_goods_go_and_rewards_come() -> void:
 	c.stash.add(Item.found("tally", 6))
 	expect(c.quests.claim("y_tallies", c))
 	expect_eq(c.stash.count("tally"), 0)
-	expect_eq(c.coin, 150 + 120)
 	expect_eq(c.stash.count("leather_belt"), 1)
+	expect_eq(c.stash.count("leather"), 2)
 	expect(c.quests.is_done("y_tallies"))
-	expect_near(float(c.trade.rep.get("ysolde", 0.0)), 0.1, 0.0001)
+	expect(TradeBook.is_open("ysolde", TraderDb.opened_by("y_tallies")[0][1], c), "and it opens Ysolde's rucksack barter")
 
 
 func when_an_unready_quest_is_claimed_then_nothing_happens() -> void:

@@ -70,12 +70,7 @@ func _cart() -> Control:
 	if stage.is_empty():
 		v.add_child(UiKit.label("The cart is built.", 14, Palette.GOOD))
 		return p
-	var needs := UiKit.hbox(14)
-	for id in stage.need:
-		var have := camp.stash.count(id)
-		var need := int(stage.need[id])
-		needs.add_child(UiKit.label("%s %d/%d" % [ItemDb.display_name(id), have, need], 14, Palette.GOOD if have >= need else Palette.BAD))
-	v.add_child(needs)
+	v.add_child(NeedsView.of_needs(stage.need, camp.stash.count))
 	var why := camp.journey.why_not_build(camp)
 	var b := UiKit.button("Build the %s" % str(stage.name).to_lower(), Palette.GOOD if why == "" else Palette.BAD, 14)
 	b.disabled = why != ""

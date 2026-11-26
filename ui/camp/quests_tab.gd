@@ -61,7 +61,7 @@ func _card(q: Dictionary) -> Control:
 		row.add_child(text)
 		row.add_child(UiKit.Pips.new(p.x, p.y, Palette.GOOD if met else Palette.GOLD))
 		v.add_child(row)
-	v.add_child(_reward_row(q.reward, q.by))
+	v.add_child(_reward_row(q.reward, q.id))
 	if state == "ready":
 		var claim := UiKit.button("Claim", Palette.GOOD, 15)
 		claim.pressed.connect(func() -> void:
@@ -73,15 +73,27 @@ func _card(q: Dictionary) -> Control:
 	return card
 
 
-func _reward_row(r: Dictionary, by: String) -> Control:
-	var h := UiKit.hbox(8)
-	h.add_child(Icons.Glyph.new("star", Palette.GOLD, 16))
+## What finishing it brings, as pictures: the goods (mostly what the cellar is built from and what
+## traders barter for), any silver, and any barter it opens.
+func _reward_row(r: Dictionary, quest_id: String) -> Control:
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", 10)
+	h.add_theme_constant_override("v_separation", 4)
+	var head := UiKit.hbox(6)
+	head.add_child(Icons.Glyph.new("star", Palette.GOLD, 16))
+	head.add_child(UiKit.label("Brings", 12, Palette.TEXT_DIM))
+	h.add_child(head)
+	if not (r.get("items", []) as Array).is_empty():
+		h.add_child(NeedsView.of_gifts(r.items))
 	if int(r.get("coin", 0)) > 0:
 		h.add_child(UiKit.label("%d silver" % int(r.coin), 13, Palette.GOLD))
-	for pair in r.get("items", []):
-		h.add_child(UiKit.label("%s%s" % [ItemDb.display_name(pair[0]), " ×%d" % int(pair[1]) if int(pair[1]) > 1 else ""], 13, Palette.GOLD))
 	if r.has("flag"):
 		h.add_child(UiKit.label("the route south", 13, Palette.GOLD))
-	if float(r.get("rep", 0.0)) > 0.0:
-		h.add_child(UiKit.label("+%d standing with %s" % [TradeBook.points(float(r.rep)), TraderDb.get_trader(by).name], 13, Palette.trader(by)))
+	for pair in TraderDb.opened_by(quest_id):
+		var e: Dictionary = TraderDb.stock(pair[0])[pair[1]]
+		var opens := UiKit.hbox(6)
+		opens.add_child(UiKit.label("opens a barter", 12, Palette.TEXT_DIM))
+		opens.add_child(NeedsView.of_gifts([[e.item, int(e.n)]]))
+		opens.add_child(UiKit.label("with %s" % TraderDb.get_trader(pair[0]).name, 12, Palette.trader(pair[0])))
+		h.add_child(opens)
 	return h

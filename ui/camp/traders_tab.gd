@@ -1,8 +1,10 @@
 class_name TradersTab
 extends VBoxContainer
 ## The traders, beside your stash as in the browser version: a row of them across the top (locked
-## ones say how they come to you), then the chosen one's standing and goods. Drag anything from
-## your stash or kit onto the trader to sell it to them, or right-click it for the best offer.
+## ones say how they come to you), then the chosen one: their level of trade (their work in the
+## cellar), what they want, and their barters, each costing goods shown as pictures (open ones
+## first). Drag anything from your stash or kit onto the trader to sell it for silver, or
+## right-click it for the best offer.
 
 const UNLOCK_ICON := {"time": "hourglass", "rescue": "chain", "ransom": "coin", "boss": "crown"}
 
@@ -52,21 +54,34 @@ func _trader() -> Control:
 	var t := TraderDb.get_trader(chosen)
 	var colour := Palette.trader(chosen)
 	var card := UiKit.panel(Palette.PANEL_HI, colour.darkened(0.3), colour)
+	var h := UiKit.hbox(12)
+	card.add_child(h)
+	var work := str(t.works)
+	h.add_child(CampPictures.Picture.new(work, 56))
 	var v := UiKit.vbox(4)
-	card.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
 	var top := UiKit.hbox(8)
 	top.add_child(UiKit.label(t.name, 19, colour))
 	top.add_child(UiKit.label(t.title, 14, Palette.TEXT_DIM))
 	top.add_child(UiKit.spacer())
-	top.add_child(UiKit.label("Standing", 12, Palette.TEXT_DIM))
-	top.add_child(UiKit.Pips.new(camp.trade.level(chosen), 4, colour))
+	var lvl := TradeBook.level(chosen, camp)
+	top.add_child(UiKit.label("Trade", 12, Palette.TEXT_DIM))
+	top.add_child(UiKit.Pips.new(lvl, TradeBook.MOST_LEVEL, colour))
 	v.add_child(top)
 	v.add_child(UiKit.label(t.blurb, 13, Palette.TEXT_DIM, true))
-	var next := camp.trade.next_level(chosen)
-	if next.is_empty():
-		v.add_child(UiKit.label("Standing at its height.", 12, colour))
+	var work_name: String = CampWorks.MODULES[work].name
+	if lvl < TradeBook.MOST_LEVEL:
+		v.add_child(UiKit.label("Build up %s in the cellar for better barters and new ones." % work_name, 12, Palette.WARN, true))
 	else:
-		v.add_child(UiKit.label("To the next standing: %d/%d from quests, %d/%d silver traded" % [next.points[0], next.points[1], next.traded[0], next.traded[1]], 12, Palette.TEXT_DIM))
+		v.add_child(UiKit.label("%s is built up: every barter of %s's is at its best." % [work_name, t.name], 12, colour))
+	var wants := UiKit.hbox(6)
+	wants.add_child(UiKit.label("Wants", 12, Palette.TEXT_DIM))
+	var gifts := []
+	for id in t.wants:
+		gifts.append([id, 1])
+	wants.add_child(NeedsView.of_gifts(gifts))
+	v.add_child(wants)
 	var locked := []
 	for tid in TraderDb.ORDER:
 		if not camp.trade.is_unlocked(tid, camp):
@@ -76,12 +91,14 @@ func _trader() -> Control:
 	return card
 
 
+## Open barters first, then those a work or a quest will open.
 func _stock_entries() -> Array[Control]:
-	var out: Array[Control] = []
+	var open: Array[Control] = []
+	var closed: Array[Control] = []
 	var stock := TraderDb.stock(chosen)
 	for i in stock.size():
-		out.append(_stock_row(i, stock[i]))
-	return out
+		(open if TradeBook.is_open(chosen, i, camp) else closed).append(_stock_row(i, stock[i]))
+	return open + closed
 
 
 ## Brother Anselm tends your wounds, as in the browser version: all of them, for silver by the
@@ -127,42 +144,40 @@ func sell(it: Item, from: ItemGrid) -> void:
 	screen.refresh()
 
 
-func _stock_row(i: int, e: Array) -> Control:
+func _stock_row(i: int, e: Dictionary) -> Control:
+	var open := TradeBook.is_open(chosen, i, camp)
 	var why := camp.trade.why_not_buy(chosen, i, camp)
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
+	if not open:
+		row.modulate.a = 0.6
 	var h := UiKit.hbox(10)
 	row.add_child(h)
-	var art := ItemTile.new(Item.make(e[0], int(e[2])))
-	h.add_child(art)
-	var v := UiKit.vbox(1)
+	h.add_child(ItemTile.new(Item.make(e.item, int(e.n))))
+	var v := UiKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UiKit.label(ItemDb.display_name(e[0]) + (" ×%d" % int(e[2]) if int(e[2]) > 1 else ""), 15, Palette.TEXT))
-	var barter := camp.trade.barter_cost(chosen, i)
-	var price := UiKit.hbox(5)
-	if barter.is_empty():
-		price.add_child(Icons.Glyph.new("coin", Palette.GOLD, 14))
-		price.add_child(UiKit.label("%d" % camp.trade.buy_price(chosen, i), 14, Palette.GOLD if camp.coin >= camp.trade.buy_price(chosen, i) else Palette.BAD))
-	else:
-		price.add_child(Icons.Glyph.new("hand", Palette.WARN, 14))
-		var parts := []
-		for id in barter:
-			parts.append("%d %s" % [int(barter[id]), ItemDb.display_name(id)])
-		price.add_child(UiKit.label("Barter: " + ", ".join(parts), 13, Palette.WARN))
-	price.add_child(UiKit.label("· %d left today" % camp.trade.stock_left(chosen, i), 12, Palette.TEXT_FAINT))
-	v.add_child(price)
+	var name_row := UiKit.hbox(8)
+	name_row.add_child(UiKit.label(ItemDb.display_name(e.item) + (" ×%d" % int(e.n) if int(e.n) > 1 else ""), 15, Palette.TEXT))
+	if open:
+		name_row.add_child(UiKit.label("%d left today" % camp.trade.stock_left(chosen, i), 12, Palette.TEXT_FAINT))
+	v.add_child(name_row)
+	var cost := UiKit.hbox(6)
+	cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
+	cost.add_child(NeedsView.of_needs(TradeBook.cost(chosen, i, camp), camp.stash.count))
+	v.add_child(cost)
+	if not open:
+		v.add_child(UiKit.label(TradeBook.closed_because(chosen, i, camp), 12, Palette.COLD))
 	h.add_child(v)
-	var buy := UiKit.button("Buy", Palette.GOOD if why == "" else Palette.BAD, 13)
+	var buy := UiKit.button("Barter", Palette.GOOD if why == "" else Palette.BORDER, 13)
 	buy.disabled = why != ""
 	buy.tooltip_text = why
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.pressed.connect(func() -> void:
 		if camp.trade.buy(chosen, i, camp):
-			Sounds.flat(screen, "coin", -6.0)
-			screen.toast("Bought %s." % ItemDb.display_name(e[0]), Palette.GOOD)
+			Sounds.flat(screen, "cloth", -6.0)
+			screen.toast("Bartered for %s." % ItemDb.display_name(e.item), Palette.GOOD)
 			Game.save()
 		screen.refresh())
 	h.add_child(buy)
-	if why != "":
-		v.add_child(UiKit.label(why, 12, Palette.BAD, true))
 	return row
 
 

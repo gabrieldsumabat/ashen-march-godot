@@ -1,14 +1,15 @@
 class_name TradeBook
 extends RefCounted
-## Standing with each trader, what they will sell you today and at what price.
-## Standing has four levels, earned by reputation (from quests) and silver traded together.
+## Bartering with each trader, and selling them what you do not need for silver.
+## A trader's level of trade is their work in the cellar (TraderDb "works", CampWorks): level 1
+## before it is built, then one more for each level of it. Each level above a barter's own takes a
+## fifth off what it costs (never below one of anything), and opens the barters of that level.
+## Some barters a quest opens instead (TraderDb "quest").
 
-const LEVELS := [{}, {"rep": 0.15, "spent": 250}, {"rep": 0.4, "spent": 1200}, {"rep": 0.75, "spent": 4000}]
-const LEVEL_DISCOUNT := 0.03   # per level above the first, off buying and onto selling
+const MOST_LEVEL := 3
+const CHEAPER_PER_LEVEL := 0.2
 
-var rep := {}
-var spent := {}
-var bought := {}   # "trader:index" -> bought today
+var bought := {}   # "trader:index" -> bartered today
 
 
 func is_unlocked(trader_id: String, camp: Campaign) -> bool:
@@ -35,93 +36,88 @@ func unlock_hint(trader_id: String) -> String:
 	return ""
 
 
-func level(trader_id: String) -> int:
-	var lvl := 1
-	for i in range(1, LEVELS.size()):
-		if float(rep.get(trader_id, 0.0)) >= float(LEVELS[i].rep) and float(spent.get(trader_id, 0)) >= float(LEVELS[i].spent):
-			lvl = i + 1
-		else:
-			break
-	return lvl
+## The level of trade, 1 to MOST_LEVEL: one more for each level of the trader's work in the cellar.
+static func level(trader_id: String, camp: Campaign) -> int:
+	var work := str(TraderDb.get_trader(trader_id).get("works", ""))
+	return mini(MOST_LEVEL, 1 + (camp.works.level(work) if work != "" else 0))
 
 
-func add_rep(trader_id: String, amount: float) -> void:
-	rep[trader_id] = float(rep.get(trader_id, 0.0)) + amount
-
-
-## Reputation as the points it is shown in (a quest gives 8 to 20; the levels need 15, 40 and 75).
-static func points(amount: float) -> int:
-	return roundi(amount * 100.0)
-
-
-## What the next level of standing with a trader still needs: {"points": [have, need], "traded":
-## [have, need]} in standing points and silver traded, or {} at the top.
-func next_level(trader_id: String) -> Dictionary:
-	var lvl := level(trader_id)
-	if lvl >= LEVELS.size():
-		return {}
-	var need: Dictionary = LEVELS[lvl]
-	return {"points": [points(float(rep.get(trader_id, 0.0))), points(float(need.rep))],
-		"traded": [int(spent.get(trader_id, 0)), int(need.spent)]}
-
-
-func buy_price(trader_id: String, index: int) -> int:
-	var e: Array = TraderDb.stock(trader_id)[index]
-	var t := TraderDb.get_trader(trader_id)
-	var base := float(ItemDb.def(e[0]).value) * int(e[2]) * float(t.markup)
-	return int(ceil(base * (1.0 - LEVEL_DISCOUNT * (level(trader_id) - 1))))
-
-
-func barter_cost(trader_id: String, index: int) -> Dictionary:
-	var e: Array = TraderDb.stock(trader_id)[index]
-	return e[4] if e.size() > 4 else {}
+## What a barter costs now: its goods, a fifth fewer for each level of trade above its own.
+static func cost(trader_id: String, index: int, camp: Campaign) -> Dictionary:
+	var e: Dictionary = TraderDb.stock(trader_id)[index]
+	var above := maxi(0, level(trader_id, camp) - int(e.level))
+	var mult := 1.0 - CHEAPER_PER_LEVEL * above
+	var out := {}
+	for id in e.for:
+		out[id] = maxi(1, ceili(int(e.for[id]) * mult))
+	return out
 
 
 func stock_left(trader_id: String, index: int) -> int:
-	var e: Array = TraderDb.stock(trader_id)[index]
-	return int(e[3]) - int(bought.get("%s:%d" % [trader_id, index], 0))
+	var e: Dictionary = TraderDb.stock(trader_id)[index]
+	return int(e.per_day) - int(bought.get("%s:%d" % [trader_id, index], 0))
 
 
-## "" when the purchase can go ahead, else why not.
+## Whether a barter is open to you at all: its level of trade reached, its quest done.
+static func is_open(trader_id: String, index: int, camp: Campaign) -> bool:
+	var e: Dictionary = TraderDb.stock(trader_id)[index]
+	if e.has("quest") and not camp.quests.is_done(str(e.quest)):
+		return false
+	return level(trader_id, camp) >= int(e.level)
+
+
+## Why a barter is closed, for its card: the quest that opens it or the work that does.
+static func closed_because(trader_id: String, index: int, camp: Campaign) -> String:
+	var e: Dictionary = TraderDb.stock(trader_id)[index]
+	if e.has("quest") and not camp.quests.is_done(str(e.quest)):
+		return "Opened by the quest %s" % QuestDb.find(str(e.quest)).name
+	if level(trader_id, camp) < int(e.level):
+		var work := str(TraderDb.get_trader(trader_id).works)
+		return "Needs %s %s" % [CampWorks.MODULES[work].name, "built" if int(e.level) == 2 else "improved"]
+	return ""
+
+
+## "" when the barter can go ahead, else why not.
 func why_not_buy(trader_id: String, index: int, camp: Campaign) -> String:
-	var e: Array = TraderDb.stock(trader_id)[index]
+	var e: Dictionary = TraderDb.stock(trader_id)[index]
 	if not is_unlocked(trader_id, camp):
 		return "Not here yet"
-	if level(trader_id) < int(e[1]):
-		return "Needs standing %d" % int(e[1])
+	var closed := closed_because(trader_id, index, camp)
+	if closed != "":
+		return closed
 	if stock_left(trader_id, index) <= 0:
-		return "Sold out today"
-	var barter := barter_cost(trader_id, index)
-	if barter.is_empty():
-		if camp.coin < buy_price(trader_id, index):
-			return "Not enough silver"
-	else:
-		for id in barter:
-			if camp.stash.count(id) < int(barter[id]):
-				return "Needs %d %s" % [int(barter[id]), ItemDb.display_name(id)]
-	if camp.stash.find_spot(Item.make(e[0], int(e[2]))).is_empty() and not ItemDb.is_stackable(e[0]):
+		return "None left today"
+	var price := cost(trader_id, index, camp)
+	for id in price:
+		if camp.stash.count(id) < int(price[id]):
+			return "Needs %d %s" % [int(price[id]), ItemDb.display_name(id)]
+	if camp.stash.find_spot(Item.make(e.item, int(e.n))).is_empty() and not ItemDb.is_stackable(e.item):
 		return "No room in the stash"
 	return ""
 
 
+## Barters: the goods go from the stash, the thing comes into it.
 func buy(trader_id: String, index: int, camp: Campaign) -> bool:
 	if why_not_buy(trader_id, index, camp) != "":
 		return false
-	var e: Array = TraderDb.stock(trader_id)[index]
-	var barter := barter_cost(trader_id, index)
-	if barter.is_empty():
-		var price := buy_price(trader_id, index)
-		camp.coin -= price
-		spent[trader_id] = int(spent.get(trader_id, 0)) + price
-	else:
-		for id in barter:
-			camp.stash.take(id, int(barter[id]))
-		# a barter earns standing as if it were paid at a little over half the item's worth
-		spent[trader_id] = int(spent.get(trader_id, 0)) + int(round(float(ItemDb.def(e[0]).value) * 0.6))
-	camp.receive(Item.make(e[0], int(e[2])))
+	var e: Dictionary = TraderDb.stock(trader_id)[index]
+	var price := cost(trader_id, index, camp)
+	for id in price:
+		camp.stash.take(id, int(price[id]))
+	camp.receive(Item.make(e.item, int(e.n)))
 	var key := "%s:%d" % [trader_id, index]
 	bought[key] = int(bought.get(key, 0)) + 1
 	return true
+
+
+## Goods some trader here would take in a barter: kept back when valuables are sold off.
+func barter_goods(camp: Campaign) -> Dictionary:
+	var out := {}
+	for tid in TraderDb.ORDER:
+		if is_unlocked(tid, camp):
+			for id in TraderDb.get_trader(tid).get("wants", []):
+				out[id] = true
+	return out
 
 
 func sell_price(trader_id: String, item: Item) -> int:
@@ -130,7 +126,7 @@ func sell_price(trader_id: String, item: Item) -> int:
 	var t := TraderDb.get_trader(trader_id)
 	if not item.category() in t.buys or item.def().get("quest", false):
 		return 0
-	return maxi(1, int(floor(item.value() * float(t.rate) * (1.0 + LEVEL_DISCOUNT * (level(trader_id) - 1)))))
+	return maxi(1, int(floor(item.value() * float(t.rate))))
 
 
 ## The best offer among the traders who are here: {"trader": id, "price": n}, or {}.
@@ -145,13 +141,12 @@ func best_offer(item: Item, camp: Campaign) -> Dictionary:
 	return best
 
 
-## Sells an item out of the given grid. Returns the silver paid (0 if refused).
+## Sells an item out of the given grid for silver. Returns the silver paid (0 if refused).
 func sell(trader_id: String, item: Item, from: ItemGrid, camp: Campaign) -> int:
 	var p := sell_price(trader_id, item)
 	if p <= 0 or not is_unlocked(trader_id, camp) or not from.remove(item):
 		return 0
 	camp.coin += p
-	spent[trader_id] = int(spent.get(trader_id, 0)) + p
 	return p
 
 
@@ -160,15 +155,10 @@ func new_day() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"rep": rep.duplicate(), "spent": spent.duplicate(), "bought": bought.duplicate()}
+	return {"bought": bought.duplicate()}
 
 
 func load_from(d: Dictionary) -> void:
-	rep = {}
-	spent = {}
 	bought = {}
-	for tid in TraderDb.TRADERS:
-		rep[tid] = clampf(float(d.get("rep", {}).get(tid, 0.0)), 0.0, 10.0)
-		spent[tid] = maxi(0, int(d.get("spent", {}).get(tid, 0)))
 	for k in d.get("bought", {}):
 		bought[str(k)] = maxi(0, int(d.bought[k]))
