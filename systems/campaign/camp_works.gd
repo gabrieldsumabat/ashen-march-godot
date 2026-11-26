@@ -1,0 +1,129 @@
+class_name CampWorks
+extends RefCounted
+## What you build in the cellar, and what can be made there (from the browser version's shelter).
+## Each work has levels; a level needs materials from the stash and sometimes tools (kept, not
+## spent). Recipes need a work at some level.
+
+const MODULES := {
+	"kitchen": {"name": "Maud's Pot", "levels": [
+		{"need": {"iron_ingot": 1, "timber": 2, "flint": 1}, "text": "Food goes a quarter further in the larder."},
+		{"need": {"iron_ingot": 2, "charcoal": 3, "rope": 1}, "tool": ["hammer"], "text": "A smoke-rack: food goes half as far again."}]},
+	"door": {"name": "Barred Door", "levels": [
+		{"need": {"timber": 6, "nails": 4}, "text": "Night raids on the cellar are half as likely."},
+		{"need": {"timber": 10, "rope": 2, "iron_ingot": 2}, "tool": ["hammer", "saw"], "text": "No one finds the cellar door."}]},
+	"shelves": {"name": "Shelves", "levels": [
+		{"need": {"timber": 4, "nails": 4}, "text": "The stash holds four more rows."},
+		{"need": {"timber": 8, "nails": 6}, "tool": ["saw"], "text": "Four more rows again."}]},
+	"garden": {"name": "Herb Bed", "levels": [
+		{"need": {"herbs": 3, "timber": 2}, "text": "A bandage every second morning. Salves and poultices can be made."},
+		{"need": {"herbs": 6, "rope": 1, "cloth": 2}, "text": "Also a pot of salve every third morning."}]},
+	"bench": {"name": "Osric's Bench", "levels": [
+		{"need": {"timber": 2, "nails": 3, "iron_ingot": 1}, "text": "Bandages, splints and ligatures can be made."},
+		{"need": {"timber": 4, "iron_ingot": 3, "rope": 1}, "tool": ["hammer"], "text": "Belts and spears can be made."}]},
+}
+const ORDER := ["kitchen", "door", "shelves", "garden", "bench"]
+
+const RECIPES := [
+	{"id": "bandage", "out": "bandage", "n": 1, "need": {"cloth": 2}, "module": "bench", "level": 1},
+	{"id": "splint", "out": "splint", "n": 1, "need": {"timber": 1, "cloth": 1}, "module": "bench", "level": 1},
+	{"id": "ligature", "out": "ligature", "n": 1, "need": {"leather": 1}, "module": "bench", "level": 1, "tool": ["needle"]},
+	{"id": "belt", "out": "leather_belt", "n": 1, "need": {"leather": 2}, "module": "bench", "level": 2, "tool": ["needle"]},
+	{"id": "spear", "out": "spear", "n": 1, "need": {"timber": 2, "iron_ingot": 1}, "module": "bench", "level": 2},
+	{"id": "salve", "out": "salve", "n": 1, "need": {"herbs": 1, "tallow": 1}, "module": "garden", "level": 1},
+	{"id": "poultice", "out": "poultice", "n": 1, "need": {"herbs": 3, "cloth": 1}, "module": "garden", "level": 1},
+]
+
+const FOOD_MULT := [1.0, 1.25, 1.5]
+const NIGHT_RAID_MULT := [1.0, 0.5, 0.0]
+const ROWS_PER_SHELF := 4
+
+var levels := {}
+
+
+func level(module_id: String) -> int:
+	return int(levels.get(module_id, 0))
+
+
+func next_level(module_id: String) -> Dictionary:
+	var list: Array = MODULES[module_id].levels
+	return list[level(module_id)] if level(module_id) < list.size() else {}
+
+
+## "" when the next level can be built, else what's missing.
+func why_not_build(module_id: String, camp: Campaign) -> String:
+	var lv := next_level(module_id)
+	if lv.is_empty():
+		return "Fully built"
+	return _missing(lv.need, lv.get("tool", []), camp.stash)
+
+
+func build(module_id: String, camp: Campaign) -> bool:
+	if why_not_build(module_id, camp) != "":
+		return false
+	_spend(next_level(module_id).need, camp.stash)
+	levels[module_id] = level(module_id) + 1
+	if module_id == "shelves":
+		camp.stash.height += ROWS_PER_SHELF
+	camp.note("%s %s." % [MODULES[module_id].name, "improved" if level(module_id) > 1 else "built"])
+	return true
+
+
+func why_not_craft(recipe: Dictionary, camp: Campaign) -> String:
+	if level(recipe.module) < int(recipe.level):
+		return "Needs %s %s" % [MODULES[recipe.module].name, "built" if int(recipe.level) == 1 else "improved"]
+	return _missing(recipe.need, recipe.get("tool", []), camp.stash)
+
+
+func craft(recipe: Dictionary, camp: Campaign) -> bool:
+	if why_not_craft(recipe, camp) != "":
+		return false
+	_spend(recipe.need, camp.stash)
+	camp.receive(Item.make(recipe.out, int(recipe.n)))
+	return true
+
+
+func food_mult() -> float:
+	return FOOD_MULT[level("kitchen")]
+
+
+func night_raid_mult() -> float:
+	return NIGHT_RAID_MULT[level("door")]
+
+
+func extra_stash_rows() -> int:
+	return ROWS_PER_SHELF * level("shelves")
+
+
+## What the herb bed gives in the morning of a given day.
+func morning_yield(day: int) -> Array[Item]:
+	var out: Array[Item] = []
+	if level("garden") >= 1 and day % 2 == 0:
+		out.append(Item.make("bandage"))
+	if level("garden") >= 2 and day % 3 == 0:
+		out.append(Item.make("salve"))
+	return out
+
+
+func _missing(need: Dictionary, tools: Array, stash: ItemGrid) -> String:
+	for id in need:
+		if stash.count(id) < int(need[id]):
+			return "Needs %d %s" % [int(need[id]), ItemDb.display_name(id)]
+	for t in tools:
+		if stash.count(t) < 1:
+			return "Needs a %s" % ItemDb.display_name(t)
+	return ""
+
+
+func _spend(need: Dictionary, stash: ItemGrid) -> void:
+	for id in need:
+		stash.take(id, int(need[id]))
+
+
+func to_dict() -> Dictionary:
+	return levels.duplicate()
+
+
+func load_from(d: Dictionary) -> void:
+	levels = {}
+	for id in MODULES:
+		levels[id] = clampi(int(d.get(id, 0)), 0, (MODULES[id].levels as Array).size())

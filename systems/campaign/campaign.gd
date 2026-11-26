@@ -26,6 +26,7 @@ var trade := TradeBook.new()
 var quests := QuestLog.new()
 var world := CampaignDirector.new()
 var journey := Journey.new()
+var works := CampWorks.new()
 var flags := {"rescued": {}, "bosses": {}}
 var stats := {"raids": 0, "extracted": 0, "died": 0, "kills": 0, "freed": 0}
 var journal: Array[String] = []
@@ -97,8 +98,13 @@ static func medicine_in(item: Item) -> float:
 
 
 ## Moves food from a grid into the larder. Returns portions added (0 if it isn't food).
+## Portions an item gives once Maud's Pot (the kitchen) has had its way with it.
+func portions_for(item: Item) -> float:
+	return portions_in(item) * works.food_mult()
+
+
 func store_food(item: Item, from: ItemGrid) -> float:
-	var p := portions_in(item)
+	var p := portions_for(item)
 	if p <= 0.0 or not from.remove(item):
 		return 0.0
 	larder += p
@@ -195,6 +201,9 @@ func end_day(dice: Dice) -> Array[String]:
 			lines.append("%s left in the night, to take their chances on the road alone." % gone.name)
 	if larder < mouths() * 2:
 		lines.append("Food is short.")
+	for it in works.morning_yield(day):
+		receive(it)
+		lines.append("The herb bed gave a %s this morning." % it.display_name().to_lower())
 	trade.new_day()
 	quests.roll_daily(self, dice.fork("daily"))
 	lines.append_array(world.advance_day(day))
@@ -208,16 +217,17 @@ func end_day(dice: Dice) -> Array[String]:
 
 func _night_event(dice: Dice, lines: Array[String]) -> void:
 	var r := dice.range_f(0.0, 1.0)
-	if r < CAMP_RAID_CHANCE:
+	var raid_chance := CAMP_RAID_CHANCE * works.night_raid_mult()
+	if r < raid_chance:
 		var food := minf(larder, 3.0)
 		var silver := mini(coin, 25)
 		larder -= food
 		coin -= silver
 		lines.append("Men found the cellar door in the night. They took %d portions and %d silver before you drove them off." % [int(food), silver])
-	elif r < CAMP_RAID_CHANCE + 0.1 and survivors.size() > STARTING_SURVIVORS + 1:
+	elif r < raid_chance + 0.1 and survivors.size() > STARTING_SURVIVORS + 1:
 		larder += 2.0
 		lines.append("The folk you brought out went foraging at dawn and came back with two portions.")
-	elif r < CAMP_RAID_CHANCE + 0.17 and larder >= 1.0:
+	elif r < raid_chance + 0.17 and larder >= 1.0:
 		larder -= 1.0
 		lines.append("Rats in the larder. One portion spoiled.")
 	else:
@@ -232,7 +242,7 @@ func to_dict() -> Dictionary:
 		over.append(it.to_dict())
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
-		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "cart_stage": journey.cart_stage,
+		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
 		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed}
 
 
@@ -244,6 +254,9 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.larder = clampf(float(d.get("larder", 0.0)), 0.0, 100000.0)
 	c.medicine = clampf(float(d.get("medicine", 0.0)), 0.0, 100000.0)
 	c.hungry_days = clampi(int(d.get("hungry_days", 0)), 0, 100)
+	if d.get("works") is Dictionary:
+		c.works.load_from(d.works)
+	c.stash.height = STASH_H + c.works.extra_stash_rows()
 	if d.get("stash") is Dictionary:
 		c.stash.load_from(d.stash)
 	for raw in d.get("overflow", []):

@@ -3,7 +3,7 @@ extends TestCase
 ## in building the UI, not how it looks (captures with tools/shot.gd do that). The runner works
 ## before the scene tree is running, so each screen's _ready is called by hand.
 
-const TABS := ["kit", "traders", "quests", "journey", "raid"]
+const TABS := ["kit", "traders", "quests", "journey", "works", "raid"]
 
 
 func _show(camp: Campaign, tab := "kit") -> CampScreen:

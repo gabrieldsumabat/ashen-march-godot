@@ -492,8 +492,11 @@ func _free_captive(key: String) -> void:
 	if c.is_empty() or not raid.free_captive(key, 0):
 		return
 	var cp: CaptiveProp = captive_props[key]
-	var to := _nearest_exit_pos(cp.global_position)
-	cp.free_and_run(to)
+	var exit := _nearest_exit_pos(cp.global_position)
+	var route: Array[Vector3] = []
+	for p in MapPaths.route(raid.map, Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):
+		route.append(ground(p.x, p.y))
+	cp.free_and_run(route)
 	var named := str(c.id) != ""
 	hud.say("%s is free and running for the way out. Get out alive to bring %s home." % [c.name, "him" if named else "them"], "quest" if named else "good", "")
 

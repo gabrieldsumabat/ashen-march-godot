@@ -4,7 +4,7 @@ extends Control
 ## five tabs, a toast line for feedback, and overlays for the raid summary and morning report.
 
 const TABS := [["kit", "Kit & Stash", "pack"], ["traders", "Traders", "coin"], ["quests", "Quests", "flag"],
-	["journey", "Journey", "wheel"], ["raid", "Go Up", "door"]]
+	["journey", "Journey", "wheel"], ["works", "Cellar", "hand"], ["raid", "Go Up", "door"]]
 
 var camp: Campaign
 var tab := "kit"
@@ -65,6 +65,8 @@ func refresh() -> void:
 			page = QuestsTab.new(self)
 		"journey":
 			page = JourneyTab.new(self)
+		"works":
+			page = WorksTab.new(self)
 		_:
 			page = RaidTab.new(self)
 	_body.add_child(page)
@@ -258,8 +260,8 @@ func item_menu(it: Item, source: Object) -> void:
 		add.call("Put in the stash", func() -> void:
 			if from_grid.remove(it):
 				camp.receive(it))
-	if from_grid and Campaign.portions_in(it) > 0.0:
-		add.call("Put in the larder (+%d portions)" % int(Campaign.portions_in(it)), func() -> void:
+	if from_grid and camp.portions_for(it) > 0.0:
+		add.call("Put in the larder (+%.1f portions)" % camp.portions_for(it), func() -> void:
 			camp.store_food(it, from_grid)
 			toast("The larder holds %d portions." % int(camp.larder), Palette.GOOD))
 	if from_grid and it.category() == "med" and Campaign.medicine_in(it) > 0.0:

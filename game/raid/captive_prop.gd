@@ -12,7 +12,7 @@ var key := ""
 var captive_name := ""
 var freed := false
 var _pip: MeshInstance3D
-var _run_to := Vector3.ZERO
+var _route: Array[Vector3] = []
 var _run_t := 0.0
 
 
@@ -35,11 +35,11 @@ func build(c: Dictionary, wanted: bool) -> void:
 	add_child(label)
 
 
-func free_and_run(to: Vector3) -> void:
+## route: waypoints round the buildings (MapPaths) on the ground, ending at the way out.
+func free_and_run(route: Array[Vector3]) -> void:
 	freed = true
 	_pip.visible = false
-	_run_to = to
-	rotation.y = atan2(-(to.x - global_position.x), -(to.z - global_position.z))
+	_route = route
 
 
 func _process(dt: float) -> void:
@@ -47,10 +47,16 @@ func _process(dt: float) -> void:
 		_pip.rotation.y += dt * 1.5
 		return
 	_run_t += dt
-	var flat := Vector3(_run_to.x - global_position.x, 0, _run_to.z - global_position.z)
-	if flat.length() < 1.0 or _run_t > 20.0:
+	if _route.is_empty() or _run_t > 30.0:
 		queue_free()
 		return
+	var to := _route[0]
+	var flat := Vector3(to.x - global_position.x, 0, to.z - global_position.z)
+	if flat.length() < 0.8:
+		_route.pop_front()
+		return
+	rotation.y = atan2(-flat.x, -flat.z)
 	global_position += flat.normalized() * 3.2 * dt
-	if _run_t > 8.0:
-		scale = scale.lerp(Vector3(0.01, 0.01, 0.01), dt)
+	global_position.y = to.y
+	if _route.size() == 1 and flat.length() < 3.0:
+		scale = scale.lerp(Vector3(0.01, 0.01, 0.01), dt * 2.0)
