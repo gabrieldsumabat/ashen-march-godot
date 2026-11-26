@@ -14,6 +14,11 @@ const HONE := 0.3      # what a whetstone puts back of an edge
 const DULL_HARM := 0.7 # a blade worn right through still does this share of its harm
 
 
+## A weapon that wears: the only thing a whetstone works on.
+static func has_edge(item: Item) -> bool:
+	return item != null and item.category() == "weapon" and item.def().get("cond", false)
+
+
 ## The share of its harm a blade does at this edge.
 static func edge_share(condition: float) -> float:
 	return DULL_HARM + (1.0 - DULL_HARM) * condition
@@ -29,7 +34,7 @@ static func problem(item: Item, body: Body, weapon: Item = null) -> String:
 	if d.has("fx"):
 		return body.treat_problem(d.fx)
 	if item.id == "whetstone":
-		if weapon == null or not weapon.def().get("cond", false):
+		if not has_edge(weapon):
 			return "Nothing to sharpen."
 		return "The edge is already good." if weapon.condition >= SHARP else ""
 	return "You can't use that here."

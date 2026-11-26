@@ -79,13 +79,14 @@ func receive(item: Item) -> void:
 
 
 ## The edge in most need of a whetstone: the weapon you carry or any in the stash, the dullest
-## first (the browser version's whetstone at home). Null if every edge is good.
+## first (the browser version's whetstone at home); never armour, which Osric mends. Null if
+## every edge is good.
 func dullest_edge() -> Item:
 	var best: Item = null
 	var edges: Array = stash.items()
 	edges.append(loadout.item_in("weapon"))
 	for it in edges:
-		if it and it.def().get("cond", false) and it.condition < ItemUse.SHARP and (best == null or it.condition < best.condition):
+		if ItemUse.has_edge(it) and it.condition < ItemUse.SHARP and (best == null or it.condition < best.condition):
 			best = it
 	return best
 

@@ -257,3 +257,15 @@ func when_the_stash_holds_only_drink_then_nothing_would_go_in_the_larder() -> vo
 	c.store_all_food()
 	expect_near(c.larder, before + Campaign.portions_in(Item.make("bread")) * c.works.food_mult(), 0.001)
 	expect_eq(c.stash.count("ale"), 2, "drink stays in the stash")
+
+
+func when_armour_is_worn_then_the_whetstone_leaves_it_to_osric() -> void:
+	var c := Campaign.new_game(3)
+	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
+	c.loadout.item_in("weapon").condition = 1.0
+	var mail := Item.make("mail_hauberk")
+	mail.condition = 0.2
+	c.stash.add(mail)
+	expect_eq(c.dullest_edge(), null)
+	expect_false(c.sharpen(Item.make("whetstone"), c.stash).ok)
+	expect_near(mail.condition, 0.2, 0.001)
