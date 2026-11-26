@@ -52,6 +52,7 @@ var _test_open := ""   # --open=<container id>: open it at once (Tab's kit view 
 var _test_smite := false   # --smite: every 4 s the nearest enemy falls to an unblockable blow (checks kills and bodies)
 var _test_hurt := false    # --hurt: start with a bleed, a heavy bleed and a broken leg (checks the body)
 var _test_map := false     # --map: open the map at once
+var _test_free := false    # --free: cut the nearest captive loose at once (checks them running)
 
 
 ## For captures: --at=x,z puts you somewhere, --face=degrees turns you, --open=<id>|kit|body opens
@@ -76,6 +77,8 @@ func _read_test_args() -> void:
 			_test_hurt = true
 		elif a == "--map":
 			_test_map = true
+		elif a == "--free":
+			_test_free = true
 
 
 func _ready() -> void:
@@ -122,6 +125,12 @@ func _ready() -> void:
 	_opening_lines()
 	_apply_sky()
 	hud.show_map = _test_map
+	if _test_free and not captive_props.is_empty():
+		var near: String = captive_props.keys()[0]
+		for k in captive_props:
+			if (captive_props[k] as Node3D).global_position.distance_to(player.global_position) < (captive_props[near] as Node3D).global_position.distance_to(player.global_position):
+				near = k
+		_free_captive(near)
 	if _test_hurt:
 		player.body.hurt("left_arm", 25.0)
 		player.body.hurt("chest", 30.0)
@@ -228,7 +237,9 @@ func _spawn_player() -> void:
 	player.yaw = atan2(-(hub.x - at.x), -(hub.y - at.y))
 	var rig := camp.loadout.weapon_rig()
 	player.equip(rig if rig != "" else "axe")
-	player.armor = camp.loadout.armor_class()
+	player.armor = "none"   # a body takes blows part by part, through what is worn on each (Fighter.worn)
+	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
+	player.weapon_item = camp.loadout.item_in("weapon")
 	player.body = Body.from_fractions(camp.wounds)
 	player.health = player.max_health * player.body.total() / player.body.total_max()
 	player.wounded.connect(_on_wounded)
@@ -459,6 +470,7 @@ func _open_window(c: RaidContainer) -> void:
 
 
 func _on_loot_closed(c: RaidContainer) -> void:
+	_refresh_gear()
 	if c:
 		raid.release_container(c.id, 0)
 		if props.has(c.id):
@@ -466,6 +478,15 @@ func _on_loot_closed(c: RaidContainer) -> void:
 	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_refresh_exits()
+
+
+## What you wear may have changed in the inventory: your weapon (and its rig) and your armour.
+func _refresh_gear() -> void:
+	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
+	player.weapon_item = camp.loadout.item_in("weapon")
+	var rig := camp.loadout.weapon_rig()
+	if rig != "" and rig != player.weapon_id:
+		player.equip(rig)
 
 
 func _on_item_used(res: Dictionary) -> void:

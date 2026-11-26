@@ -2,9 +2,11 @@ class_name SlotView
 extends Control
 ## One equipment slot (weapon, head, body...). Accepts only items of its kind: the drop
 ## highlight is green for a fit and red otherwise. An empty slot shows what belongs there.
+## Double-click, Ctrl-click or Shift-click asks the owner to take it off and put it away.
 
 signal changed
 signal item_context(item: Item, view: SlotView)
+signal item_activated(item: Item, view: SlotView)
 
 const ICON := {"weapon": "sword", "head": "shield", "body": "shield", "legs": "shield", "belt": "pack", "pack": "pack"}
 
@@ -44,8 +46,13 @@ func _draw() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and item():
+	if not (e is InputEventMouseButton and e.pressed and item()):
+		return
+	if e.button_index == MOUSE_BUTTON_RIGHT:
 		item_context.emit(item(), self)
+		accept_event()
+	elif e.button_index == MOUSE_BUTTON_LEFT and (e.double_click or e.shift_pressed or e.ctrl_pressed):
+		item_activated.emit(item(), self)
 		accept_event()
 
 

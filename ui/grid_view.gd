@@ -2,8 +2,9 @@ class_name GridView
 extends Control
 ## Shows an ItemGrid and lets items be dragged between grids and equipment slots (R turns what
 ## you drag: the "turn" in the drag data). The drop
-## highlight is green where the item fits and red where it doesn't. Double-click (or shift-click)
-## asks the owner to send the item somewhere sensible; right-click asks for its actions.
+## highlight is green where the item fits and red where it doesn't. Double-click, Ctrl-click or
+## Shift-click asks the owner to send the item somewhere sensible (as in the browser version);
+## right-click asks for its actions.
 
 signal item_activated(item: Item, view: GridView)
 signal item_context(item: Item, view: GridView)
@@ -65,7 +66,7 @@ func _gui_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_RIGHT:
 			item_context.emit(it, self)
 			accept_event()
-		elif e.button_index == MOUSE_BUTTON_LEFT and (e.double_click or e.shift_pressed):
+		elif e.button_index == MOUSE_BUTTON_LEFT and (e.double_click or e.shift_pressed or e.ctrl_pressed):
 			item_activated.emit(it, self)
 			accept_event()
 

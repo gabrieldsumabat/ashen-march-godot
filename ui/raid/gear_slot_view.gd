@@ -40,7 +40,7 @@ func _draw() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and (e.double_click or e.shift_pressed) and item():
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and (e.double_click or e.shift_pressed or e.ctrl_pressed) and item():
 		item_activated.emit(item(), self)
 		accept_event()
 

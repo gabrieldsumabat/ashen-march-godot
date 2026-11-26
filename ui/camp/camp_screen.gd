@@ -48,10 +48,13 @@ func _ready() -> void:
 		show_summary(Game.summary)
 		Game.summary = {}
 	elif not camp.flags.get("intro_seen", false):
-		show_intro()
+		if not OS.get_cmdline_user_args().has("--no-intro"):
+			show_intro()
 
 
 func refresh() -> void:
+	ItemArt.wearing = camp.loadout
+	ItemArt.works = camp.works
 	_build_bar()
 	_build_tabs()
 	UiKit.clear(_body)

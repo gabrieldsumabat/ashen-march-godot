@@ -50,6 +50,8 @@ func _ready() -> void:
 
 
 func open(c: RaidContainer, l: Loadout, wanted_ids: Dictionary, raid_vitals: Vitals, raid_body: Body) -> void:
+	ItemArt.wearing = l
+	ItemArt.works = null
 	container = c
 	loadout = l
 	wanted = wanted_ids
@@ -121,6 +123,7 @@ func _column_you() -> Control:
 		cell.add_child(UiKit.label(slot.capitalize(), 11, Palette.TEXT_FAINT))
 		var sv := SlotView.new().setup(loadout, slot, Vector2(96, 86))
 		sv.changed.connect(_build)
+		sv.item_activated.connect(_slot_across)
 		cell.add_child(sv)
 		slots.add_child(cell)
 	v.add_child(slots)
@@ -224,6 +227,15 @@ func _take(it: Item) -> bool:
 		loadout.equip(it, slot)
 		return true
 	return loadout.add_carried(it)
+
+
+## Something you wear, into what you are searching (as in the browser version).
+func _slot_across(it: Item, view: SlotView) -> void:
+	if container == null or (it.contents and not it.contents.is_empty()):
+		return
+	if container.grid.add(it):
+		loadout.unequip(view.slot)
+	_build()
 
 
 func _take_gear(it: Item, view: GearSlotView) -> void:

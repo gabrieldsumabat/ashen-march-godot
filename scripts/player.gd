@@ -14,6 +14,14 @@ const WALK := 3.5        # a steady pace
 const RUN := 5.4         # Shift: running, as in the browser version (hunger and thirst go twice as fast)
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
 const ARM_SLOW := 0.2    # each broken or ruined arm makes your blows this much slower
+const DODGE_BREATH := 12.0      # breath spent by a dodge, a jump, and each second of running
+const JUMP_BREATH := 10.0
+const RUN_BREATH := 9.0
+const RUN_MIN_BREATH := 8.0     # below this you can't start running
+## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
+## pace by its own numbers (the browser version's, in ItemDb).
+const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword"}
+const WEAR_PER_HIT := 0.003
 const SPRINT := 6.0      # (head-bob scale only)
 const CROUCH := 1.8
 const ACCEL := 24.0      # weight: you take a moment to get going and to stop
@@ -126,6 +134,7 @@ var bot := false
 var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
 var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
+var weapon_item: Item = null  # the weapon you carry (a raid sets it); its stats scale the rig's blows
 var sprinting := false
 var bot_move := Vector2.ZERO
 var bot_look_at := Vector3.ZERO
@@ -354,7 +363,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		if abs(v.x) > 0.3 or v.y > 0.3:
 			dodge(_wish_dir())
-		elif is_on_floor() and phase != Phase.CHARGE:
+		elif is_on_floor() and phase != Phase.CHARGE and stamina >= JUMP_BREATH * 0.5:
+			spend(JUMP_BREATH)
 			velocity.y = 4.3
 
 
@@ -416,6 +426,13 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	if body:
 		speed *= 1.0 + ARM_SLOW * body.arms_bad()
 	var dmg := float(entry.dmg)
+	var item_pierce := false
+	if weapon_item and RIG_REF.has(weapon_id):
+		var own := weapon_item.def()
+		var ref := ItemDb.def(RIG_REF[weapon_id])
+		dmg *= float(own.get("dmg", ref.dmg)) / float(ref.dmg) * (0.7 + 0.3 * weapon_item.condition)
+		speed *= float(own.get("blow", ref.blow)) / float(ref.blow)
+		item_pierce = own.get("type", "") == "pierce"
 	if riposte_t > 0.0:
 		speed *= 0.7
 		dmg *= 1.3
@@ -434,7 +451,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	swing = {
 		"kind": kind, "keys": CUTS.get(kind, []), "heavy": heavy, "dmg": dmg,
 		"cleave": int(entry.get("cleave", 1)), "stagger": float(entry.get("stagger", 0.6)),
-		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)),
+		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or item_pierce,
 		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
 		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
 		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
@@ -574,7 +591,7 @@ func kick() -> void:
 
 
 func dodge(dir: Vector3) -> void:
-	if dead or dodge_cd > 0.0 or stagger_t > 0.0 or stumble_t > 0.0:
+	if dead or dodge_cd > 0.0 or stagger_t > 0.0 or stumble_t > 0.0 or stamina < DODGE_BREATH * 0.5:
 		return
 	if phase in [Phase.WINDUP, Phase.FOLLOW, Phase.RECOVER, Phase.CHARGE]:
 		sweep.end()
@@ -584,7 +601,8 @@ func dodge(dir: Vector3) -> void:
 		return
 	if dir.length() < 0.1:
 		dir = -facing()
-	# free, but each dodge in a quick chain carries you less far
+	# costs breath, and each dodge in a quick chain carries you less far
+	spend(DODGE_BREATH)
 	var eff: float = [1.0, 0.85, 0.7, 0.55][mini(dodge_chain, 3)]
 	dodge_chain += 1
 	dodge_reset = 1.2
@@ -750,7 +768,10 @@ func _wish_dir() -> Vector3:
 
 func _move(dt: float) -> void:
 	crouching = (not bot) and not frozen and Input.is_action_pressed("crouch")
-	sprinting = (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
+	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
+	sprinting = wants_run and stamina > (0.0 if sprinting else RUN_MIN_BREATH)
+	if sprinting:
+		spend(RUN_BREATH * dt)
 	var speed := CROUCH if crouching else (RUN if sprinting else WALK)
 	if busy:
 		speed *= 0.5
@@ -944,6 +965,8 @@ func _land(h: Dictionary) -> void:
 	match result:
 		"hit", "guardbreak":
 			hits_this_swing += 1
+			if weapon_item and weapon_item.def().get("cond", false):
+				weapon_item.condition = maxf(0.05, weapon_item.condition - WEAR_PER_HIT)
 			hitstop = (0.1 if swing.heavy else 0.065) * (1.0 if hits_this_swing == 1 else 0.5)
 			drag = 0.55 / hits_this_swing     # the edge drags through
 			shake = 0.18 if swing.heavy else 0.1

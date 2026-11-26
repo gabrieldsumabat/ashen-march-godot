@@ -31,6 +31,7 @@ func _kit_column() -> Control:
 		sv.offer_for = screen.offer_text
 		sv.changed.connect(_changed)
 		sv.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
+		sv.item_activated.connect(_slot_to_stash)
 		box.add_child(sv)
 		slots.add_child(box)
 	col.add_child(slots)
@@ -120,13 +121,27 @@ func _grid_view(g: ItemGrid, cell: int) -> GridView:
 	return gv
 
 
+## As in the browser version: from the stash onto you if its slot is free, otherwise into your
+## belt or pack; from your kit into the stash.
 func _send_across(it: Item, v: GridView) -> void:
 	if v.grid == camp.stash:
-		if v.grid.remove(it) and not camp.loadout.add_carried(it):
+		var slot := Loadout.slot_for(it)
+		if slot != "" and camp.loadout.item_in(slot) == null and v.grid.remove(it):
+			camp.loadout.equip(it, slot)
+		elif v.grid.remove(it) and not camp.loadout.add_carried(it):
 			camp.stash.add(it)
 			screen.toast("No room in your belt or pack.", Palette.BAD)
 	elif v.grid.remove(it):
 		camp.receive(it)
+	_changed()
+
+
+func _slot_to_stash(it: Item, v: SlotView) -> void:
+	if it.contents and not it.contents.is_empty():
+		screen.toast("Empty it first.", Palette.WARN)
+		return
+	camp.loadout.unequip(v.slot)
+	camp.receive(it)
 	_changed()
 
 

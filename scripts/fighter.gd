@@ -54,6 +54,7 @@ var hitbox_rids: Array[RID] = []   # so our own blade passes through our own bod
 var last_event := ""
 var last_event_at := -100.0
 var body: Body = null          # seven parts with their own health (Body); null: one pool of health
+var worn := {}                 # with a body: "head", "body", "legs" -> the armour Item on each
 var _dice := Dice.new(randi())
 
 
@@ -215,6 +216,7 @@ func _broken_by(from: Fighter) -> void:
 func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut") -> void:
 	if body:
 		var part := body_part(zone, from)
+		amount = _through_armour(part, amount, kind, quiet)
 		for what in body.wound(part, amount, kind, _dice):
 			wounded.emit(part, what)
 		_sync_health()
@@ -228,6 +230,24 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "
 		say("Hit in the %s (%.0f)" % [zone, amount])
 	if health <= 0.0:
 		_die(from)
+
+
+## What gets through the armour on a part (the browser version's rule): it stops its share of
+## that kind of blow, less as it wears; mail on the arms only if the coat has sleeves. Each blow
+## wears it.
+func _through_armour(part: String, amount: float, kind: String, quiet: bool) -> float:
+	var slot := "head" if part == "head" else ("legs" if part.ends_with("_leg") else "body")
+	var it: Item = worn.get(slot)
+	if it == null:
+		return amount
+	var d := it.def()
+	if not d.has("prot") or (part.ends_with("_arm") and not d.get("arms", false)):
+		return amount
+	var prot := float(d.prot.get(kind, 0.0)) * (0.35 + 0.65 * it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
+	it.condition = maxf(0.0, it.condition - amount * 0.0022 * (0.6 if kind == "blunt" else 1.0))
+	if prot > 0.6 and not quiet:
+		say("It glances off the helm" if slot == "head" else "The armour turns it")
+	return amount * (1.0 - prot)
 
 
 func _die(from: Fighter) -> void:
