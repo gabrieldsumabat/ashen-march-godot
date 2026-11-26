@@ -90,7 +90,9 @@ never as dear as anyone buys them back. **Mending** (`systems/campaign/mending.g
 home and his bench is built, he mends any worn armour you wear, carry or keep, for materials by
 what it is made of (linen for padding, hide for leather, iron and nails for mail, iron and charcoal
 for plate), its share of them by how worn it is, never less than one of each. The kit's unload
-button empties the belt, the pack and the secure pouch into the stash. Cellar works take their materials a few at a time and are built when
+button moves what the cellar can use (food, materials, tools, valuables, spare arms) from the
+belt, pack and secure pouch into the stash; physic, keys and the key ring, drink and the whetstone
+stay on you. Cellar works take their materials a few at a time and are built when
 all are in. Needs, costs and rewards are shown as item pictures.
 
 **Objective kinds:** kill, kill a boss, hand over (optionally found in raid only), visit a zone,

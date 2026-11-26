@@ -157,24 +157,39 @@ func _valuables_for_sale() -> Array:
 	return out
 
 
-## Everything in your belt, pack and secure pouch into the stash (the browser version's "Unload
-## hands, belt and pack", and the pouch with them); what you wear stays. Returns how many things
-## moved.
+## What stays on you when you unload: what is for the ruins and of no use in the cellar.
+const KEPT_ON_YOU := ["med", "key", "case"]
+
+
+## Whether unloading leaves it on you: physic, keys and the key ring, drink (it is not larder
+## food), and the whetstone.
+static func stays_on_you(item: Item) -> bool:
+	if item.category() in KEPT_ON_YOU or item.id == "whetstone":
+		return true
+	return item.category() == "food" and portions_in(item) <= 0.0
+
+
+## What the cellar can use, out of your belt, pack and secure pouch into the stash (the browser
+## version's "Unload hands, belt and pack"): food, materials, tools, valuables, spare arms and the
+## like. What you wear stays, and so does what is for the ruins (stays_on_you). Returns how many
+## things moved.
 func unload_carried() -> int:
 	var moved := 0
 	for g in loadout.all_grids():
 		for it in g.items():
-			if g.remove(it):
+			if not stays_on_you(it) and g.remove(it):
 				receive(it)
 				moved += 1
 	return moved
 
 
-## How many things your belt, pack and pouch hold.
+## How many things unloading would move.
 func carried_count() -> int:
 	var n := 0
 	for g in loadout.all_grids():
-		n += g.items().size()
+		for it in g.items():
+			if not stays_on_you(it):
+				n += 1
 	return n
 
 

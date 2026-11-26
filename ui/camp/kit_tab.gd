@@ -58,8 +58,9 @@ func _kit_column() -> Control:
 	for c in camp.loadout.cases():
 		col.add_child(_grid_block(case_title(c), c.contents, Palette.COLD))
 	var carried := camp.carried_count()
-	var unload := UiKit.button("Unload belt, pack and pouch into the stash (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
+	var unload := UiKit.button("Unload what the cellar can use (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
 	unload.disabled = carried == 0
+	unload.tooltip_text = "Food, materials, tools, valuables and spare arms go from your belt, pack and pouch into the stash. Physic, keys and the key ring, drink and the whetstone stay on you."
 	unload.pressed.connect(func() -> void:
 		screen.toast("%d things into the stash." % camp.unload_carried(), Palette.GOOD)
 		Sounds.flat(screen, "cloth", -8.0)

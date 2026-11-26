@@ -185,23 +185,26 @@ func when_wounds_are_saved_then_they_load_back() -> void:
 	expect_near(float(again.wounds.belly), 0.4, 0.001)
 
 
-func when_you_unload_then_your_belt_pack_and_pouch_empty_into_the_stash() -> void:
+func when_you_unload_then_what_the_cellar_can_use_goes_to_the_stash_and_the_rest_stays_on_you() -> void:
 	var c := Campaign.new_game(3)
+	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
+	c.loadout = Loadout.new()
 	c.loadout.equip(Item.make("leather_belt"), "belt")
 	c.loadout.equip(Item.make("rucksack"), "pack")
 	c.loadout.item_in("belt").contents.add(Item.make("bandage"))
+	c.loadout.item_in("belt").contents.add(Item.make("ale"))
 	c.loadout.item_in("pack").contents.add(Item.make("bread"))
-	c.loadout.pouch.add(Item.make("whetstone"))
-	var bandages := c.stash.count("bandage")
-	var bread := c.stash.count("bread")
-	var stones := c.stash.count("whetstone")
+	c.loadout.item_in("pack").contents.add(Item.make("timber"))
+	c.loadout.pouch.add(Item.make("goblet"))
+	c.loadout.pouch.add(Item.make("keyring"))
+	c.loadout.pouch.add(Item.make("reeve_key"))
 	expect_eq(c.carried_count(), 3)
 	expect_eq(c.unload_carried(), 3)
 	expect_eq(c.carried_count(), 0)
-	expect_eq(c.stash.count("bandage"), bandages + 1)
-	expect_eq(c.stash.count("bread"), bread + 1)
-	expect_eq(c.stash.count("whetstone"), stones + 1)
-	expect(c.loadout.pouch.items().is_empty(), "the pouch is emptied too")
+	for id in ["bread", "timber", "goblet"]:
+		expect_eq(c.stash.count(id), 1, id + " goes to the stash")
+	for id in ["bandage", "ale", "keyring", "reeve_key"]:
+		expect_eq(c.loadout.count_carried(id), 1, id + " stays on you")
 	expect(c.loadout.item_in("pack") != null, "you still wear the pack")
 
 
