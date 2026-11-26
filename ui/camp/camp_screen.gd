@@ -132,7 +132,7 @@ func _larder_tip(days: float) -> String:
 	var next := camp.works.next_level("kitchen")
 	var lines := PackedStringArray([
 		"The larder: %d portions, %.1f days for %d mouths. Everyone eats one a night." % [int(camp.larder), days, camp.mouths()],
-		"Put food in from your kit: \"All food to the larder\", or right-click a food.",
+		"Put food in from the stash (\"All food to the larder\") or right-click it. It has no limit. Drink is for the ruins.",
 		"%s in the Cellar is the larder's work: food goes ×%.2f now." % [pot, camp.works.food_mult()],
 	])
 	if not next.is_empty():

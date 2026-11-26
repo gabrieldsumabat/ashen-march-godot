@@ -199,8 +199,10 @@ static func _how_to_use(item: Item) -> String:
 	var verb := ItemUse.verb(item)
 	if verb == "" or not ItemUse.can_use(item):
 		return ""
-	if d.has("energy") or d.has("water"):
+	if d.has("portions"):
 		return "Right-click to %s it in the ruins; at home it goes in the larder." % verb.to_lower()
+	if d.has("energy") or d.has("water"):
+		return "Right-click to %s it in the ruins. It is not larder food." % verb.to_lower()
 	return "Right-click to %s." % verb.to_lower()
 
 

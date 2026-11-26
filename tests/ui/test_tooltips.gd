@@ -121,3 +121,10 @@ func when_a_barter_good_is_hovered_then_it_says_who_barters_for_it_and_who_sells
 	var text := ItemArt.tooltip_text(Item.make("iron_ingot"))
 	expect(text.contains("barter for it"), text)
 	expect(text.contains("Sold for silver by Osric"), text)
+
+
+func when_ale_is_hovered_then_it_says_it_is_not_larder_food() -> void:
+	ItemArt.wearing = null
+	var text := ItemArt.tooltip_text(Item.make("ale"))
+	expect(text.contains("It is not larder food"), text)
+	expect_false(text.contains("goes in the larder"), text)

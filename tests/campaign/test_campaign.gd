@@ -243,3 +243,17 @@ func when_you_leave_by_a_key_gate_then_you_come_home_without_the_key() -> void:
 	r.key_used = "undercroft_key"
 	c.apply_raid_result(r)
 	expect_false(c.loadout.has_key("undercroft_key"))
+
+
+func when_the_stash_holds_only_drink_then_nothing_would_go_in_the_larder() -> void:
+	var c := _camp()
+	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
+	c.stash.add(Item.make("ale", 2))
+	c.stash.add(Item.make("waterskin"))
+	expect_near(c.stash_portions(), 0.0, 0.001)
+	c.stash.add(Item.make("bread"))
+	expect(c.stash_portions() > 0.0)
+	var before := c.larder
+	c.store_all_food()
+	expect_near(c.larder, before + Campaign.portions_in(Item.make("bread")) * c.works.food_mult(), 0.001)
+	expect_eq(c.stash.count("ale"), 2, "drink stays in the stash")

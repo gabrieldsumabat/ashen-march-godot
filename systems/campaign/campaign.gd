@@ -222,10 +222,19 @@ func store_medicine(item: Item, from: ItemGrid) -> float:
 	return m
 
 
+## The portions the stash's food would add to the larder. Drink (ale, water) has none: it is for
+## the ruins.
+func stash_portions() -> float:
+	var total := 0.0
+	for it in stash.items():
+		total += portions_for(it)
+	return total
+
+
 func store_all_food() -> float:
 	var total := 0.0
 	for it in stash.items():
-		if it.category() == "food" and portions_in(it) > 0.0:
+		if portions_in(it) > 0.0:
 			total += store_food(it, stash)
 	return total
 

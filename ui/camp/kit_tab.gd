@@ -93,7 +93,10 @@ func _stash_column() -> Control:
 	var head := UiKit.hbox(8)
 	head.add_child(UiKit.label("Stash", 18, Palette.EMBER))
 	head.add_child(UiKit.spacer())
-	var food := UiKit.button("All food to the larder", Palette.GOOD, 13)
+	var adds := camp.stash_portions()
+	var food := UiKit.button("All food to the larder (+%d)" % roundi(adds) if adds > 0.0 else "No food for the larder", Palette.GOOD if adds > 0.0 else Palette.BORDER, 13)
+	food.disabled = adds <= 0.0
+	food.tooltip_text = "Food in the stash goes in the larder; the larder has no limit. Drink (ale, water) is not larder food: take it up and drink it in the ruins."
 	food.pressed.connect(func() -> void:
 		var p := camp.store_all_food()
 		screen.toast("+%d portions. The larder holds %d." % [int(p), int(camp.larder)], Palette.GOOD if p > 0 else Palette.TEXT_DIM)
