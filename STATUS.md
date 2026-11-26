@@ -13,10 +13,8 @@ villagers alive until there is enough to lead them south to safer lands.
 
 **A playable demo of the whole loop.** The game opens at the camp. Kit up, choose where to come
 in, go up into Dunmere, search, fight, free captives, get out by an open exit (or fall and lose
-your gear), and the night passes. Trade, claim | `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |, store food and medicine, build the cart,
-and set out when the | `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |'s four needs are met.
+your gear), and the night passes. Trade, claim quests, store food and medicine, build the cart,
+and set out when the journey's four needs are met.
 
 ### The five systems (see docs/systems.md)
 
@@ -25,13 +23,13 @@ and set out when the | `--tab=kit|traders|quests|journey|works|raid` | Open the 
   textures and models; its loot is rolled fresh each raid. Exits open by rule: the boss road always, one rolled road, and a
   toll, a key, dusk or wearing no heavy armour for the rest. The light fails from day to dusk to
   night over the raid's 18 minutes. Hunger and thirst drain.
-- **Quests and | `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
-  Anselm by ransom; Sergeant Brand by killing Black Tom), 16 story | `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |, two daily contracts.
+- **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
+  Anselm by ransom; Sergeant Brand by killing Black Tom), 16 story quests, two daily contracts.
   Everything is bartered for goods found in the ruins; a trader's level of trade is their work in
   the cellar, which you build by handing materials over as you find them. Quests pay in
-  materials and goods, and some open barters. Valuables sell for silver in one go.
+  materials and goods, and some open barters. Valuables sell for silver in one go, keeping back what
+  open barters take; each trader sells a few basic goods for silver; Osric mends armour for
+  materials; a search finds a thing among every trader's barters.
 - **Director:** four factions with playbooks; every party has a strategy (objective + tactic)
   chosen by its faction and make-up. Patrols, guards, looters who strip containers before you,
   hunters answering alarms, arrivals by the roads, notables, dusk boldness. Hostile parties fight
@@ -52,21 +50,19 @@ and set out when the | `--tab=kit|traders|quests|journey|works|raid` | Open the 
 - **Inventory:** a full-screen Tarkov-style screen: you (body and equipment), your belt, pack
   and pouch, and the chest or body you search; a fallen man keeps everything he wore. Every item
   has its picture, drawn as the browser version drew it.
-- **Camp | `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |:** five works to build in the cellar (food goes further, fewer night raids, more
+- **Camp works:** five works to build in the cellar (food goes further, fewer night raids, more
   stash, a herb bed, a workbench) and seven things to make.
 - **Party (co-op):** the session rules for drop-in co-op on the host's session and a validated
   message format. No network transport yet; the demo runs a party of one through it.
 - **UI:** colour drives every interaction: green you can, amber at a cost, red you can't, gold
   the story wants it, blue locked. Faction and trader colours on sashes, cards and messages. The
   camp is laid out as the browser version laid it out: yourself and the stash always in view,
-  the | `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) | (drag to sell), quests, journey, cellar and going up in tabs beside them. A serif
+  the traders (drag to sell), quests, journey, cellar and going up in tabs beside them. A serif
   face (Georgia) throughout, and the whole UI scales with the window.
 
 ### Tests
 
-404 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+419 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -187,8 +183,9 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--new-game` | Start a fresh campaign |
 | `--seed=N` | Fix the campaign and raid seed |
 | `--raid-minutes=N` | Shorter raids for testing |
-| `--tab=kit|traders|quests|journey|works|raid` | Open the camp on a tab |
-| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |\|traders\|quests\|journey\|works\|raid` | Open the camp on a tab |
+| `--tab=kit\|traders\|quests\|journey\|works\|raid` | Open the camp on a tab |
+| `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |
+| `--search=<text>` | The traders tab opens searching every trader for that |
 | `--no-save` | Never write the save (captures and checks) |
 
 **Raid test options** (with `res://scenes/raid.tscn`, which rolls its own raid when run directly):

@@ -29,6 +29,8 @@ func _ready() -> void:
 			tab = a.substr(6)
 		elif a.begins_with("--trader="):
 			TradersTab.chosen = a.substr(9)
+		elif a.begins_with("--search="):
+			TradersTab.search = a.substr(9)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Palette.BG

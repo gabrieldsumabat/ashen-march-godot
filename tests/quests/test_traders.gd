@@ -271,3 +271,17 @@ func when_a_good_is_bought_for_silver_then_no_trader_buys_it_back_for_as_much() 
 			var it := Item.make(goods[i].item, int(goods[i].n))
 			for buyer in TraderDb.ORDER:
 				expect(c.trade.sell_price(buyer, it) < TradeBook.silver_price(tid, i, c), "%s from %s" % [it.id, tid])
+
+func when_you_search_the_traders_then_every_barter_and_good_by_that_name_is_found() -> void:
+	var hits := TradeBook.find("ROPE")
+	var found := hits.map(func(h: Dictionary) -> String: return "%s %s" % [h.trader, h.kind])
+	expect(found.has("ysolde barter"), str(found))
+	expect(found.has("maud silver"), str(found))
+	for h in hits:
+		var e: Dictionary = (TraderDb.stock(h.trader) if h.kind == "barter" else TradeBook.silver_goods(h.trader))[h.index]
+		expect(ItemDb.display_name(e.item).to_lower().contains("rope"), str(e))
+
+
+func when_the_search_is_empty_or_matches_nothing_then_nothing_is_found() -> void:
+	expect(TradeBook.find("  ").is_empty())
+	expect(TradeBook.find("unicorn").is_empty())

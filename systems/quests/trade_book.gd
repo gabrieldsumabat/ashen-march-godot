@@ -112,6 +112,25 @@ func buy(trader_id: String, index: int, camp: Campaign) -> bool:
 	return true
 
 
+## Barters and goods for silver whose thing matches a search (part of its name, any case), every
+## trader's, in trader order: [{"trader", "kind": "barter" or "silver", "index"}].
+static func find(query: String) -> Array[Dictionary]:
+	var q := query.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	if q == "":
+		return out
+	for tid in TraderDb.ORDER:
+		var stock := TraderDb.stock(tid)
+		for i in stock.size():
+			if ItemDb.display_name(str(stock[i].item)).to_lower().contains(q):
+				out.append({"trader": tid, "kind": "barter", "index": i})
+		var goods := silver_goods(tid)
+		for i in goods.size():
+			if ItemDb.display_name(str(goods[i].item)).to_lower().contains(q):
+				out.append({"trader": tid, "kind": "silver", "index": i})
+	return out
+
+
 ## Basic goods a trader also sells for silver (TraderDb "silver"), so silver has somewhere to go.
 static func silver_goods(trader_id: String) -> Array:
 	return TraderDb.get_trader(trader_id).get("silver", [])

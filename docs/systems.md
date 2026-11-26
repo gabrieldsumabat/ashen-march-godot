@@ -74,7 +74,9 @@ props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stone
 smithy (rescue); Brother Anselm by paying the Order his ransom (ransom); Sergeant Brand by
 killing Black Tom (boss).
 
-**Barter, not silver** (decided 2026-11-26): things are bartered for, not bought. Each trader barters for
+**Barter, not silver** (decided 2026-11-26): things are bartered for, not bought. The traders tab has
+a search at the top (TradeBook.find): it finds a thing by name among every trader's barters and
+goods for silver, open ones first, with why the others are closed or who is not here yet. Each trader barters for
 goods they want (Maud grain, linen and tallow; Ysolde tallies and trinkets; Osric iron, charcoal
 and timber; Anselm yarrow, linen and honey; Brand tallies, iron and writs), which you go up into
 the ruins to find. A trader's level of trade is their work in the cellar (Maud's Pot, Shelves,

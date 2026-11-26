@@ -5,13 +5,15 @@ extends VBoxContainer
 ## cellar), what they want, the basic goods they sell for silver, and their barters, each costing
 ## goods shown as pictures (open ones first). Osric mends armour; Brother Anselm tends wounds. Drag
 ## anything from your stash or kit onto the trader to sell it for silver, or right-click it for
-## the best offer.
+## the best offer. The search at the top finds a thing among every trader's barters and goods.
 
 const UNLOCK_ICON := {"time": "hourglass", "rescue": "chain", "ransom": "coin", "boss": "crown"}
 
 static var chosen := "maud"
+static var search := ""        # kept while the camp redraws
 var screen: CampScreen
 var camp: Campaign
+var _body: VBoxContainer
 
 
 func _init(s: CampScreen) -> void:
@@ -20,18 +22,90 @@ func _init(s: CampScreen) -> void:
 	add_theme_constant_override("separation", 8)
 	if not camp.trade.is_unlocked(chosen, camp):
 		chosen = "maud"
+	add_child(_search_box())
 	add_child(_choices())
-	add_child(_trader())
+	_body = UiKit.vbox(8)
+	add_child(_body)
+	_fill()
+
+
+## The chosen trader, or what the search finds among them all.
+func _fill() -> void:
+	UiKit.clear(_body)
+	if search.strip_edges() != "":
+		for c in _found():
+			_body.add_child(c)
+		return
+	_body.add_child(_trader())
 	if chosen == "anselm":
-		add_child(_tending())
+		_body.add_child(_tending())
 	if chosen == "osric":
-		add_child(_mending())
-	add_child(SellZone.new(self))
-	add_child(_sell_valuables())
+		_body.add_child(_mending())
+	_body.add_child(SellZone.new(self))
+	_body.add_child(_sell_valuables())
 	if not TradeBook.silver_goods(chosen).is_empty():
-		add_child(_for_silver())
+		_body.add_child(_for_silver())
 	for e in _stock_entries():
-		add_child(e)
+		_body.add_child(e)
+
+
+func _search_box() -> Control:
+	var box := LineEdit.new()
+	box.placeholder_text = "Search every trader: what are you looking for?"
+	box.clear_button_enabled = true
+	box.text = search
+	box.add_theme_font_size_override("font_size", 15)
+	box.text_changed.connect(func(t: String) -> void:
+		search = t
+		_fill())
+	return box
+
+
+## Each trader with something by that name: their name (and how they come, if not here yet), then
+## their open barters, their goods for silver, and the barters still closed.
+func _found() -> Array[Control]:
+	var out: Array[Control] = []
+	var hits := TradeBook.find(search)
+	if hits.is_empty():
+		out.append(UiKit.label("No trader has anything called \"%s\"." % search.strip_edges(), 14, Palette.TEXT_DIM, true))
+		return out
+	for tid in TraderDb.ORDER:
+		var open: Array[Control] = []
+		var silver: Array[Control] = []
+		var closed: Array[Control] = []
+		for h in hits:
+			if h.trader != tid:
+				continue
+			if h.kind == "silver":
+				silver.append(_silver_good(tid, h.index, TradeBook.silver_goods(tid)[h.index]))
+			elif camp.trade.is_unlocked(tid, camp) and TradeBook.is_open(tid, h.index, camp):
+				open.append(_stock_row(tid, h.index, TraderDb.stock(tid)[h.index]))
+			else:
+				closed.append(_stock_row(tid, h.index, TraderDb.stock(tid)[h.index]))
+		if open.is_empty() and silver.is_empty() and closed.is_empty():
+			continue
+		out.append(_found_heading(tid))
+		out.append_array(open)
+		if not silver.is_empty():
+			var flow := HFlowContainer.new()
+			flow.add_theme_constant_override("h_separation", 8)
+			flow.add_theme_constant_override("v_separation", 8)
+			for c in silver:
+				flow.add_child(c)
+			out.append(flow)
+		out.append_array(closed)
+	return out
+
+
+func _found_heading(tid: String) -> Control:
+	var h := UiKit.hbox(8)
+	var here := camp.trade.is_unlocked(tid, camp)
+	h.add_child(UiKit.label(TraderDb.get_trader(tid).name, 16, Palette.trader(tid) if here else Palette.TEXT_FAINT))
+	if here:
+		h.add_child(UiKit.label("trades at level %d" % TradeBook.level(tid, camp), 12, Palette.TEXT_DIM))
+	else:
+		h.add_child(UiKit.label("Not here yet: " + camp.trade.unlock_hint(tid), 12, Palette.WARN))
+	return h
 
 
 func _choices() -> Control:
@@ -48,6 +122,7 @@ func _choices() -> Control:
 		if open:
 			b.pressed.connect(func() -> void:
 				chosen = tid
+				search = ""
 				screen.refresh())
 		else:
 			b.tooltip_text = camp.trade.unlock_hint(tid)
@@ -102,7 +177,7 @@ func _stock_entries() -> Array[Control]:
 	var closed: Array[Control] = []
 	var stock := TraderDb.stock(chosen)
 	for i in stock.size():
-		(open if TradeBook.is_open(chosen, i, camp) else closed).append(_stock_row(i, stock[i]))
+		(open if TradeBook.is_open(chosen, i, camp) else closed).append(_stock_row(chosen, i, stock[i]))
 	return open + closed
 
 
@@ -131,28 +206,28 @@ func _for_silver() -> Control:
 	flow.add_theme_constant_override("v_separation", 8)
 	var goods := TradeBook.silver_goods(chosen)
 	for i in goods.size():
-		flow.add_child(_silver_good(i, goods[i]))
+		flow.add_child(_silver_good(chosen, i, goods[i]))
 	v.add_child(flow)
 	return v
 
 
-func _silver_good(i: int, e: Dictionary) -> Control:
-	var why := camp.trade.why_not_buy_for_silver(chosen, i, camp)
-	var price := TradeBook.silver_price(chosen, i, camp)
+func _silver_good(tid: String, i: int, e: Dictionary) -> Control:
+	var why := camp.trade.why_not_buy_for_silver(tid, i, camp)
+	var price := TradeBook.silver_price(tid, i, camp)
 	var card := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var h := UiKit.hbox(8)
 	card.add_child(h)
 	h.add_child(ItemTile.new(Item.make(e.item, int(e.n))))
 	var v := UiKit.vbox(2)
 	v.add_child(NeedsView.of_silver(price, camp.coin))
-	v.add_child(UiKit.label("%d left" % camp.trade.silver_left(chosen, i), 11, Palette.TEXT_FAINT))
+	v.add_child(UiKit.label("%d left" % camp.trade.silver_left(tid, i), 11, Palette.TEXT_FAINT))
 	h.add_child(v)
 	var b := UiKit.button("Buy", Palette.GOLD if why == "" else Palette.BORDER, 13)
 	b.disabled = why != ""
 	b.tooltip_text = why if why != "" else "%s for %d silver" % [ItemDb.display_name(e.item), price]
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(func() -> void:
-		if camp.trade.buy_for_silver(chosen, i, camp):
+		if camp.trade.buy_for_silver(tid, i, camp):
 			Sounds.flat(screen, "coin", -6.0)
 			screen.toast("Bought %s for %d silver." % [ItemDb.display_name(e.item), price], Palette.GOLD)
 			Game.save()
@@ -239,9 +314,9 @@ func sell(it: Item, from: ItemGrid) -> void:
 	screen.refresh()
 
 
-func _stock_row(i: int, e: Dictionary) -> Control:
-	var open := TradeBook.is_open(chosen, i, camp)
-	var why := camp.trade.why_not_buy(chosen, i, camp)
+func _stock_row(tid: String, i: int, e: Dictionary) -> Control:
+	var open := TradeBook.is_open(tid, i, camp) and camp.trade.is_unlocked(tid, camp)
+	var why := camp.trade.why_not_buy(tid, i, camp)
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	if not open:
 		row.modulate.a = 0.6
@@ -253,21 +328,22 @@ func _stock_row(i: int, e: Dictionary) -> Control:
 	var name_row := UiKit.hbox(8)
 	name_row.add_child(UiKit.label(ItemDb.display_name(e.item) + (" ×%d" % int(e.n) if int(e.n) > 1 else ""), 15, Palette.TEXT))
 	if open:
-		name_row.add_child(UiKit.label("%d left today" % camp.trade.stock_left(chosen, i), 12, Palette.TEXT_FAINT))
+		name_row.add_child(UiKit.label("%d left today" % camp.trade.stock_left(tid, i), 12, Palette.TEXT_FAINT))
 	v.add_child(name_row)
 	var cost := UiKit.hbox(6)
 	cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
-	cost.add_child(NeedsView.of_needs(TradeBook.cost(chosen, i, camp), camp.stash.count))
+	cost.add_child(NeedsView.of_needs(TradeBook.cost(tid, i, camp), camp.stash.count))
 	v.add_child(cost)
-	if not open:
-		v.add_child(UiKit.label(TradeBook.closed_because(chosen, i, camp), 12, Palette.COLD))
+	var because := TradeBook.closed_because(tid, i, camp)
+	if because != "":
+		v.add_child(UiKit.label(because, 12, Palette.COLD))
 	h.add_child(v)
 	var buy := UiKit.button("Barter", Palette.GOOD if why == "" else Palette.BORDER, 13)
 	buy.disabled = why != ""
 	buy.tooltip_text = why
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.pressed.connect(func() -> void:
-		if camp.trade.buy(chosen, i, camp):
+		if camp.trade.buy(tid, i, camp):
 			Sounds.flat(screen, "cloth", -6.0)
 			screen.toast("Bartered for %s." % ItemDb.display_name(e.item), Palette.GOOD)
 			Game.save()
