@@ -66,6 +66,8 @@ func _stock() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var t := TraderDb.get_trader(chosen)
 	col.add_child(UiKit.label("%s sells" % t.name, 18, Palette.trader(chosen)))
+	if chosen == "anselm":
+		col.add_child(_tending())
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(560, 640)
@@ -77,6 +79,19 @@ func _stock() -> Control:
 		list.add_child(_stock_row(i, stock[i]))
 	col.add_child(scroll)
 	return col
+
+
+## Brother Anselm tends your wounds, as in the browser version: all of them, for silver by the
+## health he mends.
+func _tending() -> Control:
+	var cost := camp.tending_cost()
+	var b := UiKit.button("Have your wounds tended (%d silver)" % cost if cost > 0 else "You are whole", Palette.GOOD if cost > 0 and camp.coin >= cost else Palette.TEXT_FAINT, 14)
+	b.disabled = cost <= 0 or camp.coin < cost
+	b.pressed.connect(func() -> void:
+		if camp.tend_all():
+			screen.toast("He works in silence. It hurts, and then it does not.", Palette.GOOD)
+			screen.refresh())
+	return b
 
 
 func _stock_row(i: int, e: Array) -> Control:

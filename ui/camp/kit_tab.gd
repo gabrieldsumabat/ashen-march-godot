@@ -18,6 +18,7 @@ func _init(s: CampScreen) -> void:
 
 func _kit_column() -> Control:
 	var col := UiKit.vbox(10)
+	col.add_child(_body_block())
 	col.add_child(UiKit.label("What you take up", 18, Palette.EMBER))
 	var slots := GridContainer.new()
 	slots.columns = 3
@@ -47,6 +48,23 @@ func _kit_column() -> Control:
 	if camp.loadout.item_in("weapon") == null:
 		col.add_child(UiKit.label("You have no weapon.", 14, Palette.BAD))
 	return col
+
+
+## Your wounds from the last raid, healing: a third each night you eat; Brother Anselm mends
+## them all for silver.
+func _body_block() -> Control:
+	var box := UiKit.hbox(10)
+	box.add_child(BodyPanel.new(Body.from_fractions(camp.wounds)))
+	var v := UiKit.vbox(4)
+	v.add_child(UiKit.label("Your body", 18, Palette.EMBER))
+	if camp.is_hurt():
+		v.add_child(UiKit.label("Hurt. A third mends each night you eat.", 13, Palette.WARN, true))
+		v.add_child(UiKit.label("Brother Anselm tends it all for %d silver." % camp.tending_cost(), 13, Palette.TEXT_DIM, true))
+	else:
+		v.add_child(UiKit.label("Whole.", 13, Palette.GOOD))
+	v.custom_minimum_size.x = 150
+	box.add_child(v)
+	return box
 
 
 func _stash_column() -> Control:

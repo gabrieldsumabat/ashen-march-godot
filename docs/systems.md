@@ -15,16 +15,20 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 
 ## 1. Raid System: `systems/raid/`
 
-The map is static; the loot is dynamic.
+The map is static; the loot is dynamic. A built map is the browser version's tile map, exactly
+(decided 2026-11-26): 120 × 120 tiles of 2 m, exported from the browser game to
+`data/maps/<id>.json`.
 
 | File | What it does |
 |---|---|
-| `map_db.gd` | The maps' fixed layout: buildings, containers, exits and their rules, zones, captive spots, the boss, the director's anchors |
+| `tile_layout.gd` | A map's tiles (grass, dirt, floors, walls, trees, water...), world and tile positions, what is solid or opaque, sight lines, and routes round walls and trees (Godot's A* grid, straightened) |
+| `layout_places.gd` | Turns a layout into what MapDb hands out: named buildings, containers with stable ids (`smithy_toolbox`, `strongroom_coffer`), zones, anchors for the director |
+| `map_db.gd` | The maps. A built map names its layout and adds, in tiles, what the layout can't say: exits and their rules, locked rooms, quest items, captives, the boss, tracks cut through the woods |
 | `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places captives, picks the weather and the day's event |
 | `raid_state.gd` | The raid in progress: the clock and dusk, exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
 | `raid_result.gd` | How one member's raid ended, handed to their campaign |
-| `map_paths.gd` | Routes round buildings, through their doors |
-| `vitals.gd`, `item_use.gd` | Hunger and thirst in a raid; eating and dressing wounds |
+| `body.gd` | The body in seven parts (the browser version's): head, chest, belly, arms, legs, each with its own health; light and heavy bleeds, broken limbs, ruined parts that pass their hurt on; what each medicine does |
+| `vitals.gd`, `item_use.gd` | Hunger and thirst in a raid; eating, drinking, binding and setting wounds, sharpening; the quick-use numbers and H |
 | `weather.gd` | The sky and the day's word from the hills, the same for everyone on a given day |
 
 Items, shared by every system, are in `systems/items/`: `item_db.gd` (every item), `item.gd`,
@@ -34,11 +38,20 @@ and `loot_roller.gd`.
 **Exit rules:** the boss road is always open; one other road is rolled open each raid (never the
 one you came in by); a toll, a key, dusk or wearing no heavy armour opens the rest.
 
-**3D side:** `game/raid/raid_scene.gd` runs the raid; `village_builder.gd` builds the layout in
-blocks; `container_prop.gd`, `exit_marker.gd` and `captive_prop.gd` are the glowing props.
+**The body:** lose the head or the chest and you are dead. Cuts and thrusts can bleed (a bandage
+stops a light bleed, a ligature a heavy one); blunt blows (kicks, crushing heavies) can break a
+limb (a splint sets it); a surgeon's roll brings a ruined limb back, smaller. Broken or ruined
+legs slow you, arms slow your blows and guard. Wounds go home with you and mend a third each
+night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
 
-**Next steps:** build St Osyth's Abbey and Aldric's Hold in 3D (their data exists); dropping items
-on the ground; weight slowing you down; the limb wounds from `combat.md`.
+**3D side:** `game/raid/raid_scene.gd` runs the raid. `game/raid/world/` builds the map from its
+tiles as the browser version drew it: `tile_world.gd` (ground, walls, roofs, windows, doors, water,
+props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stones, drawn in chunks),
+`props.gd`, `world_tex.gd` (textures and materials), `mesh_kit.gd`, and the shaders.
+`container_prop.gd`, `exit_marker.gd` and `captive_prop.gd` are the glowing markers.
+
+**Next steps:** St Osyth's Abbey and Aldric's Hold (their layouts are already exported to
+`data/maps/`); dropping items on the ground; weight slowing you down; locked doors that swing.
 
 ## 2. Quest and Trader System: `systems/quests/`
 
@@ -71,6 +84,7 @@ The director generates and controls the factions, in the campaign and on the map
 |---|---|
 | `faction_db.gd` | Factions, their units, party templates, what their looters want, bosses and notables |
 | `strategy_book.gd` | Each faction's playbook: for each party make-up (lone elite, elite-led, fodder pack, lone, beasts), the strategies it may pick and how likely each is |
+| `unit_kits.gd` | What each kind of enemy wears and carries (weapon, helm, coat, leggings, belt, pack), so his body can be stripped of all of it; only the armoured kinds wear metal |
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
 | `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals and notables, makes everyone bolder at dusk, resolves fights between parties far from players |
@@ -136,11 +150,13 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 | `palette.gd` | Every colour, by meaning |
 | `icons.gd` | Vector icons drawn in code, for icon-led quests and prompts |
 | `ui_kit.gd` | Panels, labels, buttons, meters and pips |
-| `item_art.gd` | How an item tile is drawn: category tint, value-tier border, quest star, found-in-raid dot, wear bar |
+| `item_art.gd` | How an item tile is drawn: its picture, a short name in the corner, category tint, value-tier underline, quest star, found-in-raid dot, wear bar |
 | `grid_view.gd`, `slot_view.gd` | Grids and equipment slots with drag and drop (green where it fits, red where it doesn't) |
 | `camp/*.gd` | The camp: top bar, kit and stash, traders, quests, journey, choosing a raid |
-| `raid/raid_hud.gd` | The raid HUD: clock, compass, exits list, prompts, meters, messages, the enemy under the crosshair |
-| `raid/loot_window.gd` | Searching a container, or checking your kit (Tab) |
+| `raid/raid_hud.gd` | The raid HUD: clock, compass, exits list (O), prompts, the body diagram, meters, messages, the enemy under the crosshair, the parchment map (M) |
+| `raid/inventory_screen.gd` | The Tarkov-style screen (Tab, or searching): you (body and equipment) on the left, your belt, pack and pouch in the middle, the chest or body on the right; a body shows everything he wore (`gear_slot_view.gd`) |
+| `item_pictures.gd` | Every item's picture, drawn in code as the browser version drew it |
+| `body_figure.gd`, `body_panel.gd` | The seven-part body figure, coloured by health, with bleeds and breaks marked |
 
 In the world: container pips (amber unsearched, dim searched, blue locked, gold for a quest item,
 red for a body, dark when empty), exit lanterns and rings (green, amber, red), and a pip over

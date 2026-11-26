@@ -14,13 +14,17 @@ The build order. Each step should leave the game playable.
    - the director: factions with playbooks of strategies, parties with objectives and tactics,
      alarms, looting rivals, arrivals, dusk, infighting; factions moving between days;
    - the party session for drop-in co-op (logic only, no network yet).
-3. **Flesh out one system at a time (next).** The user's plan: take each system in turn. The
+3. **The browser version's look and features (2026-11-26).** After testing the demo the user
+   found it worse than the browser version. Ported: Dunmere's exact tile layout, the Poly Haven
+   world, item pictures, the seven-part body, the Tarkov-style inventory, bodies that keep all they
+   wore, and the browser's keys.
+4. **Flesh out one system at a time (next).** The user's plan: take each system in turn. The
    "Next steps" in [systems.md](systems.md) list what each one is missing.
-4. **More maps:** build St Osyth's Abbey and Aldric's Hold in 3D (their layouts and factions are
-   already in the data), then the world changing with the story, and night.
-5. **Camp depth:** the camp works and crafting are ported (five works, seven recipes); still to
-   come are healing between raids and the browser version's gleaners and insurance.
-6. **Co-op over the network:** ENet transport for the party session.
+5. **More maps:** wire up St Osyth's Abbey and Aldric's Hold (their tile layouts are exported to
+   `data/maps/`, their factions are in the data), then the world changing with the story, and night.
+6. **Camp depth:** the camp works and crafting are ported (five works, seven recipes); still to
+   come are the browser version's gleaners and insurance.
+7. **Co-op over the network:** ENet transport for the party session.
 
 The browser version's systems not ported yet: skills that grow with use, the hearth, rain butt,
 pell and boy's perch works, insurance, gleaners (sending a villager up), the boy's scavenging runs,

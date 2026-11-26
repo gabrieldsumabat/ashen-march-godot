@@ -5,7 +5,12 @@
 - **Iteration over realism.** "The iteration is the main problem, I'd like to have automated
   iterations at the cost of more cartoonish graphics as long as the art style is consistent."
   Consistency of style matters more than fidelity.
-- **Blocky and moody.** The user chose "a more artsy blocky style" after the realistic
+- **The browser version's world, block people (decided 2026-11-26).** After playing the demo
+  the user found everything worse than the browser version it was meant to improve on, and chose
+  "Browser world, block people": the raid world uses the browser version's layout, its Poly Haven
+  photographed textures and models and its own drawn textures (fir boughs, leaf clumps,
+  timber-framed daub); enemies and your first-person arms stay blocky for now.
+- **Blocky and moody (people).** The user chose "a more artsy blocky style" after the realistic
   first-person hand kept looking wrong.
   - **Look:** chunky blocks in foggy, low-key light. It must not look like a bright toy.
   - **Reference:** Valheim-like lighting (fog, shadows, bloom, wind) was the earlier target.
@@ -15,8 +20,11 @@
   - **Bodies:** one box per bone on a shared skeleton, coloured per enemy type.
   - **Armour:** made of blocks.
   - **First person:** you see only a block forearm and a mitten fist.
-- **Built (the world, in code):** stepped terrain, block pines, swaying block grass, boulders, a
-  campfire, and day, dusk and night lighting.
+- **Built (the raid world, from the browser version):** the tile map, ground blended from eight
+  photographed layers, rubble and daub walls, thatched roofs, windows and doors, fir, oak and dead
+  trees with leaf crowns, ferns and grass clumps (Poly Haven), grass tufts, the mill pond, props
+  (barrels, crates and tables are Poly Haven models), fires, far hills. Light from the south-west;
+  under cloud the light comes from the whole sky. The arena keeps the older block terrain.
 
 ## Engine and platform (decided)
 

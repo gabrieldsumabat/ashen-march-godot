@@ -22,7 +22,6 @@ var body: Body
 var _cols: HBoxContainer
 var _title: Label
 var _you: VBoxContainer
-var _figure: FigurePanel
 
 
 func _ready() -> void:
@@ -111,9 +110,7 @@ func _column_you() -> Control:
 	var v := UiKit.vbox(10)
 	p.add_child(v)
 	v.add_child(_section("You", Palette.EMBER))
-	_figure = FigurePanel.new()
-	_figure.body = body
-	v.add_child(_figure)
+	v.add_child(BodyPanel.new(body))
 	v.add_child(_section("Equipment"))
 	var slots := GridContainer.new()
 	slots.columns = 3
@@ -265,24 +262,3 @@ func _use(it: Item, v: GridView) -> void:
 	used.emit(res)
 	_build()
 
-
-## The body, drawn large with each part's health and what is wrong.
-class FigurePanel:
-	extends Control
-	var body: Body
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(300, 196)
-
-	func _process(_dt: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		if body == null:
-			return
-		BodyFigure.draw_figure(self, body, Vector2(4, 0), 1.35, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
-		BodyFigure.draw_numbers(self, body, Vector2(112, 14), 13)
-		var y := 150.0
-		for s in BodyFigure.states(body):
-			draw_string(ThemeDB.fallback_font, Vector2(112, y), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, s[1])
-			y += 18.0

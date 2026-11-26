@@ -18,8 +18,9 @@ and set out when the journey's four needs are met.
 
 ### The five systems (see docs/systems.md)
 
-- **Raid:** Dunmere's layout is static (13 buildings, 51 containers, 8 exits, 8 zones); its loot
-  is rolled fresh each raid. Exits open by rule: the boss road always, one rolled road, and a
+- **Raid:** Dunmere is the browser version's tile map, exactly (240 m across: 17 buildings, 89
+  containers, 8 zones, 8 exits), built in 3D from its tiles with the browser's Poly Haven
+  textures and models; its loot is rolled fresh each raid. Exits open by rule: the boss road always, one rolled road, and a
   toll, a key, dusk or wearing no heavy armour for the rest. The light fails from day to dusk to
   night over the raid's 18 minutes. Hunger and thirst drain.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
@@ -30,6 +31,12 @@ and set out when the journey's four needs are met.
   hunters answering alarms, arrivals by the roads, notables, dusk boldness. Hostile parties fight
   each other: played out in 3D near you, settled on paper far away. Between days, factions
   recover, bandits drift toward the richest map, the Order arrives.
+- **Body:** seven parts with their own health, as in the browser version: bleeds, broken and
+  ruined limbs, the medicines that treat them, wounds carried home and healed overnight or by
+  Brother Anselm. A body diagram on the HUD.
+- **Inventory:** a full-screen Tarkov-style screen: you (body and equipment), your belt, pack
+  and pouch, and the chest or body you search; a fallen man keeps everything he wore. Every item
+  has its picture, drawn as the browser version drew it.
 - **Camp works:** five works to build in the cellar (food goes further, fewer night raids, more
   stash, a herb bed, a workbench) and seven things to make.
 - **Party (co-op):** the session rules for drop-in co-op on the host's session and a validated
@@ -39,7 +46,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-225 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+277 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -73,13 +80,18 @@ be searched.
 
 ### Art
 
-Blocky and moody, built in code. The raid adds ruined block walls with door gaps, dirt roads,
-camps with tents and fires, the green's well and gallows, and a forest ring.
+The browser version's world, block people (decided 2026-11-26). The raid world uses the browser
+version's Poly Haven photographs and models and its own drawn textures: blended ground, rubble
+and timber-framed daub walls, thatch, fir and oak trees, ferns and grass. People and your
+first-person arms are still blocks. About 140 fps on the RTX 4080 in the village.
 
 ## Known issues
 
 - **Demo:**
-  - Only Dunmere is built in 3D; the Abbey and the Hold exist as data and show "Not built yet".
+  - Only Dunmere is built in 3D; the Abbey's and the Hold's layouts are exported to `data/maps/`
+    but not wired up yet.
+  - Locked doors are open doorways (the locks are on the containers inside).
+  - Lighting is tuned by captures only: the forest floor is dim under the trees.
   - Parties clash often around the green, where looters and patrols meet: in one test five
     enemies fell to each other in the first 40 seconds. Untuned.
   - Wolves have no body, so they never appear in the 3D raid.
@@ -123,17 +135,22 @@ the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_
 
 **Controls:**
 
+The browser version's keys (decided 2026-11-26), except that a dodge is a direction held with Space.
+
 | Key | Action |
 |---|---|
-| LMB | Attack (hold for a heavy) |
-| RMB | Block |
-| RMB+LMB | Push |
-| Space+A/D/S | Dodge |
-| Space | Jump |
-| Shift | Walk |
-| Ctrl | Crouch |
-| E | Search, cut a captive loose, close a window |
+| WASD, Shift, C or Ctrl | Move, sprint, crouch |
+| LMB | Strike (hold for a heavy) |
+| RMB | Guard; RMB+LMB push |
+| T or middle button | Thrust (weapons that have one) |
+| V | Kick |
+| Space+direction | Dodge; Space alone jumps |
+| E or F | Search, cut a captive loose, close a window |
 | Tab | Your kit (right-click food or medicine to use it) |
+| R | In a search: take everything; while dragging: turn the thing |
+| H | Treat your worst hurt with whatever you carry |
+| 1–9 | 1 bandage, 2 ligature, 3 salve or poultice, 4 splint, 5 surgeon's roll, 6 willow or poppy, 7 drink, 8 eat, 9 whetstone |
+| M, O | Map; show or hide the ways out |
 | Esc | Free the mouse, close a window |
 | Q, F1–F4, F9 | Arena only: last weapon, pick a weapon, restart |
 
@@ -144,7 +161,8 @@ the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_
 | `--new-game` | Start a fresh campaign |
 | `--seed=N` | Fix the campaign and raid seed |
 | `--raid-minutes=N` | Shorter raids for testing |
-| `--tab=kit\|traders\|quests\|journey\|raid` | Open the camp on a tab |
+| `--tab=kit\|traders\|quests\|journey\|works\|raid` | Open the camp on a tab |
+| `--no-save` | Never write the save (captures and checks) |
 
 **Raid test options** (with `res://scenes/raid.tscn`, which rolls its own raid when run directly):
 
@@ -153,7 +171,9 @@ the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_
 | `--at=x,z`, `--face=deg` | Start somewhere else, facing a direction |
 | `--still` | The player takes no input (steady captures) |
 | `--trace` | Prints every party's state every five seconds |
-| `--open=<container id>\|kit` | Opens a container (or your kit) at once |
+| `--open=<container id>\|kit\|body` | Opens a container, your kit, or a knight's body dropped beside you |
+| `--hurt` | Start with a bleed, a heavy bleed and a broken leg |
+| `--map` | Open the map at once |
 | `--smite` | Every 4 s the nearest enemy falls (checks kills and bodies) |
 
 **Arena options** (after `--`): `--time=day|dusk|night`, `--weapon=`, `--wave=N`, `--duel`,
