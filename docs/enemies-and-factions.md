@@ -86,5 +86,5 @@ guarding a spot or looting"), from a pattern for each party type based on the st
 faction and make-up allow. How it is built is in [systems.md](systems.md).
 
 **The faction set built so far:** the Duke's Host, the Hill Bandits, the Order of the White Hart
-(arrives in Dunmere on day 8), and Wolves (in the logic, but they have no body yet, so they don't
-appear in the 3D raid). The Ash cultists are still proposed.
+and the Sultan's Mamluks (both come to Dunmere on day 5 and fight over its church), and Wolves.
+The Ash cultists are still proposed.
