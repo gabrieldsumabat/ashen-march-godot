@@ -1,10 +1,11 @@
-class_name WorksTab
+class_name BuildTab
 extends VBoxContainer
-## The cellar: the works you have built in it, each with its picture, what its next level does, and
+## What you build at the camp from what you bring back. First the cart, stage by stage, each saying
+## the deeper place it opens (MapDb "opens_with_cart"). Then the cellar's works, each with its picture, what its next level does, and
 ## the materials it needs as pictures (how many handed over of how many: green when all are in,
 ## amber when the stash has some to give, red when not). Hand materials over as you find them; the
-## level is built once all are in. Each work is also a trader's level of trade. Below, what can be
-## made at the works you have.
+## level is built once all are in. Each work is also a trader's level of trade, and its next level
+## says what it opens at the Market. Below, what can be made at the works you have.
 
 const PICTURE := 64.0
 
@@ -16,6 +17,8 @@ func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
 	add_theme_constant_override("separation", 8)
+	add_child(_heading("The cart", "Built in stages from the stash. Each stage opens a deeper place to raid, with richer pickings."))
+	add_child(_cart())
 	add_child(_heading("Works", "Hand over materials as you find them; a level is built once all are in. Each work raises a trader's barters."))
 	for id in CampWorks.ORDER:
 		add_child(_work(id))
@@ -58,6 +61,9 @@ func _work(id: String) -> Control:
 	if next.is_empty():
 		return card
 	v.add_child(UiKit.label(("Next: " if lvl > 0 else "") + next.text, 13, Palette.TEXT_DIM, true))
+	var opens := _opens_at_market(id)
+	if opens != "":
+		v.add_child(UiKit.label(opens, 12, Palette.GOLD, true))
 	var row := UiKit.hbox(10)
 	var works := camp.works
 	var needs := NeedsView.of_needs(next.need, camp.stash.count, next.get("tool", []), func(item_id: String) -> int: return works.handed(id, item_id))
@@ -109,3 +115,52 @@ func _recipe(r: Dictionary) -> Control:
 		screen.refresh())
 	h.add_child(b)
 	return row
+
+
+## The cart's stages: those built, the next with what it needs and its button, and what each opens.
+func _cart() -> Control:
+	var p := UiKit.panel(Palette.PANEL_HI, Palette.BORDER)
+	var v := UiKit.vbox(6)
+	p.add_child(v)
+	for i in Journey.CART_STAGES.size():
+		var built := i < camp.journey.cart_stage
+		var next := i == camp.journey.cart_stage
+		var col := Palette.GOOD if built else (Palette.WARN if next else Palette.TEXT_FAINT)
+		var row := UiKit.hbox(8)
+		row.add_child(Icons.Glyph.new("check" if built else "wheel", col, 20))
+		row.add_child(UiKit.label("The %s" % str(Journey.CART_STAGES[i].name).to_lower(), 15, col))
+		var opens := MapDb.opened_by_cart(i).map(func(id: String) -> String: return str(MapDb.get_map(id).name))
+		if not opens.is_empty():
+			row.add_child(UiKit.label("opens " + ", ".join(opens), 13, Palette.GOLD if not built else Palette.TEXT_DIM))
+		v.add_child(row)
+	var stage := camp.journey.next_stage()
+	if stage.is_empty():
+		v.add_child(UiKit.label("The cart is built.", 14, Palette.GOOD))
+		return p
+	var build := UiKit.hbox(10)
+	var needs := NeedsView.of_needs(stage.need, camp.stash.count)
+	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build.add_child(needs)
+	var b := UiKit.act("Build the %s" % str(stage.name).to_lower(), camp.journey.why_not_build(camp), Palette.GOOD, 14)
+	b.pressed.connect(func() -> void:
+		if camp.journey.build_next(camp):
+			screen.toast("The cart's %s is built." % str(stage.name).to_lower(), Palette.GOOD)
+			Game.save()
+		screen.refresh())
+	build.add_child(b)
+	v.add_child(build)
+	return p
+
+
+## What a work's next level opens at the Market: its trader's barters that open at that level.
+func _opens_at_market(work_id: String) -> String:
+	var trader := _trader_of(work_id)
+	if trader == "":
+		return ""
+	var next_trade := TradeBook.level(trader, camp) + 1
+	var stock := TraderDb.stock(trader)
+	var names: Array[String] = []
+	for e in stock:
+		if int(e.level) == next_trade and not e.has("quest"):
+			names.append(ItemDb.display_name(str(e.item)))
+	return "" if names.is_empty() else "Opens at the Market: %s." % ", ".join(names)

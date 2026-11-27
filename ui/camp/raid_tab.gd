@@ -22,11 +22,6 @@ func _init(s: CampScreen) -> void:
 	add_child(_places())
 	add_child(_map_card(map_id))
 	add_child(_go_column())
-	add_child(_host())
-	add_child(_gangs())
-	var church := _churches()
-	if church:
-		add_child(church)
 
 
 ## The maps, each a button; those not open yet are greyed, and a line under them says what opens
@@ -130,93 +125,3 @@ func _go_column() -> Control:
 	col.add_child(go)
 	return col
 
-
-## The four gangs: each in its colour, with its boss and lieutenants, its strength, what it comes
-## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
-## How well the Duke's Host knows you (HostNotice): its stage in words and a bar, what it means for
-## your next raid, and the captain it has sent for you.
-func _host() -> Control:
-	var n := camp.world.notice
-	var v := UiKit.vbox(4)
-	v.add_child(UiKit.label("The Duke's Host", 19, Palette.EMBER))
-	var stage := n.stage()
-	var col := Palette.TEXT_DIM if stage == "unknown" else (Palette.WARN if stage in ["armed", "watched"] else Palette.BAD)
-	v.add_child(UiKit.label(str(HOST_SAYS[stage]), 14, col, true))
-	var bar := ProgressBar.new()
-	bar.max_value = 100.0
-	bar.value = n.level
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(260, 10)
-	bar.modulate = col
-	bar.tooltip_text = "How well the Host knows you: %d of 100. Every man of it you kill and every one who sees you and lives adds to it; each quiet day takes a little off; each time you fall, half of it goes." % roundi(n.level)
-	v.add_child(bar)
-	var next := PackedStringArray()
-	if n.at_least("armed"):
-		next.append("its men come in mail and helms")
-	if n.gates_held() > 0:
-		next.append("%d way%s out held against you" % [n.gates_held(), "" if n.gates_held() == 1 else "s"])
-	if n.hunts():
-		next.append("a hunting party with hounds comes in after you")
-	elif n.at_least("hunted"):
-		next.append("break through a way out it holds, and it will hunt you")
-	if n.captain_comes():
-		next.append("%s comes for you with his men" % (str(n.captain.name) if not n.captain.is_empty() else "a captain"))
-	if not next.is_empty():
-		v.add_child(UiKit.label("Next time: " + "; ".join(next) + ".", 12, Palette.TEXT_DIM, true))
-	return v
-
-
-const HOST_SAYS := {
-	"unknown": "It does not know you are up there.",
-	"armed": "It has heard of a deserter in the ruins.",
-	"watched": "It is watching the ways out for you.",
-	"hunted": "It is hunting you.",
-	"captains": "The Duke has sent a captain after you by name.",
-}
-
-## Who holds each church the Order of the White Hart and the Sultan's men fight over (ChurchWar),
-## and where you stand with each (Standing; Brother Anselm speaks for you). null if none is fought over.
-func _churches() -> Control:
-	var held: Array[String] = []
-	for map_id in MapDb.ORDER:
-		if camp.world.church_holder(map_id) != "":
-			held.append(map_id)
-	if held.is_empty():
-		return null
-	var v := UiKit.vbox(4)
-	v.add_child(UiKit.label("The churches", 19, Palette.EMBER))
-	for map_id in held:
-		var holder := camp.world.church_holder(map_id)
-		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(Standing.rival(holder))], 13, Palette.faction(holder), true))
-	for side in Standing.SIDES:
-		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, Standing.SAYS[camp.standing.band(side)]], 12, Palette.TEXT_DIM))
-	return v
-
-
-func _gangs() -> Control:
-	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("The gangs", 19, Palette.EMBER))
-	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", 12, Palette.TEXT_DIM, true))
-	var gangs := camp.world.gangs
-	for g in gangs.list:
-		var colour := GangStyles.colour(g.style)
-		var card := UiKit.panel(Palette.PANEL, Palette.BORDER, colour.lightened(0.25))
-		var col := UiKit.vbox(3)
-		card.add_child(col)
-		var top := UiKit.hbox(8)
-		top.add_child(UiKit.label(Wording.sentence(g.called()), 16, colour.lightened(0.45)))
-		top.add_child(UiKit.Pips.new(mini(5, 1 + int(g.renown / 6)), 5, colour.lightened(0.3)))
-		if g.holds_hall:
-			top.add_child(UiKit.label("hold the Reeve's Hall", 12, Palette.GOLD))
-		col.add_child(top)
-		var men := "Led by %s" % g.boss
-		if not g.lieutenants.is_empty():
-			men += "; %s" % ", ".join(g.lieutenants)
-		col.add_child(UiKit.label("%s. They come for %s." % [men, FactionDb.seeking(str(g.wants()[0]))], 12, Palette.TEXT_DIM, true))
-		for gr in g.grudges:
-			if gr == "player":
-				col.add_child(UiKit.label("%s wants your blood." % g.boss, 12, Palette.BAD))
-			elif gangs.by_who(gr):
-				col.add_child(UiKit.label("Feuding with %s." % gangs.by_who(gr).called(), 12, Palette.WARN))
-		v.add_child(card)
-	return v

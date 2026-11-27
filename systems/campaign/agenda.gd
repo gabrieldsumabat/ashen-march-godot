@@ -7,7 +7,7 @@ extends RefCounted
 ##   ready:  {"kind": "claim", "cart", "work", "talent" or "tend", "id", "text"}
 ##   nearly: {"kind": "cart" or "work", "id", "text", "missing": {item id: n}}
 ##   bring:  {"item": id, "have", "need", "for": [what wants it], "found": only found in a raid}
-##           or {"errand": what to do up there, "have", "need", "for": [the quest]}
+##           or {"errand": what to do up there, "icon", "have", "need", "for": [the quest]}
 
 const NEARLY := 2   # this many things short, or fewer: nearly ready
 
@@ -85,7 +85,7 @@ static func to_bring_back(camp: Campaign) -> Array[Dictionary]:
 				var found: bool = o.get("found", false)
 				_want(items, item + ("@found" if found else ""), item, p.x, p.y, q.name, found)
 			elif QuestGoal.of(o.kind).counted():
-				errands.append({"errand": camp.quests.objective_text(o), "have": p.x, "need": p.y, "for": [q.name]})
+				errands.append({"errand": camp.quests.objective_text(o), "icon": QuestLog.icon_for(o), "have": p.x, "need": p.y, "for": [q.name]})
 	var stage := camp.journey.next_stage()
 	if not stage.is_empty():
 		for id in stage.need:

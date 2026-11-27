@@ -4,10 +4,11 @@ extends RefCounted
 ## the things): the cellar's works and the tabs along the top.
 ##   works  kitchen (a pot over the fire), door (an oak door barred with iron), shelves (jars and a
 ##          sack on planks), garden (a raised bed of yarrow), bench (a bench with an anvil)
-##   tabs   traders (a balance and coins), quests (a sealed letter), journey (a cart), works (a
-##          hammer and saw), raid (a ladder up to the light)
+##   tabs   today (a candle burning down), traders (a balance and coins: the Market), quests (a
+##          sealed letter), journey (a cart), works (a hammer and saw: Build), chronicle (a scroll
+##          and a quill), you, raid (a ladder up to the light)
 
-const KINDS := ["kitchen", "door", "shelves", "garden", "bench", "traders", "quests", "journey", "works", "raid"]
+const KINDS := ["kitchen", "door", "shelves", "garden", "bench", "today", "traders", "quests", "journey", "works", "chronicle", "you", "raid"]
 
 const WOOD := Color(0.42, 0.28, 0.16)
 const WOOD_LIGHT := Color(0.6, 0.42, 0.24)
@@ -131,6 +132,21 @@ static func draw(ci: CanvasItem, kind: String, r: Rect2) -> void:
 			ci.draw_circle(p.call(0.5, 0.34), r.size.x * 0.17, Color("c89a72"))        # the head
 			_box(ci, r, 0.33, 0.14, 0.67, 0.24, IRON)                                  # a helm
 			ci.draw_line(p.call(0.5, 0.2), p.call(0.5, 0.46), IRON, maxf(1.0, r.size.x * 0.03))   # its nasal
+		"today":
+			_box(ci, r, 0.22, 0.84, 0.78, 0.92, IRON_DARK)                     # the dish
+			_box(ci, r, 0.38, 0.4, 0.62, 0.86, LINEN.lightened(0.1))           # the candle
+			_box(ci, r, 0.38, 0.4, 0.44, 0.86, LINEN.darkened(0.12))
+			ci.draw_line(p.call(0.5, 0.4), p.call(0.5, 0.32), WOOD_DARK, 1.0)   # the wick
+			ci.draw_colored_polygon(_bowl(p, 0.5, 0.3, 0.07, -0.2), FIRE)      # the flame
+			ci.draw_colored_polygon(_bowl(p, 0.5, 0.29, 0.035, -0.12), FLAME)
+		"chronicle":
+			_box(ci, r, 0.2, 0.22, 0.74, 0.82, PARCHMENT)                      # the scroll
+			for v in [0.22, 0.82]:
+				_box(ci, r, 0.16, v - 0.05, 0.78, v + 0.05, PARCHMENT.darkened(0.2))
+			for v in [0.36, 0.46, 0.56, 0.66]:
+				ci.draw_line(p.call(0.28, v), p.call(0.64, v), WOOD_DARK.lightened(0.2), 1.0)
+			ci.draw_line(p.call(0.86, 0.12), p.call(0.6, 0.62), LINEN, maxf(1.5, r.size.x * 0.04))   # the quill
+			_tri(ci, p, [0.86, 0.12], [0.94, 0.3], [0.74, 0.34], LINEN.lightened(0.2))
 		"raid":
 			_box(ci, r, 0.24, 0.04, 0.76, 0.22, SKY)                          # the open trapdoor, daylight
 			_box(ci, r, 0.2, 0.0, 0.8, 0.05, WOOD_DARK)

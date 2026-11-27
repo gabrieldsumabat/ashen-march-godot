@@ -1,0 +1,183 @@
+class_name MarketTab
+extends VBoxContainer
+## Everything for sale, from every trader, in one list grouped by kind (Market): what each costs,
+## how many are left today, and, when it is shut to you, what opens it, said as what to do. Who
+## sells it is only a note. Drop anything on the sell box and it goes to whoever pays most; the
+## traders' services come last, shut the same way until their trader is here.
+
+static var search := ""   # kept while the camp redraws
+
+var screen: CampScreen
+var camp: Campaign
+var _body: VBoxContainer
+
+
+func _init(s: CampScreen) -> void:
+	screen = s
+	camp = s.camp
+	add_theme_constant_override("separation", 8)
+	add_child(_search_box())
+	add_child(SellZone.new(self))
+	add_child(_sell_valuables())
+	_body = UiKit.vbox(8)
+	add_child(_body)
+	_fill()
+
+
+func _fill() -> void:
+	UiKit.clear(_body)
+	var groups := Market.by_kind(camp, search)
+	if groups.is_empty():
+		_body.add_child(UiKit.label("Nobody sells anything by that name.", 13, Palette.TEXT_FAINT))
+	for group in groups:
+		_body.add_child(UiKit.label(group.heading, 17, Palette.EMBER))
+		for o in group.offers:
+			_body.add_child(_offer(o))
+	if search.strip_edges() == "":
+		_body.add_child(UiKit.label("Services", 17, Palette.EMBER))
+		for sv in Market.services(camp):
+			_body.add_child(TraderService.make(sv.service, screen) if sv.shut == "" else _shut_service(sv))
+
+
+func _search_box() -> Control:
+	var box := LineEdit.new()
+	box.placeholder_text = "What are you looking for?"
+	box.clear_button_enabled = true
+	box.text = search
+	box.add_theme_font_size_override("font_size", 15)
+	box.text_changed.connect(func(t: String) -> void:
+		search = t
+		_fill())
+	return box
+
+
+## One thing for sale: its picture, how many, what it costs and what you have of it, who sells it,
+## and the button; or, shut to you, what opens it.
+func _offer(o: Dictionary) -> Control:
+	var shut: bool = o.shut != ""
+	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
+	if shut:
+		row.modulate.a = 0.65
+	var h := UiKit.hbox(10)
+	row.add_child(h)
+	h.add_child(ItemTile.new(Item.make(o.item, int(o.n))))
+	var v := UiKit.vbox(3)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UiKit.hbox(8)
+	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 15, Palette.TEXT))
+	if not shut:
+		top.add_child(UiKit.label("%d left today" % int(o.left), 12, Palette.TEXT_FAINT))
+	top.add_child(UiKit.spacer())
+	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader).darkened(0.2)))
+	v.add_child(top)
+	if shut:
+		var why := UiKit.hbox(6)
+		why.add_child(Icons.Glyph.new("lock", Palette.COLD, 14))
+		why.add_child(UiKit.label(o.shut, 13, Palette.COLD, true))
+		v.add_child(why)
+	elif o.pay == "barter":
+		var cost := UiKit.hbox(6)
+		cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
+		cost.add_child(NeedsView.of_needs(o.price, camp.stash.count))
+		v.add_child(cost)
+	else:
+		v.add_child(NeedsView.of_silver(int(o.price), camp.coin))
+	h.add_child(v)
+	if not shut:
+		var b := UiKit.act("Barter" if o.pay == "barter" else "Buy", o.why, Palette.GOOD if o.pay == "barter" else Palette.GOLD)
+		b.pressed.connect(func() -> void: _take(o))
+		h.add_child(b)
+	return row
+
+
+func _take(o: Dictionary) -> void:
+	if Market.take(o, camp):
+		Sounds.flat(screen, "coin" if o.pay == "silver" else "cloth", -6.0)
+		var what := ItemDb.display_name(o.item)
+		screen.toast("Bought %s for %d silver." % [what, int(o.price)] if o.pay == "silver" else "Bartered for %s." % what, Palette.GOLD)
+		Game.save()
+	screen.refresh()
+
+
+func _shut_service(sv: Dictionary) -> Control:
+	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
+	row.modulate.a = 0.65
+	var h := UiKit.hbox(8)
+	row.add_child(h)
+	h.add_child(Icons.Glyph.new("lock", Palette.COLD, 16))
+	var t := UiKit.label(sv.name, 15, Palette.TEXT_DIM)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	h.add_child(UiKit.label(sv.shut, 13, Palette.COLD))
+	return row
+
+
+## The browser version's "Sell all valuables, each to whoever pays most": never food, tools,
+## building stuff or arms, nor anything a quest asks for or a barter open now takes.
+func _sell_valuables() -> Control:
+	var worth := camp.valuables_worth()
+	var n := int(worth.count)
+	var b := UiKit.button("Sell all valuables, each to whoever pays most (%d for %d silver)" % [n, int(worth.silver)] if n > 0 else "No valuables to sell", Palette.GOLD if n > 0 else Palette.BORDER, 13)
+	b.disabled = n == 0
+	b.tooltip_text = "Rings, cups, relics and the like. Never food, tools, building stuff or arms, nor anything a quest asks for or a barter takes."
+	b.pressed.connect(func() -> void:
+		var res := camp.sell_valuables()
+		Sounds.flat(screen, "coin", -6.0)
+		screen.toast("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD)
+		Game.save()
+		screen.refresh())
+	return b
+
+
+## Sells what was dropped on the sell box, from the grid it was dragged out of, to whoever pays most.
+func sell(it: Item, from: ItemGrid) -> void:
+	var offer := camp.trade.best_offer(it, camp)
+	var paid := 0 if offer.is_empty() else camp.trade.sell(offer.trader, it, from, camp)
+	if paid > 0:
+		Sounds.flat(screen, "coin", -6.0)
+		screen.toast("Sold %s to %s for %d silver." % [it.display_name(), TraderDb.get_trader(offer.trader).name, paid], Palette.GOLD)
+		Game.save()
+	else:
+		screen.toast("Nobody here will buy that.", Palette.BAD)
+	screen.refresh()
+
+
+## Where you drop things to sell them (the browser version's "Drag things here"): to whoever pays most.
+class SellZone:
+	extends PanelContainer
+	const RESTING := "Drag things here to sell them to whoever pays most"
+	var tab: MarketTab
+	var _over := false
+	var _label: Label
+
+	func _init(t: MarketTab) -> void:
+		tab = t
+		custom_minimum_size.y = 46
+		_label = UiKit.label(RESTING, 14, Palette.TEXT_DIM)
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(_label)
+		_style()
+
+	func _style() -> void:
+		var sb := UiKit.panel_style(Palette.PANEL if not _over else Palette.PANEL_HI, Palette.GOLD if _over else Palette.BORDER)
+		sb.set_border_width_all(1 if not _over else 2)
+		add_theme_stylebox_override("panel", sb)
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		var ok: bool = data is Dictionary and data.get("item") is Item and data.get("source") is GridView
+		if ok:
+			_label.text = tab.screen.offer_text(data.item)
+		if ok != _over:
+			_over = ok
+			_style()
+		return ok
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		tab.sell(data.item, (data.source as GridView).grid)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT or what == NOTIFICATION_DRAG_END:
+			_over = false
+			_label.text = RESTING
+			_style()

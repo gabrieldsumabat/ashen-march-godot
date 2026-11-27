@@ -3,7 +3,7 @@ extends TestCase
 ## in building the UI, not how it looks (captures with tools/shot.gd do that). The runner works
 ## before the scene tree is running, so each screen's _ready is called by hand.
 
-const TABS := ["kit", "traders", "quests", "journey", "works", "raid"]
+const TABS := ["kit", "today", "market", "quests", "build", "chronicle", "you", "raid"]
 
 
 func _show(camp: Campaign, tab := "kit") -> CampScreen:
@@ -67,7 +67,7 @@ func when_a_raid_summary_is_waiting_then_the_camp_shows_it_once() -> void:
 	Game.campaign = saved
 
 
-func when_each_trader_is_chosen_then_their_page_builds_with_their_services() -> void:
+func when_every_trader_is_home_then_the_market_shows_all_their_services() -> void:
 	var c := Campaign.new_game(4)
 	c.day = 12
 	for q in ["m_free_osric", "m_ransom_anselm", "m_black_tom"]:
@@ -77,12 +77,11 @@ func when_each_trader_is_chosen_then_their_page_builds_with_their_services() -> 
 	c.progress.take("deep_lungs")
 	c.stash.add(Item.make("gilded_casket"))
 	var saved: Campaign = Game.campaign
-	var was: String = TradersTab.chosen
+	var s := _show(c, "market")
+	var panels := s.find_children("*", "TraderService", true, false)
+	var services := 0
 	for tid in TraderDb.ORDER:
-		TradersTab.chosen = tid
-		var s := _show(c, "traders")
-		var panels := s.find_children("*", "TraderService", true, false)
-		expect_eq(panels.size(), TraderDb.services(tid).size(), tid)
-		s.free()
-	TradersTab.chosen = was
+		services += TraderDb.services(tid).size()
+	expect_eq(panels.size(), services)
+	s.free()
 	Game.campaign = saved

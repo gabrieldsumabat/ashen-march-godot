@@ -2,16 +2,17 @@ class_name CampScreen
 extends Control
 ## The cellar between raids, laid out as the browser version laid it out: a top bar of meters
 ## (day, silver, mouths, food, medicine, journey); yourself on the left and the stash beside you,
-## always in view (KitTab); and on the right, tabs for the traders, quests, the journey, the
-## cellar's works and going up. A toast line for feedback, and overlays for the raid summary and
+## always in view (KitTab); and on the right, tabs named for what you do there: Today (what to do
+## next), the Market, Quests, Build, the Chronicle, You and Go up. A toast line for feedback, and overlays for the raid summary and
 ## the morning report.
 
-## [id, label]: each tab shows its picture (CampPictures) beside its name.
-const TABS := [["traders", "Traders"], ["quests", "Quests"], ["journey", "Journey"], ["works", "Cellar"], ["you", "You"], ["raid", "Go Up"]]
+## [id, label, picture]: each tab shows its picture (CampPictures) beside its name.
+const TABS := [["today", "Today", "today"], ["market", "Market", "traders"], ["quests", "Quests", "quests"], ["build", "Build", "works"],
+	["chronicle", "Chronicle", "chronicle"], ["you", "You", "you"], ["raid", "Go up", "raid"]]
 const SIDE_WIDTH := 560.0
 
 var camp: Campaign
-var tab := "traders"
+var tab := "today"
 var _bar: HBoxContainer
 var _kit: Control
 var _tabs: HBoxContainer
@@ -26,8 +27,7 @@ func _ready() -> void:
 	_cellar_sound()
 	if Args.given("--tab") and Args.text("--tab") != "kit":
 		tab = Args.text("--tab")
-	TradersTab.chosen = Args.text("--trader", TradersTab.chosen)
-	TradersTab.search = Args.text("--search", TradersTab.search)
+	MarketTab.search = Args.text("--search", MarketTab.search)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Palette.BG
@@ -83,14 +83,16 @@ func refresh() -> void:
 	UiKit.restore_scroll(_page, keep)
 	var page: Control
 	match tab:
-		"traders":
-			page = TradersTab.new(self)
+		"today":
+			page = TodayTab.new(self)
+		"market":
+			page = MarketTab.new(self)
 		"quests":
 			page = QuestsTab.new(self)
-		"journey":
-			page = JourneyTab.new(self)
-		"works":
-			page = WorksTab.new(self)
+		"build":
+			page = BuildTab.new(self)
+		"chronicle":
+			page = ChronicleTab.new(self)
 		"you":
 			page = YouTab.new(self)
 		_:
@@ -119,7 +121,7 @@ func _build_bar() -> void:
 	for v in r.values():
 		if v.x >= v.y:
 			ready += 1
-	_stat("wheel", "Journey %d/%d" % [ready, r.size()], Palette.meter(ready / float(r.size())), "What the road south still needs: see the Journey tab.")
+	_stat("wheel", "Journey %d/%d" % [ready, r.size()], Palette.meter(ready / float(r.size())), "What the road south still needs: see Today.")
 	_bar.add_child(UiKit.spacer())
 	var wait := UiKit.button("Wait a day", Palette.TEXT_DIM, 13)
 	wait.tooltip_text = "Stay in the cellar. Everyone still eats."
@@ -141,7 +143,7 @@ func _larder_tip(days: float) -> String:
 		"%s in the Cellar is the larder's work: food goes ×%.2f now." % [pot, camp.works.food_mult()],
 	])
 	if not next.is_empty():
-		lines.append("Next, in the Cellar tab: " + str(next.text))
+		lines.append("Next, under Build: " + str(next.text))
 	return "\n".join(lines)
 
 
@@ -160,14 +162,19 @@ func _build_tabs() -> void:
 	for q in camp.quests.all_quests():
 		if camp.quests.state(q, camp) == "ready":
 			ready_quests += 1
+	var ready_now := CampAgenda.ready_now(camp).size()
 	for t in TABS:
 		var label: String = t[1]
+		if t[0] == "today" and ready_now > 0:
+			label += " (%d)" % ready_now
 		if t[0] == "quests" and ready_quests > 0:
 			label += " (%d)" % ready_quests
 		if t[0] == "you":
 			label = "Level %d" % camp.progress.level + (" (+%d)" % camp.progress.points_free() if camp.progress.points_free() > 0 else "")
 		var accent: Color = Palette.EMBER if tab == t[0] else Palette.BORDER
 		if t[0] == "quests" and ready_quests > 0 and tab != "quests":
+			accent = Palette.GOOD
+		if t[0] == "today" and ready_now > 0 and tab != "today":
 			accent = Palette.GOOD
 		if t[0] == "you" and camp.progress.points_free() > 0 and tab != "you":
 			accent = Palette.GOOD
@@ -179,7 +186,7 @@ func _build_tabs() -> void:
 		inner.alignment = BoxContainer.ALIGNMENT_CENTER
 		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pic := CampPictures.Picture.new(id, 26)
+		var pic := CampPictures.Picture.new(str(t[2]), 24)
 		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		inner.add_child(pic)
 		var name_label := UiKit.label(label, 14, Palette.TEXT if tab == id else Palette.TEXT_DIM)
