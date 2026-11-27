@@ -1,5 +1,5 @@
 extends SceneTree
-## Bake the hand-authored moves in scripts/authored_moves.gd into an AnimationLibrary.
+## Bake the hand-authored moves in game/fighters/authored_moves.gd into an AnimationLibrary.
 ##   Godot_console.exe --headless --path <project> --script res://tools/author_anims.gd
 ## Each key's rotations are in the character's own axes and are applied on top of the base
 ## stance, down the hierarchy, so a turned chest carries the arm with it.

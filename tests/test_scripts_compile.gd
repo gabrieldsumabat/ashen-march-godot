@@ -2,7 +2,7 @@ extends TestCase
 ## Every script in the project compiles. UI and scene scripts can't be unit-tested headless as
 ## easily as the logic, so this at least catches parse and type errors in all of them.
 
-const ROOTS := ["res://systems", "res://ui", "res://game", "res://scripts", "res://scenes"]
+const ROOTS := ["res://systems", "res://ui", "res://game", "res://scenes"]
 
 
 func when_every_project_script_is_loaded_then_none_fails_to_compile() -> void:

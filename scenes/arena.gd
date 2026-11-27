@@ -3,7 +3,7 @@ extends "res://scenes/lookdev.gd"
 ##   -- --time=dusk|day|night   --bot (fights on its own, for automated runs)   --weapon=sword|axe|spear|greatsword
 ##   --duel (one raider at a time instead of waves)
 
-const HUD := preload("res://scripts/hud.gd")
+const HUD := preload("res://scenes/arena_hud.gd")
 
 var player: Player
 var hud: Control
