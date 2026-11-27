@@ -317,3 +317,14 @@ func when_a_barter_wants_a_work_built_up_then_it_names_the_level() -> void:
 			at_three = i
 	expect(at_three >= 0, "Maud has a barter that opens at trade level 3")
 	expect_eq(c.trade.shut_because("maud", at_three, c), "Build Maud's Pot to level 2")
+
+
+func when_the_rough_hatchet_is_offered_then_no_trader_pays_for_it() -> void:
+	var c := _camp()
+	var asked := 0
+	for tid: String in TraderDb.ORDER:
+		if "weapon" in TraderDb.get_trader(tid).buys:
+			asked += 1
+			expect_eq(c.trade.sell_price(tid, Item.make("rough_hatchet")), 0, tid)
+			expect(c.trade.sell_price(tid, Item.make("hatchet")) > 0, "a real hatchet sells to " + tid)
+	expect(asked > 0, "someone buys arms")

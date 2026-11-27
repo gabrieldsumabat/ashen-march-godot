@@ -150,6 +150,16 @@ func wears_heavy() -> bool:
 	return false
 
 
+## Going up with no weapon, you take the cellar's old hatchet: a real one in your hand, yours to
+## bring home or lose with the rest, that no trader buys. Returns it, or null if you were armed.
+func arm_if_bare() -> Item:
+	if slots.weapon != null:
+		return null
+	var hatchet := Item.make("rough_hatchet")
+	slots.weapon = hatchet
+	return hatchet
+
+
 func weapon_rig() -> String:
 	var w: Item = slots.weapon
 	return w.def().get("rig", "") if w else ""

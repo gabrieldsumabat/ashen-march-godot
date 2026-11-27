@@ -112,7 +112,7 @@ func _go_column() -> Control:
 	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", 12, Palette.TEXT_DIM, true))
 	var weapon := camp.loadout.item_in("weapon")
 	if weapon == null:
-		col.add_child(UiKit.label("You have no weapon: you'll go up with a hatchet's worth of luck.", 13, Palette.BAD, true))
+		col.add_child(UiKit.label("You have no weapon: you'll take the cellar's rough old hatchet up with you. No trader will give a coin for it.", 13, Palette.WARN, true))
 	col.add_child(UiKit.label("At risk: %d silver of kit" % int(camp.loadout.total_value() - camp.loadout.pouch.total_value()), 13, Palette.WARN))
 	if camp.departed:
 		col.add_child(UiKit.label("You have already set out. Start a new game to play again.", 13, Palette.GOOD, true))

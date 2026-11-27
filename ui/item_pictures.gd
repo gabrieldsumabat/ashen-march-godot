@@ -13,7 +13,7 @@ const LINEN := Color("#d8d0b8")
 
 ## item id -> [picture, colour, options]
 const PIC := {
-	"hatchet": ["axe"], "bearded_axe": ["axe", "", {"beard": true}], "falchion": ["sword", "", {"bw": 0.13}],
+	"hatchet": ["axe"], "rough_hatchet": ["axe"], "bearded_axe": ["axe", "", {"beard": true}], "falchion": ["sword", "", {"bw": 0.13}],
 	"arming_sword": ["sword"], "spear": ["spear"], "boar_spear": ["spear", "", {"lugs": true}], "longsword": ["sword"],
 	"greatsword": ["sword", "", {"bw": 0.1}], "halberd": ["halberd"],
 	"rusty_knife": ["sword", "#7d6a58"], "seax": ["sword", "", {"bw": 0.11}], "rondel_dagger": ["sword", "", {"bw": 0.06}], "estoc": ["sword", "", {"bw": 0.05}],

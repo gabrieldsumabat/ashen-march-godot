@@ -317,3 +317,10 @@ func when_the_journey_is_not_ready_then_you_cannot_set_out() -> void:
 	expect_false(c.journey.can_depart(c))
 	expect_false(c.set_out())
 	expect_false(c.departed)
+
+
+func when_a_new_game_begins_then_you_carry_enough_physic_for_a_bad_first_fight() -> void:
+	var c := Campaign.new_game(4)
+	expect(c.loadout.count_carried("salve") >= 2, "two salves")
+	expect(c.loadout.count_carried("bandage") >= 3, "three bandages")
+	expect(c.loadout.count_carried("ligature") >= 1, "a ligature")

@@ -16,6 +16,7 @@ var director: RaidDirector
 ##   party          how many players (default 1)
 ##   units          the unit ids the 3D raid can give bodies to (default: any)
 static func begin(camp: Campaign, map_id: String, start_id: String, seed_value: int, options := {}) -> RaidLaunch:
+	camp.loadout.arm_if_bare()
 	var holder := str(options.get("church_holder", camp.world.church_holder(map_id)))
 	var opts := {"map_id": map_id, "seed": seed_value, "day": camp.day, "start_id": start_id,
 		"abundance": camp.world.abundance_of(map_id), "rescued": camp.flags.rescued,

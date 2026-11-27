@@ -53,9 +53,10 @@ static func new_game(seed_value := 1) -> Campaign:
 	c.loadout.equip(Item.make("gambeson"), "body")
 	c.loadout.equip(Item.make("rope_belt"), "belt")
 	c.loadout.equip(Item.make("sack"), "pack")
-	c.loadout.add_carried(Item.make("bandage", 2))
-	c.loadout.add_carried(Item.make("salve"))
-	for pair in [["hatchet", 1], ["coif", 1], ["bandage", 3], ["ligature", 1], ["bread", 2], ["turnip", 2], ["ale", 1], ["waterskin", 1], ["willow", 2]]:
+	# enough physic on you to walk away from a bad first fight or two
+	for pair in [["bandage", 3], ["salve", 1], ["salve", 1], ["ligature", 1]]:
+		c.loadout.add_carried(Item.make(pair[0], pair[1]))
+	for pair in [["hatchet", 1], ["coif", 1], ["bandage", 3], ["ligature", 1], ["salve", 1], ["bread", 2], ["turnip", 2], ["ale", 1], ["waterskin", 1], ["willow", 2]]:
 		c.stash.add(Item.make(pair[0], pair[1]))
 	c.quests.roll_daily(c, dice.fork("daily1"))
 	c.note("The Grey Company broke at the river. You ran with the rest, and stopped running in Dunmere.")

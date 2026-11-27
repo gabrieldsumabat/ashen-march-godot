@@ -12,6 +12,7 @@ extends RefCounted
 ##   use       seconds it takes to use in a raid    key   its quick-use number (1-9)
 ##   energy / water  restored when eaten or drunk
 ##   quest     cannot be sold                   raw       cannot be eaten (only stored)
+##   no_sale   no trader buys it (the cellar's old hatchet, given to whoever goes up unarmed)
 ##   relic     standing it earns sent to the Order or the Sultan's men through Brother Anselm (Standing)
 ## Player ranged weapons are not in the game (decided 2026-11-26).
 
@@ -21,6 +22,8 @@ const ITEMS := {
 	# ---------------------------------------------------------------- weapons
 	"hatchet": {"name": "Hatchet", "cat": "weapon", "dmg": 22, "type": "cut", "reach": 1.4, "blow": 0.78, "stam": 12, "guard": 1.2, "w": 1, "h": 2, "value": 28, "weight": 1.1, "cond": true, "rig": "axe",
 		"desc": "Meant for kindling."},
+	"rough_hatchet": {"name": "Rough Hatchet", "cat": "weapon", "dmg": 22, "type": "cut", "reach": 1.4, "blow": 0.78, "stam": 12, "guard": 1.2, "w": 1, "h": 2, "value": 0, "weight": 1.1, "cond": true, "rig": "axe", "no_sale": true,
+		"desc": "The cellar's old wood-axe, notched, its head loose on the haft. Whoever goes up with nothing takes it. No trader will give a coin for it."},
 	"bearded_axe": {"name": "Bearded Axe", "cat": "weapon", "dmg": 33, "type": "cut", "reach": 1.7, "blow": 0.92, "stam": 15, "guard": 1.1, "w": 1, "h": 3, "value": 110, "weight": 1.8, "cond": true, "rig": "axe",
 		"desc": "The beard hooks a shield rim or a man's neck."},
 	"falchion": {"name": "Falchion", "cat": "weapon", "dmg": 28, "type": "cut", "reach": 1.75, "blow": 0.74, "stam": 12, "guard": 0.85, "w": 1, "h": 3, "value": 90, "weight": 1.3, "cond": true, "rig": "sword",

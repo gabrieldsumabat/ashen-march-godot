@@ -193,7 +193,7 @@ func sell_price(trader_id: String, item: Item) -> int:
 	if item.id == "coin":
 		return item.count
 	var t := TraderDb.get_trader(trader_id)
-	if not item.category() in t.buys or item.def().get("quest", false):
+	if not item.category() in t.buys or item.def().get("quest", false) or item.def().get("no_sale", false):
 		return 0
 	return maxi(1, int(floor(item.value() * float(t.rate))))
 

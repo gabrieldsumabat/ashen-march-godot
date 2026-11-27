@@ -53,3 +53,18 @@ func when_maps_are_asked_for_then_only_built_ones_can_be_raided() -> void:
 	var built := MapDb.built()
 	expect("dunmere" in built)
 	expect_false("abbey" in built, "not built in 3D yet")
+
+
+func when_you_go_up_with_no_weapon_then_you_carry_the_cellar_s_rough_hatchet() -> void:
+	var c := Campaign.new_game(3)
+	c.loadout.unequip("weapon")
+	RaidLaunch.begin(c, "dunmere", "south_ford", 11)
+	expect_eq(c.loadout.item_in("weapon").id, "rough_hatchet")
+	expect_eq(c.loadout.weapon_rig(), "axe", "a real axe in your hand")
+
+
+func when_you_go_up_armed_then_your_own_weapon_stays_in_your_hand() -> void:
+	var c := Campaign.new_game(3)
+	var sword := c.loadout.item_in("weapon")
+	RaidLaunch.begin(c, "dunmere", "south_ford", 11)
+	expect(c.loadout.item_in("weapon") == sword)
