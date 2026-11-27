@@ -282,7 +282,7 @@ func _buildings() -> void:
 					batch.add_box(Vector3(0.15, 0.15, sl), base * Transform3D(Basis(Vector3.RIGHT, sg * th), Vector3(x, rise / 2.0, sg * span / 4.0)), charred)
 		if _is_whole(b) and hw >= 2.6:
 			_windows(b, wood)
-		_doors(b, wood)
+		_doors(b)
 
 
 func _windows(b: Dictionary, wood: bool) -> void:
@@ -336,7 +336,7 @@ func _piece(o: Transform3D, size: Vector3, mat: Material, at: Vector3, yaw: floa
 
 
 ## A door thrown back against the wall where the house still stands, lying in the dirt where it does not.
-func _doors(b: Dictionary, _wood: bool) -> void:
+func _doors(b: Dictionary) -> void:
 	var leaf := Props.wood(0x3a2c1e)
 	var band := Props.iron()
 	var whole := _is_whole(b)

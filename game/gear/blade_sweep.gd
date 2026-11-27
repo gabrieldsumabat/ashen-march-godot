@@ -65,17 +65,7 @@ func _view_hits(space: PhysicsDirectSpaceState3D, prev: PackedVector3Array, cur:
 			q.collide_with_areas = true
 			q.collide_with_bodies = false
 			q.exclude = _exclude
-			var r := space.intersect_ray(q)
-			if r.is_empty():
-				continue
-			var area: Object = r.collider
-			if not area.has_meta("fighter"):
-				continue
-			var f: Fighter = area.get_meta("fighter")
-			if f == owner_fighter or f.dead or _hit.has(f):
-				continue
-			_hit[f] = true
-			found.append({"fighter": f, "zone": area.get_meta("zone"), "point": r.position})
+			_record(space.intersect_ray(q), found)
 
 
 ## Returns [{fighter, zone, point}] for new contacts this frame.
@@ -92,16 +82,20 @@ func step(space: PhysicsDirectSpaceState3D) -> Array:
 		q.collide_with_bodies = false
 		q.hit_from_inside = true
 		q.exclude = _exclude
-		var r := space.intersect_ray(q)
-		if r.is_empty():
-			continue
-		var area: Object = r.collider
-		if not area.has_meta("fighter"):
-			continue
-		var f: Fighter = area.get_meta("fighter")
-		if f == owner_fighter or f.dead or _hit.has(f):
-			continue
-		_hit[f] = true
-		found.append({"fighter": f, "zone": area.get_meta("zone"), "point": r.position})
+		_record(space.intersect_ray(q), found)
 	_prev = cur
 	return found
+
+
+## A ray's hit, if it struck a fighter this blow has not yet struck: added to found.
+func _record(r: Dictionary, found: Array) -> void:
+	if r.is_empty():
+		return
+	var area: Object = r.collider
+	if not area.has_meta("fighter"):
+		return
+	var f: Fighter = area.get_meta("fighter")
+	if f == owner_fighter or f.dead or _hit.has(f):
+		return
+	_hit[f] = true
+	found.append({"fighter": f, "zone": area.get_meta("zone"), "point": r.position})

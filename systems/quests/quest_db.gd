@@ -88,3 +88,17 @@ static func quests_for_item(item_id: String) -> Array[String]:
 			if serves and not q.id in out:
 				out.append(q.id)
 	return out
+
+
+## Whether a quest rolled at camp and saved whole (a daily contract, a bounty) has the shape every
+## one of them has: posted by a trader there is, one objective, and a reward of real items. Each
+## kind checks its own id and objective besides (DailyContracts.is_valid, Bounties.is_valid).
+static func is_rolled(q: Variant) -> bool:
+	if not q is Dictionary or not TraderDb.TRADERS.has(str(q.get("by", ""))) or not q.get("reward") is Dictionary:
+		return false
+	if not q.get("objectives") is Array or (q.objectives as Array).size() != 1 or not q.objectives[0] is Dictionary:
+		return false
+	for pair in q.reward.get("items", []):
+		if not pair is Array or (pair as Array).size() != 2 or not ItemDb.has(str(pair[0])):
+			return false
+	return true

@@ -68,7 +68,7 @@ static func body(skel: Skeleton3D, look: Dictionary, only: Array = []) -> Array[
 	# fists and feet
 	for side in ["l", "r"]:
 		if _wanted("hand_" + side, only):
-			made.append_array(_fist(skel, side, _mat(look, "glove" if look.has("glove") else "skin"), front))
+			made.append_array(_fist(skel, side, _mat(look, "glove" if look.has("glove") else "skin")))
 		if _wanted("foot_" + side, only):
 			made.append_array(_block(skel, "foot_" + side, Vector3(0.13, 0.1, 0.26), _mat(look, "boots"), Vector3(0, 0.0, 0.06), front))
 	return made
@@ -149,7 +149,7 @@ static func _block(skel: Skeleton3D, bone: String, size: Vector3, mat: Material,
 
 
 ## A chunky mitten fist round the palm, and a thumb block on top.
-static func _fist(skel: Skeleton3D, side: String, mat: Material, _front_v: Vector3) -> Array[MeshInstance3D]:
+static func _fist(skel: Skeleton3D, side: String, mat: Material) -> Array[MeshInstance3D]:
 	var hi := skel.find_bone("hand_" + side)
 	var mi_ := skel.find_bone("middle_01_" + side)
 	var ii := skel.find_bone("index_01_" + side)

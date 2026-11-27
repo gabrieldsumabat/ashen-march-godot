@@ -50,6 +50,16 @@ static func button(text: String, accent := Palette.EMBER, px := 15) -> Button:
 	return b
 
 
+## A button for something you may or may not do now: in its colour when you can, greyed out with
+## why not (its tooltip) when you can't.
+static func act(text: String, why: String, accent := Palette.GOOD, px := 13) -> Button:
+	var b := button(text, accent if why == "" else Palette.BORDER, px)
+	b.disabled = why != ""
+	b.tooltip_text = why
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+
 static func hbox(gap := 8) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", gap)

@@ -101,10 +101,7 @@ func _recipe(r: Dictionary) -> Control:
 	if camp.works.level(r.module) < int(r.level):
 		v.add_child(UiKit.label(why, 12, Palette.COLD))
 	h.add_child(v)
-	var b := UiKit.button("Make", Palette.GOOD if why == "" else Palette.BORDER, 13)
-	b.disabled = why != ""
-	b.tooltip_text = why
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var b := UiKit.act("Make", why)
 	b.pressed.connect(func() -> void:
 		if camp.works.craft(r, camp):
 			screen.toast("Made %s." % ItemDb.display_name(r.out), Palette.GOOD)

@@ -91,10 +91,7 @@ func _talent(t: Dictionary) -> Control:
 		v.add_child(UiKit.label("Opens at %d points in this path." % int(TalentDb.TIER_AT[int(t.tier) - 1]), 11, Palette.TEXT_FAINT))
 	h.add_child(v)
 	if rank < int(t.ranks):
-		var b := UiKit.button("Learn", Palette.GOOD if why == "" else Palette.BORDER, 13)
-		b.disabled = why != ""
-		b.tooltip_text = why
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var b := UiKit.act("Learn", why)
 		b.pressed.connect(func() -> void:
 			if p.take(t.id):
 				screen.toast("You have it: %s." % t.name, Palette.GOOD)

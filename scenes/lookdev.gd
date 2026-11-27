@@ -27,8 +27,8 @@ func _ready() -> void:
 	_forest()
 	_grass()
 	_rocks()
-	_person("levy", "", "Idle_FoldArms", CLEARING + Vector3(1.7, 0, -0.6), 230.0)
-	_person("raider", "", "Idle_Shield", CLEARING + Vector3(-1.5, 0, -1.2), 150.0)
+	_person("levy", "Idle_FoldArms", CLEARING + Vector3(1.7, 0, -0.6), 230.0)
+	_person("raider", "Idle_Shield", CLEARING + Vector3(-1.5, 0, -1.2), 150.0)
 	_campfire(CLEARING)
 	_camera()
 
@@ -390,7 +390,7 @@ func _rocks() -> void:
 # ------------------------------------------------------------------ stand-ins for people and props
 
 ## A block-style figure on the shared rig, playing a library animation.
-func _person(look: String, _unused: String, anim: String, at: Vector3, yaw_deg: float) -> Node3D:
+func _person(look: String, anim: String, at: Vector3, yaw_deg: float) -> Node3D:
 	var built := CharacterModel.build()
 	var root: Node3D = built[0]
 	var skel: Skeleton3D = built[1]

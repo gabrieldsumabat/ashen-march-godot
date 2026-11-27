@@ -35,10 +35,7 @@ func _mend_row(it: Item) -> Control:
 	cost.add_child(NeedsView.of_needs(Mending.cost(it), camp.stash.count))
 	v.add_child(cost)
 	h.add_child(v)
-	var b := UiKit.button("Mend", Palette.GOOD if why == "" else Palette.BORDER, 13)
-	b.disabled = why != ""
-	b.tooltip_text = why
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var b := UiKit.act("Mend", why)
 	b.pressed.connect(func() -> void:
 		if Mending.mend(it, camp):
 			Sounds.flat(screen, "metal_ring", -10.0)

@@ -73,19 +73,7 @@ static func build_source(outfit: String, body := "Superhero_Male_FullBody") -> A
 	skel.name = "Skeleton3D"
 	var holder := skel.get_parent()
 	holder.name = "Armature"
-	var ap := AnimationPlayer.new()
-	root.add_child(ap)
-	ap.root_node = ap.get_path_to(holder.get_parent())
-	ap.add_animation_library("", _lib)
-	if _mx == null and ResourceLoader.exists(MX_LIB):
-		_mx = load(MX_LIB)
-	if _mx:
-		ap.add_animation_library("mx", _mx)   # Mixamo clips baked onto this skeleton (tools/bake_mixamo.gd)
-	if _au == null and ResourceLoader.exists(AU_LIB):
-		_au = load(AU_LIB)
-	if _au:
-		ap.add_animation_library("au", _au)   # hand-authored moves (tools/author_anims.gd)
-	return [root, skel, ap]
+	return [root, skel, _player(root, skel)]
 
 
 static func head_only(mesh: Mesh, skin: Skin) -> ArrayMesh:

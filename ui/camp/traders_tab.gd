@@ -205,10 +205,9 @@ func _silver_good(tid: String, i: int, e: Dictionary) -> Control:
 	v.add_child(NeedsView.of_silver(price, camp.coin))
 	v.add_child(UiKit.label("%d left" % camp.trade.silver_left(tid, i), 11, Palette.TEXT_FAINT))
 	h.add_child(v)
-	var b := UiKit.button("Buy", Palette.GOLD if why == "" else Palette.BORDER, 13)
-	b.disabled = why != ""
-	b.tooltip_text = why if why != "" else "%s for %d silver" % [ItemDb.display_name(e.item), price]
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var b := UiKit.act("Buy", why, Palette.GOLD)
+	if why == "":
+		b.tooltip_text = "%s for %d silver" % [ItemDb.display_name(e.item), price]
 	b.pressed.connect(func() -> void:
 		if camp.trade.buy_for_silver(tid, i, camp):
 			Sounds.flat(screen, "coin", -6.0)
@@ -273,10 +272,7 @@ func _stock_row(tid: String, i: int, e: Dictionary) -> Control:
 	if because != "":
 		v.add_child(UiKit.label(because, 12, Palette.COLD))
 	h.add_child(v)
-	var buy := UiKit.button("Barter", Palette.GOOD if why == "" else Palette.BORDER, 13)
-	buy.disabled = why != ""
-	buy.tooltip_text = why
-	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var buy := UiKit.act("Barter", why)
 	buy.pressed.connect(func() -> void:
 		if camp.trade.buy(tid, i, camp):
 			Sounds.flat(screen, "cloth", -6.0)
