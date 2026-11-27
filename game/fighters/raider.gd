@@ -205,6 +205,7 @@ var _role_was := ""
 # what he notices
 var awareness := 0.0
 var sees_target := false
+var party_sees := false       # one of his party who fights the same foe sees him (Senses.party_knows)
 var last_seen := Vector3.ZERO
 var lost_t := 0.0
 var looking := false
@@ -263,12 +264,16 @@ func retarget(t: Fighter) -> void:
 
 # ------------------------------------------------------------------ director control
 
+## He joins the fight. Whoever set him on it has shown him where you are, so he makes for you,
+## not for the last place he himself saw you (which may be nowhere near, or nowhere at all).
 func engage() -> void:
 	if engaged or dead:
 		return
 	engaged = true
 	looking = false
 	lost_t = 0.0
+	if target and is_instance_valid(target) and target.is_inside_tree():
+		last_seen = target.global_position
 	next_attack = now() + randf_range(0.3, 0.8)
 	noticed.emit(self)
 
@@ -277,6 +282,7 @@ func disengage() -> void:
 	if dead or not engaged:
 		return
 	engaged = false
+	party_sees = false
 	standoff = 0
 	release_token(self)
 
@@ -451,14 +457,16 @@ func _spot_near(at: Vector3, radius: float) -> Vector3:
 	return at
 
 
-## Fighting, he has lost sight of you: to where he saw you last, at a run, and if you are not
-## there he gives up the fight and searches round about. Returns true while he is about it.
+## Fighting, he has lost sight of you: to where he saw you last, at a run and looking where he
+## goes (so he sees you again as he comes round), and if you are not there he gives up the fight
+## and searches round about. Returns true while he is about it.
 func _hunt_lost(dt: float) -> bool:
 	lost_t += dt
 	var to := last_seen - global_position
 	to.y = 0.0
 	if to.length() > 1.5 and lost_t < LOSE_AFTER:
 		var way := _way_to(last_seen)
+		_face(way, dt, 8.0)
 		_idle_move(way * SPEED * 1.2, dt)
 		return true
 	disengage()
@@ -963,7 +971,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if layout and state != "flee":
 		_sense(dt)
-		if not sees_target and state != "attack" and state != "hurt" and state != "down" and _hunt_lost(dt):
+		if not sees_target and not party_sees and state != "attack" and state != "hurt" and state != "down" and _hunt_lost(dt):
 			_locomotion()
 			return
 	var to := target.global_position - global_position

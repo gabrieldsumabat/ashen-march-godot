@@ -112,3 +112,17 @@ func when_a_comrade_lies_fresh_and_near_then_finding_him_alarms_a_man() -> void:
 	expect(Senses.body_alarms(8.0, 20.0))
 	expect_false(Senses.body_alarms(20.0, 20.0), "too far to make out")
 	expect_false(Senses.body_alarms(8.0, 400.0), "long dead: nothing new")
+
+
+func when_one_of_a_fighting_party_sees_you_then_all_of_it_knows_where_you_are() -> void:
+	var you := 7
+	expect(Senses.party_knows([[false, you], [true, you], [false, you]], you))
+
+
+func when_none_of_the_party_sees_you_then_they_must_hunt_for_you() -> void:
+	var you := 7
+	expect_false(Senses.party_knows([[false, you], [false, you]], you))
+
+
+func when_his_mate_sees_only_the_man_he_himself_fights_then_that_tells_him_nothing_of_you() -> void:
+	expect_false(Senses.party_knows([[true, 9], [false, 7]], 7))

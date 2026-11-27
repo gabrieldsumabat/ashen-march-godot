@@ -105,3 +105,17 @@ const BODY_FRESH := 150.0      # seconds a body is fresh enough to alarm him
 ## Whether a fallen comrade this far off, this many seconds dead, alarms him.
 static func body_alarms(dist: float, dead_for: float) -> bool:
 	return dist <= BODY_SEEN and dead_for <= BODY_FRESH
+
+
+# ------------------------------------------------------------------ the party
+# A party in a fight shares what it sees: while any one of them sees the man they fight, he calls
+# where he is, and all of them know it. Only when none of them sees him do they hunt for him.
+
+
+## Whether a man knows where his foe is from his party. sightings: one [sees, foe id] for each of
+## them fighting; foe_id: the one he fights.
+static func party_knows(sightings: Array, foe_id: int) -> bool:
+	for s: Array in sightings:
+		if s[0] and int(s[1]) == foe_id:
+			return true
+	return false

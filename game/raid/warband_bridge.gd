@@ -136,11 +136,32 @@ func _physics_process(dt: float) -> void:
 		elif b.engaged:
 			if deal:
 				_deal_roles(b, list)
+			_share_sight(list)
 			_watch_for_disengage(b, list, dt)
 		else:
 			_walk(b, list)
 		_report(b, list)
 		_update_pips(b, list)
+
+
+## A party in a fight shares what it sees (Senses.party_knows): while any of them sees the man
+## they fight, every one of them knows where he is, and none goes off to search for him.
+func _share_sight(list: Array) -> void:
+	var sightings := []
+	for r in list:
+		if _fights(r):
+			sightings.append([r.sees_target, r.target.get_instance_id()])
+	for r in list:
+		if not _fights(r):
+			continue
+		r.party_sees = Senses.party_knows(sightings, r.target.get_instance_id())
+		if r.party_sees:
+			r.last_seen = r.target.global_position
+			r.lost_t = 0.0
+
+
+static func _fights(r: Variant) -> bool:
+	return r != null and is_instance_valid(r) and not r.dead and r.engaged and r.target != null and is_instance_valid(r.target)
 
 
 ## The parts in a fight are dealt out afresh each second: the one best placed presses, the next
