@@ -1310,6 +1310,7 @@ func _may_strike(dist: float, flanked: bool) -> bool:
 ## feint by his kind, and the tell: a shout, and for a heavy a flare along the weapon
 ## (Fx.heavy_glint). Its breath is paid as it falls (_attack_step), so a feint costs him nothing.
 func _start_attack() -> void:
+	raise_guard(false)   # a man swinging is open: his guard (a line's shield, held until you are in reach) comes down
 	atk_heavy = randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
 	if role == "harry":
 		harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
