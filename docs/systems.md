@@ -2,7 +2,25 @@
 
 How the game is put together in code, system by system, so each one can be fleshed out on its
 own. The logic lives in `systems/` and never touches the scene tree; the Godot side (`game/`,
-`ui/`, `scenes/`, `scripts/`) only shows it and feeds it events.
+`ui/`, `scenes/`) only shows it and feeds it events.
+
+**Where things are** (tidied 2026-11-27):
+
+| Folder | What is in it |
+|---|---|
+| `systems/<raid, quests, director, campaign, items, party, common>/` | The rules, pure logic, tested headless |
+| `game/` | The Game autoload (`game_state.gd`), `args.gd` (the command line), `fx.gd`, `controls.gd`, audio |
+| `game/fighters/` | Fighter, Player, Raider, Wolf, their block bodies and armour, the authored moves |
+| `game/gear/` | Weapons and shields: the movesets (`weapons.gd`), the models, the first-person arms and shield |
+| `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, brawls, props; `world/` builds the map and its sky |
+| `ui/` | The palette, kit, grids and item art; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
+| `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
+| `tests/` | One folder per system, mirroring `systems/` |
+
+**Reusable pieces to reach for:** `MapDb.zone`, `zone_name`, `church_zone`, `captive_name`, `built`
+for map facts; `RaidLaunch.begin` to start a raid from a campaign; `Warband.of` and `follow` to
+make a party; `QuestGoal.of(kind)` for what an objective counts and says; `TraderService.make` for
+a trader's panel; `Args` for any command-line option.
 
 ## Rules for the code (decided 2026-11-26)
 
@@ -23,9 +41,16 @@ The map is static; the loot is dynamic. A built map is the browser version's til
 |---|---|
 | `tile_layout.gd` | A map's tiles (grass, dirt, floors, walls, trees, water...), world and tile positions, what is solid or opaque, sight lines, and routes round walls and trees (Godot's A* grid, straightened) |
 | `layout_places.gd` | Turns a layout into what MapDb hands out: named buildings, containers with stable ids (`smithy_toolbox`, `strongroom_coffer`), zones, anchors for the director |
-| `map_db.gd` | The maps. A built map names its layout and adds, in tiles, what the layout can't say: exits and their rules, locked rooms, quest items, captives, the boss, tracks cut through the woods |
+| `map_db.gd` | The maps. A built map names its layout and adds, in tiles, what the layout can't say: exits and their rules, locked rooms, quest items, captives, the boss, tracks cut through the woods, the day the church's two sides come (`church_sides_from`). Lookups for zones, the church, captives and the built maps |
 | `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places captives, picks the weather and the day's event |
-| `raid_state.gd` | The raid in progress: the clock and dusk, exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
+| `raid_state.gd` | The raid in progress: the clock, dusk and the sky's turn (`sky()`), exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
+| `footwork.gd` | How a man moves about you between blows: a short intention (hold, drift, dart in, give ground, rush), kept for a beat |
+
+**Starting a raid** (`systems/campaign/raid_launch.gd`, `RaidLaunch.begin`): the one way a raid
+begins, from the camp and from the raid scene run on its own. It rolls the raid for the campaign
+(abundance, rescued captives, spent quest items, the casket rule) and sets up its director with
+everything the campaign knows (gangs, the church's holder, the Host's notice, Ghost, the sides
+that let you be).
 | `raid_result.gd` | How one member's raid ended, handed to their campaign |
 | `body.gd` | The body in seven parts (the browser version's): head, chest, belly, arms, legs, each with its own health; light and heavy bleeds, broken limbs, ruined parts that pass their hurt on; what each medicine does |
 | `vitals.gd`, `item_use.gd` | Hunger and thirst in a raid; eating, drinking, binding and setting wounds, sharpening; the quick-use numbers and H |
@@ -51,10 +76,11 @@ limb (a splint sets it); a surgeon's roll brings a ruined limb back, smaller. Br
 legs slow you, arms slow your blows and guard. Wounds go home with you and mend a third each
 night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
 
-**3D side:** `game/raid/raid_scene.gd` runs the raid. `game/raid/world/` builds the map from its
-tiles as the browser version drew it: `tile_world.gd` (ground, walls, roofs, windows, doors, water,
-props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stones, drawn in chunks),
-`props.gd`, `world_tex.gd` (textures and materials), `mesh_kit.gd`, and the shaders.
+**3D side:** `game/raid/raid_scene.gd` (`RaidScene`) runs the raid. `game/raid/world/` builds the
+map from its tiles as the browser version drew it: `tile_world.gd` (ground, walls, roofs, windows,
+doors, water, props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stones,
+drawn in chunks), `props.gd`, `world_tex.gd` (textures and materials), `mesh_kit.gd`,
+`raid_sky.gd` (the sky, sun and air through the raid), and the shaders.
 `container_prop.gd`, `exit_marker.gd` and `captive_prop.gd` are the glowing markers.
 
 **Next steps:** St Osyth's Abbey and Aldric's Hold (their layouts are already exported to
@@ -64,11 +90,12 @@ props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stone
 
 | File | What it does |
 |---|---|
-| `trader_db.gd` | The five fixed traders: how each is unlocked, their work in the cellar, what they want, and their barters |
+| `trader_db.gd` | The five fixed traders: how each is unlocked, their work in the cellar, what they want, their barters, their services (tending, the church, mending, retraining) and the news of their arrival |
 | `trade_book.gd` | A trader's level of trade (their cellar work), what a barter costs at that level, daily limits, barters opened by quests, selling for silver |
 | `quest_db.gd` | The story quests |
 | `quest_log.gd` | Quest state (locked, active, ready, done), progress from raid events, claiming rewards |
-| `daily_contracts.gd` | Two small contracts each morning: a hunt and an errand |
+| `goals/*.gd` | Each kind of objective (`QuestGoal.of(kind)`): how far along it is, how it reads, what it wants, what claiming takes. One small class each, so a new kind is a new file |
+| `daily_contracts.gd` | Two small contracts each morning: a hunt (the built maps take it in turns) and an errand |
 
 **Unlocks:** Maud from the start and Ysolde on day 3 (time); Osric by rescuing him from his
 smithy (rescue); Brother Anselm by paying the Order his ransom (ransom); Sergeant Brand by
@@ -102,7 +129,9 @@ all are in. Needs, costs and rewards are shown as item pictures.
 get out alive, rescue, pay a ransom, larder portions, reach a day, build the cart. Kills and
 visits count even if you die; getting out and rescues count only if you get out.
 
-**UI:** `ui/camp/traders_tab.gd` and `ui/camp/quests_tab.gd`.
+**UI:** `ui/camp/traders_tab.gd` and `ui/camp/quests_tab.gd`. What a trader does besides barter is
+a panel of its own in `ui/camp/services/` (`TraderService.make`), named in the trader's entry: a
+new service is one panel and one word in `TraderDb`.
 
 **Next steps:** more quests per trader and story beats that change the world; trader dialogue;
 the camp crafting and upgrades from the browser version.
@@ -119,7 +148,8 @@ The director generates and controls the factions, in the campaign and on the map
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
 | `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud, hold a gate, feed. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals and notables, makes everyone bolder at dusk, resolves fights between parties far from players |
-| `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the Order arrives on day 8 |
+| `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the church (`RaidChurch`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail), the bandit gangs (`RaidGangs`: the hall, scouts, escalation, feuds) and the wolves (`RaidWolves`) |
+| `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the church's two sides come on the day a map's entry names |
 | `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
 
 **Bandit gangs** (decided 2026-11-26): the bandits are four gangs, each with a name, a boss, one
@@ -160,7 +190,7 @@ surcoats with a hart. Killed by them, you keep your kit; they keep the silver yo
 third of your purse as ransom (`Campaign.ransomed`).
 
 **Wolves** (decided 2026-11-26): packs of three start at the map's dens (Dunmere has three, where
-the browser version had them) and prowl closer as the light goes. A wolf (`scripts/wolf.gd`, a
+the browser version had them) and prowl closer as the light goes. A wolf (`game/fighters/wolf.gd`, a
 Raider with a block body, a gait that rocks front to back, and a voice from the synth) is quick and
 cannot guard; one holds your eye in front while the rest go for your back; a wolf you face circles
 instead of biting unless you are busy swinging or reeling; it crouches, lunges and bites at the
@@ -189,7 +219,7 @@ close you can come before it commits, and how easily it breaks.
 | flank | one presses, two flank, the rest hold | 2 | works round you |
 | skirmish | one holds, the rest flank | 2 | circles; breaks easily |
 
-**Roles** (`scripts/raider.gd`, as the browser version's squads): press comes at you face to face;
+**Roles** (`game/fighters/raider.gd`, as the browser version's squads): press comes at you face to face;
 flank goes wide round to your side or back and strikes only from there (or when you are busy with
 another, or he is the last); hold stands off at 6.5 m and closes 0.45 m a second, striking only in
 reach; past four men the rest wait out of it (but for a rush). The parts are dealt afresh each
@@ -396,8 +426,10 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 | `icons.gd` | Vector icons drawn in code, for icon-led quests and prompts |
 | `ui_kit.gd` | Panels, labels, buttons, meters and pips |
 | `item_art.gd` | How an item tile is drawn: its picture, a short name in the corner, category tint, value-tier underline, quest star, found-in-raid dot, wear bar |
+| `item_tile.gd` | One item drawn as a tile with its tooltip, for lists (barters, relics, mending, makings) |
 | `grid_view.gd`, `slot_view.gd` | Grids and equipment slots with drag and drop (green where it fits, red where it doesn't) |
-| `camp/*.gd` | The camp: top bar, kit and stash, traders, quests, journey, choosing a raid |
+| `camp/*.gd` | The camp: top bar, kit and stash, traders, quests, journey, you, choosing a raid |
+| `camp/services/*.gd` | What a trader does besides barter, one panel each: tending, the church, mending, retraining |
 | `raid/raid_hud.gd` | The raid HUD: clock, compass, exits list (O), prompts, the body diagram, meters, messages, the enemy under the crosshair, the parchment map (M) |
 | `raid/inventory_screen.gd` | The Tarkov-style screen (Tab, or searching): you (body and equipment) on the left, your belt, pack and pouch in the middle, the chest or body on the right; a body shows everything he wore (`gear_slot_view.gd`) |
 | `item_pictures.gd` | Every item's picture, drawn in code as the browser version drew it |

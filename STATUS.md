@@ -1,6 +1,6 @@
 # Ashen March: status
 
-Last updated 2026-11-26.
+Last updated 2026-11-27.
 
 The design docs in `docs/` describe what the game is meant to become; this file says what
 exists today. [docs/systems.md](docs/systems.md) explains how the code is organised.
@@ -62,17 +62,39 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-592 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+623 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
+
+### The code (tidied 2026-11-27)
+
+A pass to make the systems solid before the maps and quests grow, with no change to how the game
+plays:
+- **One way to start a raid** (`RaidLaunch`): the raid scene run on its own now rolls exactly what
+  the camp would, on any map (`--map=`, `--start=`, `--seed=`).
+- **Maps as data:** what a map is (its church, the day the church's two sides come, its zones and
+  captives) is asked of `MapDb`; no map is named in the code.
+- **Quest objectives as kinds** (`systems/quests/goals/`) and **trader services as panels**
+  (`ui/camp/services/`), each a small class of its own.
+- **The raid director split by faction:** the church, the Host, the gangs and the wolves are parts
+  of their own beside it (`systems/director/in_raid/`); 40 seeds gave the same raids before and
+  after.
+- **The bridge keeps only bodies:** stance, kits and each side's look and drill are in `systems/`.
+- **The raid scene stands alone** (no longer built on the look-dev scene), with `RaidSky`; `Args`
+  reads every command-line option.
+- **The fighters' longest functions are broken up:** the enemy's 370-line update is a dozen named
+  steps, his footwork is tested logic (`Footwork`), and the player's swing and movement are split.
+- **Dead code gone**, and `scripts/` folded into `game/fighters/` and `game/gear/`.
+
+[docs/systems.md](docs/systems.md) has the folder map and the reusable pieces.
 
 ### Combat (working, tuned by feel)
 
-- **Four weapons**, each with its own light chain and heavies. Weight affects speed, breath and
-  how hard a blocked blow knocks you back. Your kit's weapon picks the rig: the arming sword and
-  falchion use the sword, the hatchet and bearded axe the axe, the spears the spear, the
-  longsword and greatsword the greatsword.
+- **Twenty weapons on nine movesets** (`Weapons.ALL`: sword, axe, spear, greatsword, knife, mace,
+  staff, polearm, estoc), each moveset with its own light chain and heavies; a weapon's numbers
+  scale its moveset. Weight affects speed, breath and how hard a blocked blow knocks you back.
+  The first four movesets:
 
-  | Weapon | Weight | Lights | Heavies |
+  | Moveset | Weight | Lights | Heavies |
   |---|---|---|---|
   | Arming sword | 1.0 | `diag_r`, `diag_l`, `right`, `thrust` | `right_heavy`, `left_heavy` |
   | Bearded axe | 1.2 | `diag_r`, `diag_l`, `over` | `over`, `right_heavy` |
@@ -114,7 +136,6 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
   - Lighting is tuned by captures only: the forest floor is dim under the trees.
   - Parties clash often around the green, where looters and patrols meet: in one test five
     enemies fell to each other in the first 40 seconds. Untuned.
-  - Wolves have no body, so they never appear in the 3D raid.
   - Enemies fighting you chase you in a straight line and can catch on walls inside buildings.
   - Hits to the head from behind are brutal (a Host halberdier took 94 health): the arena's
     tuning, not yet checked against raid pacing.
@@ -125,8 +146,9 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
   39° a frame after the impact on the rebuilt swings. Some wind-ups put a large forearm near the
   camera.
 - **Hit counts vary** in bot fights against the halberdier (6 to 12 sword hits).
-- **Leftover code:** the bot's `SWING` debug line; the unused `fp_swings` and
-  `tools/bake_swing_paths.gd`.
+- **The fighters have no headless tests.** Player and Raider are checked by the arena (`--bot`,
+  `--duel`, `--versus`) and by raids with `--trace --smite`; their rules that are pure logic live
+  in `systems/` and are tested there.
 
 ## Next up
 
@@ -188,10 +210,13 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--search=<text>` | The traders tab opens searching every trader for that |
 | `--no-save` | Never write the save (captures and checks) |
 
-**Raid test options** (with `res://scenes/raid.tscn`, which rolls its own raid when run directly):
+**Raid test options** (with `res://scenes/raid.tscn`, which rolls its own raid when run directly,
+as the camp would: RaidLaunch, on your save's campaign):
 
 | Option | What it does |
 |---|---|
+| `--map=<id>`, `--start=<id>` | The map and the way in (the first built map and its first way in otherwise) |
+| `--seed=N` | The raid's seed (7 otherwise) |
 | `--at=x,z`, `--face=deg` | Start somewhere else, facing a direction |
 | `--still` | The player takes no input (steady captures) |
 | `--trace` | Prints every party's state every five seconds |
@@ -199,7 +224,8 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--hurt` | Start with a bleed, a heavy bleed and a broken leg |
 | `--map` | Open the map at once |
 | `--smite` | Every 4 s the nearest enemy falls (checks kills and bodies) |
-| `--church=order\|mamluks` | That side holds Dunmere's church; the other comes against it |
+| `--church=order\|mamluks` | That side holds the map's church; the other comes against it |
+| `--free` | Cut the nearest captive loose at once |
 | `--notice=N`, `--breaks=N` | How well the Host knows you (0 to 100), and how often you have broken through |
 
 **Arena options** (after `--`): `--time=day|dusk|night`, `--weapon=`, `--wave=N`, `--duel`,
