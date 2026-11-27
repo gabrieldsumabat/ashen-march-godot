@@ -9,18 +9,20 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 | Folder | What is in it |
 |---|---|
 | `systems/<raid, quests, director, campaign, items, party, common>/` | The rules, pure logic, tested headless |
-| `game/` | The Game autoload (`game_state.gd`), `args.gd` (the command line), `fx.gd`, `controls.gd`, audio |
-| `game/fighters/` | Fighter, Player, Raider, Wolf, their block bodies and armour, the authored moves |
+| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd`, audio |
+| `game/fighters/` | Fighter, Player, Raider, Wolf, a `Blow` between them, their block bodies and armour, the authored moves |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`), the models, the first-person arms and shield |
-| `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, brawls, props; `world/` builds the map and its sky |
-| `ui/` | The palette, kit, grids and item art; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
+| `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
+| `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
 | `tests/` | One folder per system, mirroring `systems/` |
 
 **Reusable pieces to reach for:** `MapDb.zone`, `zone_name`, `church_zone`, `captive_name`, `built`
 for map facts; `RaidLaunch.begin` to start a raid from a campaign; `Warband.of` and `follow` to
 make a party; `QuestGoal.of(kind)` for what an objective counts and says; `TraderService.make` for
-a trader's panel; `Args` for any command-line option.
+a trader's panel; `Muster.man` and `dress` to give a party bodies; `Blow` to strike a man;
+`Loadout.pick_up` to take something up; `Shapes` for block meshes; `Fighter.now` (game time, never
+the wall clock) and `map_pos`; `Args` for any command-line option.
 
 ## Rules for the code (decided 2026-11-26)
 
@@ -281,7 +283,9 @@ the other comes in by a road partway through, gathers in sight of it and goes in
 (`AssaultObjective`; on its way it fights only the holders, `may_fall_out`). Once one side's party is
 beaten both pull back, the winners stripping what they can carry first, and the church stands empty.
 Between raids the power swings but stays even (over 200 campaigns the Order held it 53% of days,
-changing hands about four times in 20 days). The Order always fights as a line, its first man
+changing hands about four times in 20 days). Face to face the Order is the stronger, about 6 to 4: over
+400 arena rounds (`--faction=mamluks --versus=order`, mustered as a raid musters them, on game time)
+it won 221 to 149, with 30 that ran out of time. The Order always fights as a line, its first man
 its captain, shoulder to shoulder (1.15 m), shields up as it walks in; the Sultan's light men
 harry (dart in, one committed blow, out and round), their heavy men break a line. **Standing**
 (`Standing`): -100..100 with each side, one at a time (a gain with one costs half as much with the

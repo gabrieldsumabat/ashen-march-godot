@@ -62,7 +62,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-623 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+627 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
@@ -84,6 +84,10 @@ plays:
 - **The fighters' longest functions are broken up:** the enemy's 370-line update is a dozen named
   steps, his footwork is tested logic (`Footwork`), and the player's swing and movement are split.
 - **Dead code gone**, and `scripts/` folded into `game/fighters/` and `game/gear/`.
+- **A second pass:** fighters keep game time, not the wall clock (`GameClock`); the arena musters
+  its sides as a raid does (`Muster`); a blow is a `Blow`, not nine arguments; one base for item
+  slots (`ItemSlot`), one rule for picking things up (`Loadout.pick_up`), one set of block meshes
+  (`Shapes`); retraining and setting out are the campaign's, not the UI's.
 
 [docs/systems.md](docs/systems.md) has the folder map and the reusable pieces.
 
@@ -232,6 +236,11 @@ as the camp would: RaidLaunch, on your save's campaign):
 `--bot`, `--passive`, `--turtle`, `--heavy`, `--drill=light|heavy`, `--only=<cut>`,
 `--slow=<scale>`. `--faction=<side>` with `--versus=<side>` and `--rounds=N`: two sides' parties fight
 each other, printing who won each round (VERSUS lines). `--shield=`, `--foe-shield=`, `--item=`.
+
+**Balance checks run faster than real time:** fighters keep game time (`GameClock`), so a headless
+arena with Godot's `--fixed-fps 60` (before `--path`) plays the same fights about twelve times
+faster, and several can run at once without tilting each other. Give it a few hundred rounds:
+sixteen is too few to tell 6 to 4 from 7 to 3.
 
 
 **Captures:** `tools/shot.gd` saves frames, for example
