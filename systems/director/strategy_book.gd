@@ -37,10 +37,10 @@ const STRATEGIES := {
 ## to a wary party that has seen you before it sets on you. break_chance: the odds fodder run when
 ## their elite falls.
 const TACTICS := {
-	"line": {"label": "holds a line", "attackers": 2, "crowd": 6.0, "break_chance": 0.6},
-	"rush": {"label": "rushes", "attackers": 3, "crowd": 8.0, "break_chance": 0.25},
-	"flank": {"label": "flanks", "attackers": 2, "crowd": 7.0, "break_chance": 0.5},
-	"skirmish": {"label": "skirmishes", "attackers": 2, "crowd": 4.5, "break_chance": 0.8},
+	"line": {"label": "holds a line", "says": "close up and come on in a line", "attackers": 2, "crowd": 6.0, "break_chance": 0.6},
+	"rush": {"label": "rushes", "says": "rush you", "attackers": 3, "crowd": 8.0, "break_chance": 0.25},
+	"flank": {"label": "flanks", "says": "spread out to flank you", "attackers": 2, "crowd": 7.0, "break_chance": 0.5},
+	"skirmish": {"label": "skirmishes", "says": "circle, looking for an opening", "attackers": 2, "crowd": 4.5, "break_chance": 0.8},
 	"harry": {"label": "harries", "attackers": 3, "crowd": 6.0, "break_chance": 0.5},
 }
 
@@ -154,6 +154,11 @@ const HEAVY := ["marauder", "halberdier", "knight"]
 
 ## Past this many in a fight the rest wait their turn (all but a rush).
 const MOST_IN_A_FIGHT := 4
+
+
+## What the log says a party does when it commits to this tactic ("they ...").
+static func says(tactic: String) -> String:
+	return str(TACTICS.get(tactic, {}).get("says", "come on"))
 
 
 ## How many of a party may swing at you at once.

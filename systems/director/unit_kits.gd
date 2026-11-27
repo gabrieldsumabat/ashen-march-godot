@@ -52,6 +52,14 @@ const FACTION_KITS := {
 			"legs": [["padded_chausses", 1.0]], "belt": [["leather_belt", 1.0]]},
 	},
 }
+## What a leader wears over his kind's kit: a boss or captain in mail and a helm, a lieutenant in a helm.
+const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
+	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
+const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
+## The Duke's Host once it knows what you are (HostNotice "armed"): its men come in mail and helms,
+## and its one-handed men with maces, hammers and big shields.
+const HOST_ARMED := {"body": [["mail_hauberk", 0.7], ["brigandine", 0.3]], "head": [["kettle_helm", 0.5], ["bascinet", 0.3], ["nasal_helm", 0.2]], "legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
+const HOST_ARMED_HANDS := {"weapon": [["flanged_mace", 0.4], ["war_hammer", 0.3], ["arming_sword", 0.3]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.4]]}
 const WEAR := Vector2(0.25, 0.8)
 const REACH_SPAN := Vector2(0.7, 1.3)   # how far a carried weapon stretches or shortens a man's reach
 const HARM_SPAN := Vector2(0.5, 1.6)    # and how much harder or lighter it makes his blows
@@ -88,6 +96,27 @@ static func roll(unit: String, dice: Dice, overrides := {}) -> Dictionary:
 ## A faction's kit for one of its men, over his kind's (FACTION_KITS): slot -> choices.
 static func faction_kit(faction: String, unit: String) -> Dictionary:
 	return FACTION_KITS.get(faction, {}).get(unit, {})
+
+
+## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's; the
+## Host's heavier kit once it knows you (host_armed); a boss or captain in mail and a helm, a lieutenant
+## in a helm (index: his place in the party, 0 its leader).
+static func overrides(b: Warband, unit: String, index: int, host_armed: bool) -> Dictionary:
+	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit)
+	if b.faction == "host" and host_armed:
+		kit = kit.merged(HOST_ARMED, true)
+		if not two_handed(unit) and not FactionDb.is_beast(unit):
+			kit = kit.merged(HOST_ARMED_HANDS, true)
+	if index == 0 and b.leader_rank in ["boss", "captain"]:
+		kit = kit.merged(BOSS_KIT, true)
+	elif index == 0 and b.leader_rank == "lieutenant":
+		kit = kit.merged(LIEUTENANT_KIT, true)
+	return kit
+
+
+## Whether a man of this kind fights two-handed (his usual weapon takes both hands: no shield).
+static func two_handed(unit: String) -> bool:
+	return bool(ItemDb.def(main_weapon(unit)).get("two_hand", false)) if main_weapon(unit) != "" else false
 
 
 ## What a kit weighs, in kg.

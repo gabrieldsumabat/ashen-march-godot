@@ -142,6 +142,14 @@ func engage_range() -> float:
 	return StrategyBook.engage_range(tactic, aggression)
 
 
+## How it meets you once it has seen you: 0 it fights; 1 it warns you off (wary); 2 it gives ground
+## (timid). Given cause (provoked), or of a side that sets on you on sight (hostile_sides), it fights.
+func stance(provoked: bool, hostile_sides: Array) -> int:
+	if provoked or aggression >= 2 or faction in hostile_sides:
+		return 0
+	return 1 if aggression == 1 else 2
+
+
 ## How messages name the party: "Black Tom's men", its gang ("the Gallows Lot"), or its faction.
 func display_name() -> String:
 	return Wording.sentence(called())

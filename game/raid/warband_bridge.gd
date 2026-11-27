@@ -23,8 +23,6 @@ const PIP_RANGE := 40.0
 const LEAVE_UNSEEN := 25.0
 const STRAGGLE := 5.0
 const WAYPOINT_REACHED := 1.4
-## What the HUD says a party does when it commits, by tactic.
-const TACTIC_SAY := {"line": "close up and come on in a line", "rush": "rush you", "flank": "spread out to flank you", "skirmish": "circle, looking for an opening"}
 
 var scene: Node3D
 var director: RaidDirector
@@ -38,14 +36,6 @@ var _dice: Dice
 var brawls: Brawls
 var _brawl_t := 0.0
 const BRAWL_EVERY := 0.5
-const ORDER_GUARD := 0.2       # how much better the Order's men are at guarding and parrying
-const LINE_SPACINGS := {"order": 1.15}   # the Order stands shoulder to shoulder, shields overlapping
-const SHIELD_MARKS := {"order": "cross", "host": "fess"}   # a device on a side's shields (ShieldModel)
-const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
-	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
-const HOST_ARMED := {"body": [["mail_hauberk", 0.7], ["brigandine", 0.3]], "head": [["kettle_helm", 0.5], ["bascinet", 0.3], ["nasal_helm", 0.2]], "legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
-const HOST_ARMED_HANDS := {"weapon": [["flanged_mace", 0.4], ["war_hammer", 0.3], ["arming_sword", 0.3]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.4]]}
-const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
 var _roles_t := 0.0
 const ROLES_EVERY := 1.0
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
@@ -53,8 +43,6 @@ var _provoked := {}           # band id -> true once a wary or timid party has b
 var _casket_taken := false
 var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
 var _horn_after := {}              # band id -> raid seconds before it may blow again
-const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from seeing you to the horn
-const HORN_AGAIN := 30.0
 const CASKET_SEEN := 40.0     # metres off the church's holders see you take the casket
 const SWORN_HELP := 30.0      # a party sworn to you this near a fight of yours comes to your side
 var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
@@ -98,14 +86,14 @@ func spawn(b: Warband) -> void:
 		r.target = player
 		r.engaged = false
 		r.role = roles[i]
-		r.kit = UnitKits.roll(r.kind, _dice, kit_overrides(b, r.kind, i))
+		r.kit = UnitKits.roll(r.kind, _dice, UnitKits.overrides(b, r.kind, i, director.host.sends_heavier()))
 		r.friendly = b.faction in director.lets_be
 		if b.style != "":
 			r.shirt = GangStyles.colour(b.style)
 		elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):
 			r.shirt = Color(str(FactionDb.FACTIONS[b.faction].livery))
-		r.shield_paint = Color("e4e7ea") if b.faction == "order" else r.shirt
-		r.shield_mark = str(SHIELD_MARKS.get(b.faction, ""))
+		r.shield_paint = FactionDb.shield_paint(b.faction, r.shirt)
+		r.shield_mark = FactionDb.shield_mark(b.faction)
 		scene.add_child(r)
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)
@@ -116,21 +104,6 @@ func spawn(b: Warband) -> void:
 		r.provoked.connect(_on_provoked.bind(b.id))
 		list.append(r)
 	bodies[b.id] = list
-
-
-## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's
-## (the Host's mail and helms); a boss in mail and a helm, a lieutenant in a helm (index: his place).
-func kit_overrides(b: Warband, unit: String, index := -1) -> Dictionary:
-	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else UnitKits.faction_kit(b.faction, unit)
-	if b.faction == "host" and director.host.notice and director.host.notice.at_least("armed"):
-		kit = kit.merged(HOST_ARMED, true)   # it knows what you are: its men come ready for you
-		if not (str(Raider.TYPES.get(unit, {}).get("weapon", "")) in Raider.TWO_HANDED) and not FactionDb.is_beast(unit):
-			kit = kit.merged(HOST_ARMED_HANDS, true)
-	if index == 0 and b.leader_rank in ["boss", "captain"]:
-		kit = kit.merged(BOSS_KIT, true)
-	elif index == 0 and b.leader_rank == "lieutenant":
-		kit = kit.merged(LIEUTENANT_KIT, true)
-	return kit
 
 
 ## A boss's or lieutenant's health, his name over his head; a gang's way of fighting; the sash of
@@ -164,9 +137,10 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 		GangLooks.surcoat(r)
 	if b.faction == "mamluks":
 		GangLooks.turban(r)
-	if b.faction == "order":   # defensive: quick to raise a guard, good at turning a blow
-		r.skill = minf(0.95, r.skill + ORDER_GUARD)
-		r.parry_skill = minf(0.9, r.parry_skill + ORDER_GUARD)
+	var guard_bonus := float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0))
+	if guard_bonus > 0.0:
+		r.skill = minf(0.95, r.skill + guard_bonus)
+		r.parry_skill = minf(0.9, r.parry_skill + guard_bonus)
 	if r is Wolf:
 		if b.faction != "beasts":
 			(r as Wolf).collar(Palette.faction(b.faction))   # a war hound wears its side's collar
@@ -241,7 +215,7 @@ func _deal_roles(b: Warband, list: Array) -> void:
 	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain())
 	for i in order:
 		(list[i] as Raider).role = roles[i]
-	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), float(LINE_SPACINGS.get(b.faction, Raider.LINE_SPACING)))
+	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), FactionDb.line_spacing(b.faction, Raider.LINE_SPACING))
 
 
 ## A man who breaks and runs frees himself once he is out of sight; nothing may touch him after.
@@ -370,7 +344,7 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	if b == null or b.engaged:
 		return
 	director.report_engaged(band_id, true)
-	var stance := _stance(b)
+	var stance := b.stance(_provoked.get(b.id, false), director.hostile)
 	if b.faction == "host":
 		director.host.saw_you(b)
 		_raise_horn(who, band_id, Vector2(player.global_position.x, player.global_position.z))
@@ -391,37 +365,25 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 			if b.faction == "beasts":
 				director.say("%s have your scent, and come on, spreading out." % b.called(), "threat", b.faction)
 			else:
-				director.say("%s have seen you: they %s." % [b.called(), TACTIC_SAY.get(b.tactic, "come on")], "threat", b.faction)
+				director.say("%s have seen you: they %s." % [b.called(), StrategyBook.says(b.tactic)], "threat", b.faction)
 		1:
 			if b.faction == "beasts":
 				director.say("%s lift their heads from the dead and growl: they will not give up the kill." % b.called(), "info", b.faction)
 			else:
-				director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(WARNINGS)], "info", b.faction)
+				director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(Wording.WARNINGS)], "info", b.faction)
 		2:
-			director.say("%s back off with their hands wide. \"%s\"" % [b.called(), _dice.pick(PLEAS)], "info", b.faction)
+			director.say("%s back off with their hands wide. \"%s\"" % [b.called(), _dice.pick(Wording.PLEAS)], "info", b.faction)
 	_alert_kin(b, who)
-
-
-## What a wary party says to warn you off, and what a timid one says as it backs away.
-const WARNINGS := ["That is ours. Walk on.", "Not one step nearer.", "Find your own. Go on."]
-const PLEAS := ["No quarrel. No quarrel.", "We are going. Leave it.", "Easy. Easy now."]
-
-
-## 0 fights; 1 warns you off (wary); 2 gives ground (timid). Given cause, any party fights.
-func _stance(b: Warband) -> int:
-	if _provoked.get(b.id, false) or b.aggression >= 2 or b.faction in director.hostile:
-		return 0
-	return 1 if b.aggression == 1 else 2
 
 
 ## A man of the Host who saw you (or found one of its dead) raises his horn, and blows it a moment
 ## later unless he is dead by then; a staggered man blows it when he finds his feet. One horn a party at
-## a time (HORN_AGAIN). at: where he would tell them you were.
+## a time (RaidHost.HORN_AGAIN). at: where he would tell them you were.
 func _raise_horn(who: Raider, band_id: int, at: Vector2) -> void:
 	if raid.elapsed < float(_horn_after.get(band_id, -1.0)):
 		return
-	_horn_after[band_id] = raid.elapsed + HORN_AGAIN
-	_horns.append({"who": who, "band": band_id, "at": at, "t": _dice.range_f(HORN_DELAY.x, HORN_DELAY.y) + float(player.mods.get("horn_delay", 0.0))})
+	_horn_after[band_id] = raid.elapsed + RaidHost.HORN_AGAIN
+	_horns.append({"who": who, "band": band_id, "at": at, "t": _dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y) + float(player.mods.get("horn_delay", 0.0))})
 
 
 func _blow_horns(dt: float) -> void:
@@ -569,7 +531,7 @@ func _drop_body(b: Warband, index: int, at3: Vector3, kit := {}) -> void:
 		items.append_array(b.loot)
 		b.loot.clear()
 	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), Wording.sentence(b.gang_name) if b.gang_name != "" else FactionDb.faction_name(b.faction)]
-	var gear: Dictionary = kit if not kit.is_empty() else UnitKits.roll(unit, _dice, kit_overrides(b, unit))
+	var gear: Dictionary = kit if not kit.is_empty() else UnitKits.roll(unit, _dice, UnitKits.overrides(b, unit, -1, director.host.sends_heavier()))
 	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, gear)
 	body_dropped.emit(id, at3)
 

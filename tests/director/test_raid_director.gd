@@ -324,3 +324,21 @@ func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
 	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
 	d.step()
 	expect(a.objective_kind() == "feud" or a.is_gone(), a.objective_kind())
+
+
+func when_a_party_sees_you_then_its_mood_says_whether_it_fights_warns_or_backs_off() -> void:
+	var b := Warband.of("bandits", ["thrall"])
+	b.aggression = 2
+	expect_eq(b.stance(false, []), 0, "bold: it fights")
+	b.aggression = 1
+	expect_eq(b.stance(false, []), 1, "wary: it warns you off")
+	expect_eq(b.stance(true, []), 0, "given cause, it fights")
+	b.aggression = 0
+	expect_eq(b.stance(false, []), 2, "timid: it backs off")
+	b.faction = "order"
+	expect_eq(b.stance(false, ["order"]), 0, "a side hostile to you sets on you")
+
+
+func when_a_party_commits_then_the_log_says_how_it_comes_on() -> void:
+	expect_eq(StrategyBook.says("line"), "close up and come on in a line")
+	expect_eq(StrategyBook.says("harry"), "come on", "a tactic with no words of its own")

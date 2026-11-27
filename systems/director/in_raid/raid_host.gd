@@ -10,6 +10,8 @@ extends RaidPart
 ##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way
 ##     out it held that you left by as a break-through
 
+const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man seeing you to his horn (Throat adds to it)
+const HORN_AGAIN := 30.0          # seconds before a party blows its horn again
 const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
 const RUNNER_AFTER := 40.0        # seconds before a runner takes word to all of them
 const HUNT_AT := Vector2(0.15, 0.35)

@@ -184,7 +184,7 @@ func _spawn_wave() -> void:
 		if style != "":
 			var over := GangStyles.kit_for(style, r.kind)
 			if boss and i == 0:
-				over = over.merged(WarbandBridge.BOSS_KIT, true)
+				over = over.merged(UnitKits.BOSS_KIT, true)
 			r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10), over)
 			r.shirt = GangStyles.colour(style)
 		elif faction != "":
@@ -194,8 +194,8 @@ func _spawn_wave() -> void:
 			if r.kit.is_empty():
 				r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10))
 			r.kit["shield"] = Item.make(foe_shield)
-		r.shield_paint = Color("e4e7ea") if faction == "order" else r.shirt
-		r.shield_mark = str(WarbandBridge.SHIELD_MARKS.get(faction, ""))
+		r.shield_paint = FactionDb.shield_paint(faction, r.shirt)
+		r.shield_mark = FactionDb.shield_mark(faction)
 		add_child(r)
 		GangLooks.mark(r, style)
 		if faction == "order":
@@ -357,8 +357,8 @@ func _spawn_versus() -> void:
 			r.kind = t.units[i]
 			r.kit = UnitKits.roll(r.kind, Dice.new(randi()), UnitKits.faction_kit(f, r.kind))
 			r.shirt = Color(str(FactionDb.FACTIONS[f].get("livery", "808080")))
-			r.shield_paint = Color("e4e7ea") if f == "order" else r.shirt
-			r.shield_mark = str(WarbandBridge.SHIELD_MARKS.get(f, ""))
+			r.shield_paint = FactionDb.shield_paint(f, r.shirt)
+			r.shield_mark = FactionDb.shield_mark(f)
 			add_child(r)
 			if f == "order":
 				GangLooks.surcoat(r)
@@ -408,7 +408,7 @@ func _versus_tick(dt: float) -> void:
 		var roles := StrategyBook.roles_in_order(tactic, units, order, captain)
 		for i in order:
 			(men[i] as Raider).role = roles[i]
-		Formation.deal(order.map(func(i: int) -> Raider: return men[i]), float(WarbandBridge.LINE_SPACINGS.get(f, Raider.LINE_SPACING)))
+		Formation.deal(order.map(func(i: int) -> Raider: return men[i]), FactionDb.line_spacing(f, Raider.LINE_SPACING))
 	for f: String in _sides:
 		var other := versus if f == faction else faction
 		if (standing[other] as Array).is_empty() or _round_t > 120.0:

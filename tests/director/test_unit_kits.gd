@@ -95,3 +95,39 @@ func when_an_enemy_carries_a_shorter_lighter_weapon_then_his_reach_and_harm_shri
 	var knife := UnitKits.fit(ItemDb.def("greatsword"), ItemDb.def("rusty_knife"))
 	expect_near(knife.reach, UnitKits.REACH_SPAN.x, 0.001, "his arms only stretch so far")
 	expect_near(knife.harm, UnitKits.HARM_SPAN.x, 0.001)
+
+
+func when_a_party_is_dressed_then_its_leader_wears_his_rank() -> void:
+	var b := Warband.of("bandits", ["marauder", "thrall"])
+	b.leader_rank = "boss"
+	expect(UnitKits.overrides(b, "marauder", 0, false).has("body"), "a boss in mail")
+	expect_false(UnitKits.overrides(b, "thrall", 1, false).has("body"), "his men as their kind")
+	b.leader_rank = "lieutenant"
+	expect_eq(UnitKits.overrides(b, "marauder", 0, false).head, UnitKits.LIEUTENANT_KIT.head)
+
+
+func when_the_host_knows_you_then_its_one_handed_men_come_armed() -> void:
+	var b := Warband.of("host", ["raider", "halberdier", "hound"])
+	expect_false(UnitKits.overrides(b, "raider", 1, false).has("head") and UnitKits.overrides(b, "raider", 1, false).head == UnitKits.HOST_ARMED.head)
+	var armed := UnitKits.overrides(b, "raider", 1, true)
+	expect_eq(armed.head, UnitKits.HOST_ARMED.head)
+	expect_eq(armed.weapon, UnitKits.HOST_ARMED_HANDS.weapon, "a mace or hammer and a big shield")
+	expect_false(UnitKits.overrides(b, "halberdier", 1, true).get("weapon") == UnitKits.HOST_ARMED_HANDS.weapon, "a halberdier keeps both hands on his halberd")
+	expect_false(UnitKits.overrides(b, "hound", 2, true).has("weapon"), "a hound carries nothing")
+
+
+func when_a_kind_is_asked_whether_it_fights_two_handed_then_its_usual_weapon_says() -> void:
+	expect(UnitKits.two_handed("halberdier"))
+	expect(UnitKits.two_handed("knight"))
+	for unit in ["levy", "thrall", "marauder", "raider", "wolf"]:
+		expect_false(UnitKits.two_handed(unit), unit)
+
+
+func when_a_side_has_its_own_shields_and_line_then_faction_db_says() -> void:
+	expect_eq(FactionDb.shield_mark("order"), "cross")
+	expect_eq(FactionDb.shield_mark("host"), "fess")
+	expect_eq(FactionDb.shield_mark("bandits"), "")
+	expect_eq(FactionDb.shield_paint("bandits", Color.RED), Color.RED, "a gang's shields are its colour")
+	expect_false(FactionDb.shield_paint("order", Color.RED) == Color.RED, "the Order's are white")
+	expect_near(FactionDb.line_spacing("order", 1.5), 1.15, 0.001)
+	expect_near(FactionDb.line_spacing("host", 1.5), 1.5, 0.001)

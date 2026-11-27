@@ -8,6 +8,9 @@ extends RefCounted
 ##   wants:      what the faction's looting bands come for (see WANTS)
 ##   drill:      times its strength when a fight is settled off the map (drilled men win more often)
 ##   livery:     the colour its men wear
+##   shield:     the colour of its shields' faces, if not its livery; shield_mark: their device (ShieldModel)
+##   line_spacing: metres between its men in a line (Formation), if not the usual
+##   guard_bonus: how much better its men are at raising a guard and turning a blow
 ## Units map onto the 3D roster in Raider.TYPES (beasts onto Wolf); "built" says whether a body
 ## exists yet; "beast": it bites rather than carrying a weapon.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
@@ -24,7 +27,7 @@ const UNITS := {
 }
 
 const FACTIONS := {
-	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "drill": 1.35, "livery": "7c2420", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
+	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
 		"templates": [
 			{"id": "squad", "units": ["raider", "marauder"], "tiers": [1, 3], "weight": 3.0},
@@ -41,7 +44,7 @@ const FACTIONS := {
 			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": 1, "answers_alarm": false, "drill": 1.2, "livery": "d6dbe0", "infights": false, "wants": ["silver"],
+	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": 1, "answers_alarm": false, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
@@ -126,6 +129,21 @@ static func strength_of(units: Array) -> float:
 ## How much harder its men fight than their numbers say, in fights settled off the map.
 static func drill(faction_id: String) -> float:
 	return float(FACTIONS.get(faction_id, {}).get("drill", 1.0))
+
+
+## The face of a side's shields: its own colour (the Order's white), or the man's shirt.
+static func shield_paint(faction_id: String, shirt: Color) -> Color:
+	var side: Dictionary = FACTIONS.get(faction_id, {})
+	return Color(str(side.shield)) if side.has("shield") else shirt
+
+
+static func shield_mark(faction_id: String) -> String:
+	return str(FACTIONS.get(faction_id, {}).get("shield_mark", ""))
+
+
+## Metres between a side's men in a line: its own (the Order's shoulder to shoulder), or usual.
+static func line_spacing(faction_id: String, usual: float) -> float:
+	return float(FACTIONS.get(faction_id, {}).get("line_spacing", usual))
 
 
 static func are_hostile(faction_a: String, faction_b: String, band_a := -1, band_b := -1) -> bool:
