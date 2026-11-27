@@ -199,7 +199,7 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--hurt` | Start with a bleed, a heavy bleed and a broken leg |
 | `--map` | Open the map at once |
 | `--smite` | Every 4 s the nearest enemy falls (checks kills and bodies) |
-| `--church=order|mamluks` | That side holds Dunmere's church; the other comes against it |
+| `--church=order\|mamluks` | That side holds Dunmere's church; the other comes against it |
 
 **Arena options** (after `--`): `--time=day|dusk|night`, `--weapon=`, `--wave=N`, `--duel`,
 `--bot`, `--passive`, `--turtle`, `--heavy`, `--drill=light|heavy`, `--only=<cut>`,
