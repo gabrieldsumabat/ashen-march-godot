@@ -1,11 +1,12 @@
 class_name FPShield
 extends Node3D
-## Your shield in first person: low at the bottom left of the view, brought up across it when you
+## Your shield in first person: low at the bottom left of the view, tipped back so your fist on its
+## grip shows (the grip is at its middle), brought up across the view when you
 ## guard (its rim just under your eyes, so you see over it), punched out in a parry, knocked back
 ## by a blow. The left hand holds its grip (FPArms.left_grip). A child of the camera.
 
-const LOW_POS := Vector3(-0.5, -0.55, -0.5)
-const LOW_ROT := Vector3(-0.55, 0.6, 0.3)
+const LOW_POS := Vector3(-0.52, -0.34, -0.62)
+const LOW_ROT := Vector3(-0.85, 0.6, 0.3)
 const RAISED_X := -0.3
 const RAISED_Z := -0.66
 const RAISED_ROT := Vector3(0.1, 0.38, 0.06)   # turned a little toward the middle of the view
