@@ -242,6 +242,8 @@ func _forget_freed() -> void:
 
 ## Walk to the director's order: the leader goes to the destination, the rest keep formation.
 func _walk(b: Warband, list: Array) -> void:
+	if _work_bodies(b, list):
+		return
 	var leader: Raider = _leader(list)
 	if leader == null:
 		return
@@ -264,6 +266,44 @@ func _walk(b: Warband, list: Array) -> void:
 			r.order_pos = leader.global_position if behind > STRAGGLE else slot
 			r.order_speed = b.speed * (1.35 if behind > 3.0 else 1.0)
 
+
+## A brawl it won is over: its men let go of the fight (unless you are at their throats) and it
+## strips the dead before anything else (RaidDirector.after_fight). since: when the brawl began.
+func fight_won(b: Warband, since: float) -> void:
+	var list := members(b)
+	if list.is_empty():
+		return
+	var centre := Vector3.ZERO
+	for r in list:
+		if r.last_attacker == player and r.global_position.distance_to(player.global_position) < Brawls.PROVOKED_RANGE:
+			return   # you are in it: they deal with you first
+		centre += r.global_position
+	centre /= list.size()
+	for r in list:
+		r.retarget(player)
+		r.disengage()
+	director.report_engaged(b.id, false)
+	director.after_fight(b, Vector2(centre.x, centre.z), since)
+
+
+## Stripping the dead: each man goes to a body of the fight and works at it (StripObjective takes
+## the pieces); the party's leader too.
+func _work_bodies(b: Warband, list: Array) -> bool:
+	if b.objective_kind() != "strip" or not b.arrived():
+		return false
+	var field := StripObjective.field(b, director)
+	if field.is_empty():
+		return false
+	var n := 0
+	for r: Raider in list:
+		if r == null or r.dead:
+			continue
+		var c: RaidContainer = field[n % field.size()]
+		r.has_order = true
+		r.order_pos = _ground(c.pos + Vector2(0.6, 0.0).rotated(n * 2.1))
+		r.order_speed = b.speed
+		n += 1
+	return true
 
 ## The leader walks a route round walls and trees (the tile map), replanned when the order changes.
 func _next_waypoint(b: Warband, leader: Raider) -> Vector2:

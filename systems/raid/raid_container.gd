@@ -32,6 +32,7 @@ var claimed_by := -1      # the party member searching it right now (one at a ti
 var searched := false     # someone has opened it
 var rifled := false       # an enemy band has taken from it
 var gear := {}            # a body: slot -> Item, what the man wore (Loadout.SLOTS)
+var changes := 0          # taken from by someone else (a party stripping it): an open view rebuilds
 
 
 ## What it is and where, for the log: "a sack in a cottage", "an iron-bound chest at the Mill".

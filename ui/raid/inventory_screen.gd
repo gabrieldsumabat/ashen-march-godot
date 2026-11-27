@@ -23,6 +23,7 @@ var body: Body
 var _cols: HBoxContainer
 var _title: Label
 var _you: VBoxContainer
+var _changes_seen := -1   # the container's changes when last built: a party stripping it changes it
 
 
 func _ready() -> void:
@@ -59,7 +60,15 @@ func open(c: RaidContainer, l: Loadout, wanted_ids: Dictionary, raid_vitals: Vit
 	vitals = raid_vitals
 	body = raid_body
 	visible = true
+	_changes_seen = c.changes if c else -1
 	_build()
+
+
+## Someone else is taking from what you have open (a party stripping a body): it is shown as it is.
+func _process(_dt: float) -> void:
+	if visible and container and container.changes != _changes_seen:
+		_changes_seen = container.changes
+		_build()
 
 
 func close() -> void:

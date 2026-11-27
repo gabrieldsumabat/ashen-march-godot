@@ -202,6 +202,14 @@ him, gives him momentum and slows his breath, as your own load does (`Burden`): 
 knights. **Hearing**: your footfalls (`Senses.step_heard`) make men near by warier, and past a
 third they turn and come to look.
 
+**Spoils** (decided 2026-11-26): a party that wins a fight with another strips the dead of both sides
+before anything else (`StripObjective`, from `RaidDirector.after_fight`: a 3D brawl won
+(`Brawls`, `WarbandBridge.fight_won`) or a fight settled far off (`resolve_fight`)). Each man works a
+body, a piece every 2.5 s, the most valuable first, quest pieces left; it carries 12 kg or 4 pieces a
+man, then leaves by the nearest way out, or goes back to the post it holds (a guard or a gate). What
+it cannot carry stays, and you can snatch a piece from a body while they work at it (an open body
+rebuilds as it thins, `RaidContainer.changes`).
+
 **Aggression:** once a party has seen you, a bold one fights; a wary one squares up, warns you off
 and fights if you crowd it, outstay its patience (9 s) or strike one of them; a timid one gives
 ground and runs if pressed. A savage party has one more swinging at once and never breaks. Blood

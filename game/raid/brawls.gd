@@ -12,6 +12,7 @@ const PROVOKED_RANGE := 8.0
 
 var bridge: WarbandBridge
 var fighting := {}   # band id -> true while it brawls with another party
+var began := {}      # band id -> raid seconds its brawl began (its dead since then are stripped after)
 var _told := {}
 
 
@@ -50,6 +51,8 @@ func _start_new() -> void:
 
 func _set_upon(band: Warband, foes: Warband) -> void:
 	fighting[band.id] = true
+	if not began.has(band.id):
+		began[band.id] = bridge.raid.elapsed
 	bridge.director.report_engaged(band.id, true)
 	var their := bridge.members(foes)
 	for r in bridge.members(band):
@@ -66,6 +69,7 @@ func _keep_going() -> void:
 		var band := bridge.director.band(band_id)
 		if band == null or band.is_gone():
 			fighting.erase(band_id)
+			began.erase(band_id)
 			continue
 		var foes_left := false
 		for r in bridge.members(band):
@@ -83,6 +87,8 @@ func _keep_going() -> void:
 				foes_left = true
 		if not foes_left:
 			fighting.erase(band_id)
+			bridge.fight_won(band, float(began.get(band_id, bridge.raid.elapsed)))
+			began.erase(band_id)
 
 
 func _nearest_foe(r: Raider, band: Warband) -> Raider:

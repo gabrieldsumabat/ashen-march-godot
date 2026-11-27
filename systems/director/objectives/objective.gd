@@ -26,6 +26,8 @@ static func make(objective_kind: String) -> Objective:
 			return HoldGateObjective.new()
 		"feed":
 			return FeedObjective.new()
+		"strip":
+			return StripObjective.new()
 	push_error("unknown objective " + objective_kind)
 	return PatrolObjective.new()
 

@@ -639,6 +639,24 @@ func _run_infighting() -> void:
 ## Two parties fight it out away from the players: the stronger usually wins and is bloodied,
 ## and takes what the loser carried. A beaten party's boss or lieutenant usually gets away; men holding a
 ## post fight harder for it.
+## A fight is over and this party won it: before anything else it strips the dead of both sides
+## where they fell (StripObjective), then leaves the map with what it carries, or goes back to the
+## post it holds. at: where the dead lie; since: when the fight began; spread: how far apart the two
+## sides fought (the field it strips). Beasts feed instead.
+func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0) -> void:
+	if winner == null or winner.is_gone() or winner.breaking or winner.faction == "beasts":
+		return
+	winner.strip_at = at
+	winner.strip_since = since
+	winner.strip_field = maxf(StripObjective.FIELD, spread * 0.5 + 10.0)
+	winner.after_strip = winner.objective_kind() if _holds_post(winner) else ""
+	winner.has_dest = false
+	winner.set_objective("strip")
+
+
+func _holds_post(b: Warband) -> bool:
+	return b.objective_kind() in ["guard", "gate"]
+
 ## Men holding a post (a hall, a gate) fight harder for it.
 func _holding(b: Warband) -> float:
 	return HOLDING if b.objective_kind() in ["guard", "gate"] else 1.0
@@ -667,6 +685,7 @@ func resolve_fight(a: Warband, b: Warband) -> Warband:
 			_note_death(winner, i, loser.who())
 			cost -= float(FactionDb.UNITS[winner.units[i]].strength)
 	say("Steel rings out in the distance: %s are fighting %s." % [a.called(), b.called()], "info", "")
+	after_fight(winner, loser.pos, raid.elapsed - 1.0, winner.pos.distance_to(loser.pos))
 	return winner
 
 

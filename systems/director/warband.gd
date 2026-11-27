@@ -46,6 +46,10 @@ var target_container := ""
 var searched: Array[String] = []
 var hunt_point := Vector2.ZERO
 var post := Vector2.ZERO
+var strip_at := Vector2.ZERO    # where the fight it won was (StripObjective)
+var strip_since := 0.0         # when that fight began: bodies since then are its dead
+var strip_field := StripObjective.FIELD
+var after_strip := ""          # the post it goes back to after (a guard or a gate), or "" to leave
 var search_left := 0.0
 var fever := false
 
