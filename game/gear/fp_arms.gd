@@ -9,6 +9,8 @@ extends SkeletonModifier3D
 ## Hand frame: the knuckles point along the weapon's edge (player.gd rolls the weapon so its edge
 ## faces away from the forearm), the index finger sits on the blade side of the grip.
 
+const REACH := 0.98     # of the arm's length: the furthest a grip is held, the elbow never quite locked
+
 var right_target: Node3D        # the weapon hand node: origin = grip, +Y = blade, +X = edge
 var weapon: Node3D              # the held weapon (for the off hand's place on the shaft)
 var off_hand_at := 0.0          # metres along the weapon for the left hand; 0 = one-handed
@@ -16,6 +18,10 @@ var left_rest: Node3D           # where the left hand rests with a one-handed we
 var left_grip: Node3D           # a shield's grip (FPShield): the left hand closes round it instead
 var view: Node3D                # the camera, for the elbow hint below
 var elbow_hint_l := Vector3(-0.45, -0.5, -0.15)   # camera space: where a left forearm comes from
+# camera space: the shield arm's shoulder, held still (the idle stance sways the torso a hand's
+# breadth either way, which pulled the fist off the grip and the elbow into the view), low and
+# to the left and within reach of the grip lowered, raised and punched out
+var shield_shoulder := Vector3(-0.3, -0.25, -0.3)
 var curl_deg := 80.0     # each finger joint, so the fingertips press into the palm
 var thumb_deg := 35.0    # the thumb closes over the index finger
 var grip_tilt := deg_to_rad(30.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
@@ -90,7 +96,8 @@ func _process_modification() -> void:
 		_hold(s, "l", at, blade, knuck.normalized())
 	elif left_grip and is_instance_valid(left_grip):
 		var g: Transform3D = to_skel * left_grip.global_transform
-		_hold(s, "l", g.origin, g.basis.y.normalized(), g.basis.x.normalized())
+		var sh: Vector3 = to_skel * (view.global_transform * shield_shoulder) if view else s.get_bone_global_pose(_b.upperarm_l).origin
+		_hold(s, "l", g.origin, g.basis.y.normalized(), g.basis.x.normalized(), sh)
 	elif left_rest:
 		var lp: Vector3 = to_skel * left_rest.global_position
 		var ua: int = _b.upperarm_l
@@ -98,8 +105,9 @@ func _process_modification() -> void:
 		_aim(s, ua, s.get_bone_global_pose(_b.lowerarm_l).origin - sh, lp - sh)
 
 
-## Close one hand round the grip at 'grip' (handle along 'blade'), knuckles leading along 'knuckles'.
-func _hold(s: Skeleton3D, side: String, grip: Vector3, blade: Vector3, knuckles: Vector3) -> void:
+## Close one hand round the grip at 'grip' (handle along 'blade'), knuckles leading along 'knuckles';
+## the arm hangs from 'shoulder' when one is given, else from the body's shoulder.
+func _hold(s: Skeleton3D, side: String, grip: Vector3, blade: Vector3, knuckles: Vector3, shoulder := Vector3.INF) -> void:
 	var fr: Dictionary = _frame[side]
 	var ct := cos(grip_tilt)
 	var st := sin(grip_tilt)
@@ -112,14 +120,14 @@ func _hold(s: Skeleton3D, side: String, grip: Vector3, blade: Vector3, knuckles:
 		arm_rot = Basis(bend_axis.normalized(), wrist_cock) * rot
 	var wrist := grip
 	for i in 2:
-		_place(s, side, rot, arm_rot, wrist)
+		_place(s, side, rot, arm_rot, wrist, shoulder)
 		var c := (s.get_bone_global_pose(_b["middle_01_" + side]).origin
 			+ s.get_bone_global_pose(_b["middle_02_" + side]).origin
 			+ s.get_bone_global_pose(_b["middle_03_" + side]).origin) / 3.0
 		wrist += grip - c
 
 
-func _place(s: Skeleton3D, side: String, rot: Basis, arm_rot: Basis, wrist: Vector3) -> void:
+func _place(s: Skeleton3D, side: String, rot: Basis, arm_rot: Basis, wrist: Vector3, shoulder: Vector3) -> void:
 	var fr: Dictionary = _frame[side]
 	var ua: int = _b["upperarm_" + side]
 	var la: int = _b["lowerarm_" + side]
@@ -128,8 +136,14 @@ func _place(s: Skeleton3D, side: String, rot: Basis, arm_rot: Basis, wrist: Vect
 	var elbow_hint: Vector3 = wrist + arm_rot * (fr.elbow as Vector3)
 	var a := float(fr.upper_len)
 	var b := float(fr.fore_len)
-	var sh := s.get_bone_global_pose(ua).origin   # the shoulder stays attached
+	var sh := shoulder if shoulder.is_finite() else s.get_bone_global_pose(ua).origin
 	var to_w := wrist - sh
+	var beyond := to_w.length() - (a + b) * REACH
+	if beyond > 0.0:
+		# a grip past the arm's length: the shoulder goes forward (it is out of view), so the fist
+		# never lets go
+		sh += to_w.normalized() * beyond
+		to_w = wrist - sh
 	var d := clampf(to_w.length(), absf(a - b) + 0.01, a + b - 0.002)
 	var dir := to_w.normalized()
 	var pole := elbow_hint - sh
@@ -139,7 +153,7 @@ func _place(s: Skeleton3D, side: String, rot: Basis, arm_rot: Basis, wrist: Vect
 	pole = pole.normalized()
 	var cos_a := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
 	var elbow := sh + dir * a * cos_a + pole * a * sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
-	var reach := sh + dir * d                     # the wrist, pulled in if the grip is out of reach
+	var reach := sh + dir * d                     # the wrist, held off the shoulder if the grip comes too near it
 	var u := (elbow - sh).normalized()
 	var f := (reach - elbow).normalized()
 	# elbow hinge: the upper arm rolls so the forearm flexes toward the arm's front, as a real
