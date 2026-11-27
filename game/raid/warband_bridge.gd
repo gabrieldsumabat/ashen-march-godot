@@ -81,75 +81,21 @@ func spawn(b: Warband) -> void:
 		var at: Vector2 = b.pos + FORMATION[i % FORMATION.size()]
 		if Raider.layout:
 			at = Raider.layout.nearest_walkable(at)   # nobody starts inside a wall
-		var r: Raider = Wolf.new() if FactionDb.is_beast(b.units[i]) else Raider.new()
-		r.kind = b.units[i]
+		var r := Muster.man(b, i, _dice, director.host.sends_heavier())
 		r.target = player
 		r.engaged = false
 		r.role = roles[i]
-		r.kit = UnitKits.roll(r.kind, _dice, UnitKits.overrides(b, r.kind, i, director.host.sends_heavier()))
 		r.friendly = b.faction in director.lets_be
-		if b.style != "":
-			r.shirt = GangStyles.colour(b.style)
-		elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):
-			r.shirt = Color(str(FactionDb.FACTIONS[b.faction].livery))
-		r.shield_paint = FactionDb.shield_paint(b.faction, r.shirt)
-		r.shield_mark = FactionDb.shield_mark(b.faction)
 		scene.add_child(r)
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)
-		r.team = b.faction + (str(b.band_no) if b.band_no >= 0 else "")
-		_dress(r, b, i)
+		Muster.dress(r, b, i, director.bandits.gang_of(b))
+		_pips[r] = Mats.pip(r, 1.3 if r is Wolf else (2.45 if r.kind != "knight" else 2.7), Palette.AWARENESS.unaware)
 		r.died.connect(_on_died.bind(b.id, i))
 		r.noticed.connect(_on_noticed.bind(b.id))
 		r.provoked.connect(_on_provoked.bind(b.id))
 		list.append(r)
 	bodies[b.id] = list
-
-
-## A boss's or lieutenant's health, his name over his head; a gang's way of fighting; the sash of
-## his side (his gang's colour for bandits).
-func _dress(r: Raider, b: Warband, i: int) -> void:
-	var hp_mult := 1.0
-	r.speaker = hash([b.id, i])
-	var gang := director.bandits.gangs.gang(b.gang_id) if director.bandits.gangs and b.gang_id >= 0 else null
-	if i == 0 and b.leader_rank == "boss":
-		hp_mult = gang.boss_hp_mult() if gang else float(FactionDb.BOSSES.get(b.boss_id, {}).get("hp_mult", 1.5))
-		r.display_name = b.title
-		r.boss_voice = true
-	elif i == 0 and b.title != "":
-		hp_mult = 1.3 if b.leader_rank == "lieutenant" else (b.hp_mult if b.hp_mult > 1.0 else 1.5)
-		r.display_name = b.title
-	if b.fever:
-		hp_mult *= 0.75
-	r.max_health *= hp_mult
-	r.health = r.max_health
-	if i == 0 and b.leader_rank != "":
-		r.harden(b.leader_rank)
-	if b.style != "":
-		var s := GangStyles.style(b.style)
-		if not (r.T.heavy as Array).is_empty():
-			r.heavy_chance = float(s.heavy)
-		r.T["feint"] = float(s.feint)
-		r.parry_skill = minf(0.9, r.parry_skill + float(s.parry))
-		r.pace *= float(s.pace)
-	GangLooks.mark(r, b.style)
-	if b.faction == "order":
-		GangLooks.surcoat(r)
-	if b.faction == "mamluks":
-		GangLooks.turban(r)
-	var guard_bonus := float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0))
-	if guard_bonus > 0.0:
-		r.skill = minf(0.95, r.skill + guard_bonus)
-		r.parry_skill = minf(0.9, r.parry_skill + guard_bonus)
-	if r is Wolf:
-		if b.faction != "beasts":
-			(r as Wolf).collar(Palette.faction(b.faction))   # a war hound wears its side's collar
-		_pips[r] = Mats.pip(r, 1.3, Palette.AWARENESS.unaware)
-		return
-	var sash := Mats.flat(GangStyles.colour(b.style) if b.style != "" else Palette.faction(b.faction))
-	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), sash, Vector3(0, -0.02, 0), Blocky._front(r.skel))
-	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), sash, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
-	_pips[r] = Mats.pip(r, 2.45 if r.kind != "knight" else 2.7, Palette.AWARENESS.unaware)
 
 
 func _physics_process(dt: float) -> void:
@@ -300,7 +246,7 @@ func _work_bodies(b: Warband, list: Array) -> bool:
 
 ## The leader walks a route round walls and trees (the tile map), replanned when the order changes.
 func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
-	var here := Vector2(leader.global_position.x, leader.global_position.z)
+	var here := leader.map_pos()
 	var plan: Dictionary = _routes.get(b.id, {})
 	if plan.is_empty() or plan.dest != b.dest:
 		plan = {"dest": b.dest, "points": MapDb.layout(raid.map_id).path(here, b.dest)}
@@ -347,7 +293,7 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	var stance := b.stance(_provoked.get(b.id, false), director.hostile)
 	if b.faction == "host":
 		director.host.saw_you(b)
-		_raise_horn(who, band_id, Vector2(player.global_position.x, player.global_position.z))
+		_raise_horn(who, band_id, player.map_pos())
 	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", 4.0)
 	var roles := b.roles()
 	var list: Array = bodies.get(band_id, [])
@@ -400,7 +346,7 @@ func _blow_horns(dt: float) -> void:
 			h.t = 0.4
 			continue
 		_horns.erase(h)
-		var at: Vector2 = Vector2(player.global_position.x, player.global_position.z) if r.sees_target else h.at
+		var at: Vector2 = player.map_pos() if r.sees_target else h.at
 		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
 		director.host.horn(int(h.band), at)
 
@@ -494,7 +440,7 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	var b := director.band(band_id)
 	if b == null:
 		return
-	var at := Vector2(who.global_position.x, who.global_position.z)
+	var at := who.map_pos()
 	var by_player := who.last_attacker == player
 	var unit := b.units[index]
 	director.report_death(band_id, index, by_player, at, band_of(who.last_attacker))
@@ -561,7 +507,7 @@ func _leave(b: Warband, list: Array) -> void:
 func _report(b: Warband, list: Array) -> void:
 	var leader: Raider = _leader(list)
 	if leader:
-		director.report_position(b.id, Vector2(leader.global_position.x, leader.global_position.z))
+		director.report_position(b.id, leader.map_pos())
 
 
 func _update_pips(b: Warband, list: Array) -> void:

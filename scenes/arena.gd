@@ -305,10 +305,8 @@ func _drill() -> void:
 	var ready := player.phase == Player.Phase.READY or player.phase == Player.Phase.RECOVER
 	if ready and bot_release < 0.0 and t > bot_next:
 		player.press_attack()
-		# the clock is real time, so a slowed game (--slow) holds and spaces its swings for longer
-		var slow := maxf(Engine.time_scale, 0.01)
-		bot_release = t + (0.75 if drill == "heavy" else 0.05) / slow
-		bot_next = t + 0.35 / slow
+		bot_release = t + (0.75 if drill == "heavy" else 0.05)
+		bot_next = t + 0.35
 
 # ------------------------------------------------------------------ two sides at each other
 
@@ -320,20 +318,12 @@ func _spawn_versus() -> void:
 	for f: String in [faction, versus]:
 		var templates: Array = FactionDb.FACTIONS[f].templates.filter(func(t: Dictionary) -> bool: return int(t.tiers[0]) <= 1)
 		var t: Dictionary = templates[randi() % templates.size()]
+		var b := Warband.of(f, t.units)   # dressed as a raid dresses its parties (Muster)
 		var men: Array = []
 		for i in (t.units as Array).size():
-			var r := Raider.new()
-			r.kind = t.units[i]
-			r.kit = UnitKits.roll(r.kind, Dice.new(randi()), UnitKits.faction_kit(f, r.kind))
-			r.shirt = Color(str(FactionDb.FACTIONS[f].get("livery", "808080")))
-			r.shield_paint = FactionDb.shield_paint(f, r.shirt)
-			r.shield_mark = FactionDb.shield_mark(f)
+			var r := Muster.man(b, i, Dice.new(randi()), false)
 			add_child(r)
-			if f == "order":
-				GangLooks.surcoat(r)
-			elif f == "mamluks":
-				GangLooks.turban(r)
-			r.team = f
+			Muster.dress(r, b, i, null)
 			r.display_name = "%s %s" % [f, r.kind]
 			var at := fight_at + Vector3(float(side_x[f]), 0, (i - (t.units as Array).size() * 0.5) * 1.6)
 			r.global_position = ground(at.x, at.z) + Vector3(0, 0.1, 0)
