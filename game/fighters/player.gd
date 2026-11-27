@@ -104,6 +104,7 @@ const CUTS := {
 const BACKHANDS := {"diag_l": true, "left": true, "left_heavy": true}   # backhand cuts: one grip held through the cut, wrist in line
 const GRIP_SURE := 0.5   # below this the grip rule is poorly defined for a blade direction
 const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
+const FIST_TURNS := ["axe", "mace"]   # a head on one side: the fist turns with it, knuckles the way it faces
 const SETTLE_TIME := 0.12
 const WHIP := 0.45            # how far the blade lags the hand early in a cut (then whips through)
 const ANTICIPATION := 0.9     # the wind-up rises past its top and settles (ease-out-back strength)
@@ -1325,9 +1326,11 @@ func _apply_pose(p: Dictionary) -> void:
 	var bobv := Vector3(cos(bob_phase) * 0.012, -absf(sin(bob_phase)) * 0.016, 0.0) * step
 	var b := Basis(x, d, z).rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
 	# a blocked blow knocks the weapon back (jolt), tipping the blade with it
-	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5)
-	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv + jolt)
-	_lead_edge(d)
+	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5).orthonormalized()
+	_lead_edge(b, d)
+	if weapon_id in FIST_TURNS:
+		b = b * Basis(Vector3.UP, _roll)
+	hand.transform = Transform3D(b, (p.pos as Vector3) + lag + bobv + jolt)
 
 
 ## How well the knuckle rule is defined for a blade direction (1: square to the reference, 0: along
@@ -1378,24 +1381,25 @@ func _strike_roll() -> float:
 	return r
 
 
-## Turn the weapon in the fist about its blade: into the attack's set edge angle through the
-## wind-up and the cut, back to its resting place otherwise (the sword's edge along the knuckles,
-## the axe head facing away from you).
-func _lead_edge(d: Vector3) -> void:
+## Turn the weapon about its blade: into the attack's set edge angle through the wind-up and the
+## cut, back to its resting place otherwise (the sword's edge along the knuckles, the axe head
+## facing away from you). b: the fist before the turn. A sword turns in the fist; an axe turns the
+## fist with it (_apply_pose), so the knuckles lead with its one edge and the wrist stays straight.
+func _lead_edge(b: Basis, d: Vector3) -> void:
 	if sword == null:
 		return
 	var dt := get_physics_process_delta_time()
 	var target := 0.0
 	if swing.has("roll") and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW]:
 		target = swing.roll
-	elif weapon_id == "axe":
+	elif weapon_id in FIST_TURNS:
 		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
 		if fwd.length() > 0.05:
-			target = _roll_toward(hand.transform.basis, fwd.normalized())
+			target = _roll_toward(b, fwd.normalized())
 	elif absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
 		target = PI   # a sword looks the same either way round: settle into the nearer rest, no spin
 	_roll = lerp_angle(_roll, target, 1.0 - pow(ROLL_RATE, dt))
-	sword.rotation = Vector3(0.0, _roll, 0.0)
+	sword.rotation = Vector3(0.0, 0.0 if weapon_id in FIST_TURNS else _roll, 0.0)
 
 
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
