@@ -143,7 +143,7 @@ faces from `trader_face.gd`). What a trader does besides barter is a panel of it
 new service is one panel and one word in `TraderDb`.
 
 **Next steps:** more quests per trader and story beats that change the world; the animated faces
-(a session is building them); the camp crafting and upgrades from the browser version.
+(merged 2026-11-27, `game/people/`); the camp crafting and upgrades from the browser version.
 
 ## 3. Director System: `systems/director/`
 

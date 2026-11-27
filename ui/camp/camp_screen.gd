@@ -24,6 +24,7 @@ var _overlay: Control
 
 func _ready() -> void:
 	camp = Game.campaign
+	PortraitStudio.attach(self)   # the traders' faces live and die with the camp: none render in a raid
 	_cellar_sound()
 	if Args.given("--tab") and Args.text("--tab") != "kit":
 		tab = Args.text("--tab")

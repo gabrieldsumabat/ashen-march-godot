@@ -1,9 +1,9 @@
 class_name TraderFace
 extends Control
 ## A trader's face, wherever the camp shows one: the day's greeting, a quest's card, a rumour, a
-## conversation. Every face comes from here, so whatever draws the faces changes in one place;
-## talking and moods go through here too (set_talking, set_mood). Until the animated faces are in,
-## a face is their colour and initial in a frame.
+## conversation. Every face is their live portrait (PortraitStudio: one render per trader however
+## many times it is on screen) in a frame of their colour; talking and moods go through here too
+## (set_talking, set_mood), so the faces change in one place.
 
 var trader_id := ""
 var _size := 48.0
@@ -17,26 +17,46 @@ static func make(id: String, px: float) -> TraderFace:
 	f.custom_minimum_size = Vector2(px, px)
 	f.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.tooltip_text = TraderDb.get_trader(id).get("name", id)
+	var live := PortraitStudio.texture(id)
+	if live:
+		var pic := TextureRect.new()
+		pic.texture = live
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.add_child(pic)
+		var frame := Panel.new()
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.border_color = Palette.trader(id).darkened(0.2)
+		sb.set_border_width_all(maxi(1, roundi(px * 0.03)))
+		frame.add_theme_stylebox_override("panel", sb)
+		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.add_child(frame)
 	return f
 
 
 ## Their mouth moves while their words come.
-static func set_talking(_id: String, _on: bool) -> void:
-	pass
+static func set_talking(id: String, on: bool) -> void:
+	PortraitStudio.set_talking(id, on)
 
 
 ## Their brows and mouth for a mood (PeopleDb.MOODS).
-static func set_mood(_id: String, _mood: String) -> void:
-	pass
+static func set_mood(id: String, mood: String) -> void:
+	PortraitStudio.set_mood(id, mood)
 
 
+## Without a live face (an id with no portrait): their initial in a frame of their colour.
 func _draw() -> void:
 	var col := Palette.trader(trader_id)
 	var r := Rect2(Vector2.ZERO, Vector2(_size, _size))
-	draw_rect(r, Palette.PANEL_HI)
-	draw_rect(r, col.darkened(0.2), false, maxf(1.0, _size * 0.04))
-	var font := get_theme_default_font()
-	var px := int(_size * 0.5)
-	var letter := str(TraderDb.get_trader(trader_id).get("name", "?")).trim_prefix("Brother ").trim_prefix("Sergeant ").left(1)
-	var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(font, Vector2((_size - w) * 0.5, _size * 0.5 + px * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	if get_child_count() == 0:
+		draw_rect(r, Palette.PANEL_HI)
+		draw_rect(r, col.darkened(0.2), false, maxf(1.0, _size * 0.04))
+		var font := get_theme_default_font()
+		var px := int(_size * 0.5)
+		var letter := str(TraderDb.get_trader(trader_id).get("name", "?")).trim_prefix("Brother ").trim_prefix("Sergeant ").left(1)
+		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string(font, Vector2((_size - w) * 0.5, _size * 0.5 + px * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
