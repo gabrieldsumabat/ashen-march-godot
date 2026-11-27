@@ -10,6 +10,7 @@ var owner_fighter: Fighter
 var sword: Sword
 var reach_extend := 0.0
 var _prev: PackedVector3Array = []
+var _prev_view: PackedVector3Array = []
 var _hit: Dictionary = {}
 var active := false
 
@@ -27,6 +28,7 @@ func begin() -> void:
 	active = true
 	_hit.clear()
 	_prev = _points()
+	_prev_view = _view_points()
 	# our own body and our allies' bodies are not in the way
 	_exclude.clear()
 	for f in owner_fighter.get_tree().get_nodes_in_group("fighters"):
@@ -47,9 +49,21 @@ func _points() -> PackedVector3Array:
 	return out
 
 
-## First-person mode: rays are cast from the eye through the visible blade, out to view_reach, so a
-## blow lands where the player sees the steel cross an enemy (as in Vermintide), not only where the
-## camera-held model physically touches.
+## The weapon from the fist to the tip, for the rays from the eye.
+func _view_points() -> PackedVector3Array:
+	var b := sword.global_position
+	var t := sword.tip_point(reach_extend)
+	var out := PackedVector3Array()
+	for i in POINTS:
+		out.append(b.lerp(t, float(i) / float(POINTS - 1)))
+	return out
+
+
+## First-person mode: rays are cast from the eye through the visible weapon, out to view_reach, so a
+## blow lands where the player sees it cross an enemy (as in Vermintide), not only where the
+## camera-held model physically touches. The rays run along the whole weapon from the fist to the
+## tip: an axe head or the end of a pole can pass just over a man's head while the haft sweeps
+## right across him, and it is the weapon he sees cross him.
 var eye: Node3D
 var view_reach := 0.0
 
@@ -75,7 +89,9 @@ func step(space: PhysicsDirectSpaceState3D) -> Array:
 		return found
 	var cur := _points()
 	if eye and view_reach > 0.0:
-		_view_hits(space, _prev, cur, found)
+		var cur_view := _view_points()
+		_view_hits(space, _prev_view, cur_view, found)
+		_prev_view = cur_view
 	for i in POINTS:
 		var q := PhysicsRayQueryParameters3D.create(_prev[i], cur[i], Fighter.LAYER_HITBOXES)
 		q.collide_with_areas = true
