@@ -5,11 +5,11 @@ func _camp() -> Campaign:
 	return Campaign.new_game(1)
 
 
-func when_more_survivors_join_then_more_provisions_are_needed() -> void:
+func when_a_survivor_leaves_then_fewer_provisions_are_needed() -> void:
 	var c := _camp()
 	var before := c.journey.provisions_needed(c)
-	c.survivors.append({"name": "Agnes", "joined": 2})
-	expect_eq(c.journey.provisions_needed(c), before + Journey.DAYS_ON_ROAD)
+	c.survivors.pop_back()
+	expect_eq(c.journey.provisions_needed(c), before - Journey.DAYS_ON_ROAD)
 
 
 func when_the_frame_materials_are_in_the_stash_then_the_frame_is_built() -> void:

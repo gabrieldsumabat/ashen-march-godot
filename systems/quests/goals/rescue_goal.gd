@@ -1,6 +1,6 @@
 class_name RescueGoal
 extends QuestGoal
-## Free a named captive, or so many of anyone, and get out with them.
+## Free a trader held captive, and get out with them.
 
 
 func kind() -> String:
@@ -16,10 +16,8 @@ func counted() -> bool:
 
 
 func text(o: Dictionary) -> String:
-	if str(o.get("captive", "")) != "":
-		return "Free %s and get out" % MapDb.captive_name(str(o.captive))
-	return "Free %d captives and get out" % need(o)
+	return "Free %s and get out" % MapDb.captive_name(str(o.captive))
 
 
 func matches(o: Dictionary, event: Dictionary) -> bool:
-	return str(o.get("captive", "")) == "" or o.captive == event.captive
+	return o.captive == event.captive

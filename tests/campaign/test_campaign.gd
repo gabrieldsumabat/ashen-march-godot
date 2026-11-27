@@ -90,13 +90,13 @@ func when_you_leave_by_the_ferry_then_the_toll_is_paid_from_the_purse() -> void:
 	expect_eq(c.coin, 120)
 
 
-func when_a_villager_is_brought_out_then_they_join_the_survivors() -> void:
+func when_a_trader_is_brought_out_then_no_mouth_is_added_to_the_cellar() -> void:
 	var c := _camp()
 	var r := _result("extracted")
-	r.freed = [{"id": "", "name": "Agnes"}]
+	r.freed = [{"id": "osric", "name": "Osric the smith"}]
 	var before := c.mouths()
 	c.apply_raid_result(r)
-	expect_eq(c.mouths(), before + 1)
+	expect_eq(c.mouths(), before)
 
 
 func when_osric_is_brought_out_then_he_is_marked_rescued_and_not_placed_again() -> void:

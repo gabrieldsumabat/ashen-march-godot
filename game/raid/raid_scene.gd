@@ -560,8 +560,7 @@ func _free_captive(key: String) -> void:
 	for p in MapDb.layout(raid.map_id).path(Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):
 		route.append(ground(p.x, p.y))
 	cp.free_and_run(route)
-	var named := str(c.id) != ""
-	hud.say("%s is free and running for the way out. Get out alive to bring %s home." % [c.name, "him" if named else "them"], "quest" if named else "good", "")
+	hud.say("%s is free and running for the way out. Get out alive yourself to bring them home." % c.name, "quest", "")
 
 
 ## A party coming in by a road is heard from that road, so you know which way trouble is coming:

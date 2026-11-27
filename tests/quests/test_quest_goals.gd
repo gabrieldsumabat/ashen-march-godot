@@ -50,11 +50,10 @@ func when_a_place_or_a_way_out_is_matched_then_the_map_must_agree() -> void:
 	expect(out.text({"n": 2}).contains("×2"))
 
 
-func when_a_captive_is_freed_then_a_named_one_counts_only_for_their_own_quest() -> void:
+func when_a_trader_is_freed_then_only_their_own_quest_counts_it() -> void:
 	var g := QuestGoal.of("rescue")
 	expect(g.matches({"captive": "osric"}, {"captive": "osric"}))
-	expect_false(g.matches({"captive": "osric"}, {"captive": ""}))
-	expect(g.matches({"captive": "", "n": 3}, {"captive": ""}), "anyone counts toward the many")
+	expect_false(g.matches({"captive": "osric"}, {"captive": "anselm"}))
 	expect(g.text({"captive": "osric"}).contains("Osric"))
 
 

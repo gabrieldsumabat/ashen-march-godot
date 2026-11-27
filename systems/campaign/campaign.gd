@@ -283,8 +283,8 @@ func store_all_food() -> float:
 
 # ------------------------------------------------------------------ after a raid
 
-## Applies how a raid went: gear lost or brought home, silver banked, quest progress, rescued
-## captives joining the camp. Returns lines for the summary screen.
+## Applies how a raid went: gear lost or brought home, silver banked, quest progress, a trader
+## brought home. Returns lines for the summary screen.
 func apply_raid_result(result: RaidResult) -> Array[String]:
 	var lines: Array[String] = []
 	stats.raids += 1
@@ -314,12 +314,8 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 			lines.append("The %s stays in the lock of the way out." % ItemDb.display_name(result.key_used))
 		for f in result.freed:
 			stats.freed += 1
-			if str(f.id) != "":
-				flags.rescued[f.id] = true
-				lines.append("%s is free and back at the cellar." % f.name)
-			else:
-				survivors.append({"name": f.name, "joined": day})
-				lines.append("%s joins the survivors. Another mouth, another pair of hands." % f.name)
+			flags.rescued[f.id] = true
+			lines.append("%s is free and back at the cellar." % f.name)
 		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
 	lines.append_array(_church_deeds(result))
 	lines.append_array(progress.after_raid(result))
@@ -534,9 +530,6 @@ func _night_event(dice: Dice, lines: Array[String]) -> void:
 		larder -= food
 		coin -= silver
 		lines.append("Men found the cellar door in the night. They took %d portions and %d silver before you drove them off." % [int(food), silver])
-	elif r < raid_chance + 0.1 and survivors.size() > STARTING_SURVIVORS + 1:
-		larder += 2.0
-		lines.append("The folk you brought out went foraging at dawn and came back with two portions.")
 	elif r < raid_chance + 0.17 and larder >= 1.0:
 		larder -= 1.0
 		lines.append("Rats in the larder. One portion spoiled.")

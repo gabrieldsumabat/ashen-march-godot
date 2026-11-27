@@ -99,7 +99,7 @@ the real thing").
 | Healing at camp from a salve or poultice | Missing |
 | Insurance: the brothers go out at night for what you dropped (13% of its worth) | Missing |
 | Gleaners: send a villager up with what they have, instead of yourself | Missing |
-| Night events: a stranger leaves something, Maud mends your armour, rats in the larder, folk you freed leave gifts; story beats on set days | Partial: raids, foraging, one or two more |
+| Night events: a stranger leaves something, Maud mends your armour, rats in the larder, folk you freed leave gifts; story beats on set days | Partial: raids and rats; no freed folk (only traders are held, decided 2026-11-27) |
 | Maud leaves a knife, linen and salve when you have nothing | Missing |
 | The briefing before you go up: the map with your way in and the open ways out, danger, a checklist (weapon, bandages, a pot, a pack, load, wounds, fed, larder), insurance, what is asked of you | Partial: choosing the map and way in |
 | Skills and Journal tabs (ventures, how well you know each place); settings (volume, mouse); a save file to keep or carry; a title and pause screen; iron-man mode and best days | Missing |

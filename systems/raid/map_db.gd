@@ -4,7 +4,8 @@ extends RefCounted
 ## (data/maps/<id>.json, read by TileLayout), and LayoutPlaces fills in its buildings,
 ## containers, zones and anchors from it. Its entry here adds what a layout cannot say, with
 ## positions given in tiles ("at"): the ways in and out and their rules, locked rooms, quest
-## items, captives and the boss. What the containers hold is rolled fresh for every raid.
+## items, the traders held captive there (only traders are ever held), and the boss. What the
+## containers hold is rolled fresh for every raid.
 ## Positions are metres on the ground plane: x east, y south (the 3D world's z).
 ##
 ## Exit rules:
@@ -46,14 +47,7 @@ const MAPS := {
 		"rooms": [{"id": "strongroom", "rect": Rect2i(63, 23, 4, 10)}],
 		"locks": {"strongroom": "reeve_key", "undercroft": "undercroft_key"},
 		"extras": {"strongroom_coffer": ["company_colours"], "church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"], "smithy_toolbox": ["tongs"], "wild_courier": ["route_map"]},
-		"captives": [
-			{"id": "osric", "name": "Osric the smith", "at": Vector2i(36, 77), "named": true},
-			{"id": "", "name": "", "at": Vector2i(22, 31)},
-			{"id": "", "name": "", "at": Vector2i(99, 27)},
-			{"id": "", "name": "", "at": Vector2i(55, 31)},
-			{"id": "", "name": "", "at": Vector2i(95, 57)},
-			{"id": "", "name": "", "at": Vector2i(25, 90)},
-		],
+		"captives": [{"id": "osric", "name": "Osric the smith", "at": Vector2i(36, 77)}],
 		"boss": {"id": "black_tom", "at": Vector2i(55, 27)},
 		"dens": [{"at": Vector2i(17, 50)}, {"at": Vector2i(103, 110)}, {"at": Vector2i(32, 110)}],
 	},
@@ -77,7 +71,7 @@ const MAPS := {
 		],
 		"zones": [{"id": "church", "name": "The Abbey Church", "pos": Vector2(0, -22), "radius": 8.0}],
 		"church_called": "the Abbey Church",
-		"captives": [{"id": "", "name": "", "pos": Vector2(-12, 8)}],
+		"captives": [],
 		"boss": {},
 		"anchors": {"patrol": [Vector2(0, 0), Vector2(-20, -20), Vector2(20, 20)], "posts": [Vector2(0, -20)], "hub": Vector2(0, 0)},
 	},
@@ -172,10 +166,8 @@ static func church_zone(map_id: String) -> Dictionary:
 	return zone(map_id, "church")
 
 
-## A named captive's name, from whichever map keeps them.
+## A captive's name, from whichever map keeps them.
 static func captive_name(captive_id: String) -> String:
-	if captive_id == "":
-		return ""
 	for map_id in ORDER:
 		var c := _entry(get_map(map_id).get("captives", []), captive_id)
 		if not c.is_empty():

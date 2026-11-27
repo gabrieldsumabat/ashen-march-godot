@@ -46,7 +46,7 @@ The map is static; the loot is dynamic. A built map is the browser version's til
 | `tile_layout.gd` | A map's tiles (grass, dirt, floors, walls, trees, water...), world and tile positions, what is solid or opaque, sight lines, and routes round walls and trees (Godot's A* grid, straightened) |
 | `layout_places.gd` | Turns a layout into what MapDb hands out: named buildings, containers with stable ids (`smithy_toolbox`, `strongroom_coffer`), zones, anchors for the director |
 | `map_db.gd` | The maps. A built map names its layout and adds, in tiles, what the layout can't say: exits and their rules, locked rooms, quest items, captives, the boss, tracks cut through the woods, the day the church's two sides come (`church_sides_from`). Lookups for zones, the church, captives and the built maps |
-| `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places captives, picks the weather and the day's event |
+| `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places the traders still held (only traders are ever captive), picks the weather and the day's event |
 | `raid_state.gd` | The raid in progress: the clock, dusk and the sky's turn (`sky()`), exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
 | `footwork.gd` | How a man moves about you between blows: a short intention (hold, drift, dart in, give ground, rush), kept for a beat |
 

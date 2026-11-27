@@ -12,7 +12,7 @@ villagers alive until there is enough to lead them south to safer lands.
 ## Where it stands
 
 **A playable demo of the whole loop.** The game opens at the camp. Kit up, choose where to come
-in, go up into Dunmere, search, fight, free captives, get out by an open exit (or fall and lose
+in, go up into Dunmere, search, fight, free Osric the smith, get out by an open exit (or fall and lose
 your gear), and the night passes. Trade, claim quests, store food and medicine, build the cart,
 and set out when the journey's four needs are met.
 
@@ -62,7 +62,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-628 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+629 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)

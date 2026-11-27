@@ -9,8 +9,10 @@
 
 - **You:** a mercenary of the Grey Company, which broke at the river. You fled into Dunmere while
   the Duke's Host and the hill bandits were looting it.
-- **The survivors:** Maud and a handful of villagers hiding in the alehouse cellar. Captives you
-  free in the ruins join them: more hands, and more mouths.
+- **The survivors:** Maud and a handful of villagers hiding in the alehouse cellar. Their number
+  only falls (hunger drives them off). Not a colony to manage (decided 2026-11-27).
+- **Captives are traders only** (decided 2026-11-27): Osric the smith is held in his smithy; once
+  every trader is home, nobody is left to free. Ordinary villagers are never held.
 - **The goal (built):** the journey south. You need provisions for every mouth for ten days on
   the road, a medicine chest, a cart built in three stages, and a route past the Host's pickets.
   When all four are met you can set out, which ends the campaign.

@@ -4,7 +4,7 @@ extends RefCounted
 ## Objective kinds:
 ##   kill       faction and/or units, optional map, n         kill_boss  boss
 ##   hand       item, n, found (only found-in-raid counts)     visit      map, zone
-##   extract    optional map, n                               rescue     captive id or any, n
+##   extract    optional map, n                               rescue     captive (a trader), n
 ##   ransom     coin (paid when you claim)                    larder     portions in store
 ##   day        reach day n                                   cart       cart stages built
 ## Rewards: items [[id, n]] (mostly what the cellar is built from and what traders barter for),
@@ -24,9 +24,6 @@ const QUESTS := [
 	{"id": "m_ransom_anselm", "by": "maud", "after": "m_mouths", "name": "The Infirmarer",
 		"text": "The Order of the White Hart holds Brother Anselm and wants silver for him. Two hundred. We need a healer more than we need silver.",
 		"objectives": [{"kind": "ransom", "coin": 200}], "reward": {"items": [["poultice", 2], ["herbs", 3]]}},
-	{"id": "m_our_own", "by": "maud", "name": "Our Own",
-		"text": "Some of ours were roped and kept, to carry and dig. Cut three loose and get them out.",
-		"objectives": [{"kind": "rescue", "captive": "", "n": 3}], "reward": {"items": [["timber", 4], ["rope", 1], ["salve", 2]]}},
 	{"id": "m_black_tom", "by": "maud", "after": "m_teeth", "name": "Black Tom",
 		"text": "The bandits answer to Black Tom in the Reeve's Hall. He has a prisoner too, one of yours, a sergeant. Kill Tom and the rest are a rabble.",
 		"objectives": [{"kind": "kill_boss", "boss": "black_tom", "n": 1}], "reward": {"coin": 150, "items": [["pouch_belt", 1], ["iron_ingot", 2]]}},

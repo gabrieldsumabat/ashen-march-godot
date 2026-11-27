@@ -1,10 +1,10 @@
 class_name CaptiveProp
 extends Node3D
-## A villager kept bound: a block body like the men who took them, hunched low with rope on the
-## wrists, rocking a little; now and then they call out if you are near ("Over here!"). Cut
-## loose, the rope parts, they thank you, get to their feet and run for the nearest way out on
-## their own; bring yourself out alive and they join the camp. A pale blue pip marks them; named
-## captives a quest wants are gold.
+## A trader kept bound (only traders are held): a block body like the men who took them, hunched
+## low with rope on the wrists, rocking a little; now and then they call out if you are near ("Over
+## here!"). Cut loose, the rope parts, they thank you, get to their feet and run for the nearest way
+## out on their own; bring yourself out alive and they come home to the cellar. A pale blue pip
+## marks them; one a quest wants is gold.
 
 const ROPE := Color(0.66, 0.56, 0.36)
 const RUN_SPEED := 3.4

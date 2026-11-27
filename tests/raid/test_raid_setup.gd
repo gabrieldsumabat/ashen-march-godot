@@ -40,9 +40,14 @@ func when_a_raid_is_set_up_then_exactly_one_road_is_open_and_it_is_not_the_start
 		expect_eq(MapDb.exit_def("dunmere", r.road_open).rule, "road")
 
 
-func when_a_named_captive_is_already_rescued_then_they_are_not_placed() -> void:
-	expect(_raid(3).captives.has("osric"))
-	expect_false(_raid(3, {"rescued": {"osric": true}}).captives.has("osric"))
+func when_a_trader_is_held_then_they_are_the_only_captive_on_any_seed() -> void:
+	for s in 20:
+		expect_eq(_raid(s).captives.keys(), ["osric"], "seed %d" % s)
+
+
+func when_every_trader_is_home_then_nobody_is_held_captive() -> void:
+	expect(_raid(3, {"rescued": {"osric": true}}).captives.is_empty())
+	expect(RaidSetup.create({"map_id": "abbey", "seed": 3, "day": 2, "start_id": str(MapDb.get_map("abbey").starts[0].id)}).captives.is_empty())
 
 
 func when_minutes_are_overridden_then_the_raid_length_follows() -> void:
