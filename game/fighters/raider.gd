@@ -1079,6 +1079,7 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 		return
 	if striking and not atk_swooshed:
 		atk_swooshed = true
+		spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))   # paid as the blow falls: a feint is free
 		Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.75 if atk_heavy else 0.9)
 	# The blow lands at the middle of the strike. (The clip is for reading the attack; the hit is
 	# decided here, as in Vermintide.)
@@ -1298,14 +1299,13 @@ func _may_strike(dist: float, flanked: bool) -> bool:
 
 
 ## He commits to a blow: a heavy now and then (more for a breaker or a harrier; a levy has none), a
-## feint by his kind, the breath it costs him, and the tell: a shout, and for a heavy a flare along
-## the weapon (Fx.heavy_glint).
+## feint by his kind, and the tell: a shout, and for a heavy a flare along the weapon
+## (Fx.heavy_glint). Its breath is paid as it falls (_attack_step), so a feint costs him nothing.
 func _start_attack() -> void:
 	atk_heavy = randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
 	if role == "harry":
 		harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		circle_dir = -circle_dir
-	spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))
 	atk_feint = randf() < float(T.feint)
 	hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0   # the held beat at the top of a heavy
 	atk_landed = false

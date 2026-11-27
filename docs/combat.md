@@ -21,8 +21,9 @@ Ashen March's pace, with fewer, tougher enemies and more depth.
 Breath is a 50-point stamina bar (built; more with Vigor).
 
 - **Costs:** every swing, block and push costs breath, and heavier weapons cost more.
-- **A swing is paid for as the blow falls** (decided 2026-11-27): winding up, holding a heavy and
-  feinting cost nothing. A light is paid when its wind-up ends, a heavy when you let it go.
+- **A swing is paid for as the blow falls** (decided 2026-11-27), yours and the enemy's: winding
+  up, holding a heavy and feinting cost nothing. A light is paid when its wind-up ends, a heavy
+  when you let it go.
 - **Out of breath:** the blow and your recovery from it come slowly, and leave you open.
 
 ## Blocking (decided)
