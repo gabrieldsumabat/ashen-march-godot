@@ -1,27 +1,50 @@
 extends TestCase
 
 
-func _director(seed_value := 3) -> RaidDirector:
+## A raid on Dunmere; notice: how well the Host knows you (HostNotice level), 0 for not at all.
+func _director(seed_value := 3, notice := 0.0) -> RaidDirector:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 1, "start_id": "south_ford", "minutes": 18.0})
 	var d := RaidDirector.new(raid, {"host": 1.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0}, Dice.new(seed_value))
+	if notice > 0.0:
+		d.host.notice = HostNotice.new()
+		d.host.notice.level = notice
 	d.populate()
 	return d
 
 
-func when_the_host_sends_men_then_they_are_small_squads_without_levies() -> void:
+func when_the_host_does_not_know_you_yet_then_it_sends_a_levy_or_two_roaming() -> void:
 	var d := _director()
 	for i in 30:
 		var b := d.make_band("host")
-		expect(b.units.size() >= 2 and b.units.size() <= 3, str(b.units))
-		expect_false("levy" in b.units, str(b.units))
+		expect(b.units.size() >= 1 and b.units.size() <= 2, str(b.units))
+		expect(b.units.all(func(u: String) -> bool: return u == "levy"), str(b.units))
+		expect_eq(b.strategy, "patrol_line", "roaming")
+
+
+func when_you_have_hurt_the_host_then_it_sends_its_squads_but_no_knight_until_it_hunts_you() -> void:
+	var armed := _director(3, 20.0)
+	var watched := _director(3, 40.0)
+	var hunting := _director(3, 60.0)
+	var squads := 0
+	var knights := {"armed": 0, "watched": 0, "hunted": 0}
+	for i in 60:
+		var a := armed.make_band("host")
+		if "raider" in a.units or "halberdier" in a.units:
+			squads += 1
+		knights.armed += int("knight" in a.units)
+		knights.watched += int("knight" in watched.make_band("host").units)
+		knights.hunted += int("knight" in hunting.make_band("host").units)
+	expect(squads > 0, "armed, its squads come")
+	expect_eq(knights.armed + knights.watched, 0, "no knight before it hunts you")
+	expect(knights.hunted > 0, "hunting you, its household knights come")
 
 
 func when_a_host_squad_meets_a_bandit_party_off_the_map_then_it_wins_more_often_than_not() -> void:
 	var wins := 0
 	var fights := 200
 	for i in fights:
-		var d := _director(i)
-		var host := d.make_band("host")
+		var d := _director(i, 20.0)   # armed against you: its squads, not its levies
+		var host := d.make_band("host", "squad")
 		var bandits := d.bandits.make_gang_band(d.bandits.gangs.list[i % d.bandits.gangs.list.size()])
 		if d.resolve_fight(host, bandits) == host:
 			wins += 1

@@ -47,7 +47,7 @@ const TACTICS := {
 const BOOK := {
 	"host": {
 		"elite_led": [["hold_post", 3.0], ["hold_gate", 2.0], ["patrol_line", 3.0]],
-		"fodder_pack": [["patrol_line", 2.0], ["hold_gate", 1.0]],
+		"fodder_pack": [["patrol_line", 1.0]],   # its levies roam
 		"lone_elite": [["hold_post", 2.0], ["hold_gate", 1.0]],
 		"lone": [["patrol_line", 1.0]],
 	},

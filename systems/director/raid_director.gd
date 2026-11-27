@@ -187,8 +187,9 @@ func add(b: Warband) -> void:
 func _templates(faction: String) -> Array:
 	var out := []
 	for t in FactionDb.FACTIONS.get(faction, {}).get("templates", []):
-		var from_tier := 1 if faction == "host" and host.sends_heavier() else int(t.tiers[0])
-		if raid.tier < from_tier or raid.tier > int(t.tiers[1]):
+		if raid.tier < int(t.tiers[0]) or raid.tier > int(t.tiers[1]):
+			continue
+		if faction == "host" and not host.sends(t):
 			continue
 		if t.units.all(func(u: String) -> bool: return can_build(u)):
 			out.append(t)

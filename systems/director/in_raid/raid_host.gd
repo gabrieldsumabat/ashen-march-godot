@@ -68,9 +68,16 @@ func closing(exit_id: String, outcome: String) -> void:
 		d.chronicle.append({"kind": "broke_through", "exit": exit_id})
 
 
-## Armed and past (HostNotice), it sends its heavier parties against you from the first map on.
+## Armed and past (HostNotice), its men go in their heavier kit.
 func sends_heavier() -> bool:
 	return notice != null and notice.at_least("armed")
+
+
+## Whether it sends a party of this kind (FactionDb "templates"): each waits on how well it knows
+## you (its "notice" stage); a levy or two it always sends.
+func sends(template: Dictionary) -> bool:
+	var needs := str(template.get("notice", "unknown"))
+	return needs == "unknown" or (notice != null and notice.at_least(needs))
 
 
 ## A hunting party sweeping the map from end to end (the day's event "hunt").

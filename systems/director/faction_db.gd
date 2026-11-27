@@ -29,12 +29,17 @@ const UNITS := {
 const FACTIONS := {
 	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
+		# what it sends follows how far you have made it notice you (HostNotice "notice", mostly the men
+		# of it you kill): a levy or two roaming at first; its squads once it is armed against you; its
+		# patrols and hounds once it watches for you; its household knights once it hunts you
 		"templates": [
-			{"id": "squad", "units": ["raider", "marauder"], "tiers": [1, 3], "weight": 3.0},
-			{"id": "halberd_pair", "units": ["halberdier", "marauder"], "tiers": [1, 3], "weight": 2.0},
-			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5},
-			{"id": "household", "units": ["knight", "halberdier"], "tiers": [2, 3], "weight": 1.0},
-			{"id": "kennel", "units": ["raider", "hound", "hound"], "tiers": [2, 3], "weight": 1.0},
+			{"id": "levy", "units": ["levy"], "tiers": [1, 3], "weight": 2.0, "notice": "unknown"},
+			{"id": "levy_pair", "units": ["levy", "levy"], "tiers": [1, 3], "weight": 3.0, "notice": "unknown"},
+			{"id": "squad", "units": ["raider", "marauder"], "tiers": [1, 3], "weight": 3.0, "notice": "armed"},
+			{"id": "halberd_pair", "units": ["halberdier", "marauder"], "tiers": [1, 3], "weight": 2.0, "notice": "armed"},
+			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5, "notice": "watched"},
+			{"id": "kennel", "units": ["raider", "hound", "hound"], "tiers": [1, 3], "weight": 1.0, "notice": "watched"},
+			{"id": "household", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0, "notice": "hunted"},
 		]},
 	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
