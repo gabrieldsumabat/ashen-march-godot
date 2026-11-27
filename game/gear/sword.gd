@@ -183,8 +183,8 @@ func _init(k := "sword") -> void:
 			_markers(Vector3(0, 0.12, 0), Vector3(0, BLADE_LEN + 0.1, 0))
 
 
+## A blade's point, its base at at_y - h/2.
 func _point_on(w: float, h: float, mat: Material, at_y: float) -> void:
-	## a blade's point, its base at at_y - h/2
 	var p := PrismMesh.new()
 	p.size = Vector3(w, h, 0.006)
 	Shapes.part(self, p, mat, Vector3(0, at_y, 0))

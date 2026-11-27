@@ -49,8 +49,8 @@ func ground(x: float, z: float) -> Vector3:
 	return Vector3(x, height(x, z), z)
 
 
+## A small noisy greyscale tile, shown with nearest filtering: the "crunchy" Valheim surface.
 func crunchy_texture(size: int, lo: float, hi: float, freq: float) -> ImageTexture:
-	## A small noisy greyscale tile, shown with nearest filtering: the "crunchy" Valheim surface.
 	var n := FastNoiseLite.new()
 	n.seed = rng.randi()
 	n.frequency = freq
@@ -148,10 +148,10 @@ func _environment() -> void:
 
 # ------------------------------------------------------------------ world
 
+## Block terrain: square columns, their tops stepped in terraces, side faces where a step drops.
+## The collision stays on the smooth surface underneath (never more than half a step off), so
+## walking and fighting feel the same as before.
 func _terrain() -> void:
-	## Block terrain: square columns, their tops stepped in terraces, side faces where a step drops.
-	## The collision stays on the smooth surface underneath (never more than half a step off), so
-	## walking and fighting feel the same as before.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := int(SIZE / BLOCK)
@@ -234,14 +234,14 @@ func _terrain() -> void:
 	add_child(body)
 
 
+## One flat face (wound so it faces out), coloured.
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
-	## one flat face (wound so it faces out), coloured
 	for v in [a, b, c, a, c, d]:
 		st.set_color(col)
 		st.add_vertex(v)
 
+## A block pine: a square trunk and stacked square tiers, smaller toward the top, each turned a little.
 func _pine_mesh() -> ArrayMesh:
-	## a block pine: a square trunk and stacked square tiers, smaller toward the top, each turned a little
 	var mesh := ArrayMesh.new()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -299,8 +299,8 @@ func _forest() -> void:
 	add_child(mmi)
 
 
+## Block grass: little upright blocks in tufts, swaying in the wind, darker at the root.
 func _grass() -> void:
-	## block grass: little upright blocks in tufts, swaying in the wind, darker at the root
 	var blade := BoxMesh.new()
 	blade.size = Vector3(0.07, 0.32, 0.07)
 	var tuft := ArrayMesh.new()
@@ -354,18 +354,18 @@ void fragment() {
 	add_child(mmi)
 
 
+## The centre of the terrain block that v falls in (along one axis).
 func _cell_centre(v: float) -> float:
-	## the centre of the terrain block that v falls in (along one axis)
 	var half := SIZE * 0.5
 	return -half + (floorf((v + half) / BLOCK) + 0.5) * BLOCK
 
 
+## The height of the terrain block's top at (x, z).
 func block_top(x: float, z: float) -> float:
-	## the height of the terrain block's top at (x, z)
 	return snappedf(height(_cell_centre(x), _cell_centre(z)), STEP)
 
+## Block boulders: tilted boxes, some in clusters of two or three.
 func _rocks() -> void:
-	## block boulders: tilted boxes, some in clusters of two or three
 	var mat := flat_material(Color(0.5, 0.49, 0.47), crunchy_texture(16, 0.6, 1.0, 0.35), 1.2)
 	for i in 70:
 		var x := rng.randf_range(-60.0, 60.0)
@@ -386,8 +386,8 @@ func _rocks() -> void:
 
 # ------------------------------------------------------------------ stand-ins for people and props
 
+## A block-style figure on the shared rig, playing a library animation.
 func _person(look: String, _unused: String, anim: String, at: Vector3, yaw_deg: float) -> Node3D:
-	## A block-style figure on the shared rig, playing a library animation.
 	var built := CharacterModel.build()
 	var root: Node3D = built[0]
 	var skel: Skeleton3D = built[1]
@@ -404,8 +404,8 @@ func _person(look: String, _unused: String, anim: String, at: Vector3, yaw_deg: 
 		print("missing animation ", anim)
 	return root
 
+## Block campfire: crossed log blocks, a ring of stone blocks, glowing flame blocks that flicker.
 func _campfire(at: Vector3) -> void:
-	## block campfire: crossed log blocks, a ring of stone blocks, glowing flame blocks that flicker
 	var base := Vector3(at.x, block_top(at.x, at.z), at.z)
 	var wood := flat_material(Color(0.28, 0.19, 0.12), crunchy_texture(16, 0.6, 1.0, 0.6), 2.0)
 	for i in 4:

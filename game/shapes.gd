@@ -1,7 +1,8 @@
 class_name Shapes
 extends RefCounted
-## The plain meshes the block-built things are made of (weapons, shields, the look-dev props): a box,
-## a cylinder or cone with few sides, a low sphere; and a block placed on its model.
+## The plain meshes the block-built things are made of (weapons, shields, beasts, the look-dev
+## props): a box, a cylinder or cone with few sides, a low sphere; a block placed on its model; and
+## the collision shapes fighters are built of.
 
 
 static func box(x: float, y: float, z: float) -> BoxMesh:
@@ -26,6 +27,20 @@ static func sphere(r: float, segments := 6, rings := 3) -> SphereMesh:
 	s.height = r * 2.0
 	s.radial_segments = segments
 	s.rings = rings
+	return s
+
+
+## The shapes a fighter stands in and is struck on.
+static func capsule_shape(r: float, h: float) -> CapsuleShape3D:
+	var c := CapsuleShape3D.new()
+	c.radius = r
+	c.height = h
+	return c
+
+
+static func ball_shape(r: float) -> SphereShape3D:
+	var s := SphereShape3D.new()
+	s.radius = r
 	return s
 
 

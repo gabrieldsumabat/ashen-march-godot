@@ -12,94 +12,57 @@ extends Fighter
 
 signal shield_split   # your shield split on a blow: the raid takes it out of your kit
 
+enum Phase { READY, WINDUP, CHARGE, STRIKE, FOLLOW, RECOVER, RECOIL, PUSH }
+
+# on your feet
 const WALK := 3.0        # a steady pace, a little under the browser version's 3.25 m/s
 const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser version (hunger and thirst go twice as fast)
+const CROUCH := 1.5
+const SPRINT := 6.0      # (head-bob scale only)
+const EYE := 1.62
+const MOUSE_SENS := 0.0022
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
-const ARM_SLOW := 0.2    # a broken or ruined right arm makes your blows this much slower
-const ARM_WEAK := 0.15   # each bad arm takes this much off a blow and adds it to your recovery
-const LEFT_ARM_GUARD := 0.15   # seconds longer your guard takes to come up on a bad left arm
+const STUNNED_FEET := 0.1     # how much of your pace is your own while you find your feet
+const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
+const DODGE_TIME := 0.3
+const LAND_AFTER := 0.2        # seconds in the air before coming down counts as a landing
+const HARD_LANDING := 7.5      # m/s falling: you grunt as you hit the ground
+const SNEAK_NEAR := 10.0       # moving crouched this near a man who has not seen you teaches fieldcraft
+
+# breath
 const DODGE_BREATH := 6.0       # breath spent by a dodge, a jump, and each second of running
 const JUMP_BREATH := 5.0
 const RUN_BREATH := 4.5
 const WINDED_UNTIL := 12.5      # run your breath out and you cannot run again until it is back past this
+const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (GuardRules)
+const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
+
+# your blows
+const ARM_SLOW := 0.2    # a broken or ruined right arm makes your blows this much slower
+const ARM_WEAK := 0.15   # each bad arm takes this much off a blow and adds it to your recovery
+const LEFT_ARM_GUARD := 0.15   # seconds longer your guard takes to come up on a bad left arm
 ## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
 ## pace by its own numbers (the browser version's, in ItemDb).
 const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword",
 	"knife": "seax", "mace": "flanged_mace", "staff": "quarterstaff", "polearm": "halberd", "estoc": "estoc"}
 const WEAR_PER_HIT := 0.003
-const SPRINT := 6.0      # (head-bob scale only)
-const CROUCH := 1.5
-const EYE := 1.62
-const MOUSE_SENS := 0.0022
+const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
+const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
+const STRIKE_WEIGHT := 0.9    # the cut itself is quick
+const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back under control
+
+# the weapon in your hand, in view
 const SHOULDER := Vector3(0.28, -0.5, 0.12)
-
-var head: Node3D
-var cam: Camera3D
-var hand: Node3D
-var forearm: MeshInstance3D
-var sword: Sword
-var sweep: BladeSweep
-
-var yaw := 0.0
-var pitch := 0.0
-var bob_phase := 0.0
-var crouching := false
-var dodge_vel := Vector3.ZERO
-var dodge_t := 0.0
-var walk_vel := Vector3.ZERO
-var _guard_held := 0.0          # how long you have held your guard up for
-var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): set by the raid; it slows you (Burden)
-const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
-const DODGE_TIME := 0.3
-var dodge_cd := 0.0
-var shake := 0.0
-var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera space), springs home
-var jolt_v := Vector3.ZERO
-var block_roll := 0.0         # the head tipped by a blocked blow
-var lean_z := 0.0             # the head's lean into sideways movement
-var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
-const REEL_SHARE := 0.45
-const REEL_FADE := 0.05       # fraction of the reel left after a second
-var shove := Vector3.ZERO     # knocked back by a blocked blow: it carries you whatever you press
-const SHOVE_FADE := 0.007     # fraction of the shove left after a second (gone in about a fifth)
-const STUNNED_FEET := 0.1     # how much of your pace is your own while you find your feet
-var impact_flash := 0.0       # a blow on the guard dims the edges of sight, as a hit reddens them
-const JOLT_STIFF := 260.0
-const JOLT_DAMP := 22.0
-var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
-var hurt_flash := 0.0
-
-enum Phase { READY, WINDUP, CHARGE, STRIKE, FOLLOW, RECOVER, RECOIL, PUSH }
-var phase := Phase.READY
-var phase_t := 0.0
-var phase_len := 0.0
-var swing := {}
-var chain_i := -1
-var chain_reset := 0.0
-var attack_held := false
-var released_early := false
-var buffer_t := 0.0
-var pose_from := {}
-var guard_blend := 0.0
-var hitstop := 0.0
-var drag := 1.0
-
-var READY_POSE := {"pos": Vector3(0.27, -0.3, -0.42), "dir": Vector3(-0.25, 0.85, -0.35)}
-var GUARD_POSE := {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)}
+## The right forearm comes from out to the side and below the hand, so the knuckles point in toward
+## the middle of the view and the back of the fist faces you (as first-person melee games show it).
+const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow travels with it
+## Where the first-person arms model sits under the camera: the shoulder (in the sword idle) about
+## 0.2 m below the eye, so a swing's high wind-up is within reach.
+const ARMS_AT := Vector3(0.0, -1.62, 0.02)
+const OFF_HAND := {"spear": 0.45, "greatsword": -0.14, "staff": 0.5, "polearm": 0.55, "estoc": -0.14}
+const OFF_HAND_GUARD := {"greatsword": 0.22, "estoc": 0.22}   # where the off hand goes while blocking
+const SHIELD_GUARD_SHIFT := Vector3(0.04, 0.05, 0.1)
 const PUSH_POSE := {"pos": Vector3(0.0, -0.1, -0.68), "dir": Vector3(-0.95, 0.25, -0.15), "guardgrip": true}
-var weapon_id := "sword"
-var model_id := "sword"   # the weapon you see in your hand (Sword kinds)
-var last_weapon := ""
-var feint_at := -100.0
-var sway := Vector2.ZERO          # weapon lag behind mouse movement
-var last_hand := Vector3.ZERO
-var leg_hurt_t := 0.0
-var dodge_chain := 0          # consecutive dodges: each one shorter (Vermintide's dodge efficiency)
-var dodge_reset := 0.0
-var wdef: Dictionary = {}
-var heavy_i := -1
-var hits_this_swing := 0
-
 const CUTS := {
 	"diag_r": [  # high right down to low left
 		{"pos": Vector3(0.45, 0.22, -0.16), "dir": Vector3(0.55, 0.75, 0.35)},
@@ -137,42 +100,123 @@ const CUTS := {
 		{"pos": Vector3(0.06, -0.06, -0.98), "dir": Vector3(0.0, 0.02, -1.0)},
 		{"pos": Vector3(0.08, -0.08, -0.88), "dir": Vector3(0.0, 0.0, -1.0)}],
 }
+const BACKHANDS := {"diag_l": true, "left": true, "left_heavy": true}   # backhand cuts: one grip held through the cut, wrist in line
+const GRIP_SURE := 0.5   # below this the grip rule is poorly defined for a blade direction
+const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
+const SETTLE_TIME := 0.12
+const WHIP := 0.45            # how far the blade lags the hand early in a cut (then whips through)
+const ANTICIPATION := 0.9     # the wind-up rises past its top and settles (ease-out-back strength)
+const CARRY := 0.07           # metres the follow-through carries past the end of a cut
+const RECOVER_DIP := 0.06     # metres the hands drop on the way back to the ready
+const COIL := 0.05            # radians the torso (and view) turns into a wind-up
+const COIL_RATE := 0.0005     # how quickly it follows (fraction left per second)
 
-# bot hooks
-var bot := false
+# what a blow does to your view
+const REEL_SHARE := 0.45
+const REEL_FADE := 0.05       # fraction of the reel left after a second
+const SHOVE_FADE := 0.007     # fraction of the shove left after a second (gone in about a fifth)
+const JOLT_STIFF := 260.0
+const JOLT_DAMP := 22.0
+
+# what a raid sets (null or nothing in the arena)
+var progress: Progress = null   # your levels, skills and talents
+var mods := {}                   # what they give (Progress.mods)
+var free_kg := 0.0              # load your strength makes nothing of
+var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): it slows you (Burden)
+var weapon_item: Item = null  # the weapon you carry; its stats scale the rig's blows
+var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
 var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
 var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
-var progress: Progress = null   # your levels, skills and talents (a raid sets it); null in the arena
-var mods := {}                   # what they give (Progress.mods)
-var free_kg := 0.0              # load your strength makes nothing of
-var _second_wind := false
-var _cheated := false
-var _last_health := -1.0
-var _sneak_t := 0.0
-var _turn_left := INF          # radians you may still turn this frame (in a swing, GuardRules.turn_rate)
-var _tilt_left := INF
-var weapon_item: Item = null  # the weapon you carry (a raid sets it); its stats scale the rig's blows
-var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
-var fp_shield: FPShield
-var sprinting := false
-var winded := false
+var bot := false             # the arena's bot plays you
 var bot_move := Vector2.ZERO
 var bot_look_at := Vector3.ZERO
 var bot_has_look := false
+
+# your body and your view
+var head: Node3D
+var cam: Camera3D
+var hand: Node3D
+var sword: Sword
+var sweep: BladeSweep
+var fp_shield: FPShield
+var arms_rig: FPArms
+var left_rest: Node3D
+var left_blocks: Array[MeshInstance3D] = []
+var yaw := 0.0
+var pitch := 0.0
+
+# on your feet
+var crouching := false
+var sprinting := false
+var winded := false
+var walk_vel := Vector3.ZERO
+var dodge_vel := Vector3.ZERO
+var dodge_t := 0.0
+var dodge_cd := 0.0
+var dodge_chain := 0          # consecutive dodges: each one shorter (Vermintide's dodge efficiency)
+var dodge_reset := 0.0
+var leg_hurt_t := 0.0
+var shove := Vector3.ZERO     # knocked back by a blocked blow: it carries you whatever you press
+var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
+var _guard_held := 0.0          # how long you have held your guard up for
+var _turn_left := INF          # radians you may still turn this frame (in a swing, GuardRules.turn_rate)
+var _tilt_left := INF
+var _air_t := 0.0
+var _fall_speed := 0.0
+var _sneak_t := 0.0
+var _breath_t := 0.0
+var _second_wind := false
+var _cheated := false
+var _last_health := -1.0
+
+# the swing
+var weapon_id := "sword"
+var model_id := "sword"   # the weapon you see in your hand (Sword kinds)
+var last_weapon := ""
+var wdef: Dictionary = {}
+var phase := Phase.READY
+var phase_t := 0.0
+var phase_len := 0.0
+var swing := {}
+var chain_i := -1
+var heavy_i := -1
+var chain_reset := 0.0
+var attack_held := false
+var released_early := false
+var buffer_t := 0.0
+var hits_this_swing := 0
+var last_cost := 0.0
+var feint_at := -100.0
+var ready_pose := {"pos": Vector3(0.27, -0.3, -0.42), "dir": Vector3(-0.25, 0.85, -0.35)}
+var guard_pose := {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)}
+var pose_from := {}
+var guard_blend := 0.0
+var settle_t := 0.0               # easing out of a cancelled swing into the guard
+var hitstop := 0.0
+var drag := 1.0
+var _roll := 0.0                  # the weapon's turn in the fist, about its blade axis (radians)
+var sway := Vector2.ZERO          # weapon lag behind mouse movement
+var last_hand := Vector3.ZERO
+var torso := Vector2.ZERO     # the torso's turn (yaw) and lean (pitch) with the swing
+
+# what a blow does to your view
+var bob_phase := 0.0
+var shake := 0.0
+var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera space), springs home
+var jolt_v := Vector3.ZERO
+var block_roll := 0.0         # the head tipped by a blocked blow
+var lean_z := 0.0             # the head's lean into sideways movement
+var impact_flash := 0.0       # a blow on the guard dims the edges of sight, as a hit reddens them
+var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
+var hurt_flash := 0.0
 
 
 func _ready() -> void:
 	display_name = "You"
 	team = "player"
 	fighter_ready()
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.34
-	cap.height = 1.8
-	col.shape = cap
-	col.position.y = 0.9
-	add_child(col)
+	add_collider(0.34, 1.8)
 	head = Node3D.new()
 	head.position.y = EYE
 	add_child(head)
@@ -183,24 +227,12 @@ func _ready() -> void:
 	cam.make_current()
 	hand = Node3D.new()
 	cam.add_child(hand)
-	_add_arm()
 	_add_fp_arms()
 	equip("sword")
-	var sh := CapsuleShape3D.new()
-	sh.radius = 0.24
-	sh.height = 0.7
-	make_hitbox(self, "leg", sh, Transform3D(Basis(), Vector3(0, 0.4, 0)))
-	var sh2 := CapsuleShape3D.new()
-	sh2.radius = 0.26
-	sh2.height = 0.52
-	make_hitbox(self, "stomach", sh2, Transform3D(Basis(), Vector3(0, 0.98, 0)))
-	var sh3 := CapsuleShape3D.new()
-	sh3.radius = 0.28
-	sh3.height = 0.56
-	make_hitbox(self, "chest", sh3, Transform3D(Basis(), Vector3(0, 1.32, 0)))
-	var sh4 := SphereShape3D.new()
-	sh4.radius = 0.14
-	make_hitbox(head, "head", sh4)
+	make_hitbox(self, "leg", Shapes.capsule_shape(0.24, 0.7), Transform3D(Basis(), Vector3(0, 0.4, 0)))
+	make_hitbox(self, "stomach", Shapes.capsule_shape(0.26, 0.52), Transform3D(Basis(), Vector3(0, 0.98, 0)))
+	make_hitbox(self, "chest", Shapes.capsule_shape(0.28, 0.56), Transform3D(Basis(), Vector3(0, 1.32, 0)))
+	make_hitbox(head, "head", Shapes.ball_shape(0.14))
 	if not bot:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -229,7 +261,7 @@ func equip(id: String, model := "") -> void:
 		sweep.end()
 	weapon_id = id
 	wdef = Weapons.ALL[id]
-	READY_POSE = wdef.ready
+	ready_pose = wdef.ready
 	_set_guard_pose()
 	model_id = model if model != "" else str(wdef.model)
 	sword = Weapons.make_model(model_id)
@@ -244,12 +276,8 @@ func equip(id: String, model := "") -> void:
 	phase = Phase.READY
 	chain_i = -1
 	heavy_i = -1
-	_apply_pose(READY_POSE)
+	_apply_pose(ready_pose)
 	say(weapon_name())
-
-
-var arms_rig: FPArms
-var left_rest: Node3D
 
 
 ## The shield on your arm (Loadout.shield_in_use), or null: built on your left arm in first person.
@@ -332,11 +360,11 @@ func _set_guard_pose() -> void:
 	if wdef.is_empty():
 		return
 	if shield_on_arm:
-		GUARD_POSE = (wdef.ready as Dictionary).duplicate()
-		GUARD_POSE.pos = (GUARD_POSE.pos as Vector3) + SHIELD_GUARD_SHIFT
+		guard_pose = (wdef.ready as Dictionary).duplicate()
+		guard_pose.pos = (guard_pose.pos as Vector3) + SHIELD_GUARD_SHIFT
 	else:
-		GUARD_POSE = (wdef.guard as Dictionary).duplicate()
-		GUARD_POSE.guardgrip = true
+		guard_pose = (wdef.guard as Dictionary).duplicate()
+		guard_pose.guardgrip = true
 
 
 ## Where the left hand goes along a two-handed weapon; a shield keeps it to itself.
@@ -352,19 +380,8 @@ func _left_hand() -> void:
 		m.visible = OFF_HAND.has(weapon_id) or shield_on_arm != null
 
 
-const SHIELD_GUARD_SHIFT := Vector3(0.04, 0.05, 0.1)
-const OFF_HAND := {"spear": 0.45, "greatsword": -0.14, "staff": 0.5, "polearm": 0.55, "estoc": -0.14}
-const OFF_HAND_GUARD := {"greatsword": 0.22, "estoc": 0.22}   # where the off hand goes while blocking
-# the right forearm comes from out to the side and below the hand, so the knuckles point in
-# toward the middle of the view and the back of the fist faces you (as first-person melee games show it)
-# where the first-person arms model sits under the camera: the shoulder (in the sword idle) about
-# 0.2 m below the eye, so a swing's high wind-up is within reach
-const ARMS_AT := Vector3(0.0, -1.62, 0.02)
-const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow travels with it
-
-
+## Arms in view: block arms hung on a character skeleton, posed by IK onto the weapon grip.
 func _add_fp_arms() -> void:
-	## Arms in view: block arms hung on a character skeleton, posed by IK onto the weapon grip.
 	var built := CharacterModel.build("Male_Ranger")
 	var root: Node3D = built[0]
 	var skel: Skeleton3D = built[1]
@@ -395,12 +412,9 @@ func _add_fp_arms() -> void:
 	skel.add_child(arms_rig)
 
 
-var left_blocks: Array[MeshInstance3D] = []
-
-
+## A first-person arm block: no shadow, never culled (posed far from rest), and it dithers away
+## within a hand's breadth of the eye (an overhead swing brings the arm past the camera).
 func _fp_block(m: MeshInstance3D) -> void:
-	## a first-person arm block: no shadow, never culled (posed far from rest), and it dithers away
-	## within a hand's breadth of the eye (an overhead swing brings the arm past the camera)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.extra_cull_margin = 4.0
 	var mat := (m.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
@@ -408,28 +422,6 @@ func _fp_block(m: MeshInstance3D) -> void:
 	mat.distance_fade_min_distance = 0.12
 	mat.distance_fade_max_distance = 0.24
 	m.material_override = mat
-
-
-func _add_arm() -> void:
-	var leather := Sword.crunchy(Color(0.28, 0.2, 0.14))
-	var fist := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(0.09, 0.1, 0.1)
-	fist.mesh = b
-	fist.material_override = leather
-	hand.add_child(fist)
-	fist.visible = false   # the real hand (FPArms) replaces this block
-	forearm = MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = 0.045
-	c.bottom_radius = 0.06
-	c.height = 1.0
-	c.radial_segments = 6
-	c.rings = 1
-	forearm.mesh = c
-	forearm.material_override = Sword.crunchy(Color(0.3, 0.27, 0.2))
-	cam.add_child(forearm)
-	forearm.visible = false   # the camera-held forearm read as a thick pole across the view; fist only for now
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -657,15 +649,6 @@ func _release_heavy() -> void:
 	_enter(Phase.STRIKE, swing.strike)
 
 
-const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (GuardRules)
-const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
-const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
-var last_cost := 0.0
-const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
-const STRIKE_WEIGHT := 0.9    # the cut itself is quick
-const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back under control
-
-
 func push() -> void:
 	if phase != Phase.READY or stamina < PUSH_BREATH * 0.5:
 		return
@@ -765,7 +748,7 @@ func on_blocked(heavy: bool) -> void:
 		Fx.sound(self, "thud", at, 4.0 if heavy else 1.0, 0.85 if heavy else 1.0)   # wood takes it, and the boss rings
 		Fx.sound(self, "clang", at, -6.0 if heavy else -9.0, 0.9)
 	else:
-		Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP * 0.4, 26 if heavy else 16)
+		Fx.sparks(get_parent(), at, (cam.global_position - at).normalized() + Vector3.UP * 0.4, 26 if heavy else 16)
 		Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
 	Fx.sound(self, "thud", global_position + Vector3.UP * 1.2, -2.0 if heavy else -6.0)
 	if heavy:
@@ -840,20 +823,20 @@ func on_parried(_heavy: bool) -> void:
 	kick_rot += Vector2(0.015, -side.x * 0.012)
 	shake = 0.3
 	var at := _guard_contact()
-	Fx.sparks(get_parent(), at, (cam.global_position - at).normalized() * -1.0 + Vector3.UP * 0.5, 34)
+	Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() + Vector3.UP * 0.5, 34)
 	Fx.sound(self, "clang", at, 4.0, 1.2)
 
 
+## Where the last blow came from, in camera space (x: -1 left, +1 right; z > 0 behind).
 func _blow_side() -> Vector3:
-	## where the last blow came from, in camera space (x: -1 left, +1 right; z > 0 behind)
 	if last_attacker == null or not is_instance_valid(last_attacker):
 		return Vector3(1, 0, -1)
 	var local := cam.global_transform.basis.inverse() * (last_attacker.global_position - cam.global_position)
 	return Vector3(signf(local.x) if absf(local.x) > 0.05 else 0.0, 0.0, signf(local.z))
 
 
+## Where steel meets steel: partway up the blade.
 func _guard_contact() -> Vector3:
-	## where steel meets steel: partway up the blade
 	if fp_shield:
 		return fp_shield.contact()
 	return hand.global_position.lerp(sword.tip_point(), 0.55)
@@ -867,9 +850,9 @@ func on_staggered(_t: float) -> void:
 	phase_len = 0.4
 
 
-func on_hurt(heavy: bool, _zone: String) -> void:
+func on_hurt(heavy: bool, zone: String) -> void:
 	voice("pain" if heavy else "oof")
-	if _zone == "leg":
+	if zone == "leg":
 		leg_hurt_t = 4.0   # a cut leg slows you for a while
 	shake = 0.45 if heavy else 0.3
 	hurt_flash = 1.0
@@ -941,7 +924,6 @@ func _wish_dir() -> Vector3:
 	return (transform.basis * Vector3(v.x, 0, v.y)).limit_length(1.0)
 
 
-## What your feet are doing in a swing, for GuardRules.footwork: "light", "heavy", "recover" or "".
 ## Hardiness grows from being hurt and living; fieldcraft from moving low and unseen near men who
 ## would kill you (a second at a time, within SNEAK_NEAR of one who has not seen you).
 func _learn_by_living(dt: float) -> void:
@@ -962,8 +944,6 @@ func _learn_by_living(dt: float) -> void:
 			gain("fieldcraft", 0.15)
 			return
 
-
-const SNEAK_NEAR := 10.0
 
 ## What you may turn this frame: all you like at rest; in a swing, as fast as GuardRules.turn_rate
 ## lets the blow carry you round.
@@ -989,6 +969,8 @@ func _turn_part() -> String:
 			return "recover"
 	return ""
 
+
+## What your feet are doing in a swing, for GuardRules.footwork: "light", "heavy", "recover" or "".
 func _swing_kind() -> String:
 	match phase:
 		Phase.CHARGE:
@@ -1144,7 +1126,7 @@ func _swing(dt: float) -> void:
 		Phase.RECOVER:
 			_recovering(u)
 		Phase.RECOIL:
-			var back := READY_POSE.duplicate()
+			var back := ready_pose.duplicate()
 			back.pos = back.pos + Vector3(0.12, 0.1, 0.15) * sin(u * PI)
 			_apply_pose(_lerp_pose(pose_from, back, _ease_out(u)))
 			if u >= 1.0 and stagger_t <= 0.0:
@@ -1158,9 +1140,9 @@ func _swing(dt: float) -> void:
 ## a blow asked for while busy comes now.
 func _at_the_ready(dt: float) -> void:
 	guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 7.0)
-	var idle := READY_POSE.duplicate()
+	var idle := ready_pose.duplicate()
 	idle.pos = idle.pos + Vector3(0, sin(now() * 1.7) * 0.006, 0)
-	var stand := _lerp_pose(idle, GUARD_POSE, _ease(guard_blend))
+	var stand := _lerp_pose(idle, guard_pose, _ease(guard_blend))
 	if settle_t > 0.0:
 		settle_t -= dt
 		stand = _lerp_pose(pose_from, stand, _ease(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
@@ -1177,7 +1159,7 @@ func _at_the_ready(dt: float) -> void:
 ## (anticipation). Still held at the top, it becomes a charged heavy.
 func _winding_up(u: float) -> void:
 	var top := _lerp_pose(pose_from, swing.keys[0], _ease(u))
-	top.pos = (pose_from.pos as Vector3).lerp(swing.keys[0].pos, _ease_back(u, ANTICIPATION * _weight()))
+	top.pos = (pose_from.pos as Vector3).lerp(swing.keys[0].pos, _ease_back(u, ANTICIPATION * weapon_weight()))
 	_apply_pose(top)
 	if u < 1.0:
 		return
@@ -1223,7 +1205,7 @@ func _following_through(u: float) -> void:
 	var k: Array = swing.keys
 	var end := _arc(k[0], k[1], k[2], 1.0)
 	var on := ((k[2].pos as Vector3) - (k[1].pos as Vector3)).normalized()
-	end.pos = (end.pos as Vector3) + on * CARRY * _weight() * sin(u * PI)
+	end.pos = (end.pos as Vector3) + on * CARRY * weapon_weight() * sin(u * PI)
 	_apply_pose(end)
 	if u >= 1.0:
 		pose_from = _current_pose()
@@ -1233,8 +1215,8 @@ func _following_through(u: float) -> void:
 ## Back to the ready on a natural arc (the weight drops a little on the way, not a straight line), or
 ## straight into the next blow if one was asked for.
 func _recovering(u: float) -> void:
-	var back := _lerp_pose(pose_from, READY_POSE, _ease(u))
-	back.pos = (back.pos as Vector3) + Vector3(0.0, -RECOVER_DIP * _weight(), 0.02) * sin(u * PI)
+	var back := _lerp_pose(pose_from, ready_pose, _ease(u))
+	back.pos = (back.pos as Vector3) + Vector3(0.0, -RECOVER_DIP * weapon_weight(), 0.02) * sin(u * PI)
 	_apply_pose(back)
 	chain_reset = 0.5
 	if buffer_t > 0.0:
@@ -1247,7 +1229,7 @@ func _recovering(u: float) -> void:
 ## A shove with the guard; held on, it becomes the push attack.
 func _pushing(u: float, dt: float) -> void:
 	var t := sin(minf(u * 1.4, 1.0) * PI)
-	_apply_pose(_lerp_pose(GUARD_POSE, PUSH_POSE, t))
+	_apply_pose(_lerp_pose(guard_pose, PUSH_POSE, t))
 	if phase_t - dt < 0.08 and phase_t >= 0.08:
 		_do_push_hit()
 	if u < 1.0:
@@ -1313,14 +1295,14 @@ func _current_pose() -> Dictionary:
 	return {"pos": hand.position, "dir": hand.transform.basis.y, "q": hand.transform.basis.orthonormalized().get_rotation_quaternion()}
 
 
+## The hand's orientation for a pose: given, or (for a key pose) the grip rule for its blade
+## direction. The guard is the ready grip turned with the blade by the shortest turn.
 func _pose_q(p: Dictionary) -> Quaternion:
-	## the hand's orientation for a pose: given, or (for a key pose) the grip rule for its blade
-	## direction. The guard is the ready grip turned with the blade by the shortest turn.
 	if p.has("q"):
 		return p.q
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	if p.get("guardgrip", false):
-		var dr: Vector3 = (READY_POSE.dir as Vector3).normalized()
+		var dr: Vector3 = (ready_pose.dir as Vector3).normalized()
 		var x := Quaternion(dr, d) * _knuckles_for(dr)
 		x = (x - d * x.dot(d)).normalized()
 		return Basis(x, d, x.cross(d).normalized()).get_rotation_quaternion()
@@ -1345,38 +1327,18 @@ func _apply_pose(p: Dictionary) -> void:
 	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5)
 	hand.transform = Transform3D(b.orthonormalized(), (p.pos as Vector3) + lag + bobv + jolt)
 	_lead_edge(d)
-	if forearm:
-		var elbow_end: Vector3 = p.pos + Vector3(0, -0.02, 0.05)
-		var along := SHOULDER - elbow_end
-		var arm_len := minf(along.length(), 0.42)
-		var ay := along.normalized()
-		var ax := ay.cross(Vector3.FORWARD)
-		if ax.length() < 0.1:
-			ax = Vector3.RIGHT
-		ax = ax.normalized()
-		forearm.transform = Transform3D(Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1, arm_len, 1)), elbow_end + ay * arm_len * 0.5)
 
 
-var _roll := 0.0                  # the weapon's turn in the fist, about its blade axis (radians)
-var settle_t := 0.0               # easing out of a cancelled swing into the guard
-const SETTLE_TIME := 0.12
-const BACKHANDS := {"diag_l": true, "left": true, "left_heavy": true}   # backhand cuts: one grip held through the cut, wrist in line
-const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
-
-
-const GRIP_SURE := 0.5   # below this the grip rule is poorly defined for a blade direction
-
-
+## How well the knuckle rule is defined for a blade direction (1: square to the reference, 0: along
+## it).
 func _grip_sureness(d: Vector3) -> float:
-	## how well the knuckle rule is defined for a blade direction (1: square to the reference,
-	## 0: along it)
 	var c := (-ELBOW_R).normalized()
 	return (c - d * c.dot(d)).length()
 
 
+## Where the knuckles point for a blade direction: straight on from a forearm that comes up from
+## below and to the side of the view.
 func _knuckles_for(d: Vector3) -> Vector3:
-	## where the knuckles point for a blade direction: straight on from a forearm that comes up
-	## from below and to the side of the view
 	var x := -ELBOW_R - d * (-ELBOW_R).dot(d)
 	if x.length() < 0.05:
 		x = Vector3.UP.cross(d)
@@ -1385,27 +1347,22 @@ func _knuckles_for(d: Vector3) -> Vector3:
 	return x.normalized()
 
 
+## The fist's frame for a blade direction (as _apply_pose builds it, without the sway).
 func _hand_basis(d: Vector3) -> Basis:
-	## the fist's frame for a blade direction (as _apply_pose builds it, without the sway)
-	var x := -ELBOW_R - d * (-ELBOW_R).dot(d)
-	if x.length() < 0.05:
-		x = Vector3.UP.cross(d)
-	if x.length() < 0.1:
-		x = Vector3.RIGHT
-	x = x.normalized()
+	var x := _knuckles_for(d)
 	return Basis(x, d, x.cross(d).normalized())
 
 
+## The turn in the fist that points the weapon's edge (its +X) along 'dir'.
 func _roll_toward(b: Basis, dir: Vector3) -> float:
-	## the turn in the fist that points the weapon's edge (its +X) along 'dir'
 	var local := b.inverse() * dir
 	return atan2(-local.z, local.x)
 
 
+## Set once per attack, as a swordsman sets the edge in the wind-up: the edge faces the way the
+## blade travels at the moment of impact, and stays there (the wrist doesn't spin the sword
+## mid-cut). A sword has two edges, so it takes the smaller turn.
 func _strike_roll() -> float:
-	## Set once per attack, as a swordsman sets the edge in the wind-up: the edge faces the way the
-	## blade travels at the moment of impact, and stays there (the wrist doesn't spin the sword
-	## mid-cut). A sword has two edges, so it takes the smaller turn.
 	var k: Array = swing.keys
 	var d: Vector3 = (k[1].dir as Vector3).normalized()
 	var v: Vector3 = (k[2].pos as Vector3) - (k[0].pos as Vector3)
@@ -1420,10 +1377,10 @@ func _strike_roll() -> float:
 	return r
 
 
+## Turn the weapon in the fist about its blade: into the attack's set edge angle through the
+## wind-up and the cut, back to its resting place otherwise (the sword's edge along the knuckles,
+## the axe head facing away from you).
 func _lead_edge(d: Vector3) -> void:
-	## Turn the weapon in the fist about its blade: into the attack's set edge angle through the
-	## wind-up and the cut, back to its resting place otherwise (the sword's edge along the knuckles,
-	## the axe head facing away from you).
 	if sword == null:
 		return
 	var dt := get_physics_process_delta_time()
@@ -1444,9 +1401,9 @@ func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	return {"pos": (a.pos as Vector3).lerp(b.pos, t), "dir": Basis(q).y, "q": q}
 
 
+## Along a cut: the hand on a curve through the three keys at t; the blade's turn at tb
+## (behind t early on: the wrist lags, then whips the blade through).
 func _arc(a: Dictionary, b: Dictionary, c: Dictionary, t: float, tb := -1.0) -> Dictionary:
-	## along a cut: the hand on a curve through the three keys at t; the blade's turn at tb
-	## (behind t early on: the wrist lags, then whips the blade through)
 	if tb < 0.0:
 		tb = t
 	var p0: Vector3 = a.pos
@@ -1461,47 +1418,34 @@ func _arc(a: Dictionary, b: Dictionary, c: Dictionary, t: float, tb := -1.0) -> 
 	return {"pos": pos, "dir": Basis(q).y, "q": q}
 
 
+## Position along the arc over the swing: velocity rises smoothly from rest, peaks a little
+## before halfway (the blow lands at speed), then decelerates to a stop at the end.
 func _swing_curve(x: float) -> float:
-	## position along the arc over the swing: velocity rises smoothly from rest, peaks a little
-	## before halfway (the blow lands at speed), then decelerates to a stop at the end
 	var y := pow(clampf(x, 0.0, 1.0), 0.85)
 	return y * y * y * (y * (y * 6.0 - 15.0) + 10.0)   # smootherstep
 
 
-const WHIP := 0.45            # how far the blade lags the hand early in a cut (then whips through)
-const ANTICIPATION := 0.9     # the wind-up rises past its top and settles (ease-out-back strength)
-const CARRY := 0.07           # metres the follow-through carries past the end of a cut
-const RECOVER_DIP := 0.06     # metres the hands drop on the way back to the ready
-const COIL := 0.05            # radians the torso (and view) turns into a wind-up
-const COIL_RATE := 0.0005     # how quickly it follows (fraction left per second)
-var torso := Vector2.ZERO     # the torso's turn (yaw) and lean (pitch) with the swing
-
-
-func _weight() -> float:
-	return float(wdef.get("weight", 1.0))
-
-
+## The blade's progress through a cut for the hand's progress t: behind early, caught up by the end.
 func _whip(t: float) -> float:
-	## the blade's progress through a cut for the hand's progress t: behind early, caught up by the end
-	return pow(clampf(t, 0.0, 1.0), 1.0 + WHIP * _weight())
+	return pow(clampf(t, 0.0, 1.0), 1.0 + WHIP * weapon_weight())
 
 
+## Ease out with an overshoot of strength s (0 = none): goes a little past 1 and settles.
 func _ease_back(t: float, s: float) -> float:
-	## ease out with an overshoot of strength s (0 = none): goes a little past 1 and settles
 	var u := t - 1.0
 	return 1.0 + (s + 1.0) * u * u * u + s * u * u
 
 
+## Coil into the wind-up (the view turns toward the side the blow comes from, and up for one
+## from above), unwind through the cut and a little past, settle back on recovery.
 func _torso(dt: float) -> void:
-	## Coil into the wind-up (the view turns toward the side the blow comes from, and up for one
-	## from above), unwind through the cut and a little past, settle back on recovery.
 	var want := Vector2.ZERO
 	if swing.has("keys") and (swing.keys as Array).size() == 3 and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW]:
 		var k: Array = swing.keys
 		var travel: Vector3 = (k[2].pos as Vector3) - (k[0].pos as Vector3)
 		var side := clampf(travel.x * 2.0, -1.0, 1.0)
 		var drop := clampf(-travel.y * 2.0, -1.0, 1.0)
-		var coil := Vector2(side, drop * 0.6) * COIL * _weight()
+		var coil := Vector2(side, drop * 0.6) * COIL * weapon_weight()
 		var u := clampf(phase_t / maxf(phase_len, 0.001), 0.0, 1.0)
 		match phase:
 			Phase.WINDUP, Phase.CHARGE:
@@ -1542,12 +1486,6 @@ func _harness() -> String:
 	return kit
 
 
-const LAND_AFTER := 0.2        # seconds in the air before coming down counts as a landing
-const HARD_LANDING := 7.5      # m/s falling: you grunt as you hit the ground
-var _air_t := 0.0
-var _fall_speed := 0.0
-
-
 ## Pushing off for a jump: a scuff of the feet and the gear on you shifting.
 func _jumped() -> void:
 	Sounds.step(self, global_position, _harness(), 4.5, true)
@@ -1565,9 +1503,6 @@ func _landed(fall: float) -> void:
 	kick_rot += Vector2(-0.015 - 0.03 * k, 0.0)
 	if fall >= HARD_LANDING:
 		voice("oof", -6.0)
-
-
-var _breath_t := 0.0
 
 
 ## Winded, you hear yourself breathe.

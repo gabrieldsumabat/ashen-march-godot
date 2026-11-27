@@ -96,8 +96,8 @@ static func _wanted(bone: String, only: Array) -> bool:
 	return false
 
 
+## The body's front in skeleton space (heel to toe).
 static func _front(skel: Skeleton3D) -> Vector3:
-	## the body's front in skeleton space (heel to toe)
 	var foot := skel.find_bone("foot_r")
 	var ball := skel.find_bone("ball_r")
 	if foot >= 0 and ball >= 0:
@@ -130,8 +130,8 @@ static func _segment(skel: Skeleton3D, bone: String, toward: String, w: float, d
 	return mi
 
 
+## A box on a bone, laid out in body terms: x across, y up, z forward (at rest).
 static func _block(skel: Skeleton3D, bone: String, size: Vector3, mat: Material, offset: Vector3, front: Vector3) -> Array[MeshInstance3D]:
-	## a box on a bone, laid out in body terms: x across, y up, z forward (at rest)
 	var bi := skel.find_bone(bone)
 	if bi < 0:
 		return []
@@ -148,8 +148,8 @@ static func _block(skel: Skeleton3D, bone: String, size: Vector3, mat: Material,
 	return [mi]
 
 
+## A chunky mitten fist round the palm, and a thumb block on top.
 static func _fist(skel: Skeleton3D, side: String, mat: Material, _front_v: Vector3) -> Array[MeshInstance3D]:
-	## a chunky mitten fist round the palm, and a thumb block on top
 	var hi := skel.find_bone("hand_" + side)
 	var mi_ := skel.find_bone("middle_01_" + side)
 	var ii := skel.find_bone("index_01_" + side)

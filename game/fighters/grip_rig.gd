@@ -97,8 +97,8 @@ func _process_modification() -> void:
 	_aim(s, la, C2 - B2, (A + dir * d) - B2)
 
 
+## Turn a bone (in skeleton space) so that 'from' points along 'to'.
 func _aim(s: Skeleton3D, bone: int, from: Vector3, to: Vector3) -> void:
-	## turn a bone (in skeleton space) so that 'from' points along 'to'
 	if from.length() < 0.0001 or to.length() < 0.0001:
 		return
 	var q := Quaternion(from.normalized(), to.normalized())

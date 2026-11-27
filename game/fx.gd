@@ -32,8 +32,8 @@ static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void
 	p.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
+## Steel on steel: a spray of hot sparks and a brief flash of light.
 static func sparks(parent: Node, at: Vector3, dir: Vector3, amount := 22) -> void:
-	## steel on steel: a spray of hot sparks and a brief flash of light
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.emitting = false

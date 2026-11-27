@@ -98,8 +98,8 @@ func _process_modification() -> void:
 		_aim(s, ua, s.get_bone_global_pose(_b.lowerarm_l).origin - sh, lp - sh)
 
 
+## Close one hand round the grip at 'grip' (handle along 'blade'), knuckles leading along 'knuckles'.
 func _hold(s: Skeleton3D, side: String, grip: Vector3, blade: Vector3, knuckles: Vector3) -> void:
-	## close one hand round the grip at 'grip' (handle along 'blade'), knuckles leading along 'knuckles'
 	var fr: Dictionary = _frame[side]
 	var ct := cos(grip_tilt)
 	var st := sin(grip_tilt)

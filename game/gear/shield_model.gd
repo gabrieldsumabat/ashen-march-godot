@@ -66,8 +66,8 @@ func _mark(mark: String, top: float, paint: Color) -> void:
 			Shapes.part(self, Shapes.box(top * 1.25, 0.09, 0.006), Sword.crunchy(paint.lightened(0.55)), Vector3(0, top * 0.25, z))
 
 
+## The tapering lower half of a kite or a heater, point down.
 func _point(w: float, h: float, mat: Material, at_y: float) -> void:
-	## the tapering lower half of a kite or a heater, point down
 	var p := PrismMesh.new()
 	p.size = Vector3(w, h, THICK)
 	var mi := Shapes.part(self, p, mat, Vector3(0, at_y - h * 0.5, 0))
@@ -86,8 +86,8 @@ func _disc(r: float, h: float, mat: Material, at: Vector3) -> MeshInstance3D:
 	return mi
 
 
+## The iron dome in the middle of the face.
 func _boss(r: float, mat: Material, z: float) -> void:
-	## the iron dome in the middle of the face
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r

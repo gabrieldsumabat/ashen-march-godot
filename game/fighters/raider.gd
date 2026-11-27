@@ -4,123 +4,222 @@ extends Fighter
 ## guard or parry, shoves you if you hide behind your guard. Moves and reacts with Mixamo clips
 ## baked onto the Quaternius skeleton; attacks are played with a slowed, readable wind-up.
 
+signal noticed(who: Raider)
+## A man of a wary or timid party who has been crowded, outstayed or struck: his party sets on you.
+signal provoked(who: Raider)
+
 const SPEED := 3.0
+const TOP_PACE := 1.7          # a beast's fastest, in SPEED (a man's is Burden.top_speed)
 ## The roster. Roles follow Vermintide's: fodder that swarms and dies to anything, tougher
 ## fodder, an armoured elite, a heavily armoured elite. Names and looks are Ashen March's own.
-##   light/heavy: attack clips; pace: playback speed of attacks; reach: centre-to-centre metres;
-##   arc: cos of the half-angle the blow covers (sweeps go wide); pool: whose turn to swing.
+##   pace: how fast he moves; light/heavy: his authored attacks; atk_pace: how fast they play;
+##   reach: centre-to-centre metres; arc: cos of the half-angle the blow covers (sweeps go wide);
+##   pool: whose turn to swing; breath: his guard's (it breaks when it runs out); feint: how often.
 const TYPES := {
 	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.0, "pace": 1.15, "light": ["au/thrall_swipe"], "heavy": [], "atk_pace": 1.35, "dmg": [9.0, 0.0],
-		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": false},
+		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": false,
+		"breath": 12.5, "feint": 0.0},
 	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.5, "pace": 1.08, "light": ["au/raider_cut"], "heavy": ["au/thrall_chop"], "atk_pace": 1.1, "dmg": [16.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true,
+		"breath": 25.0, "feint": 0.15},
 	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "outfit": "Male_Ranger", "weapon": "halberd", "armor": "armored", "helmed": true,
 		"poise": 1.0, "pace": 0.95, "light": ["au/halberd_sweep"], "heavy": ["au/halberd_overhead"], "atk_pace": 1.0, "dmg": [24.0, 45.0],
 		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": false,
-		"gear": "halberdier"},
+		"breath": 37.5, "feint": 0.15, "gear": "halberdier"},
 	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "outfit": "Male_Ranger", "weapon": "greatsword", "armor": "super", "helmed": true,
 		"poise": 1.6, "pace": 0.82, "light": ["au/knight_sweep"], "heavy": ["au/knight_overhead"], "atk_pace": 0.9, "dmg": [32.0, 62.0],
 		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": false,
-		"gear": "knight", "scale": 1.12},
+		"breath": 60.0, "feint": 0.0, "gear": "knight", "scale": 1.12},
 	# the original duellists, kept for --duel
 	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "outfit": "Male_Ranger", "weapon": "sword", "armor": "none", "helmed": false,
 		"poise": 0.8, "pace": 1.0, "light": ["au/raider_cut"], "heavy": ["au/raider_overhead"], "atk_pace": 1.0, "dmg": [30.0, 48.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true,
+		"breath": 37.5, "feint": 0.15},
 	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.3, "pace": 1.12, "light": ["au/thrall_swipe"], "heavy": ["au/thrall_chop"], "atk_pace": 1.0, "dmg": [18.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": true},
+		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": true,
+		"breath": 20.0, "feint": 0.0},
 }
-# sweeps cover a wide arc; everything else uses the type's arc
-const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}
-# blows no guard can stop: get out of the way (they get a red glint and a roar as the tell)
+const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}   # sweeps: a wider arc than the kind's
+## Blows no guard can stop: get out of the way (they get a red glint and a roar as the tell).
 const UNBLOCKABLE := {"au/knight_overhead": true}
-var T: Dictionary = {}
-var idle_anim := "mx/idle"
-var loco_anim := ""
+const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
+const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
+const OFF_HAND := {"halberd": 0.55, "bill": 0.55, "poleaxe": 0.55, "staff": 0.5, "fork": 0.5, "greatsword": -0.14, "longsword": -0.14, "estoc": -0.14}
 
-@export var parry_skill := 0.3
+# the blow
+const RECOVER_TIME := 0.75     # open after every swing
+const RAISE_PACE := 0.95       # a heavy's wind-up plays slow, settling into the top...
+const LIGHT_RAISE_PACE := 1.15 # ...a light's is brisk but plain to see
+const HEAVY_SPEEDUP := 1.25    # gold and red heavies: the wind-up only
+const SWING_PACE := 1.8        # ...and the blow itself fast
+const REACT := 0.05            # seconds he needs to answer a blow he sees coming
 
-var target: Fighter
-var model: Node3D
-var skel: Skeleton3D
-var ap: AnimationPlayer
-var sword: Sword
-var sweep: BladeSweep
+# what he notices
+const SENSE_EVERY := 0.12
+const LOOK_PACE := 0.55        # of his running pace, going to look
+const LOOK_GIVE_UP := 12.0     # seconds walking to a place before he gives it up
+const SEARCH_ROUND := 12.0     # metres round where he lost you that he searches
+const LOSE_AFTER := 16.0       # seconds chasing where you were before he stops and searches
+const NOISE_REACH := 30.0      # a fight is heard this far off
+const SEARCH_CORNERS := 4      # corners he searches when he loses you (one more if he is skilled)
+const GLANCE_BACK := 0.8       # seconds turning back after a glance
 
-var state := "idle"
-var state_t := 0.0
-var anim_len := 1.0
-var next_attack := 1.5
-var circle_dir := 1.0
-var circle_flip := 0.0
-var step_intent := "drift"
-var step_pace := 1.0
-var pace := 1.0                 # this fighter's own speed (nobody moves exactly alike)
-var read_swing := -1.0
-var block_at := -1.0
-var block_until := 0.0
-var shoved_guard := false
-var atk_heavy := false
-var atk_landed := false
-var atk_swooshed := false
-const REACH := 1.75      # from his centre to yours when the blow lands
-const ARC_COS := 0.45    # about 63 degrees either side of where he faces
+# a party not set on blood (standoff)
+const WARY_KEEP := 7.8
+const TIMID_KEEP := 11.5
+const TIMID_RUN := 4.7         # press a timid man this close and he runs for it
+const OUTSTAYED := 9.0         # seconds a wary man stands you within WARN_NEAR before he has had enough
+const WARN_NEAR := 14.0
 
+# knocked down
+const FALL_TIME := 0.83
+const LIE_TIME := 0.6
+const RISE_PACE := 1.3
+const RISE_TIME := 1.53 / RISE_PACE
 
-func _resolve_blow(_dist: float, _fwd: Vector3) -> void:
-	for f in get_tree().get_nodes_in_group("fighters"):
-		var t := f as Fighter
-		if t.dead or spares(t):
-			continue
-		var to := t.global_position - global_position
-		to.y = 0.0
-		var arc: float = WIDE_MOVES.get(String(ap.current_animation), float(T.get("arc", ARC_COS)))
-		if to.length() > float(T.get("reach", REACH)) or facing().dot(to.normalized()) < arc:
-			continue
-		# overheads find the head and shoulders, level cuts the body
-		var zone: String
-		var roll := randf()
-		if atk_heavy:
-			zone = "head" if roll < 0.35 else ("chest" if roll < 0.8 else "arm")
-		else:
-			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
-		var elite: bool = T.get("pool", "") == "elite"
-		var blow := Blow.new(self, dmg_heavy if atk_heavy else dmg_light, zone)
-		blow.heavy = atk_heavy or elite
-		blow.crushing = atk_heavy
-		blow.kind = BlowRules.kind_of(weapon_def)
-		blow.unblockable = atk_unblockable
-		blow.pen = float(weapon_def.get("pen", 0.0))
-		var r := t.receive_blow(blow)
-		if r == "block" or r == "parry":
-			Fx.sound(self, "clang", sword.tip_point(), 0.0)
-		elif r == "hit" or r == "guardbreak":
-			Fx.blood(get_parent(), t.global_position + Vector3.UP * 1.3, -to.normalized() * -1.0 + Vector3.UP * 0.2, 14)
-var glint: OmniLight3D
+# his part in the fight
+const FLANK_FROM := 16.0       # metres: further off than this he simply comes on
+const FLANK_RING := 3.2        # how wide he goes round
+const HOLD_FROM := 6.5         # where a holding man stands off
+const HOLD_CLOSE := 0.45       # m/s he closes while holding
+const WAIT_AT := 7.5
+const LINE_SPACING := 1.5      # metres between men in a line
+const LINE_GAP := 0.3          # a line stands this far outside its reach of you
+const LINE_PACE := 0.7         # a line walks in at this share of a run
+const CAPTAIN_BEHIND := 2.4    # a captain stands this far behind his line
+const HARRY_OFF_FOR := Vector2(1.4, 2.6)   # seconds a harrier falls back and circles after a blow
+const HARRY_OUT := 2.5         # metres beyond his reach he falls back to
+const HARRY_PACE := 1.15       # and comes in this much quicker
+const BREAK_PACE := 1.1        # a man breaking a line comes on hard
+const ROLE_HEAVY := {"break": 0.25, "harry": 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
 
-# Attack timing as fractions of the clip: a long tell, then a fast blow.
-const WINDUP_END := 0.3
-const STRIKE_END := 0.72
-const WINDUP_SPEED := 0.32   # the wind-up plays at a third of its speed
-const STRIKE_SPEED := 1.5
-# Measured per clip (blade speed over the clip): [wind-up ends, strike ends]. Sword_Regular_B is
-# left out: its blade is already at full speed in the first frames, so it cannot be read.
-const STRIKE_WINDOWS := {
-	"Sword_Regular_A": [0.2, 0.7], "Sword_Regular_C": [0.3, 0.72],
-	# Mixamo clips, from the hand-speed peaks measured when they were first imported
-	"mx/slash": [0.3, 0.45], "mx/attack": [0.33, 0.56], "mx/axe_down": [0.22, 0.42],
-	"mx/axe_horiz": [0.25, 0.44], "mx/axe_backhand": [0.24, 0.36], "mx/axe_360": [0.2, 0.41],
-}
-const ATK_DMG := 30.0
-const ATK_HEAVY_DMG := 48.0
+const RAG := [
+	# bone, child used for length, radius
+	["pelvis", "spine_01", 0.15], ["spine_01", "spine_03", 0.16], ["spine_03", "neck_01", 0.17],
+	["Head", "", 0.12],
+	["upperarm_l", "lowerarm_l", 0.06], ["lowerarm_l", "hand_l", 0.05],
+	["upperarm_r", "lowerarm_r", 0.06], ["lowerarm_r", "hand_r", 0.05],
+	["thigh_l", "calf_l", 0.08], ["calf_l", "foot_l", 0.065],
+	["thigh_r", "calf_r", 0.08], ["calf_r", "foot_r", 0.065],
+]
 
 ## Only a few swing at a man at once; the rest circle and wait their turn (horde etiquette).
 static var tokens: Array = []
 ## One blade at a time: fights are a back-and-forth, not a mob. A rushing party (the director's
 ## "rush" tactic) raises it to two.
 static var max_attackers := 1
+## Set by a raid: the tile map (walls he cannot see through or walk through), the light, the clock.
+static var layout: TileLayout = null
+static var dusk := 0.0
+static var raid_time := 999.0
+
+@export var parry_skill := 0.3
+
+# what he is
+var kind := "raider"
+var T: Dictionary = {}         # his kind's numbers (TYPES), as his kit changes them
+var kit: Dictionary = {}       # slot -> Item: what he was dressed in (UnitKits.roll); his load, weapon
+                               # and armour come from it, and his body drops it
+var weapon_def: Dictionary = {}  # the weapon his kind carries (UnitKits.main_weapon): its weight and guard, its cost to swing
+var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
+var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
+var skill := 0.5
+var pace := 1.0                # his own speed (nobody moves exactly alike)
+var dmg_light := 0.0
+var dmg_heavy := 0.0
+var heavy_chance := 0.3
+var unblockable_chance := 0.0  # a boss: the share of his heavies no guard can stop (a red glint)
+var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
+var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (Muster)
+var shield_mark := ""                   # and its device (ShieldModel)
+
+# his body
+var model: Node3D
+var skel: Skeleton3D
+var ap: AnimationPlayer
+var sword: Sword
+var sweep: BladeSweep
+var shield_model: ShieldModel
+var glint: OmniLight3D
+var idle_anim := "mx/idle"
+var loco_anim := ""
+var anim_len := 1.0
+var lean := Vector2.ZERO       # body lean from movement (pitch, roll)
+
+# the fight
+var target: Fighter
+var state := "idle"
+var state_t := 0.0
+var next_attack := 1.5
+var circle_dir := 1.0
+var circle_flip := 0.0
+var step_intent := "drift"
+var step_pace := 1.0
+var read_swing := -1.0
+var block_at := -1.0
+var block_until := 0.0
+var no_block_until := 0.0      # after being baited by a feint
+var shoved_guard := false
+var atk_heavy := false
+var atk_feint := false
+var atk_unblockable := false
+var atk_landed := false
+var atk_swooshed := false
+var hold_left := 0.0
+var hitstop_until := 0.0
+var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
+var leg_hurt_t := 0.0          # limping
+var arm_hurt_t := 0.0          # slower swings
+var _rising := false
+
+# the director's orders: in a raid it moves a party until one of them notices you (engaged =
+# false); in the arena everyone starts engaged
+var friendly := false          # his side lets you be (Standing): he watches you but does not set on you unless struck
+var engaged := true
+var order_pos := Vector3.ZERO
+var has_order := false
+var order_speed := 1.4
+var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
+var attackers := 0             # how many of his party may swing at once (0: the arena's max_attackers)
+## A party not set on blood (wary or timid: Warband.stance) does not rush you once it has seen
+## you: it faces you and keeps its distance. 1 wary: holds its ground and warns you off, and sets
+## on you if you crowd it (crowd, metres) or will not go away. 2 timid: gives ground, and runs if
+## you press it. Strike any one of them and the matter is settled for all.
+var standoff := 0
+var crowd := 6.0
+var warn_t := 0.0
+
+# his part in the fight
+var role := "press"            # "press", "flank", "hold", "wait", "line", "harry", "break" or "captain"
+var push := HOLD_FROM          # a holding man's distance, closing
+var line_dir := Vector3.ZERO   # the way his line faces (Formation)
+var line_slot := 0.0           # his place along it, in men from the middle
+var line_spacing := LINE_SPACING   # metres between him and the next man (the Order stands closer)
+var line_guards := 0           # a captain: how many still stand in his line
+var harry_until := 0.0         # a harrier falling back after his blow, until then
+var _role_was := ""
+
+# what he notices
+var awareness := 0.0
+var sees_target := false
+var last_seen := Vector3.ZERO
+var lost_t := 0.0
+var looking := false
+var poi := Vector3.ZERO
+var look_t := 0.0
+var look_wait := 0.0
+var search_left := 0
+var _sense_t := 0.0
+var _glance_t := randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
+var _glance_left := 0.0
+var _glance_from := 0.0
+var _glance_to := 0.0
+var _path: Array[Vector2] = []
+var _path_goal := Vector2.INF
+var _path_t := 0.0
 
 
 ## Tokens are counted per target, so two factions fighting each other near you don't take turns
@@ -163,20 +262,6 @@ func retarget(t: Fighter) -> void:
 
 
 # ------------------------------------------------------------------ director control
-# In a raid the director moves a party until one of them notices you (engaged = false). In the
-# arena everyone starts engaged.
-signal noticed(who: Raider)
-## A man of a wary or timid party who has been crowded, outstayed or struck: his party sets on you.
-signal provoked(who: Raider)
-
-var friendly := false   # his side lets you be (Standing): he watches you but does not set on you unless struck
-var engaged := true
-var order_pos := Vector3.ZERO
-var has_order := false
-var order_speed := 1.4
-var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
-var attackers := 0             # how many of his party may swing at once (0: the arena's max_attackers)
-
 
 func engage() -> void:
 	if engaged or dead:
@@ -213,7 +298,7 @@ func _follow_order(dt: float) -> void:
 		to.y = 0.0
 		if to.length() > 0.6:
 			v = to.normalized() * order_speed
-			rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-5.0 * dt))
+			_face(to, dt, 5.0)
 	_idle_move(v, dt)
 	if layout:
 		_glance(dt, v == Vector3.ZERO)
@@ -230,48 +315,6 @@ func _follow_order(dt: float) -> void:
 # As the browser version had it: he sees you only where he is looking and no wall stands between,
 # grows sure of you over a moment (Senses), comes to look at what he half saw or heard, and when
 # he loses you in a fight he goes to where you were and searches the corners round about.
-
-## Set by a raid: the tile map (walls he cannot see through or walk through), the light, the clock.
-static var layout: TileLayout = null
-static var dusk := 0.0
-static var raid_time := 999.0
-const SENSE_EVERY := 0.12
-const LOOK_PACE := 0.55        # of his running pace, going to look
-const LOOK_GIVE_UP := 12.0     # seconds walking to a place before he gives it up
-const SEARCH_ROUND := 12.0     # metres round where he lost you that he searches
-const LOSE_AFTER := 16.0       # seconds chasing where you were before he stops and searches
-const NOISE_REACH := 30.0      # a fight is heard this far off
-const SEARCH_CORNERS := 4      # corners he searches when he loses you (one more if he is skilled)
-var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
-var skill := 0.5
-var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
-var weapon_def: Dictionary = {}  # the weapon his kind carries (UnitKits.main_weapon): its weight and guard, its cost to swing
-var kit: Dictionary = {}       # slot -> Item: what he was dressed in (UnitKits.roll); his load, weapon
-                               # and armour come from it, and his body drops it
-var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
-var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (WarbandBridge)
-var shield_mark := ""                   # and its device (ShieldModel)
-var shield_model: ShieldModel
-const TOP_PACE := 1.7          # a beast's fastest, in SPEED (a man's is Burden.top_speed)
-var awareness := 0.0
-var sees_target := false
-var last_seen := Vector3.ZERO
-var lost_t := 0.0
-var looking := false
-var poi := Vector3.ZERO
-var look_t := 0.0
-var look_wait := 0.0
-var search_left := 0
-var _sense_t := 0.0
-var _glance_t := randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
-var _glance_left := 0.0
-var _glance_from := 0.0
-var _glance_to := 0.0
-const GLANCE_BACK := 0.8       # seconds turning back after a glance
-var _path: Array[Vector2] = []
-var _path_goal := Vector2.INF
-var _path_t := 0.0
-
 
 func _sense(dt: float) -> void:
 	_sense_t -= dt
@@ -378,7 +421,7 @@ func _look_about(dt: float) -> void:
 	to.y = 0.0
 	if to.length() > 1.2 and look_t < LOOK_GIVE_UP:
 		var way := _way_to(poi)
-		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-6.0 * dt))
+		_face(way, dt, 6.0)
 		_idle_move(way * SPEED * LOOK_PACE, dt)
 		return
 	_idle_move(Vector3.ZERO, dt)
@@ -481,50 +524,12 @@ func _way_to(goal: Vector3) -> Vector3:
 	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
 
 
-var kind := "raider"
-var role := "press"            # squad role: "press" (front), "flank" (works round), "hold" (waits for an opening)
-## A party not set on blood (wary or timid: the bridge says) does not rush you once it has seen
-## you: it faces you and keeps its distance. 1 wary: holds its ground and warns you off, and sets
-## on you if you crowd it (crowd, metres) or will not go away. 2 timid: gives ground, and runs if
-## you press it. Strike any one of them and the matter is settled for all.
-var standoff := 0
-var crowd := 6.0
-var warn_t := 0.0
-const WARY_KEEP := 7.8
-const TIMID_KEEP := 11.5
-const TIMID_RUN := 4.7         # press a timid man this close and he runs for it
-const OUTSTAYED := 9.0         # seconds a wary man stands you within WARN_NEAR before he has had enough
-const WARN_NEAR := 14.0
-var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
-var atk_feint := false
-var no_block_until := 0.0      # after being baited by a feint
-var leg_hurt_t := 0.0          # limping
-var arm_hurt_t := 0.0          # slower swings
-const RECOVER_TIME := 0.75     # open after every swing
-const RAISE_PACE := 0.95       # a heavy's wind-up plays slow, settling into the top...
-const LIGHT_RAISE_PACE := 1.15 # ...a light's is brisk but plain to see
-const HEAVY_SPEEDUP := 1.25    # gold and red heavies: the wind-up only
-const SWING_PACE := 1.8        # ...and the blow itself fast
-var hold_left := 0.0
-var lean := Vector2.ZERO        # body lean from movement (pitch, roll)
-var hitstop_until := 0.0
-# guard stamina per kind (their guard breaks when it runs out), and how often they feint
-const GUARD_STAM := {"levy": 12.5, "marauder": 25.0, "halberdier": 37.5, "knight": 60.0, "raider": 37.5, "thrall": 20.0}
-const FEINT := {"marauder": 0.15, "halberdier": 0.15, "raider": 0.15}
-var dmg_light := ATK_DMG
-var dmg_heavy := ATK_HEAVY_DMG
-var heavy_chance := 0.3
-var unblockable_chance := 0.0   # a boss: the share of his heavies no guard can stop (a red glint)
-var atk_unblockable := false
-
-
 func _ready() -> void:
 	_read_kind()
-	var weapon: String = str(weapon_def.get("model", Weapons.ALL.get(str(weapon_def.get("rig", "")), {}).get("model", T.weapon))) if kit.has("weapon") else str(T.weapon)
 	pace = randf_range(0.9, 1.1) * float(T.pace)
 	fighter_ready()
 	_build_body(float(T.get("scale", 1.0)))
-	_arm(weapon)
+	_arm(_weapon_model())
 	_add_hit_zones()
 	idle_anim = T.idle
 	_play(idle_anim, 0.0)
@@ -535,10 +540,9 @@ func _ready() -> void:
 ## weapon he really carries, his armour and helm.
 func _read_kind() -> void:
 	T = (TYPES.get(kind, TYPES.raider) as Dictionary).duplicate()
-	T["feint"] = FEINT.get(kind, 0.0)
 	display_name = T.name
 	max_health = T.hp
-	max_stamina = GUARD_STAM.get(kind, 75.0)
+	max_stamina = T.breath
 	armor = T.armor
 	helmed = T.helmed
 	poise = T.poise
@@ -562,16 +566,18 @@ func _read_kind() -> void:
 	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
 
 
+## The weapon in his hand: his kind's, or the one his kit gives him (its own model, else its rig's).
+func _weapon_model() -> String:
+	if not kit.has("weapon"):
+		return str(T.weapon)
+	var rig: Dictionary = Weapons.ALL.get(str(weapon_def.get("rig", "")), {})
+	return str(weapon_def.get("model", rig.get("model", T.weapon)))
+
+
 ## His body: a capsule to collide with, the rigged model, the block body over it in his colours, and
 ## his armour (his kind's gear, or what his kit puts on him).
 func _build_body(sc: float) -> void:
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.34 * sc
-	cap.height = 1.8 * sc
-	col.shape = cap
-	col.position.y = 0.9 * sc
-	add_child(col)
+	add_collider(0.34 * sc, 1.8 * sc)
 	var built := CharacterModel.build(str(T.outfit))
 	model = built[0]
 	skel = built[1]
@@ -619,14 +625,21 @@ func _arm(weapon: String) -> void:
 
 ## Where a blow can land on him: head, chest, belly, arms and legs, on their bones.
 func _add_hit_zones() -> void:
-	_zone("Head", "head", _sphere(0.14))
-	_zone("spine_03", "chest", _capsule(0.2, 0.5))
-	_zone("spine_01", "stomach", _capsule(0.19, 0.4))
+	_zone("Head", "head", Shapes.ball_shape(0.14))
+	_zone("spine_03", "chest", Shapes.capsule_shape(0.2, 0.5))
+	_zone("spine_01", "stomach", Shapes.capsule_shape(0.19, 0.4))
 	for s in ["l", "r"]:
-		_zone("upperarm_" + s, "arm", _capsule(0.07, 0.34), Vector3(0, 0.14, 0))
-		_zone("lowerarm_" + s, "arm", _capsule(0.06, 0.3), Vector3(0, 0.13, 0))
-		_zone("thigh_" + s, "leg", _capsule(0.1, 0.46), Vector3(0, 0.2, 0))
-		_zone("calf_" + s, "leg", _capsule(0.08, 0.44), Vector3(0, 0.2, 0))
+		_zone("upperarm_" + s, "arm", Shapes.capsule_shape(0.07, 0.34), Vector3(0, 0.14, 0))
+		_zone("lowerarm_" + s, "arm", Shapes.capsule_shape(0.06, 0.3), Vector3(0, 0.13, 0))
+		_zone("thigh_" + s, "leg", Shapes.capsule_shape(0.1, 0.46), Vector3(0, 0.2, 0))
+		_zone("calf_" + s, "leg", Shapes.capsule_shape(0.08, 0.44), Vector3(0, 0.2, 0))
+
+
+func _zone(bone: String, zone: String, shape: Shape3D, offset := Vector3.ZERO) -> void:
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone
+	skel.add_child(att)
+	make_hitbox(att, zone, shape, Transform3D(Basis(), offset))
 
 
 ## The weapon he really carries (his kit) against his kind's usual one: it lengthens or shortens his
@@ -639,6 +652,7 @@ func _take_up(w: Dictionary) -> void:
 	T["reach"] = float(T.reach) * fit.reach
 	dmg_light *= fit.harm
 	dmg_heavy *= fit.harm
+
 
 ## A gang's boss or a lieutenant (WarbandBridge): harder to stop, to wear down and to get past.
 ## A boss shrugs off light blows, has twice the breath, guards and parries far better, swings
@@ -663,31 +677,11 @@ func harden(rank: String) -> void:
 	stamina = max_stamina
 
 
+## The weapon sits at one fixed angle in the hand, the angle that faces its edge forward in this
+## stance (worked out by tools/author_anims.gd); the wrist in each attack does the rest.
 func _orient_weapon() -> void:
-	## The weapon sits at one fixed angle in the hand, the angle that faces its edge forward in
-	## this stance (worked out by tools/author_anims.gd); the wrist in each attack does the rest.
-	var spins: Dictionary = GripRig.spins()
-	var sp: float = spins.get(idle_anim, 0.0)
+	var sp: float = GripRig.spins().get(idle_anim, 0.0)
 	sword.basis = Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sp)
-
-func _zone(bone: String, zone: String, shape: Shape3D, offset := Vector3.ZERO) -> void:
-	var att := BoneAttachment3D.new()
-	att.bone_name = bone
-	skel.add_child(att)
-	make_hitbox(att, zone, shape, Transform3D(Basis(), offset))
-
-
-func _sphere(r: float) -> SphereShape3D:
-	var s := SphereShape3D.new()
-	s.radius = r
-	return s
-
-
-func _capsule(r: float, h: float) -> CapsuleShape3D:
-	var c := CapsuleShape3D.new()
-	c.radius = r
-	c.height = max(h, r * 2.0 + 0.01)
-	return c
 
 
 func _play(anim: String, blend := 0.15, speed := 1.0) -> void:
@@ -704,8 +698,8 @@ func _set_state(s: String) -> void:
 
 # ------------------------------------------------------------------ reactions
 
+## Freeze for a beat when a blade bites, then carry on.
 func hitstop(t: float) -> void:
-	## freeze for a beat when a blade bites, then carry on
 	hitstop_until = now() + t
 	ap.speed_scale = 0.0
 	get_tree().create_timer(t).timeout.connect(func(): if is_instance_valid(ap) and state != "attack": ap.speed_scale = 1.0)
@@ -740,50 +734,42 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	if state == "down":
 		voice("pain" if heavy else "oof")   # struck where he lies: he stays down
 		return
-	if resists_stagger(last_hit_power):
-		# he takes the wound but the blow keeps coming
-		voice("oof")
-		if zone == "leg":
-			leg_hurt_t = 5.0
-		elif zone == "arm":
-			arm_hurt_t = 5.0
-		say("Unflinching")
-		return
-	voice("pain" if heavy else "oof")
 	# wounds that change the fight (Ashen March): a cut leg limps, a cut arm swings slower
 	if zone == "leg":
 		leg_hurt_t = 5.0
-		say("Limping")
 	elif zone == "arm":
 		arm_hurt_t = 5.0
+	if resists_stagger(last_hit_power):
+		voice("oof")
+		say("Unflinching")   # he takes the wound but the blow keeps coming
+		return
+	voice("pain" if heavy else "oof")
+	if zone == "leg":
+		say("Limping")
 	# morale: badly hurt fodder may break and run
-	if T.get("pool", "") == "fodder" and health < max_health * 0.2 and randf() < 0.2:
+	if T.pool == "fodder" and health < max_health * 0.2 and randf() < 0.2:
 		flee()
 		return
 	# poise: the blow staggers (and interrupts) only if it is strong enough for this enemy.
 	# Fodder (poise 0) is knocked out of any swing; elites shrug off light blows and keep coming.
 	if last_hit_power >= poise and (heavy or poise <= 0.0):
-		heavy = true
-	elif poise > 0.0 and last_hit_power < poise:
-		heavy = false
-	if heavy:
 		_abort_attack()
 		_set_state("hurt")
 		_play("mx/hit_gut", 0.08, 1.3)
 		next_attack = now() + randf_range(0.6, 1.2)
 		return
 	# a light blow: flinch without losing the thread (an attack in progress keeps going)
-	var lean := (0.22 if zone in ["head", "chest"] else 0.12) / (1.0 + poise)
+	var tip := (0.22 if zone in ["head", "chest"] else 0.12) / (1.0 + poise)
 	var tw := create_tween()
-	tw.tween_property(model, "rotation:x", -lean, 0.06).set_ease(Tween.EASE_OUT)
+	tw.tween_property(model, "rotation:x", -tip, 0.06).set_ease(Tween.EASE_OUT)
 	tw.tween_property(model, "rotation:x", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
 	velocity += -facing() * 1.2
 	if state != "attack":
 		next_attack = maxf(next_attack, now() + 0.4)
 
 
+## Where the wind-up tops out, as a fraction of the move: the last key before the blow begins.
 func _peak_frac(mv: Dictionary) -> float:
-	## where the wind-up tops out, as a fraction of the move: the last key before the blow begins
 	var peak := 0.0
 	for k in mv.keys:
 		if float(k.t) <= float(mv.strike[0]) - 0.05:
@@ -810,10 +796,6 @@ func on_staggered(_t: float) -> void:
 	_play("mx/hit_gut", 0.08, 1.2)
 
 
-func on_blocked(_heavy: bool) -> void:
-	pass
-
-
 func weapon_weight() -> float:
 	return float(T.get("weight", 1.0))
 
@@ -829,12 +811,6 @@ func carried_kg() -> float:
 # ------------------------------------------------------------------ knocked down
 # Shoved by a much heavier man he goes down (Hit_Knockback lays him on his back), lies a moment,
 # then gets up (LayToIdle). Down, he can neither swing nor guard: it is your moment.
-const FALL_TIME := 0.83
-const LIE_TIME := 0.6
-const RISE_PACE := 1.3
-const RISE_TIME := 1.53 / RISE_PACE
-var _rising := false
-
 
 func shoved(result: String, dir: Vector3) -> void:
 	if result == "down":
@@ -914,17 +890,6 @@ func on_stumble(t: float, push: Vector3) -> void:
 		tw.tween_property(model, "rotation:x", 0.0, t + 0.1).set_ease(Tween.EASE_IN_OUT)
 
 
-const RAG := [
-	# bone, child used for length, radius
-	["pelvis", "spine_01", 0.15], ["spine_01", "spine_03", 0.16], ["spine_03", "neck_01", 0.17],
-	["Head", "", 0.12],
-	["upperarm_l", "lowerarm_l", 0.06], ["lowerarm_l", "hand_l", 0.05],
-	["upperarm_r", "lowerarm_r", 0.06], ["lowerarm_r", "hand_r", 0.05],
-	["thigh_l", "calf_l", 0.08], ["calf_l", "foot_l", 0.065],
-	["thigh_r", "calf_r", 0.08], ["calf_r", "foot_r", 0.065],
-]
-
-
 func on_death(killer: Fighter) -> void:
 	_abort_attack()
 	_set_state("dead")
@@ -967,10 +932,7 @@ func _ragdoll(push: Vector3) -> void:
 		pb.body_offset = Transform3D(Basis(), Vector3(0, -length * 0.5, 0))
 		pb.joint_offset = Transform3D(Basis(), Vector3(0, length * 0.5, 0))
 		var cs := CollisionShape3D.new()
-		var cap := CapsuleShape3D.new()
-		cap.radius = r[2]
-		cap.height = max(length, r[2] * 2.0 + 0.02)
-		cs.shape = cap
+		cs.shape = Shapes.capsule_shape(r[2], maxf(length, r[2] * 2.0 + 0.02))
 		pb.add_child(cs)
 		sim.add_child(pb)
 	sim.physical_bones_start_simulation()
@@ -1068,46 +1030,43 @@ func _face_target(fwd: Vector3, dt: float) -> void:
 	var turn := 9.0
 	if state == "down":
 		turn = 0.0
-	if state == "attack":
-		var cur_anim := String(ap.current_animation)
-		var su := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
-		var falling := false
-		if cur_anim.begins_with("au/") and AuthoredMoves.MOVES.has(cur_anim.substr(3)):
-			var mv: Dictionary = AuthoredMoves.MOVES[cur_anim.substr(3)]
-			falling = su >= _peak_frac(mv)
+	elif state == "attack":
+		var mv := _move_playing()
+		var falling := not mv.is_empty() and _move_done() >= _peak_frac(mv)
 		turn = 0.0 if falling else 2.5
-	var want := atan2(-fwd.x, -fwd.z)
-	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-turn * dt))
+	_face(fwd, dt, turn)
 
 
-## A swing under way: a slow, readable wind-up, then the blow comes fast and hard; it lands at the
-## middle of the strike, and after it he is open for a moment.
-func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
-	var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
+func _face(dir: Vector3, dt: float, rate: float) -> void:
+	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-rate * dt))
+
+
+## The authored move he is swinging (AuthoredMoves.MOVES), or {} if none is playing.
+func _move_playing() -> Dictionary:
 	var cur := String(ap.current_animation)
-	var authored := cur.begins_with("au/")
-	var win: Array = STRIKE_WINDOWS.get(cur, [WINDUP_END, STRIKE_END])
-	if authored:
-		# hand-authored moves carry their own timing: exact strike, no time-warping
-		var mv: Dictionary = AuthoredMoves.MOVES[cur.substr(3)]
-		win = [float(mv.strike[0]) / float(mv.length), float(mv.strike[1]) / float(mv.length)]
-	var w_end: float = win[0]
-	var s_end: float = win[1]
+	return AuthoredMoves.MOVES.get(cur.substr(3), {}) if cur.begins_with("au/") else {}
+
+
+## How far through the clip playing he is, 0..1.
+func _move_done() -> float:
+	return ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
+
+
+## A swing under way, on its authored move's own timing: a slow, readable wind-up, then the blow
+## comes fast and hard; it lands at the middle of the strike, and after it he is open for a moment.
+func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
+	var mv := _move_playing()
+	if mv.is_empty():
+		_finish_swing()
+		return
+	var u := _move_done()
+	var w_end := float(mv.strike[0]) / float(mv.length)
+	var s_end := float(mv.strike[1]) / float(mv.length)
 	var striking := u >= w_end and u < s_end
-	if authored:
-		ap.speed_scale = _authored_pace(cur, u, s_end, dt)
-		if striking and glint:
-			glint.queue_free()
-			glint = null
-	elif u < w_end:
-		ap.speed_scale = WINDUP_SPEED if ap.speed_scale > 0.0 else 0.0
-	elif u < s_end:
-		ap.speed_scale = STRIKE_SPEED if ap.speed_scale > 0.0 else 0.0
-		if glint:
-			glint.queue_free()
-			glint = null
-	else:
-		ap.speed_scale = 1.0 if ap.speed_scale > 0.0 else 0.0
+	ap.speed_scale = _authored_pace(mv, u, s_end, dt)
+	if striking and glint:
+		glint.queue_free()
+		glint = null
 	# a feint: the wind-up breaks off to bait a parry, and he comes again a moment later
 	if atk_feint and u > w_end * 0.6:
 		say("Feint")
@@ -1120,23 +1079,13 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	if striking and not atk_swooshed:
 		atk_swooshed = true
 		Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.75 if atk_heavy else 0.9)
-	# The blow lands at the middle of the strike: whoever is in reach and in front takes it.
-	# (The clip is for reading the attack; the hit is decided here, as in Vermintide.)
+	# The blow lands at the middle of the strike. (The clip is for reading the attack; the hit is
+	# decided here, as in Vermintide.)
 	if striking and not atk_landed and u >= (w_end + s_end) * 0.5:
 		atk_landed = true
-		_resolve_blow(dist, fwd)
+		_resolve_blow()
 	if u >= 0.9 or state_t > 4.0:
-		ap.speed_scale = 1.0
-		# after a swing he is open for a moment: no guard, slow on his feet (your turn)
-		_set_state("recover")
-		_play(idle_anim, 0.25)
-		loco_anim = idle_anim
-		# then he looks for the next moment, the quicker the better he is; now and then he
-		# gives ground first (the browser version's cadence)
-		next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
-		if randf() < GuardRules.give_ground_chance(_hurt()):
-			backoff_t = randf_range(0.4, 0.9)
-		Raider.release_token(self)
+		_finish_swing()
 	# creep in during the wind-up, step through as the blow falls
 	# (the clips swing in place and fall short otherwise)
 	var lunge := Vector3.ZERO
@@ -1147,11 +1096,55 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	_idle_move(lunge, dt)
 
 
+## Whoever is in reach and in front of him takes the blow: an overhead finds the head and
+## shoulders, a level cut the body.
+func _resolve_blow() -> void:
+	for f in get_tree().get_nodes_in_group("fighters"):
+		var t := f as Fighter
+		if t.dead or spares(t):
+			continue
+		var to := t.global_position - global_position
+		to.y = 0.0
+		var arc: float = WIDE_MOVES.get(String(ap.current_animation), float(T.arc))
+		if to.length() > float(T.reach) or facing().dot(to.normalized()) < arc:
+			continue
+		var zone: String
+		var roll := randf()
+		if atk_heavy:
+			zone = "head" if roll < 0.35 else ("chest" if roll < 0.8 else "arm")
+		else:
+			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
+		var blow := Blow.new(self, dmg_heavy if atk_heavy else dmg_light, zone)
+		blow.heavy = atk_heavy or T.pool == "elite"
+		blow.crushing = atk_heavy
+		blow.kind = BlowRules.kind_of(weapon_def)
+		blow.unblockable = atk_unblockable
+		blow.pen = float(weapon_def.get("pen", 0.0))
+		var r := t.receive_blow(blow)
+		if r == "block" or r == "parry":
+			Fx.sound(self, "clang", sword.tip_point(), 0.0)
+		elif r == "hit" or r == "guardbreak":
+			Fx.blood(get_parent(), t.global_position + Vector3.UP * 1.3, to.normalized() + Vector3.UP * 0.2, 14)
+
+
+## After a swing he is open for a moment: no guard, slow on his feet (your turn). Then he looks
+## for the next moment, the quicker the better he is; now and then he gives ground first (the
+## browser version's cadence).
+func _finish_swing() -> void:
+	ap.speed_scale = 1.0
+	_set_state("recover")
+	_play(idle_anim, 0.25)
+	loco_anim = idle_anim
+	next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
+	if randf() < GuardRules.give_ground_chance(_hurt()):
+		backoff_t = randf_range(0.4, 0.9)
+	Raider.release_token(self)
+
+
 ## The pace of an authored move at this point of it, in the Stormvermin rhythm: a slow raise that
 ## gathers itself at the top (brisk for a light, slow for a heavy), a held beat, then the blow comes
 ## fast and faster into the impact, and the follow-through bleeds off.
-func _authored_pace(cur: String, u: float, s_end: float, dt: float) -> float:
-	var mv: Dictionary = AuthoredMoves.MOVES[cur.substr(3)]
+func _authored_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	# the top of the wind-up: the last key before the blow starts (the fully drawn-back pose)
 	var raise_end := _peak_frac(mv)
 	var sp := 1.0
@@ -1212,7 +1205,7 @@ func _read_your_swing(p: Player, dist: float, fwd: Vector3) -> bool:
 			block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05)
 		elif randf() < GuardRules.step_back_chance(skill, _hurt()):
 			_step_back(fwd)
-	if T.get("shoves", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
+	if T.shoves and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
 		shoved_guard = true
 		if randf() < 0.6:
 			say("Shove")
@@ -1312,7 +1305,7 @@ func _start_attack() -> void:
 		harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		circle_dir = -circle_dir
 	spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))
-	atk_feint = randf() < float(T.get("feint", 0.0))
+	atk_feint = randf() < float(T.feint)
 	hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0   # the held beat at the top of a heavy
 	atk_landed = false
 	atk_swooshed = false
@@ -1336,32 +1329,6 @@ func _start_attack() -> void:
 #          with another, or he is the last)
 #   hold   stands off and closes a pace at a time, and strikes only once he is in reach
 #   wait   hangs back out of it until a part falls to him
-const FLANK_FROM := 16.0       # metres: further off than this he simply comes on
-const FLANK_RING := 3.2        # how wide he goes round
-const HOLD_FROM := 6.5         # where a holding man stands off
-const HOLD_CLOSE := 0.45       # m/s he closes while holding
-const WAIT_AT := 7.5
-const REACT := 0.05            # seconds he needs to answer a blow he sees coming
-const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
-const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
-const OFF_HAND := {"halberd": 0.55, "bill": 0.55, "poleaxe": 0.55, "staff": 0.5, "fork": 0.5, "greatsword": -0.14, "longsword": -0.14, "estoc": -0.14}
-const LINE_SPACING := 1.5     # metres between men in a line
-const LINE_GAP := 0.3         # a line stands this far outside its reach of you
-const CAPTAIN_BEHIND := 2.4   # a captain stands this far behind his line
-var push := HOLD_FROM          # a holding man's distance, closing
-var line_dir := Vector3.ZERO   # the way his line faces (Formation)
-var line_slot := 0.0           # his place along it, in men from the middle
-var line_spacing := LINE_SPACING   # metres between him and the next man (the Order stands closer)
-var harry_until := 0.0          # a harrier falling back after his blow, until then
-const LINE_PACE := 0.7          # a line walks in at this share of a run
-const HARRY_OFF_FOR := Vector2(1.4, 2.6)   # seconds a harrier falls back and circles after a blow
-const HARRY_OUT := 2.5          # metres beyond his reach he falls back to
-const HARRY_PACE := 1.15        # and comes in this much quicker
-const BREAK_PACE := 1.1         # a man breaking a line comes on hard
-const ROLE_HEAVY := {"break": 0.25, "harry": 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
-var line_guards := 0           # a captain: how many still stand in his line
-var _role_was := ""
-
 
 ## Whether he is at your side or back: behind the line of your shoulders.
 func _on_flank() -> bool:
@@ -1490,7 +1457,7 @@ func _stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 	if backoff_t > 0.0:
 		# running for it: face the way he runs
 		var way := _way_to(global_position - fwd * 6.0)
-		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-8.0 * dt))
+		_face(way, dt, 8.0)
 		_idle_move(way * SPEED * 1.4, dt)
 		return
 	var keep := WARY_KEEP if standoff == 1 else TIMID_KEEP
@@ -1533,8 +1500,8 @@ func _idle_move(v: Vector3, dt: float) -> void:
 		_locomotion()
 
 
+## The walk, back-step or strafe clip for how he is actually moving, at its pace.
 func _locomotion() -> void:
-	## pick the walk, back-step or strafe clip from how we are actually moving, and match its pace
 	var local := global_transform.basis.inverse() * Vector3(velocity.x, 0, velocity.z)
 	var spd := local.length()
 	var want := idle_anim

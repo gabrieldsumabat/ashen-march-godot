@@ -58,13 +58,7 @@ func _ready() -> void:
 	load_kg = 0.0
 	pace = randf_range(0.92, 1.08) * float(beast.pace)
 	fighter_ready()
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.3
-	cap.height = 0.9
-	col.shape = cap
-	col.position.y = 0.45
-	add_child(col)
+	add_collider(0.3, 0.9)
 	_build()
 	state = "idle"
 
@@ -114,19 +108,13 @@ func _build() -> void:
 		body_node.add_child(hip)
 		_box(hip, Vector3(0.09, 0.44, 0.1), Vector3(0, -0.2, 0), fur)
 		legs.append(hip)
-		make_hitbox(hip, "leg", _capsule(0.06, 0.44), Transform3D(Basis(), Vector3(0, -0.2, 0)))
-	make_hitbox(head_node, "head", _sphere(0.17), Transform3D(Basis(), Vector3(0, 0.03, -0.12)))
-	make_hitbox(body_node, "chest", _capsule(0.18, 0.86), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
+		make_hitbox(hip, "leg", Shapes.capsule_shape(0.06, 0.44), Transform3D(Basis(), Vector3(0, -0.2, 0)))
+	make_hitbox(head_node, "head", Shapes.ball_shape(0.17), Transform3D(Basis(), Vector3(0, 0.03, -0.12)))
+	make_hitbox(body_node, "chest", Shapes.capsule_shape(0.18, 0.86), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
 
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	m.mesh = b
-	m.material_override = mat
-	m.position = at
-	parent.add_child(m)
+	Shapes.part(parent, Shapes.box(size.x, size.y, size.z), mat, at)
 
 
 ## A war hound's collar, in its side's colour.
@@ -279,10 +267,6 @@ func _bite() -> void:
 		Fx.blood(get_parent(), target.global_position + Vector3.UP * 0.5, _lunge_dir * 0.5 + Vector3.UP * 0.2, 10)
 	elif r == "block" or r == "parry":
 		Fx.sound(self, "thud", global_position + Vector3.UP * 0.6, -4.0)
-
-
-func _face(dir: Vector3, dt: float, rate: float) -> void:
-	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-rate * dt))
 
 
 func _run_off(dt: float) -> void:

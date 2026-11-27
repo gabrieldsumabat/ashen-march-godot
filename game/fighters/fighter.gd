@@ -80,6 +80,14 @@ func fighter_ready() -> void:
 	stamina = max_stamina
 
 
+## The capsule he stands in: radius r, height h, standing on the ground.
+func add_collider(r: float, h: float) -> void:
+	var col := CollisionShape3D.new()
+	col.shape = Shapes.capsule_shape(r, h)
+	col.position.y = h * 0.5
+	add_child(col)
+
+
 func tick_fighter(dt: float) -> void:
 	if dead:
 		return
@@ -209,8 +217,8 @@ const BROKEN_STAGGER := 1.5   # seconds reeling after a heavy breaks you
 const BROKEN_PUSH := 1.2      # times a blocked heavy's shove: sent staggering back
 
 
+## All your breath gone, guard down, staggering backwards (harder from a heavier weapon).
 func _broken_by(from: Fighter) -> void:
-	## all your breath gone, guard down, staggering backwards (harder from a heavier weapon)
 	on_guard_broken()
 	stamina = 0.0
 	stam_delay = GuardRules.BROKEN_WAIT

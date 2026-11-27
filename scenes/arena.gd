@@ -246,8 +246,8 @@ func _hold_guard(r: Raider) -> void:
 		r.block_at = Fighter.now()
 
 
+## A crude fighter standing in for you, so fights can run and be logged unattended.
 func _bot() -> void:
-	## A crude fighter standing in for you, so fights can run and be logged unattended.
 	if drill != "":
 		_drill()
 		return
@@ -291,9 +291,9 @@ func _bot() -> void:
 		bot_release = t + (0.6 if heavy else 0.05)
 		bot_next = t + (randf_range(0.25, 0.4) if randf() < 0.6 else randf_range(0.8, 1.4))
 
+## Swing the weapon's chain in place on a steady beat, so each attack can be captured cleanly:
+## lights chain one into the next; heavies are held to full charge.
 func _drill() -> void:
-	## Swing the weapon's chain in place on a steady beat, so each attack can be captured cleanly:
-	## lights chain one into the next; heavies are held to full charge.
 	player.bot_move = Vector2.ZERO
 	# look level, straight ahead, so the weapon sits where a player sees it
 	player.bot_look_at = player.global_position + Vector3(0, 1.6, -6.0)
