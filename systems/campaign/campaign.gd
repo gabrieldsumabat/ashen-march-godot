@@ -30,6 +30,7 @@ var trade := TradeBook.new()
 var quests := QuestLog.new()
 var world := CampaignDirector.new()
 var standing := Standing.new()     # with the Order of the White Hart and the Sultan's men
+var progress := Progress.new()     # your level, skills and talents
 var journey := Journey.new()
 var works := CampWorks.new()
 var flags := {"rescued": {}, "bosses": {}}
@@ -317,6 +318,7 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 				lines.append("%s joins the survivors. Another mouth, another pair of hands." % f.name)
 		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
 	lines.append_array(_church_deeds(result))
+	lines.append_array(progress.after_raid(result))
 	lines.append_array(quests.apply_raid(result, self))
 	lines.append_array(world.on_raid(result, result.searched, Dice.new(hash([day, result.map_id, "gangs"]))))
 	return lines
@@ -527,7 +529,7 @@ func to_dict() -> Dictionary:
 		over.append(it.to_dict())
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
-		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
+		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "progress": progress.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
 		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate()}
 
 
@@ -557,6 +559,7 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.quests.load_from(d.get("quests", {}))
 	c.world.load_from(d.get("world", {}))
 	c.standing.load_from(d.get("standing", {}))
+	c.progress.load_from(d.get("progress", {}))
 	if not (d.get("world", {}) as Dictionary).has("gangs") and (d.get("flags", {}) as Dictionary).get("bosses", {}).get("black_tom", false):
 		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))   # a save from before the gangs
 	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())

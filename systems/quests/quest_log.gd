@@ -205,6 +205,8 @@ func claim(quest_id: String, camp: Campaign) -> bool:
 		camp.flags[r.flag] = true
 	done[quest_id] = true
 	camp.note("%s — done." % q.name)
+	for line in camp.progress.add_xp(Progress.QUEST_XP):
+		camp.note(line)
 	return true
 
 

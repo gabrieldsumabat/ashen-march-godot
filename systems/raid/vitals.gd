@@ -11,11 +11,12 @@ const EMPTY_HEALTH_PER_SECOND := 0.5
 
 var energy := 100.0
 var water := 100.0
+var drain := 1.0     # Iron Gut: hunger and thirst come on this much as fast
 
 
 func tick(dt: float) -> void:
-	energy = maxf(0.0, energy - ENERGY_PER_MINUTE * dt / 60.0)
-	water = maxf(0.0, water - WATER_PER_MINUTE * dt / 60.0)
+	energy = maxf(0.0, energy - ENERGY_PER_MINUTE * drain * dt / 60.0)
+	water = maxf(0.0, water - WATER_PER_MINUTE * drain * dt / 60.0)
 
 
 func breath_recovery_mult() -> float:

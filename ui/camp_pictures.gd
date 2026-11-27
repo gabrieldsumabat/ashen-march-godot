@@ -126,6 +126,11 @@ static func draw(ci: CanvasItem, kind: String, r: Rect2) -> void:
 				var u := 0.22 + i * 0.1
 				_tri(ci, p, [u, 0.3 + (u - 0.22) * 0.9], [u + 0.05, 0.38 + (u - 0.22) * 0.9], [u + 0.1, 0.3 + (u + 0.1 - 0.22) * 0.9], IRON_DARK)
 			_box(ci, r, 0.68, 0.74, 0.92, 0.94, WOOD)
+		"you":
+			ci.draw_colored_polygon(_bowl(p, 0.5, 0.92, 0.36, -0.34), Color("6e7378"))   # the grey cloak of the company
+			ci.draw_circle(p.call(0.5, 0.34), r.size.x * 0.17, Color("c89a72"))        # the head
+			_box(ci, r, 0.33, 0.14, 0.67, 0.24, IRON)                                  # a helm
+			ci.draw_line(p.call(0.5, 0.2), p.call(0.5, 0.46), IRON, maxf(1.0, r.size.x * 0.03))   # its nasal
 		"raid":
 			_box(ci, r, 0.24, 0.04, 0.76, 0.22, SKY)                          # the open trapdoor, daylight
 			_box(ci, r, 0.2, 0.0, 0.8, 0.05, WOOD_DARK)

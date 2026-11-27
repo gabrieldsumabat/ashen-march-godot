@@ -265,7 +265,10 @@ func _spawn_player() -> void:
 	player.take_up_shield(camp.loadout.shield_in_use())
 	player.shield_split.connect(_on_shield_split)
 	player.load_kg = camp.loadout.total_weight()
-	player.body = Body.from_fractions(camp.wounds)
+	player.take_up(camp.progress)
+	player.body = Body.from_fractions(camp.wounds, float(player.mods.health))
+	player.body.bleed_mult = float(player.mods.bleed)
+	vitals.drain = float(player.mods.hunger)
 	player.health = player.max_health * player.body.total() / player.body.total_max()
 	player.wounded.connect(_on_wounded)
 	if _test_at.x < INF:
@@ -495,6 +498,7 @@ func _interact() -> void:
 	if target.kind == "captive":
 		_free_captive(target.id)
 		return
+	var first := not raid.container(target.id).searched if raid.container(target.id) else false
 	var res := raid.open_container(target.id, 0, camp.loadout.carrier_view(camp.coin))
 	if not res.ok:
 		hud.say(res.reason, "threat", "")
@@ -503,7 +507,21 @@ func _interact() -> void:
 	if res.used_key != "" and camp.loadout.use_key(res.used_key):
 		hud.say("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info", "")
 		Sounds.flat(self, "lock", -4.0)
+	if first:
+		_search_first(raid.container(target.id))
 	_search(raid.container(target.id))
+
+
+## The first time you go through a place your eye for it may turn up something more (Scavenging,
+## Light Fingers), and your scavenging grows by every place you go through.
+func _search_first(c: RaidContainer) -> void:
+	player.gain("scavenging", 3.0)
+	if c.kind == "body" or not LootTables.TABLES.has(c.kind) or randf() >= float(player.mods.get("find", 0.0)):
+		return
+	var more := LootRoller.roll(c.kind, raid.tier, Dice.new(randi()))
+	if not more.is_empty():
+		LootRoller.fill(c.grid, [more[0]] as Array[Item])
+		hud.say("Your eye finds something more in it.", "good", "")
 
 
 ## Opening something to search it: a lid lifts on its hinge; a body or a sack is gone through by
@@ -574,7 +592,7 @@ func _begin_use(found: Dictionary) -> void:
 		hud.say(str(found.why), "info", "")
 		return
 	var it: Item = found.item
-	using = {"item": it, "grid": found.grid, "t": 0.0, "dur": ItemUse.seconds(it), "health": player.body.total()}
+	using = {"item": it, "grid": found.grid, "t": 0.0, "dur": ItemUse.seconds(it) * float(player.mods.get("treat", 1.0)), "health": player.body.total()}
 	player.busy = true
 
 
@@ -593,6 +611,8 @@ func _update_use(dt: float) -> void:
 	var res := ItemUse.use(it, vitals, player.body, camp.loadout.item_in("weapon"))
 	if res.ok and res.used_up:
 		(using.grid as ItemGrid).remove(it)
+	if res.ok and it.category() == "med":
+		player.gain("leechcraft", 5.0)
 	_on_item_used(res)
 	using = {}
 	player.busy = false

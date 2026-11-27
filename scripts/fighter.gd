@@ -37,6 +37,9 @@ var health := 100.0
 var stamina := 100.0
 var stam_delay := 0.0
 var stamina_regen_mult := 1.0   # hunger and thirst slow breath recovery in a raid (Vitals)
+var breath_back_mult := 1.0     # your vigor (Progress.mods)
+var rocked_mult := 1.0         # how hard a blow on the guard rocks him (Sure Footing)
+var riposte_bonus := 0.0       # seconds added to a riposte's moment (Riposte)
 var guard_up := false
 var guard_since := -100.0
 var stagger_t := 0.0
@@ -76,7 +79,7 @@ func tick_fighter(dt: float) -> void:
 	if stam_delay > 0.0:
 		stam_delay -= dt
 	else:
-		stamina = minf(max_stamina, stamina + GuardRules.breath_back(guard_up, stamina_regen_mult, dt))
+		stamina = minf(max_stamina, stamina + GuardRules.breath_back(guard_up, stamina_regen_mult * breath_back_mult, dt))
 	stagger_t = max(0.0, stagger_t - dt)
 	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)
@@ -85,7 +88,7 @@ func tick_fighter(dt: float) -> void:
 	if body:
 		body.tick(dt)
 		_sync_health()
-		if body.is_dead():
+		if body.is_dead() and not cheats_death():
 			_die(null)
 
 
@@ -134,10 +137,10 @@ func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crush
 		# A raised guard covers every side (as in Vermintide); blows from behind or the flank cost
 		# twice the stamina. A parry needs you facing the attacker and the guard raised just in time.
 		var facing_them := facing().dot(to_attacker.normalized()) > PARRY_FACING_COS
-		if facing_them and now() - guard_since <= GuardRules.parry_window(shield):
+		if facing_them and now() - guard_since <= GuardRules.parry_window(shield) + parry_bonus():
 			say("Parry!")
 			from.say("Parried")
-			riposte_t = RIPOSTE_TIME
+			riposte_t = RIPOSTE_TIME + riposte_bonus
 			spend(3.0)
 			from.stagger(0.8, 2.0)
 			on_parried(heavy)
@@ -214,7 +217,7 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "
 		_sync_health()
 		if not quiet:
 			say("Hit in the %s (%.0f)" % [Body.NAMES[part], amount])
-		if body.is_dead():
+		if body.is_dead() and not cheats_death():
 			_die(from)
 		return
 	health -= amount
@@ -341,6 +344,21 @@ func guard_factor() -> float:
 	return 1.0
 
 
+## Seconds added to his parry window (your guard skill).
+func parry_bonus() -> float:
+	return 0.0
+
+
+## A blow that would kill him does not, this once (Hard to Kill). False for most.
+func cheats_death() -> bool:
+	return false
+
+
+## How far off he is seen, as a share (your fieldcraft and Low Profile, Senses).
+func seen_mult() -> float:
+	return 1.0
+
+
 ## Whether his blows pass through another, as through his own side: no friendly fire.
 func spares(other: Fighter) -> bool:
 	return other == self or other.team == team
@@ -426,11 +444,11 @@ func shoved(result: String, dir: Vector3) -> void:
 ## moment. Unlike a stagger the guard stays up, but there is no attacking or dodging until they
 ## find their feet.
 func _stumble_from(from: Fighter, heavy: bool, behind := false) -> void:
-	var t := GuardRules.stun(from.weapon_weight(), weapon_weight(), heavy, behind)
+	var t := GuardRules.stun(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult
 	var away := global_position - from.global_position
 	away.y = 0.0
 	stumble_t = maxf(stumble_t, t)
-	on_stumble(t, away.normalized() * GuardRules.push(from.weapon_weight(), weapon_weight(), heavy, behind))
+	on_stumble(t, away.normalized() * GuardRules.push(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult)
 
 
 func on_stumble(_t: float, push: Vector3) -> void:

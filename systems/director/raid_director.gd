@@ -64,6 +64,7 @@ var lets_be: Array = []           # the sides that let you be this raid (Standin
 var sworn: Array = []             # the sides that come to your side in a fight
 var hostile: Array = []           # the sides whose men set on you on sight
 var notice: HostNotice = null     # how well the Duke's Host knows you (CampaignDirector); null: not at all
+var witness_share := 1.0          # Ghost: those who saw you count for this share of witnesses
 var last_known := Vector2.INF     # where the Host last knew you were (its horns and runners)
 var _runners: Array[Dictionary] = []   # {"band": id, "at": Vector2, "t": seconds}: word on its way
 var gang_step := {}               # gang id -> its next leader to come this raid: "lieutenant", "boss", "spent"
@@ -1071,6 +1072,7 @@ func closing(exit_id: String, outcome: String) -> void:
 		for i in mini(b.saw_you.size(), b.alive.size()):
 			if b.saw_you[i] and b.alive[i]:
 				n += 1
+	n = roundi(n * witness_share)
 	if n > 0:
 		chronicle.append({"kind": "witnesses", "faction": "host", "n": n})
 	if outcome == "extracted" and str(raid.held_exits.get(exit_id, "")) == "host":

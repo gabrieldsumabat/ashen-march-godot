@@ -42,6 +42,8 @@ func _fill() -> void:
 		_body.add_child(_church())
 	if chosen == "osric":
 		_body.add_child(_mending())
+	if chosen == "brand":
+		_body.add_child(_retraining())
 	_body.add_child(SellZone.new(self))
 	_body.add_child(_sell_valuables())
 	if not TradeBook.silver_goods(chosen).is_empty():
@@ -195,6 +197,22 @@ func _tending() -> Control:
 			screen.refresh())
 	return b
 
+
+## Sergeant Brand drills the habits out of you, for silver by your level: every talent point back.
+func _retraining() -> Control:
+	var p := camp.progress
+	var cost := p.retrain_cost()
+	var b := UiKit.button("Be drilled out of your habits (%d silver): every talent point back to spend again" % cost if p.spent() > 0 else "You have no habits for him to drill out yet", Palette.GOLD if p.spent() > 0 and camp.coin >= cost else Palette.BORDER, 13)
+	b.disabled = p.spent() == 0 or camp.coin < cost
+	b.tooltip_text = "Old habits die hard: the price is %d silver a level." % Progress.RETRAIN_PER_LEVEL
+	b.pressed.connect(func() -> void:
+		if camp.coin >= cost and p.spent() > 0:
+			camp.coin -= cost
+			p.retrain()
+			screen.toast("A week of drill in a day. Your talents are yours to choose again.", Palette.GOOD)
+			Game.save()
+		screen.refresh())
+	return b
 
 ## Brother Anselm has the ear of both sides at the church: where you stand with each and what each
 ## wants of you, the relics he can carry to either, and the casket (Standing).

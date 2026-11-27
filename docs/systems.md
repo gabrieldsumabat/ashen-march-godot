@@ -202,6 +202,18 @@ him, gives him momentum and slows his breath, as your own load does (`Burden`): 
 knights. **Hearing**: your footfalls (`Senses.step_heard`) make men near by warier, and past a
 third they turn and come to look.
 
+**You grow** (decided 2026-11-26, `Progress`, `TalentDb`, the Level tab): experience from men killed (a
+levy 10 to a knight 50, a lieutenant 80, a boss or captain 150), coming home (60), quests (80),
+building (120) and captives freed (40) gives levels (400 + 220 per level, to 30), one talent point
+each. Ten skills grow by use, as the browser version had them (to 20): vigor (running, dodging,
+swinging), might (harm dealt), hardiness (hurt taken), fieldcraft (moving low near men who have not
+seen you, striking them unawares), scavenging (places searched first; a better chance of turning up
+something more there), leechcraft (wounds treated), guard (blocks, more for parries) and the three
+weapon families (blades, hafted, polearms, by hits). The talent tree has three paths, Soldier (the
+line), Survivor (the road) and Shadow (the ditch), each with four tiers opening at 0, 3, 6 and 10
+points spent in it. Sergeant Brand retrains you for 40 silver a level. All of it reaches the raid as
+one dictionary, `Progress.mods()`, taken up by the player (`Player.take_up`).
+
 **A gang answers its losses** (decided 2026-11-26): a gang sends scouts first, small parties of its
 common men with no named leader (`Gang.scout_units`). When a party of its scouts is wiped out, by
 anyone, its lieutenant comes in by a road 20 to 60 s later with his men, to where they fell

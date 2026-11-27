@@ -22,6 +22,7 @@ var light := {}       # part -> light bleeds (0..2)
 var heavy := {}       # part -> a heavy bleed
 var broken := {}      # part -> a broken bone
 var numb := 0.0       # seconds left of ignoring pain
+var bleed_mult := 1.0  # your hardiness: you bleed this much as fast
 
 
 func _init(scale := 1.0) -> void:
@@ -108,9 +109,9 @@ func tick(dt: float) -> void:
 	numb = maxf(0.0, numb - dt)
 	for p in PARTS:
 		if light[p] > 0:
-			hurt(p, LIGHT_BLEED_PER_SECOND * light[p] * dt)
+			hurt(p, LIGHT_BLEED_PER_SECOND * light[p] * bleed_mult * dt)
 		if heavy[p]:
-			hurt(p, HEAVY_BLEED_PER_SECOND * dt)
+			hurt(p, HEAVY_BLEED_PER_SECOND * bleed_mult * dt)
 
 
 ## [light bleeds in all, heavy bleeds in all]

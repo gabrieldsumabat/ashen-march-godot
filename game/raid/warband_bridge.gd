@@ -421,7 +421,7 @@ func _raise_horn(who: Raider, band_id: int, at: Vector2) -> void:
 	if raid.elapsed < float(_horn_after.get(band_id, -1.0)):
 		return
 	_horn_after[band_id] = raid.elapsed + HORN_AGAIN
-	_horns.append({"who": who, "band": band_id, "at": at, "t": _dice.range_f(HORN_DELAY.x, HORN_DELAY.y)})
+	_horns.append({"who": who, "band": band_id, "at": at, "t": _dice.range_f(HORN_DELAY.x, HORN_DELAY.y) + float(player.mods.get("horn_delay", 0.0))})
 
 
 func _blow_horns(dt: float) -> void:

@@ -7,7 +7,7 @@ extends Control
 ## the morning report.
 
 ## [id, label]: each tab shows its picture (CampPictures) beside its name.
-const TABS := [["traders", "Traders"], ["quests", "Quests"], ["journey", "Journey"], ["works", "Cellar"], ["raid", "Go Up"]]
+const TABS := [["traders", "Traders"], ["quests", "Quests"], ["journey", "Journey"], ["works", "Cellar"], ["you", "You"], ["raid", "Go Up"]]
 const SIDE_WIDTH := 560.0
 
 var camp: Campaign
@@ -94,6 +94,8 @@ func refresh() -> void:
 			page = JourneyTab.new(self)
 		"works":
 			page = WorksTab.new(self)
+		"you":
+			page = YouTab.new(self)
 		_:
 			page = RaidTab.new(self)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -165,8 +167,12 @@ func _build_tabs() -> void:
 		var label: String = t[1]
 		if t[0] == "quests" and ready_quests > 0:
 			label += " (%d)" % ready_quests
+		if t[0] == "you":
+			label = "Level %d" % camp.progress.level + (" (+%d)" % camp.progress.points_free() if camp.progress.points_free() > 0 else "")
 		var accent: Color = Palette.EMBER if tab == t[0] else Palette.BORDER
 		if t[0] == "quests" and ready_quests > 0 and tab != "quests":
+			accent = Palette.GOOD
+		if t[0] == "you" and camp.progress.points_free() > 0 and tab != "you":
 			accent = Palette.GOOD
 		var b := UiKit.button("", accent, 15)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -176,10 +182,10 @@ func _build_tabs() -> void:
 		inner.alignment = BoxContainer.ALIGNMENT_CENTER
 		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pic := CampPictures.Picture.new(id, 32)
+		var pic := CampPictures.Picture.new(id, 26)
 		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		inner.add_child(pic)
-		var name_label := UiKit.label(label, 15, Palette.TEXT if tab == id else Palette.TEXT_DIM)
+		var name_label := UiKit.label(label, 14, Palette.TEXT if tab == id else Palette.TEXT_DIM)
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(name_label)
 		b.add_child(inner)

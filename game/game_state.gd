@@ -76,6 +76,7 @@ func begin_raid(map_id: String, start_id: String) -> void:
 	director.gangs = campaign.world.gangs
 	director.church_holder = campaign.world.church_holder(map_id)
 	director.notice = campaign.world.notice
+	director.witness_share = 0.5 if campaign.progress.mods().ghost else 1.0
 	director.lets_be = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.lets_be(s))
 	director.sworn = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "sworn")
 	director.hostile = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "hostile")

@@ -114,6 +114,8 @@ func build(module_id: String, camp: Campaign) -> bool:
 	if module_id == "shelves":
 		camp.stash.height += ROWS_PER_SHELF
 	camp.note("%s %s." % [MODULES[module_id].name, "improved" if level(module_id) > 1 else "built"])
+	for line in camp.progress.add_xp(Progress.BUILT_XP):
+		camp.note(line)
 	return true
 
 

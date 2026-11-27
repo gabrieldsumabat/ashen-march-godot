@@ -290,7 +290,7 @@ func _sense(dt: float) -> void:
 		if engaged:
 			return
 		var crouched := _crouched(target)
-		var sight_m := Senses.sight(view, dusk, crouched, false, raid_time)
+		var sight_m := Senses.sight(view, dusk, crouched, false, raid_time) * target.seen_mult()
 		awareness += Senses.gain(global_position.distance_to(target.global_position), sight_m, crouched, band == "edge") * SENSE_EVERY
 		if awareness >= Senses.SURE and friendly and target is Player:
 			awareness = Senses.SURE - 0.05   # he knows you, and lets you be
@@ -314,7 +314,7 @@ func _view_band(t: Fighter) -> String:
 	var to := t.global_position - global_position
 	var flat := Vector2(to.x, to.z)
 	var crouched := _crouched(t)
-	if flat.length() > Senses.sight(view, dusk, crouched, engaged, raid_time):
+	if flat.length() > Senses.sight(view, dusk, crouched, engaged, raid_time) * t.seen_mult():
 		return "none"
 	var face := facing()
 	var where := "fighting" if engaged else ("looking" if looking else "idle")

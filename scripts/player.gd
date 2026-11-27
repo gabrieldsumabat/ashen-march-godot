@@ -143,6 +143,13 @@ var bot := false
 var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
 var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
+var progress: Progress = null   # your levels, skills and talents (a raid sets it); null in the arena
+var mods := {}                   # what they give (Progress.mods)
+var free_kg := 0.0              # load your strength makes nothing of
+var _second_wind := false
+var _cheated := false
+var _last_health := -1.0
+var _sneak_t := 0.0
 var _turn_left := INF          # radians you may still turn this frame (in a swing, GuardRules.turn_rate)
 var _tilt_left := INF
 var weapon_item: Item = null  # the weapon you carry (a raid sets it); its stats scale the rig's blows
@@ -267,6 +274,47 @@ func take_up_shield(it: Item) -> void:
 func shield_item() -> Item:
 	return shield_on_arm
 
+
+## What you have learned, taken into a raid (Progress.mods): more breath and quicker breath back, a
+## steadier stance on the guard, a longer riposte, strength that makes light of a load.
+func take_up(p: Progress) -> void:
+	progress = p
+	mods = p.mods()
+	max_stamina = GuardRules.BREATH + float(mods.breath)
+	stamina = max_stamina
+	breath_back_mult = float(mods.breath_back)
+	rocked_mult = float(mods.rocked)
+	riposte_bonus = float(mods.riposte)
+	free_kg = float(mods.free_kg)
+
+
+## Points into a skill by use (Progress): you are told when it grows.
+func gain(skill: String, pts: float) -> void:
+	if progress == null:
+		return
+	var up := progress.add_skill(skill, pts)
+	if up != "":
+		say(up)
+
+
+func parry_bonus() -> float:
+	return float(mods.get("parry", 0.0))
+
+
+## Hard to Kill: once a raid, a blow that would kill you leaves you on a sliver of the part it hit.
+func cheats_death() -> bool:
+	if _cheated or not mods.get("hard_to_kill", false) or body == null:
+		return false
+	_cheated = true
+	for p in ["head", "chest"]:
+		if float(body.hp[p]) <= 0.0:
+			body.hp[p] = float(body.max_hp[p]) * 0.05
+	say("You should be dead")
+	return true
+
+
+func seen_mult() -> float:
+	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0)
 
 ## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing
 ## in a crowd never turns them on you.
@@ -522,12 +570,17 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		pen = float(own.get("pen", 0.0))
 	if riposte_t > 0.0:
 		speed *= 0.7
-		dmg *= 1.3
+		dmg *= 1.3 + float(mods.get("riposte", 0.0))
 		riposte_t = 0.0
 		say("Riposte")
+	# what you have learned (Progress.mods): harm, heavier heavies, quicker lights, the weapon family's skill
+	var family := str(Progress.FAMILY.get(weapon_id, ""))
+	dmg *= float(mods.get("harm", 1.0)) * (float(mods.get("heavy_harm", 1.0)) if heavy else 1.0)
+	speed *= (1.0 if heavy else float(mods.get("light_speed", 1.0))) * float((mods.get("swing", {}) as Dictionary).get(family, 1.0))
 	# breath: every swing costs it, by the weapon (GuardRules), a heavy more than twice a light; out of
 	# breath, you swing slow and leave yourself open
-	var cost := GuardRules.swing_cost(_weapon_stam(), heavy)
+	var cost := GuardRules.swing_cost(_weapon_stam(), heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
+	gain("vigor", 0.2)
 	if heavy and phase == Phase.WINDUP:
 		stamina = minf(max_stamina, stamina + last_cost)   # a charged heavy replaces the light it grew from
 	if stamina < cost:
@@ -538,7 +591,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	var kind: String = entry.cut
 	swing = {
 		"kind": kind, "keys": CUTS.get(kind, []), "heavy": heavy, "dmg": dmg,
-		"cleave": int(entry.get("cleave", 1)), "stagger": float(entry.get("stagger", 0.6)),
+		"cleave": int(entry.get("cleave", 1)) + (int(mods.get("cleave", 0)) if heavy else 0), "stagger": float(entry.get("stagger", 0.6)),
 		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or blow_type == "pierce",
 		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "pen": pen,
 		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
@@ -611,6 +664,7 @@ func _release_heavy() -> void:
 
 
 const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (GuardRules)
+const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
 const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
 var last_cost := 0.0
 const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
@@ -621,7 +675,7 @@ const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back u
 func push() -> void:
 	if phase != Phase.READY or stamina < PUSH_BREATH * 0.5:
 		return
-	spend(PUSH_BREATH)
+	spend(PUSH_BREATH * (0.5 if mods.get("shoulder", false) else 1.0))
 	pose_from = _current_pose()
 	guard_up = false
 	_enter(Phase.PUSH, 0.32)
@@ -672,6 +726,7 @@ func dodge(dir: Vector3) -> void:
 	dodge_chain += 1
 	dodge_reset = 1.2
 	dodge_vel = dir.normalized() * (DODGE_DIST * eff / DODGE_TIME)   # average speed over the sidestep
+	gain("vigor", 1.0)
 	dodge_t = DODGE_TIME
 	dodge_cd = 0.45
 	iframes = 0.3 * eff
@@ -698,6 +753,7 @@ func _enter(p: Phase, length: float) -> void:
 # ------------------------------------------------------------------ hooks
 
 func on_blocked(heavy: bool) -> void:
+	gain("guard", 1.0)
 	# the blow lands on your guard: the weapon is knocked back toward you and away from the side
 	# it came from, your head snaps back, you give a little ground, and steel sparks
 	var strength := 1.7 if heavy else 1.0
@@ -735,7 +791,7 @@ func weapon_kg() -> float:
 
 
 func carried_kg() -> float:
-	return load_kg
+	return load_kg + (SHOULDER_KG if mods.get("shoulder", false) else 0.0)
 
 
 ## Kicked or shoved by a heavier man: sent back (through the shove that carries you whatever you
@@ -752,7 +808,8 @@ func shoved(result: String, dir: Vector3) -> void:
 
 func guard_factor() -> float:
 	var weapon_guard := float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
-	return GuardRules.guard_of(weapon_guard, shield_def())
+	var learned := float(mods.get("guard_cost", 1.0)) * (float(mods.get("shield_cost", 1.0)) if shield_on_arm else 1.0)
+	return GuardRules.guard_of(weapon_guard, shield_def()) * learned
 
 
 ## What a swing of the weapon in hand costs, before light or heavy (ItemDb "stam").
@@ -784,6 +841,7 @@ func on_guard_broken() -> void:
 
 
 func on_parried(_heavy: bool) -> void:
+	gain("guard", 4.0)
 	# a clean parry: a crisp knock, a bright ring, more sparks, and the head barely moves
 	if fp_shield:
 		fp_shield.punch()
@@ -840,6 +898,7 @@ func on_death(_k: Fighter) -> void:
 func _physics_process(dt: float) -> void:
 	tick_fighter(dt)
 	_turn_budget(dt)
+	_learn_by_living(dt)
 	_winded(dt)
 	dodge_cd = max(0.0, dodge_cd - dt)
 	dodge_reset -= dt
@@ -893,6 +952,29 @@ func _wish_dir() -> Vector3:
 
 
 ## What your feet are doing in a swing, for GuardRules.footwork: "light", "heavy", "recover" or "".
+## Hardiness grows from being hurt and living; fieldcraft from moving low and unseen near men who
+## would kill you (a second at a time, within SNEAK_NEAR of one who has not seen you).
+func _learn_by_living(dt: float) -> void:
+	if progress == null or dead:
+		return
+	if _last_health >= 0.0 and health < _last_health:
+		gain("hardiness", (_last_health - health) * 0.08)
+	_last_health = health
+	_sneak_t += dt
+	if _sneak_t < 1.0:
+		return
+	_sneak_t = 0.0
+	if not crouching:
+		return
+	for f in get_tree().get_nodes_in_group("fighters"):
+		var r := f as Raider
+		if r and not r.dead and not r.engaged and not r.sees_target and r.global_position.distance_to(global_position) < SNEAK_NEAR:
+			gain("fieldcraft", 0.15)
+			return
+
+
+const SNEAK_NEAR := 10.0
+
 ## What you may turn this frame: all you like at rest; in a swing, as fast as GuardRules.turn_rate
 ## lets the blow carry you round.
 func _turn_budget(dt: float) -> void:
@@ -935,14 +1017,20 @@ func _move(dt: float) -> void:
 	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
 	# winded, as in the browser version: run your breath out and you walk until it is back past
 	# WINDED_UNTIL (no stutter between running and walking while Shift is held)
+	if stamina <= 0.0 and mods.get("second_wind", false) and not _second_wind:
+		_second_wind = true
+		stamina = max_stamina * 0.5
+		say("Second wind")
 	if stamina <= 0.0:
 		winded = true
 	elif stamina > WINDED_UNTIL:
 		winded = false
 	sprinting = wants_run and not winded
+	var felt_kg := maxf(0.0, load_kg - free_kg)   # what your load is to you, past what your strength makes nothing of
 	if sprinting:
-		spend(RUN_BREATH * Burden.breath(load_kg) * dt)
-	var speed := (CROUCH if crouching else (RUN if sprinting else WALK)) * Burden.pace(load_kg)
+		spend(RUN_BREATH * Burden.breath(felt_kg) * dt)
+		gain("vigor", 0.25 * dt)
+	var speed := (CROUCH if crouching else (RUN * float(mods.get("run", 1.0)) if sprinting else WALK)) * Burden.pace(felt_kg)
 	if busy:
 		speed *= 0.5
 	if body:
@@ -1142,11 +1230,20 @@ func _land(h: Dictionary) -> void:
 	# each body the blade passes through takes it slower and blunts it
 	var falloff: float = [1.0, 0.75, 0.6, 0.5, 0.45, 0.4][mini(hits_this_swing, 5)]
 	var staggers: bool = swing.stagger >= 1.0
-	var result := target.receive_blow(self, swing.dmg * falloff, h.zone, staggers or swing.heavy, false, str(swing.get("type", "cut")), swing.stagger, false, float(swing.get("pen", 0.0)))
+	# a man who never saw you coming (Backstab, and your fieldcraft grows by it)
+	var unaware := target is Raider and not (target as Raider).engaged and (target as Raider).awareness < Senses.SUSPECT
+	var harm: float = swing.dmg * falloff * ((1.0 + float(mods.get("backstab", 0.0))) if unaware else 1.0)
+	var result := target.receive_blow(self, harm, h.zone, staggers or swing.heavy, false, str(swing.get("type", "cut")), swing.stagger, false, float(swing.get("pen", 0.0)))
 	var point: Vector3 = h.point
 	match result:
 		"hit", "guardbreak":
 			hits_this_swing += 1
+			var family := str(Progress.FAMILY.get(weapon_id, ""))
+			if family != "":
+				gain(family, 3.0 if h.zone == "head" else 1.5)
+			gain("might", harm * 0.04)
+			if unaware:
+				gain("fieldcraft", 6.0)
 			if weapon_item and weapon_item.def().get("cond", false):
 				weapon_item.condition = maxf(0.05, weapon_item.condition - WEAR_PER_HIT)
 			hitstop = (0.1 if swing.heavy else 0.065) * (1.0 if hits_this_swing == 1 else 0.5)
@@ -1426,7 +1523,7 @@ func footfall(speed: float) -> void:
 	Sounds.step(self, global_position, _harness(), speed, true, crouching)
 	# and men near by may hear it (Senses): crouched barely, running far, louder in armour or water
 	var wet := Sounds.surface_at(global_position) == "water"
-	Raider.hear_step(get_tree(), global_position, Senses.step_heard(crouching, sprinting, Burden.pace(load_kg), wet))
+	Raider.hear_step(get_tree(), global_position, Senses.step_heard(crouching, sprinting, Burden.pace(maxf(0.0, load_kg - free_kg)), wet) * float(mods.get("heard", 1.0)))
 
 
 ## What your armour sounds like as you move: "plate", "mail" or "".

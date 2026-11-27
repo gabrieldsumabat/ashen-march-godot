@@ -62,7 +62,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-577 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+592 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -183,7 +183,7 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--new-game` | Start a fresh campaign |
 | `--seed=N` | Fix the campaign and raid seed |
 | `--raid-minutes=N` | Shorter raids for testing |
-| `--tab=kit\|traders\|quests\|journey\|works\|raid` | Open the camp on a tab |
+| `--tab=kit|traders|quests|journey|works|you|raid` ||traders\|quests\|journey\|works\|raid` | Open the camp on a tab |
 | `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |
 | `--search=<text>` | The traders tab opens searching every trader for that |
 | `--no-save` | Never write the save (captures and checks) |
