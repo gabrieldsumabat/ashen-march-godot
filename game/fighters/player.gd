@@ -54,6 +54,7 @@ const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back u
 
 # the weapon in your hand, in view
 const SHOULDER := Vector3(0.28, -0.5, 0.12)
+const ARM_SHOULDER := Vector3(0.16, -0.2, 0.05)   # one-handed: the weapon arm hangs still from here, and the knuckles point on from it
 ## The right forearm comes from out to the side and below the hand, so the knuckles point in toward
 ## the middle of the view and the back of the fist faces you (as first-person melee games show it).
 const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow travels with it
@@ -104,7 +105,6 @@ const CUTS := {
 const BACKHANDS := {"diag_l": true, "left": true, "left_heavy": true}   # backhand cuts: one grip held through the cut, wrist in line
 const GRIP_SURE := 0.5   # below this the grip rule is poorly defined for a blade direction
 const ROLL_RATE := 0.000001       # how quickly the weapon turns to its set angle (fraction left per second)
-const FIST_TURNS := ["axe", "mace"]   # a head on one side: the fist turns with it, knuckles the way it faces
 const SETTLE_TIME := 0.12
 const WHIP := 0.45            # how far the blade lags the hand early in a cut (then whips through)
 const ANTICIPATION := 0.9     # the wind-up rises past its top and settles (ease-out-back strength)
@@ -419,6 +419,7 @@ func _add_fp_arms() -> void:
 	arms_rig.right_target = hand
 	arms_rig.left_rest = left_rest
 	arms_rig.view = cam
+	arms_rig.right_shoulder = ARM_SHOULDER
 	skel.add_child(arms_rig)
 
 
@@ -612,10 +613,10 @@ func _sure_grips(keys: Array) -> Array:
 	for kk in keys:
 		ks.append((kk as Dictionary).duplicate())
 	var d1: Vector3 = (ks[1].dir as Vector3).normalized()
-	var q1 := _hand_basis(d1).get_rotation_quaternion()
+	var q1 := _hand_basis(d1, ks[1].pos as Vector3).get_rotation_quaternion()
 	for i in [0, 2]:
 		var di: Vector3 = (ks[i].dir as Vector3).normalized()
-		if _grip_sureness(di) < GRIP_SURE:
+		if _grip_sureness(di, ks[i].pos as Vector3) < GRIP_SURE:
 			ks[i].q = Quaternion(d1, di) * q1
 	return ks
 
@@ -629,7 +630,7 @@ func _backhand_grips(keys: Array) -> Array:
 	var kb: Array = []
 	var k1: Dictionary = keys[1]
 	var d1: Vector3 = (k1.dir as Vector3).normalized()
-	var q1 := _hand_basis(d1).get_rotation_quaternion()
+	var q1 := _hand_basis(d1, k1.pos as Vector3).get_rotation_quaternion()
 	var along := (k1.pos as Vector3) - SHOULDER
 	var kx := along - d1 * along.dot(d1)
 	if kx.length() > 0.05:
@@ -1313,10 +1314,10 @@ func _pose_q(p: Dictionary) -> Quaternion:
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	if p.get("guardgrip", false):
 		var dr: Vector3 = (ready_pose.dir as Vector3).normalized()
-		var x := Quaternion(dr, d) * _knuckles_for(dr)
+		var x := Quaternion(dr, d) * _knuckles_for(dr, ready_pose.pos as Vector3)
 		x = (x - d * x.dot(d)).normalized()
 		return Basis(x, d, x.cross(d).normalized()).get_rotation_quaternion()
-	return _hand_basis(d).get_rotation_quaternion()
+	return _hand_basis(d, p.pos as Vector3).get_rotation_quaternion()
 
 
 func _apply_pose(p: Dictionary) -> void:
@@ -1336,22 +1337,22 @@ func _apply_pose(p: Dictionary) -> void:
 	# a blocked blow knocks the weapon back (jolt), tipping the blade with it
 	b = b.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5).orthonormalized()
 	_lead_edge(b, d)
-	if weapon_id in FIST_TURNS:
-		b = b * Basis(Vector3.UP, _roll)
+	if _one_hand():
+		b = b * Basis(Vector3.UP, _roll)   # the fist turns with a one-handed weapon: knuckles the way its edge faces
 	hand.transform = Transform3D(b, (p.pos as Vector3) + lag + bobv + jolt)
 
 
-## How well the knuckle rule is defined for a blade direction (1: square to the reference, 0: along
-## it).
-func _grip_sureness(d: Vector3) -> float:
-	var c := (-ELBOW_R).normalized()
+## How well the knuckle rule is defined for a blade held at a place (1: square to the knuckles'
+## reference, 0: along it).
+func _grip_sureness(d: Vector3, at: Vector3) -> float:
+	var c := _knuckle_ref(at).normalized()
 	return (c - d * c.dot(d)).length()
 
 
-## Where the knuckles point for a blade direction: straight on from a forearm that comes up from
-## below and to the side of the view.
-func _knuckles_for(d: Vector3) -> Vector3:
-	var x := -ELBOW_R - d * (-ELBOW_R).dot(d)
+## Where the knuckles point for a blade held at a place: square to the blade, along _knuckle_ref.
+func _knuckles_for(d: Vector3, at: Vector3) -> Vector3:
+	var ref := _knuckle_ref(at)
+	var x := ref - d * ref.dot(d)
 	if x.length() < 0.05:
 		x = Vector3.UP.cross(d)
 	if x.length() < 0.1:
@@ -1359,10 +1360,23 @@ func _knuckles_for(d: Vector3) -> Vector3:
 	return x.normalized()
 
 
-## The fist's frame for a blade direction (as _apply_pose builds it, without the sway).
-func _hand_basis(d: Vector3) -> Basis:
-	var x := _knuckles_for(d)
+## The fist's frame for a blade held at a place (as _apply_pose builds it, without the sway).
+func _hand_basis(d: Vector3, at: Vector3) -> Basis:
+	var x := _knuckles_for(d, at)
 	return Basis(x, d, x.cross(d).normalized())
+
+
+## The way the knuckles lead from, for a fist at a place. One-handed, straight on from the
+## shoulder the arm hangs from (ARM_SHOULDER), so the wrist stays in line with the forearm. With
+## both hands on the weapon the forearm comes up from below and to the side of the view (ELBOW_R),
+## where the two-handed grip holds it.
+func _knuckle_ref(at: Vector3) -> Vector3:
+	return at - ARM_SHOULDER if _one_hand() else -ELBOW_R
+
+
+## One hand on the weapon (the other free, or on a shield).
+func _one_hand() -> bool:
+	return _off_hand() == 0.0
 
 
 ## The turn in the fist that points the weapon's edge (its +X) along 'dir'.
@@ -1391,8 +1405,9 @@ func _strike_roll() -> float:
 
 ## Turn the weapon about its blade: into the attack's set edge angle through the wind-up and the
 ## cut, back to its resting place otherwise (the sword's edge along the knuckles, the axe head
-## facing away from you). b: the fist before the turn. A sword turns in the fist; an axe turns the
-## fist with it (_apply_pose), so the knuckles lead with its one edge and the wrist stays straight.
+## facing away from you). b: the fist before the turn. A one-handed weapon turns the fist with it
+## (_apply_pose), so the knuckles face the way its edge does and the wrist stays straight; a
+## two-handed one turns in the fists.
 func _lead_edge(b: Basis, d: Vector3) -> void:
 	if sword == null:
 		return
@@ -1400,14 +1415,14 @@ func _lead_edge(b: Basis, d: Vector3) -> void:
 	var target := 0.0
 	if swing.has("roll") and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW]:
 		target = swing.roll
-	elif weapon_id in FIST_TURNS:
+	elif weapon_id == "axe":
 		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
 		if fwd.length() > 0.05:
 			target = _roll_toward(b, fwd.normalized())
-	elif absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
-		target = PI   # a sword looks the same either way round: settle into the nearer rest, no spin
+	elif not _one_hand() and absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
+		target = PI   # a two-handed sword looks the same either way round: settle into the nearer rest, no spin
 	_roll = lerp_angle(_roll, target, 1.0 - pow(ROLL_RATE, dt))
-	sword.rotation = Vector3(0.0, 0.0 if weapon_id in FIST_TURNS else _roll, 0.0)
+	sword.rotation = Vector3(0.0, 0.0 if _one_hand() else _roll, 0.0)
 
 
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:

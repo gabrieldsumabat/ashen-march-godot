@@ -25,6 +25,9 @@ var shield_shoulder := Vector3(-0.3, -0.25, -0.3)
 # camera space: the left shoulder with both hands on the weapon, held still for the same reason,
 # low and to the left, so the left arm rises into view from the corner rather than from mid-air
 var two_hand_shoulder := Vector3(-0.2, -0.38, 0.0)
+# camera space: the weapon arm's shoulder with one hand on the weapon, held still (Player.ARM_SHOULDER):
+# the fist's knuckles point on from it, so the wrist is straight only if the arm hangs from there
+var right_shoulder := Vector3(0.16, -0.2, 0.05)
 var curl_deg := 80.0     # each finger joint, so the fingertips press into the palm
 var thumb_deg := 35.0    # the thumb closes over the index finger
 var grip_tilt := deg_to_rad(30.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
@@ -88,7 +91,10 @@ func _process_modification() -> void:
 	var grip: Transform3D = to_skel * right_target.global_transform
 	var blade := grip.basis.y.normalized()
 	var edge := grip.basis.x.normalized()
-	_hold(s, "r", grip.origin, blade, edge)
+	# one-handed, the arm hangs from the still shoulder; with both hands on a long weapon, from the
+	# body's own (the stance turns it side-on)
+	var sh_r: Vector3 = to_skel * (view.global_transform * right_shoulder) if view and off_hand_at == 0.0 else s.get_bone_global_pose(_b.upperarm_r).origin
+	_hold(s, "r", grip.origin, blade, edge, sh_r)
 	if off_hand_at != 0.0 and weapon and is_instance_valid(weapon):
 		var at: Vector3 = to_skel * (weapon.global_transform * Vector3(0, off_hand_at, 0))
 		var from: Vector3 = (to_skel * (view.global_transform * elbow_hint_l)) if view else at + Vector3(0, -1, 0)
