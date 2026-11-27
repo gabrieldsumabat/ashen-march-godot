@@ -54,7 +54,8 @@ const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back u
 
 # the weapon in your hand, in view
 const SHOULDER := Vector3(0.28, -0.5, 0.12)
-const ARM_SHOULDER := Vector3(0.16, -0.2, 0.05)   # one-handed: the weapon arm hangs still from here, and the knuckles point on from it
+const ARM_SHOULDER := Vector3(0.36, -0.46, 0.02)   # one-handed: the weapon arm hangs still from here, low and out to the right
+const KNUCKLE_SIDE := 0.45   # one-handed: how far the knuckles lean from "on from the shoulder" toward ELBOW_R's side
 ## The right forearm comes from out to the side and below the hand, so the knuckles point in toward
 ## the middle of the view and the back of the fist faces you (as first-person melee games show it).
 const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow travels with it
@@ -1366,12 +1367,16 @@ func _hand_basis(d: Vector3, at: Vector3) -> Basis:
 	return Basis(x, d, x.cross(d).normalized())
 
 
-## The way the knuckles lead from, for a fist at a place. One-handed, straight on from the
-## shoulder the arm hangs from (ARM_SHOULDER), so the wrist stays in line with the forearm. With
-## both hands on the weapon the forearm comes up from below and to the side of the view (ELBOW_R),
-## where the two-handed grip holds it.
+## The way the knuckles lead from, for a fist at a place. One-handed, on from the shoulder the arm
+## hangs from (ARM_SHOULDER), leaning partway toward the side (KNUCKLE_SIDE): the wrist nearly
+## straight, and the forearm comes in from the bottom corner where it is seen joining the fist
+## (straight on from the shoulder it hides behind the fist). With both hands on the weapon the
+## forearm comes up from below and to the side of the view (ELBOW_R), where the two-handed grip
+## holds it.
 func _knuckle_ref(at: Vector3) -> Vector3:
-	return at - ARM_SHOULDER if _one_hand() else -ELBOW_R
+	if not _one_hand():
+		return -ELBOW_R
+	return (at - ARM_SHOULDER).normalized().lerp((-ELBOW_R).normalized(), KNUCKLE_SIDE)
 
 
 ## One hand on the weapon (the other free, or on a shield).

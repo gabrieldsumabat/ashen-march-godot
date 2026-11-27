@@ -150,7 +150,8 @@ static func _block(skel: Skeleton3D, bone: String, size: Vector3, mat: Material,
 	return [mi]
 
 
-## A chunky mitten fist round the palm, and a thumb block on top.
+## A chunky mitten fist round the palm, a wrist between it and the sleeve (seen end-on, a bare
+## wrist reads as a hand cut off the arm), and a thumb block on top.
 static func _fist(skel: Skeleton3D, side: String, mat: Material) -> Array[MeshInstance3D]:
 	var hi := skel.find_bone("hand_" + side)
 	var mi_ := skel.find_bone("middle_01_" + side)
@@ -174,6 +175,14 @@ static func _fist(skel: Skeleton3D, side: String, mat: Material) -> Array[MeshIn
 	fist.transform = Transform3D(Basis(x, y, z), fingers * 1.05)
 	_attach(skel, "hand_" + side).add_child(fist)
 	made.append(fist)
+	var wb := BoxMesh.new()
+	wb.size = Vector3(0.085, fingers.length() * 0.75, 0.085)
+	var wrist := MeshInstance3D.new()
+	wrist.mesh = wb
+	wrist.material_override = mat
+	wrist.transform = Transform3D(Basis(x, y, z), fingers * 0.35)
+	_attach(skel, "hand_" + side).add_child(wrist)
+	made.append(wrist)
 	var tb := BoxMesh.new()
 	tb.size = Vector3(0.035, 0.06, 0.035)
 	var thumb := MeshInstance3D.new()
