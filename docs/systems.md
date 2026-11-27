@@ -354,7 +354,7 @@ him one step less but costs him breath, 25 times the weight ratio (15 to 40; the
 with none left the guard is knocked aside and his breath is broken.
 
 **Shields** (decided 2026-11-26): a slot of their own beside the weapon (`Loadout.SLOTS` "shield"), used only
-with a one-handed weapon (`Loadout.shield_in_use`; with a two-handed one it hangs on your back). A
+with a one-handed weapon (`Loadout.shield_in_use`; the kit never lets a shield and a two-handed weapon go together, `Loadout.why_not_equip`). A
 shield takes the blows instead of the weapon (`GuardRules.guard_of`) and opens the parry window
 (`GuardRules.parry_window`, 0.2 s bare). Small shields parry, big ones block: a buckler ×0.6 breath and
 0.35 s; a round shield ×0.45 and 0.28 s; a kite ×0.38 and 0.24 s, and it covers the left side
@@ -495,7 +495,7 @@ Only a cough, a sniff and a whistle are still made.
 | `wav_file.gd` | Reads a WAV as a pack shipped it, for `tools/bake_voices.gd`, which bakes the voice lines the game uses into small mono copies in `assets/voices/` |
 | `sound_book.gd` | Every sound the game makes: the made ones and how many variants (`tools/bake_sounds.gd` renders them to `assets/sounds/`), and the recorded ones and their files |
 | `sounds.gd` | Plays them: placed in the world, dulled through walls, a stone room's echo under a roof; footfalls by the ground underfoot; each man his own voice |
-| `ambience.gd` | The standing sound of a place: gusting wind, fire, water, birds, owl and crickets at dusk, creaking timbers, the drone and tabor of a fight, the cellar's lute |
+| `ambience.gd` | The standing sound of a place: gusting wind, fire, water, birds, owl and crickets at dusk, creaking timbers, the drone and tabor of a fight (yours only: a man near set on you, or a blow just taken), the cellar's lute |
 
 After changing `sound_book.gd`, rebake: `godot --headless --path . -s res://tools/bake_sounds.gd`
 (about 15 s), and `tools/bake_voices.gd` if `ACTORS` changed (it needs the packs in

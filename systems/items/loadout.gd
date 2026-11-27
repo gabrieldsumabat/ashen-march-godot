@@ -22,7 +22,31 @@ static func slot_for(item: Item) -> String:
 
 
 func can_equip(item: Item, slot: String) -> bool:
-	return slot in SLOTS and slot_for(item) == slot
+	return why_not_equip(item, slot) == ""
+
+
+## Why an item cannot go in a slot now, or "" if it can. A two-handed weapon takes both hands, so
+## it and a shield never go together: take the shield off first.
+func why_not_equip(item: Item, slot: String) -> String:
+	if not slot in SLOTS or slot_for(item) != slot:
+		return "That does not go there"
+	if slot == "shield" and two_handed(slots.weapon):
+		return "Your %s takes both hands: no shield with it" % slots.weapon.display_name().to_lower()
+	if slot == "weapon" and two_handed(item) and slots.shield != null:
+		return "Take off your shield first: the %s takes both hands" % item.display_name().to_lower()
+	return ""
+
+
+static func two_handed(weapon: Item) -> bool:
+	return weapon != null and weapon.def().get("two_hand", false)
+
+
+## A kit from before two-handers and shields were kept apart: the shield comes off. Returns it, or
+## null if the hands were free.
+func free_hands() -> Item:
+	if two_handed(slots.weapon) and slots.shield != null:
+		return unequip("shield")
+	return null
 
 
 ## Returns whatever was in the slot before (or null). Refuses a wrong slot by returning the
@@ -171,14 +195,14 @@ func weapon_model() -> String:
 	return str(w.def().get("model", "")) if w else ""
 
 
-## The shield on your arm, if the weapon in hand leaves a hand free for it; with a two-handed
-## weapon it is slung on your back and does nothing. null without one.
+## The shield on your arm, if the weapon in hand leaves a hand free for it (a two-handed weapon
+## never does: why_not_equip keeps them apart). null without one.
 func shield_in_use() -> Item:
 	return Loadout.shield_with(slots.shield, slots.weapon)
 
 
 static func shield_with(shield: Item, weapon: Item) -> Item:
-	if shield == null or (weapon and weapon.def().get("two_hand", false)):
+	if shield == null or two_handed(weapon):
 		return null
 	return shield
 
@@ -246,7 +270,7 @@ func load_from(d: Dictionary) -> void:
 		var raw: Variant = d.get("slots", {}).get(s)
 		if raw is Dictionary:
 			var it := Item.from_dict(raw)
-			if it and can_equip(it, s):
+			if it and slot_for(it) == s:   # where it goes, whatever is in the other hand: free_hands sorts that
 				slots[s] = it
 	if d.get("pouch") is Dictionary:
 		pouch.load_from(d.pouch)

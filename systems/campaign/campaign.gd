@@ -549,6 +549,9 @@ static func from_dict(d: Dictionary) -> Campaign:
 			c.overflow.append(it)
 	if d.get("loadout") is Dictionary:
 		c.loadout.load_from(d.loadout)
+		var shield := c.loadout.free_hands()
+		if shield:
+			c.receive(shield)
 	for s in d.get("survivors", []):
 		if s is Dictionary and str(s.get("name", "")) != "":
 			c.survivors.append({"name": str(s.name).left(24), "joined": int(s.get("joined", 1))})

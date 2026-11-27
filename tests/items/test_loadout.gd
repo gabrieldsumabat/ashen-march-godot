@@ -118,14 +118,6 @@ func when_a_shield_is_on_with_a_one_handed_weapon_then_it_is_in_use() -> void:
 	expect_eq(l.shield_in_use(), s)
 
 
-func when_the_weapon_takes_both_hands_then_the_shield_hangs_on_the_back_unused() -> void:
-	var l := Loadout.new()
-	l.equip(Item.make("greatsword"), "weapon")
-	l.equip(Item.make("kite_shield"), "shield")
-	expect_eq(l.shield_in_use(), null)
-	expect_eq(l.item_in("shield").id, "kite_shield", "still carried")
-
-
 func when_a_shield_is_put_in_another_slot_then_it_is_refused() -> void:
 	var l := Loadout.new()
 	var s := Item.make("buckler")
@@ -153,3 +145,37 @@ func when_something_is_picked_up_then_it_goes_on_if_its_slot_is_free_or_else_int
 	expect(l.pick_up(Item.make("kettle_helm")))
 	expect_eq(l.item_in("head").id, "coif", "the head is taken, so the helm is carried")
 	expect(l.all_items().any(func(it: Item) -> bool: return it.id == "kettle_helm"))
+
+
+func when_you_hold_a_two_handed_weapon_then_no_shield_goes_on() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("greatsword"), "weapon")
+	var shield := Item.make("round_shield")
+	expect_false(l.can_equip(shield, "shield"))
+	expect(l.why_not_equip(shield, "shield").contains("both hands"))
+	expect(l.equip(shield, "shield") == shield, "refused and handed back")
+	expect(l.item_in("shield") == null)
+
+
+func when_a_shield_is_on_then_a_two_handed_weapon_waits_until_it_comes_off() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("round_shield"), "shield")
+	var great := Item.make("greatsword")
+	expect_false(l.can_equip(great, "weapon"))
+	expect(l.can_equip(Item.make("arming_sword"), "weapon"), "a one-handed weapon is fine")
+	l.unequip("shield")
+	expect(l.can_equip(great, "weapon"))
+
+
+func when_an_old_kit_has_a_two_hander_and_a_shield_then_the_shield_goes_to_the_stash() -> void:
+	var c := Campaign.new_game(2)
+	var d := c.to_dict()
+	var kit: Dictionary = d.loadout
+	var l := Loadout.new()
+	l.load_from(kit)
+	l.slots.weapon = Item.make("greatsword")
+	l.slots.shield = Item.make("round_shield")
+	d.loadout = l.to_dict()
+	var back := Campaign.from_dict(d)
+	expect(back.loadout.item_in("shield") == null, "the shield came off")
+	expect(back.stash.count("round_shield") + back.overflow.filter(func(it: Item) -> bool: return it.id == "round_shield").size() == 1, "and is kept")

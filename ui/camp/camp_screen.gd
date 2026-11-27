@@ -317,6 +317,10 @@ func item_menu(it: Item, source: Object) -> void:
 				camp.receive(it))
 	elif slot != "":
 		add.call("Equip", func() -> void:
+			var why := camp.loadout.why_not_equip(it, slot)
+			if why != "":
+				toast(why + ".", Palette.BAD)
+				return
 			from_grid.remove(it)
 			var old := camp.loadout.equip(it, slot)
 			if old:
