@@ -97,8 +97,11 @@ func when_a_quest_is_talked_over_then_its_giver_says_every_line_and_it_closes() 
 	var conv: Conversation = talks[0]
 	conv._ready()   # the runner works before the scene tree: _ready by hand
 	expect_eq(conv.trader_id, "maud")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
 	for i in conv.lines.size() * 2:
-		conv._advance()
+		conv._input(click)   # a left click, wherever it lands
 	expect(conv._i >= conv.lines.size(), "every line said")
 	expect(conv.ending != null and conv.ending.get_parent() != null, "the objectives follow the last line")
 	s.free()

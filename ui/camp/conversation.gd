@@ -89,10 +89,14 @@ func _process(dt: float) -> void:
 		TraderFace.set_talking(trader_id, false)
 
 
-func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+## A left click anywhere goes on while there are lines left: the panel, the face and the words would
+## otherwise take the click for themselves. Once the lines are said, clicks go to the buttons.
+func _input(e: InputEvent) -> void:
+	if _i < lines.size() and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_advance()
-		accept_event()
+		var vp := get_viewport()
+		if vp:
+			vp.set_input_as_handled()
 
 
 func _unhandled_input(e: InputEvent) -> void:
