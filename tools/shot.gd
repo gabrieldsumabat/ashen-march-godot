@@ -15,18 +15,12 @@ var hover := Vector2(-1, -1)
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot="):
-			paths = a.substr(7).split(",")
-		elif a.begins_with("--wait="):
-			wait = int(a.substr(7))
-		elif a.begins_with("--every="):
-			every = int(a.substr(8))
-		elif a.begins_with("--hover="):
-			var p := a.substr(8).split(",")
-			hover = Vector2(float(p[0]), float(p[1]))
-		elif a.begins_with("--scene="):
-			get_tree().change_scene_to_file.call_deferred(a.substr(8))
+	paths = Args.list("--shot")
+	wait = Args.whole("--wait", wait)
+	every = Args.whole("--every", every)
+	hover = Args.vec2("--hover", hover)
+	if Args.given("--scene"):
+		get_tree().change_scene_to_file.call_deferred(Args.text("--scene"))
 	set_process(not paths.is_empty())
 
 

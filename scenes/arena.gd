@@ -54,57 +54,28 @@ var _wave_began := 0.0
 
 func _ready() -> void:
 	Fighter.trace = true
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--time="):
-			time_of_day = a.substr(7)
-		elif a == "--bot":
-			bot = true
-		elif a == "--passive":
-			bot = true
-			passive = true
-		elif a == "--turtle":
-			bot = true
-			passive = true
-			turtle = true
-		elif a == "--heavy":
-			force_heavy = true
-		elif a.begins_with("--drill="):
-			# review mode: no enemies; the bot swings its weapon's whole chain in place
-			bot = true
-			drill = a.substr(8)
-		elif a.begins_with("--only="):
-			drill_only = a.substr(7)
-		elif a.begins_with("--slow="):
-			Engine.time_scale = float(a.substr(7))   # review: slow the whole game down
-		elif a == "--duel":
-			duel = true
-		elif a.begins_with("--weapon="):
-			start_weapon = a.substr(9)
-		elif a.begins_with("--wave="):
-			wave = int(a.substr(7)) - 1
-		elif a.begins_with("--bot-style="):
-			bot_style = a.substr(12)
-		elif a == "--report":
-			report = true
-		elif a == "--foe-guards":
-			foe_guards = true
-		elif a.begins_with("--style="):
-			style = a.substr(8)
-		elif a.begins_with("--faction="):
-			faction = a.substr(10)
-		elif a == "--wolves":
-			wolves = true
-		elif a == "--boss":
-			boss = true
-			style = "deserters" if style == "" else style
-		elif a.begins_with("--foe-shield="):
-			foe_shield = a.substr(13)
-		elif a.begins_with("--versus="):
-			versus = a.substr(9)
-			bot = true
-			passive = true
-		elif a.begins_with("--rounds="):
-			rounds = int(a.substr(9))
+	time_of_day = Args.text("--time", time_of_day)
+	turtle = Args.has("--turtle")
+	versus = Args.text("--versus")
+	passive = Args.has("--passive") or turtle or versus != ""
+	drill = Args.text("--drill")
+	bot = Args.has("--bot") or passive or drill != ""
+	force_heavy = Args.has("--heavy")
+	drill_only = Args.text("--only")
+	if Args.given("--slow"):
+		Engine.time_scale = Args.number("--slow")   # review: slow the whole game down
+	duel = Args.has("--duel")
+	start_weapon = Args.text("--weapon", start_weapon)
+	wave = Args.whole("--wave", wave + 1) - 1
+	bot_style = Args.text("--bot-style", bot_style)
+	report = Args.has("--report")
+	foe_guards = Args.has("--foe-guards")
+	faction = Args.text("--faction")
+	wolves = Args.has("--wolves")
+	boss = Args.has("--boss")
+	style = Args.text("--style", "deserters" if boss else "")
+	foe_shield = Args.text("--foe-shield")
+	rounds = Args.whole("--rounds", rounds)
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -122,14 +93,12 @@ func _ready() -> void:
 	add_child(player)
 	player.global_position = ground(fight_at.x, fight_at.z + 3.0) + Vector3(0, 0.1, 0)
 	player.equip(start_weapon)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--load="):
-			player.load_kg = float(a.substr(7))
-		elif a.begins_with("--item="):
-			player.weapon_item = Item.make(a.substr(7))
-			player.equip(str(player.weapon_item.def().rig), str(player.weapon_item.def().get("model", "")))
-		elif a.begins_with("--shield="):
-			player.take_up_shield(Item.make(a.substr(9)))
+	player.load_kg = Args.number("--load", player.load_kg)
+	if Args.given("--item"):
+		player.weapon_item = Item.make(Args.text("--item"))
+		player.equip(str(player.weapon_item.def().rig), str(player.weapon_item.def().get("model", "")))
+	if Args.given("--shield"):
+		player.take_up_shield(Item.make(Args.text("--shield")))
 	if drill_only != "":
 		player.wdef = player.wdef.duplicate()
 		var key := "heavy" if drill == "heavy" else "light"

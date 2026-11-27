@@ -21,17 +21,10 @@ var saving := true         # --no-save: captures and checks never touch the real
 
 
 func _ready() -> void:
-	var fresh := false
-	for a in OS.get_cmdline_user_args():
-		if a == "--new-game":
-			fresh = true
-		elif a.begins_with("--raid-minutes="):
-			raid_minutes = float(a.substr(15))
-		elif a.begins_with("--seed="):
-			fixed_seed = int(a.substr(7))
-		elif a == "--no-save":
-			saving = false
-	if fresh or not load_save():
+	raid_minutes = Args.number("--raid-minutes")
+	fixed_seed = Args.whole("--seed")
+	saving = not Args.has("--no-save")
+	if Args.has("--new-game") or not load_save():
 		new_game()
 	party = Party.solo("You")
 

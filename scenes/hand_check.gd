@@ -10,13 +10,9 @@ func _ready() -> void:
 	var view := "front"
 	var weapon_id := "sword"
 	var dist := 0.35
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--view="):
-			view = a.substr(7)
-		elif a.begins_with("--weapon="):
-			weapon_id = a.substr(9)
-		elif a.begins_with("--dist="):
-			dist = float(a.substr(7))
+	view = Args.text("--view", view)
+	weapon_id = Args.text("--weapon", weapon_id)
+	dist = Args.number("--dist", dist)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -35,10 +31,9 @@ func _ready() -> void:
 	var hand := Node3D.new()
 	eye.add_child(hand)
 	var p: Dictionary = wdef.ready
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--key="):   # a swing key pose: --key=diag_l:0
-			var kk := a.substr(6).split(":")
-			p = (Player.CUTS[kk[0]] as Array)[int(kk[1])]
+	if Args.given("--key"):   # a swing key pose: --key=diag_l:0
+		var kk := Args.text("--key").split(":")
+		p = (Player.CUTS[kk[0]] as Array)[int(kk[1])]
 	var d: Vector3 = (p.dir as Vector3).normalized()
 	var from_elbow: Vector3 = -ELBOW_R
 	var x := (from_elbow - d * from_elbow.dot(d)).normalized()

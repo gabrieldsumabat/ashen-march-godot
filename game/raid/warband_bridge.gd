@@ -24,7 +24,7 @@ const LEAVE_UNSEEN := 25.0
 const STRAGGLE := 5.0
 const WAYPOINT_REACHED := 1.4
 
-var scene: Node3D
+var scene: RaidScene
 var director: RaidDirector
 var raid: RaidState
 var player: Player
@@ -50,7 +50,7 @@ var _fallen_t := 0.0
 const FALLEN_EVERY := 0.5
 
 
-func setup(raid_scene: Node3D, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
+func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
 	scene = raid_scene
 	director = dir
 	raid = raid_state
@@ -602,7 +602,7 @@ func _leader(list: Array) -> Raider:
 
 
 func _ground(p: Vector2) -> Vector3:
-	return scene.call("ground", p.x, p.y)
+	return scene.ground(p.x, p.y)
 
 
 ## The band a fighter belongs to, or -1 (the player, or nobody).

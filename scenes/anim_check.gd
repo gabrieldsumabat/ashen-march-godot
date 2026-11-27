@@ -12,19 +12,15 @@ var rigs: Array = []
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--clips="):
-			clips = a.substr(8).split(",")
-		elif a.begins_with("--at="):
-			at = float(a.substr(5))
-		elif a == "--front":
-			front = true
-		elif a.begins_with("--weapons="):
-			weapons = a.substr(10).split(",")
-		elif a.begins_with("--zoom="):
-			zoom = float(a.substr(7))
-		elif a.begins_with("--rots="):
-			rots = a.substr(7).split(";")
+	if Args.given("--clips"):
+		clips = Args.list("--clips")
+	at = Args.number("--at", at)
+	front = Args.has("--front")
+	if Args.given("--weapons"):
+		weapons = Args.list("--weapons")
+	zoom = Args.number("--zoom", zoom)
+	if Args.given("--rots"):
+		rots = Args.text("--rots").split(";")
 	time_of_day = "day"
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH

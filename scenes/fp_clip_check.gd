@@ -15,15 +15,10 @@ func _ready() -> void:
 	var at := 0.0
 	var speed := 1.0
 	var hold := false
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--clip="):
-			clip = a.substr(7)
-		elif a.begins_with("--at="):
-			at = float(a.substr(5))
-		elif a.begins_with("--speed="):
-			speed = float(a.substr(8))
-		elif a == "--hold":
-			hold = true
+	clip = Args.text("--clip", clip)
+	at = Args.number("--at", at)
+	speed = Args.number("--speed", speed)
+	hold = Args.has("--hold")
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR

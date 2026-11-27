@@ -48,6 +48,20 @@ func darkness() -> float:
 	return clampf((elapsed / maxf(1.0, duration) - 0.45) / 0.4, 0.0, 1.0)
 
 
+## The sky through the raid, as two of "day", "dusk" and "night" and how far between them (0 the
+## first, 1 the second): day until nearly halfway, then turning to dusk by about two thirds, dusk
+## until the last part, then going to night.
+func sky() -> Dictionary:
+	var k := elapsed / maxf(1.0, duration)
+	if k < 0.45:
+		return {"from": "day", "to": "dusk", "t": 0.0}
+	if k < 0.62:
+		return {"from": "day", "to": "dusk", "t": (k - 0.45) / 0.17}
+	if k < 0.85:
+		return {"from": "dusk", "to": "dusk", "t": 0.0}
+	return {"from": "dusk", "to": "night", "t": clampf((k - 0.85) / 0.15, 0.0, 1.0)}
+
+
 func is_over() -> bool:
 	return elapsed >= duration
 

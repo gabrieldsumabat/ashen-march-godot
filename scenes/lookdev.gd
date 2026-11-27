@@ -16,9 +16,7 @@ var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--time="):
-			time_of_day = a.substr(7)
+	time_of_day = Args.text("--time", time_of_day)
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -487,14 +485,13 @@ func _sphere(r: float) -> SphereMesh:
 func _camera() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 75.0
-	for a in OS.get_cmdline_user_args():
-		if a == "--close":  # portrait shot of the two by the fire
-			cam.fov = 45.0
-			cam.position = ground(CLEARING.x + 0.2, CLEARING.z + 2.6) + Vector3(0, 1.55, 0)
-			add_child(cam)
-			cam.look_at(ground(CLEARING.x, CLEARING.z - 1.0) + Vector3(0, 1.1, 0))
-			cam.make_current()
-			return
+	if Args.has("--close"):  # portrait shot of the two by the fire
+		cam.fov = 45.0
+		cam.position = ground(CLEARING.x + 0.2, CLEARING.z + 2.6) + Vector3(0, 1.55, 0)
+		add_child(cam)
+		cam.look_at(ground(CLEARING.x, CLEARING.z - 1.0) + Vector3(0, 1.1, 0))
+		cam.make_current()
+		return
 	var eye := ground(CLEARING.x - 1.0, CLEARING.z + 4.2) + Vector3(0, 1.65, 0)
 	cam.position = eye
 	add_child(cam)

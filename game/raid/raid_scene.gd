@@ -1,4 +1,5 @@
-extends "res://scenes/lookdev.gd"
+class_name RaidScene
+extends Node3D
 ## The raid in 3D. Builds the map from MapDb, puts you at your way in wearing your kit, gives the
 ## director's parties bodies, and runs the raid: the clock and the failing light, searching,
 ## freeing captives, eating and dressing wounds, and getting out.
@@ -8,15 +9,6 @@ extends "res://scenes/lookdev.gd"
 const INTERACT_RANGE := 2.6
 const EXTRACT_TIME := 5.0
 const END_DELAY := 2.5
-## The sky through the raid: day until halfway, dusk by two-thirds, near-night at the end.
-## The sun stands in the south-west, as in the browser version, so the faces you see coming in
-## from the south are lit.
-const SUN_YAW := -59.0
-const SKY := {
-	"day": {"top": Color(0.3, 0.4, 0.52), "horizon": Color(0.6, 0.63, 0.62), "sun": Color(1.0, 0.9, 0.76), "energy": 1.05, "pitch": -30.0, "fog": 0.009, "ambient": 0.5},
-	"dusk": {"top": Color(0.2, 0.25, 0.38), "horizon": Color(0.95, 0.6, 0.38), "sun": Color(1.0, 0.66, 0.4), "energy": 1.5, "pitch": -11.0, "fog": 0.022, "ambient": 0.45},
-	"night": {"top": Color(0.03, 0.04, 0.07), "horizon": Color(0.12, 0.1, 0.14), "sun": Color(0.55, 0.65, 0.95), "energy": 0.2, "pitch": -30.0, "fog": 0.03, "ambient": 0.22},
-}
 
 var raid: RaidState
 var director: RaidDirector
@@ -40,49 +32,36 @@ var zone := ""
 var ending := ""
 var _end_t := 0.0
 var _second := 0.0
-var _env: Environment
-var _sun: DirectionalLight3D
-var _sky_mat: ProceduralSkyMaterial
-var _fog_mult := 1.0
-var _test_at := Vector2(INF, INF)
+var sky: RaidSky
+var rng := RandomNumberGenerator.new()
+var _test_at := Vector2.INF
 var _test_face := 0.0
 var _test_still := false
 var _trace := false
-var _test_open := ""   # --open=<container id>: open it at once (Tab's kit view for "kit")
-var _test_smite := false   # --smite: every 4 s the nearest enemy falls to an unblockable blow (checks kills and bodies)
-var _test_church := ""     # --church=order|mamluks: that side holds the church, the other comes against it
-var _test_notice := -1.0   # --notice=N: the Host knows you this well (HostNotice), N 0..100; --breaks=N: you have broken through N times
-var _test_breaks := -1
-var _test_hurt := false    # --hurt: start with a bleed, a heavy bleed and a broken leg (checks the body)
-var _test_map := false     # --map: open the map at once
-var _test_free := false    # --free: cut the nearest captive loose at once (checks them running)
+var _test_open := ""
+var _test_smite := false
+var _test_hurt := false
+var _test_map := false
+var _test_free := false
 
 
-## For captures: --at=x,z puts you somewhere, --face=degrees turns you, --open=<id>|kit|body opens
-## a container (or your kit, or a knight's body dropped beside you), --hurt wounds you, --still keeps the
-## player out of the input loop (the camera holds still for the shot).
+## For captures and checks: --at=x,z puts you somewhere, --face=degrees turns you,
+## --open=<id>|kit|body opens a container (or your kit, or a knight's body dropped beside you), --hurt
+## wounds you, --still keeps the player out of the input loop (the camera holds still for the shot),
+## --trace prints every party every five seconds, --smite fells the nearest enemy every 4 s, --map
+## opens the map, --free cuts the nearest captive loose.
 func _read_test_args() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--at="):
-			var p := a.substr(5).split(",")
-			_test_at = Vector2(float(p[0]), float(p[1]))
-		elif a.begins_with("--face="):
-			_test_face = float(a.substr(7))
-		elif a == "--still":
-			_test_still = true
-		elif a == "--trace":
-			_trace = true
-			Fighter.trace = true
-		elif a.begins_with("--open="):
-			_test_open = a.substr(7)
-		elif a == "--smite":
-			_test_smite = true
-		elif a == "--hurt":
-			_test_hurt = true
-		elif a == "--map":
-			_test_map = true
-		elif a == "--free":
-			_test_free = true
+	_test_at = Args.vec2("--at")
+	_test_face = Args.number("--face", 0.0)
+	_test_still = Args.has("--still")
+	_trace = Args.has("--trace")
+	if _trace:
+		Fighter.trace = true
+	_test_open = Args.text("--open")
+	_test_smite = Args.has("--smite")
+	_test_hurt = Args.has("--hurt")
+	_test_map = Args.has("--map")
+	_test_free = Args.has("--free")
 
 
 func _ready() -> void:
@@ -91,21 +70,8 @@ func _ready() -> void:
 		_roll_own_raid()
 	raid = Game.raid
 	director = Game.director
-	time_of_day = "day"
 	rng.seed = raid.seed_value
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.012
-	noise.fractal_octaves = 4
-	detail.frequency = 0.08
-	_environment()
-	_grab_environment()
-	_sun.directional_shadow_max_distance = 70.0
-	_sun.rotation_degrees.y = SUN_YAW
-	_env.volumetric_fog_albedo = Color(0.5, 0.54, 0.54)
-	_env.tonemap_exposure = 1.35
-	_env.sdfgi_enabled = false
-	_env.ssao_intensity = 1.2
-	_fog_mult = float(Weather.KINDS[raid.weather].fog)
+	sky = RaidSky.build(self, raid.weather)
 	_read_test_args()
 	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
 	_find_quest_targets()
@@ -156,46 +122,27 @@ func _ready() -> void:
 
 
 ## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
-## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise.
+## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --church=order
+## or mamluks: that side holds the church, the other comes against it; --notice=N: the Host knows
+## you this well (0..100); --breaks=N: you have broken through N times.
 func _roll_own_raid() -> void:
-	var map_id: String = MapDb.built()[0]
-	var start_id := ""
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--map="):
-			map_id = a.substr(6)
-		elif a.begins_with("--start="):
-			start_id = a.substr(8)
-		elif a.begins_with("--church="):
-			_test_church = a.substr(9)   # read here: the raid is rolled before the other test options
-		elif a.begins_with("--notice="):
-			_test_notice = float(a.substr(9))
-		elif a.begins_with("--breaks="):
-			_test_breaks = int(a.substr(9))
-	if start_id == "":
-		start_id = str(MapDb.get_map(map_id).starts[0].id)
-	if _test_notice >= 0.0:
-		camp.world.notice.level = _test_notice
-	if _test_breaks >= 0:
-		camp.world.notice.breaks = _test_breaks
+	var map_id := Args.text("--map", MapDb.built()[0])
+	var start_id := Args.text("--start", str(MapDb.get_map(map_id).starts[0].id))
+	if Args.given("--notice"):
+		camp.world.notice.level = Args.number("--notice")
+	if Args.given("--breaks"):
+		camp.world.notice.breaks = Args.whole("--breaks")
 	Game.raid_seed = Game.fixed_seed if Game.fixed_seed >= 0 else 7
-	Game.launch(map_id, start_id, {"church_holder": _test_church} if _test_church != "" else {})
+	Game.launch(map_id, start_id, {"church_holder": Args.text("--church")} if Args.given("--church") else {})
 
 
-## The browser version's maps are flat: walls, props and plants all stand at y = 0.
-func height(_x: float, _z: float) -> float:
-	return 0.0
+## Where a point on the map meets the ground: the browser version's maps are flat, so walls, props
+## and plants all stand at y = 0.
+func ground(x: float, z: float) -> Vector3:
+	return Vector3(x, 0.0, z)
 
 
 # ------------------------------------------------------------------ building the raid
-
-func _grab_environment() -> void:
-	for c in get_children():
-		if c is WorldEnvironment:
-			_env = (c as WorldEnvironment).environment
-			_sky_mat = _env.sky.sky_material as ProceduralSkyMaterial
-		elif c is DirectionalLight3D:
-			_sun = c
-
 
 func _find_quest_targets() -> void:
 	wanted = camp.quests.wanted(camp)
@@ -378,35 +325,7 @@ func _smite_nearest() -> void:
 
 
 func _apply_sky() -> void:
-	var k := raid.elapsed / maxf(1.0, raid.duration)
-	var a: Dictionary = SKY.day
-	var b: Dictionary = SKY.dusk
-	var t := 0.0
-	if k < 0.45:
-		t = 0.0
-	elif k < 0.62:
-		t = (k - 0.45) / 0.17
-	elif k < 0.85:
-		a = SKY.dusk
-		b = SKY.dusk
-	else:
-		a = SKY.dusk
-		b = SKY.night
-		t = (k - 0.85) / 0.15
-	t = clampf(t, 0.0, 1.0)
-	var cover := float(Weather.KINDS[raid.weather].cover)
-	_sky_mat.sky_horizon_color = (a.horizon as Color).lerp(b.horizon, t)
-	_sky_mat.sky_top_color = (a.top as Color).lerp(b.top, t).lerp(_sky_mat.sky_horizon_color * 0.8, cover * 0.85)
-	_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color * 0.55
-	_sky_mat.ground_bottom_color = _sky_mat.ground_horizon_color * 0.5
-	_sun.light_color = (a.sun as Color).lerp(b.sun, t)
-	var wx: Dictionary = Weather.KINDS[raid.weather]
-	_sun.light_energy = lerpf(a.energy, b.energy, t) * float(wx.sun)
-	_sun.rotation_degrees.x = lerpf(a.pitch, b.pitch, t)
-	_env.volumetric_fog_density = lerpf(a.fog, b.fog, t) * _fog_mult
-	_env.ambient_light_energy = lerpf(a.ambient, b.ambient, t) * float(wx.sky_light)
-	_env.fog_light_color = _sky_mat.sky_horizon_color
-	world.set_horizon(_sky_mat.sky_horizon_color)
+	world.set_horizon(sky.apply(raid.sky()))
 
 
 func _refresh_exits() -> void:

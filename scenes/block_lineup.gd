@@ -10,13 +10,9 @@ func _ready() -> void:
 	var clip := ""
 	var at := 0.0
 	var angle := 0.0
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--clip="):
-			clip = a.substr(7)
-		elif a.begins_with("--at="):
-			at = float(a.substr(5))
-		elif a.begins_with("--angle="):
-			angle = float(a.substr(8))
+	clip = Args.text("--clip", clip)
+	at = Args.number("--at", at)
+	angle = Args.number("--angle", angle)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR

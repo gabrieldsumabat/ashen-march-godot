@@ -17,7 +17,7 @@ const FEED_MAX := 7
 const COMPASS_W := 640.0
 const COMPASS_FOV := 1.6
 
-var scene
+var scene: RaidScene
 var _feed: Array[Dictionary] = []
 var _place := ""
 var _place_t := 0.0
@@ -30,7 +30,7 @@ var _beat := 0.0
 const MAP_COLOURS := ["#b3a274", "#c7b68a", "#a88c5e", "#a39c8e", "#3a3128", "#4a3524", "#6f7a4c", "#8fa8ae", "#909a62", "#5f7f8c", "#6a5f50", "#9a8a62", "#b0a898", "#7a2a1c", "#a8a060", "#77736a"]
 
 
-func setup(raid_scene) -> void:
+func setup(raid_scene: RaidScene) -> void:
 	scene = raid_scene
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -24,13 +24,10 @@ var _overlay: Control
 func _ready() -> void:
 	camp = Game.campaign
 	_cellar_sound()
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--tab=") and a.substr(6) != "kit":
-			tab = a.substr(6)
-		elif a.begins_with("--trader="):
-			TradersTab.chosen = a.substr(9)
-		elif a.begins_with("--search="):
-			TradersTab.search = a.substr(9)
+	if Args.given("--tab") and Args.text("--tab") != "kit":
+		tab = Args.text("--tab")
+	TradersTab.chosen = Args.text("--trader", TradersTab.chosen)
+	TradersTab.search = Args.text("--search", TradersTab.search)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Palette.BG
@@ -69,7 +66,7 @@ func _ready() -> void:
 		show_summary(Game.summary)
 		Game.summary = {}
 	elif not camp.flags.get("intro_seen", false):
-		if not OS.get_cmdline_user_args().has("--no-intro"):
+		if not Args.has("--no-intro"):
 			show_intro()
 
 
