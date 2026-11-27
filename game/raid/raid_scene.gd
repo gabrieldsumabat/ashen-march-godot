@@ -639,6 +639,7 @@ func _finish(outcome: String) -> void:
 # ------------------------------------------------------------------ sound
 
 const WIND := {"clear": 0.35, "overcast": 0.55, "rain": 0.7, "fog": 0.25}
+const FIGHT_NEAR := 25.0   # metres: a man this near who is set on you brings up the fight's drone and tabor
 
 var ambience: Ambience
 var _water_spots: Array[Vector2] = []
@@ -673,10 +674,7 @@ func _sound_state() -> Dictionary:
 	var water_d := INF
 	for w in _water_spots:
 		water_d = minf(water_d, here.distance_to(w))
-	var tension := 1.0 if raid.elapsed - _hit_t < 5.0 else 0.0
-	for b: Warband in director.bands:
-		if b.engaged and b.pos.distance_to(here) < 40.0:
-			tension = 1.0
+	var tension := 1.0 if raid.elapsed - _hit_t < 5.0 or _in_a_fight() else 0.0
 	return {
 		"shelter": 1.0 if world.roofed.has(Sounds.layout.to_tile(here)) else 0.0,
 		"fire": clampf(1.0 - (fire_d - 1.5) / 12.0, 0.0, 1.0),
@@ -686,3 +684,13 @@ func _sound_state() -> Dictionary:
 		"wind": float(WIND.get(raid.weather, 0.5)),
 		"rain": 0.6 if raid.weather == "rain" else 0.0,
 	}
+
+
+## Whether you are in a fight: a man near you is set on you, not just squaring up. Somebody
+## else's fight is heard where it is (steel, shouts), but the drone and the tabor are yours.
+func _in_a_fight() -> bool:
+	for f in get_tree().get_nodes_in_group("fighters"):
+		var r := f as Raider
+		if r and not r.dead and r.engaged and r.target == player and r.standoff == 0 and r.global_position.distance_to(player.global_position) < FIGHT_NEAR:
+			return true
+	return false
