@@ -23,8 +23,9 @@ func _init(item: Item) -> void:
 	model.rotation.y = PI   # its face looks away from you: you see its back and its grip
 	add_child(model)
 	grip = Node3D.new()
-	# the handle runs across the back; the knuckles lead toward the face (FPArms._hold)
-	grip.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), Vector3(0, 0, -ShieldModel.THICK * 0.5 - 0.03))
+	# the handle runs across the back, held so the forearm comes in from the left edge of the view as
+	# the right one does from the right: an arm from your shoulder, not one hanging in the air
+	grip.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0)), Vector3(0, 0, -ShieldModel.THICK * 0.5 - 0.03))
 	model.add_child(grip)
 
 
