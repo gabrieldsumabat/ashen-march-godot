@@ -2,12 +2,9 @@ class_name QuestLog
 extends RefCounted
 ## Quest progress and claiming. A quest is "locked" (its trader isn't here yet or it follows
 ## another), "active", "ready" (every objective met: claim it) or "done".
-## Counted objectives (kill, visit, extract, rescue) tally events as they happen, but only while
-## the quest is active. The rest (hand, ransom, larder, day, cart) are read live from the camp.
-
-const COUNTED := ["kill", "kill_boss", "visit", "extract", "rescue"]
-const ICONS := {"kill": "skull", "kill_boss": "crown", "hand": "hand", "visit": "eye", "extract": "door",
-	"rescue": "chain", "ransom": "coin", "larder": "bowl", "day": "sun", "cart": "wheel"}
+## What each kind of objective counts, says and takes is its QuestGoal: counted kinds (kill, visit,
+## extract, rescue) tally raid events as they happen, but only while the quest is active; the rest
+## (hand, ransom, larder, day, cart) are read live from the camp.
 
 var done := {}        # quest id -> true
 var progress := {}    # quest id -> [count per objective]
@@ -66,53 +63,18 @@ func lock_reason(q: Dictionary, camp: Campaign) -> String:
 ## (have, need) for one objective.
 func objective_progress(q: Dictionary, i: int, camp: Campaign) -> Vector2i:
 	var o: Dictionary = q.objectives[i]
-	var need := int(o.get("n", 1))
-	match str(o.kind):
-		"hand":
-			return Vector2i(mini(camp.stash.count(o.item, o.get("found", false)), need), need)
-		"ransom":
-			return Vector2i(mini(camp.coin, int(o.coin)), int(o.coin))
-		"larder":
-			return Vector2i(mini(int(camp.larder), need), need)
-		"day":
-			return Vector2i(mini(camp.day, need), need)
-		"cart":
-			return Vector2i(mini(camp.journey.cart_stage, need), need)
-	return Vector2i(mini(_counts(q)[i], need), need)
+	var goal := QuestGoal.of(o.kind)
+	var need := goal.need(o)
+	return Vector2i(mini(goal.have(o, camp, int(_counts(q)[i])), need), need)
 
 
 func objective_text(o: Dictionary) -> String:
-	var n := int(o.get("n", 1))
-	var where := " in %s" % MapDb.get_map(o.map).name if o.has("map") else ""
-	match str(o.kind):
-		"kill":
-			var who: String = FactionDb.faction_name(o.faction) if o.has("faction") else " or ".join(o.units.map(func(u: String) -> String: return FactionDb.unit_name(u)))
-			return "Kill %d · %s%s" % [n, who, where]
-		"kill_boss":
-			return "Kill %s" % str(o.get("label", FactionDb.boss_name(o.boss)))
-		"hand":
-			return "Hand over %d · %s%s" % [n, ItemDb.display_name(o.item), " (found)" if o.get("found", false) else ""]
-		"visit":
-			return "Stand in %s" % MapDb.zone_name(o.map, o.zone)
-		"extract":
-			return "Get out alive%s" % where + (" ×%d" % n if n > 1 else "")
-		"rescue":
-			if str(o.get("captive", "")) != "":
-				return "Free %s and get out" % MapDb.captive_name(str(o.captive))
-			return "Free %d captives and get out" % n
-		"ransom":
-			return "Pay %d silver" % int(o.coin)
-		"larder":
-			return "%d portions in the larder" % n
-		"day":
-			return "See day %d" % n
-		"cart":
-			return "Build the cart (%d of %d)" % [n, Journey.CART_STAGES.size()]
-	return str(o.kind)
+	return QuestGoal.of(o.kind).text(o)
 
 
 static func icon_for(o: Dictionary) -> String:
-	return ICONS.get(str(o.kind), "dot")
+	var goal := QuestGoal.of(str(o.kind))
+	return goal.icon() if goal else "dot"
 
 
 ## A raid's events: kills and visits count whatever happened; getting out and rescues count only
@@ -132,36 +94,18 @@ func apply_raid(result: RaidResult, camp: Campaign) -> Array[String]:
 	return lines
 
 
-func _count(camp: Campaign, kind: String, ev: Dictionary, lines: Array[String]) -> void:
+func _count(camp: Campaign, kind: String, event: Dictionary, lines: Array[String]) -> void:
+	var goal := QuestGoal.of(kind)
 	for q in all_quests():
 		if state(q, camp) != "active":
 			continue
 		var counts := _counts(q)
 		for i in q.objectives.size():
 			var o: Dictionary = q.objectives[i]
-			if o.kind != kind or counts[i] >= int(o.get("n", 1)) or not _matches(o, ev):
+			if o.kind != kind or counts[i] >= goal.need(o) or not goal.matches(o, event):
 				continue
 			counts[i] += 1
-			lines.append("%s: %d of %d" % [q.name, counts[i], int(o.get("n", 1))])
-
-
-func _matches(o: Dictionary, ev: Dictionary) -> bool:
-	match str(o.kind):
-		"kill":
-			if o.has("faction") and o.faction != ev.faction:
-				return false
-			if o.has("units") and not ev.unit in o.units:
-				return false
-			return not o.has("map") or o.map == ev.map
-		"kill_boss":
-			return o.boss == ev.boss or o.boss == str(ev.get("gang", ""))
-		"visit":
-			return o.map == ev.map and o.zone == ev.zone
-		"extract":
-			return not o.has("map") or o.map == ev.map
-		"rescue":
-			return str(o.get("captive", "")) == "" or o.captive == ev.captive
-	return false
+			lines.append("%s: %d of %d" % [q.name, counts[i], goal.need(o)])
 
 
 func _counts(q: Dictionary) -> Array:
@@ -173,7 +117,6 @@ func _counts(q: Dictionary) -> Array:
 	return progress[q.id]
 
 
-## Hands over the goods, pays the ransom, and gives the reward. False if not ready.
 ## Items a quest that is active right now still wants: id -> true (starred in grids, and never
 ## sold off with the valuables).
 func wanted(camp: Campaign) -> Dictionary:
@@ -182,8 +125,9 @@ func wanted(camp: Campaign) -> Dictionary:
 		if state(q, camp) != "active":
 			continue
 		for o in q.objectives:
-			if o.kind == "hand":
-				out[o.item] = true
+			var item := QuestGoal.of(o.kind).wants(o)
+			if item != "":
+				out[item] = true
 	return out
 
 
@@ -200,20 +144,18 @@ func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
 	return out
 
 
+## Takes what each objective asks for (the goods, the ransom) and gives the reward. False if not
+## ready.
 func claim(quest_id: String, camp: Campaign) -> bool:
 	var q := quest(quest_id)
 	if q.is_empty() or state(q, camp) != "ready":
 		return false
 	for o in q.objectives:
-		if o.kind == "hand":
-			camp.stash.take(o.item, int(o.n), o.get("found", false))
-		elif o.kind == "ransom":
-			camp.coin -= int(o.coin)
+		QuestGoal.of(o.kind).pay(o, camp)
 	var r: Dictionary = q.reward
 	camp.coin += int(r.get("coin", 0))
 	for pair in r.get("items", []):
 		camp.receive(Item.make(pair[0], int(pair[1])))
-
 	if r.has("flag"):
 		camp.flags[r.flag] = true
 	done[quest_id] = true
@@ -235,11 +177,13 @@ func to_dict() -> Dictionary:
 	return {"done": done.duplicate(), "progress": progress.duplicate(true), "daily": daily.duplicate(true), "bounties": bounties.duplicate(true)}
 
 
+## A save's quests: done ones only if they are a story quest, a day's contract or a bounty.
 func load_from(d: Dictionary) -> void:
 	done = {}
 	for k in d.get("done", {}):
-		if QuestDb.find(k).size() > 0 or str(k).begins_with("d") or str(k).begins_with("b"):
-			done[k] = true
+		var id := str(k)
+		if not QuestDb.find(id).is_empty() or DailyContracts.is_id(id) or Bounties.is_id(id):
+			done[id] = true
 	progress = {}
 	var raw_progress: Dictionary = d.get("progress", {})
 	for k in raw_progress:

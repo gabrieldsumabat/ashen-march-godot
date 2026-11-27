@@ -44,8 +44,13 @@ static func _goods(dice: Dice, share: float) -> Array:
 
 
 ## Contracts are saved whole, so a loaded one must have exactly the shape roll() makes.
+## A contract's id: "d<day>_hunt" or "d<day>_errand".
+static func is_id(id: String) -> bool:
+	return id.begins_with("d") and id.substr(1).get_slice("_", 0).is_valid_int() and id.get_slice("_", 1) in ["hunt", "errand"]
+
+
 static func is_valid(q: Variant) -> bool:
-	if not q is Dictionary or not str(q.get("id", "")).begins_with("d") or not TraderDb.TRADERS.has(str(q.get("by", ""))):
+	if not q is Dictionary or not is_id(str(q.get("id", ""))) or not TraderDb.TRADERS.has(str(q.get("by", ""))):
 		return false
 	if not q.get("objectives") is Array or (q.objectives as Array).size() != 1 or not q.get("reward") is Dictionary:
 		return false

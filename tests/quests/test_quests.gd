@@ -138,7 +138,7 @@ func when_every_quest_is_checked_then_its_references_are_real() -> void:
 		if q.has("after"):
 			expect_false(QuestDb.find(q.after).is_empty(), q.id + " after")
 		for o in q.objectives:
-			expect_has(QuestLog.ICONS, o.kind, q.id + " kind")
+			expect(QuestGoal.of(o.kind) != null, q.id + " kind " + str(o.kind))
 			if o.has("item"):
 				expect(ItemDb.has(o.item), q.id + " item")
 			if o.has("faction"):

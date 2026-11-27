@@ -63,8 +63,13 @@ static func trader_for(g: Gang, camp: Campaign) -> String:
 
 
 ## Bounties are saved whole, so a loaded one must have exactly the shape make() gives.
+## A bounty's id: "b<gang id>_<day posted>".
+static func is_id(id: String) -> bool:
+	return id.begins_with("b") and id.substr(1).get_slice("_", 0).is_valid_int() and id.get_slice("_", 1).is_valid_int()
+
+
 static func is_valid(q: Variant) -> bool:
-	if not q is Dictionary or not str(q.get("id", "")).begins_with("b") or not TraderDb.TRADERS.has(str(q.get("by", ""))):
+	if not q is Dictionary or not is_id(str(q.get("id", ""))) or not TraderDb.TRADERS.has(str(q.get("by", ""))):
 		return false
 	if not q.get("objectives") is Array or (q.objectives as Array).size() != 1 or not q.get("reward") is Dictionary:
 		return false
