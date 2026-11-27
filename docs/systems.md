@@ -64,6 +64,18 @@ Items, shared by every system, are in `systems/items/`: `item_db.gd` (every item
 `item_grid.gd` (the Tarkov grid), `loadout.gd` (slots and the secure pouch), `loot_tables.gd`
 and `loot_roller.gd`.
 
+**Loot lies where the village kept it** (decided 2026-11-27): iron, nails and charcoal at the
+smithy (some there every raid), food and firewood in the houses, grain at the barn and the mill,
+stores in the undercroft, physic and rations in the soldiers' camps, silver plate in the church
+(a silver goblet there every raid), the strongroom and the hall. Each container's place comes from
+the map (`LayoutPlaces`: its building, room or zone; a map entry's `zone_places` names what kind
+of place a zone is). A store (crate, sack, barrel, chest, toolbox, desk) draws from its own table
+and from its place's goods (`LootTables.PLACES`), and what `KEPT_ONLY` names is in a store only
+where it is kept; woodpiles, altars, arms racks, caches and the dead hold what they are. Looting
+parties go through the places that keep what they came for, surest first (`FactionDb.WANTS`
+"places"), and the news says where they are making for. The camp's "To bring back" list and the
+item tooltips say where to look (`LootTables.found_at`).
+
 **Exit rules:** the boss road is always open; one other road is rolled open each raid (never the
 one you came in by); a toll, a key, dusk or wearing no heavy armour opens the rest.
 

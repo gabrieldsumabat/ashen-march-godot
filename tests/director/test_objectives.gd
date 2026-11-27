@@ -102,3 +102,25 @@ func when_the_raid_wears_on_then_prowling_beasts_circle_closer() -> void:
 func when_an_unknown_objective_is_asked_for_then_it_falls_back_to_patrol() -> void:
 	# push_error is expected here, so this test checks the fallback without the error logger
 	expect_eq(PatrolObjective.new().kind, "patrol")
+
+
+func when_a_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
+	var s := _setup("loot")
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "iron"
+	_run(d, 2)
+	var first := d.raid.container(b.target_container)
+	expect(first != null, "it chose somewhere")
+	if first:
+		expect_eq(first.place, "smithy")
+
+
+func when_a_band_comes_for_silver_then_it_makes_first_for_the_church() -> void:
+	var s := _setup("loot")
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "silver"
+	_run(d, 2)
+	var first := d.raid.container(b.target_container)
+	expect(first != null and first.place == "church", "the church")

@@ -30,6 +30,80 @@ const TABLES := {
 	"none": {"rolls": [0, 0], "items": [["", 1]]},
 }
 
+## Where things lie, as the village kept them: iron at the smithy, food and firewood in the houses,
+## grain at the barn and the mill, silver in the church. Every store (STORES) in a place draws from
+## its own table and from what the place "keeps" (rows as above), so a crate in the smithy holds
+## iron and one in a cottage holds bread; "sure" ([id, min, max]) is found there every raid, in one
+## of its stores. What KEPT_ONLY names is found in a store only where it is kept (on the dead and in
+## woodpiles, caches and the like, wherever they hold it). The director sends a looting party where
+## its goods are kept (FactionDb.WANTS "places"), and the camp tells you where to look (found_at).
+const PLACES := {
+	"smithy": {"name": "the smithy", "keeps": [["iron_ingot", 4, 1, 2], ["nails", 4, 2, 4], ["charcoal", 4, 1, 3], ["leather", 1.5], ["whetstone", 1.5], ["hammer", 0.6]],
+		"sure": [["iron_ingot", 1, 2], ["nails", 2, 4], ["charcoal", 1, 2]]},
+	"house": {"name": "the houses", "keeps": [["bread", 3, 1, 2], ["turnip", 2.5, 1, 3], ["apple", 2, 1, 3], ["cheese", 1.2], ["dried_fish", 1.2, 1, 2], ["ale", 1.5],
+		["timber", 5, 1, 2], ["cloth", 2.5, 1, 2], ["tallow", 1.5], ["bandage", 1.5], ["willow", 0.8]]},
+	"church": {"name": "the church", "keeps": [["coin", 4, 10, 40], ["candlestick", 3], ["goblet", 2], ["silver_dish", 0.8], ["rosary", 2], ["psalter", 0.4],
+		["tallow", 2, 1, 3], ["bandage", 1.2], ["salve", 1]],
+		"sure": [["goblet", 1, 1], ["coin", 15, 40]]},
+	"hall": {"name": "the hall", "keeps": [["coin", 3, 10, 40], ["silver_ring", 1], ["goblet", 1], ["candlestick", 1], ["writ", 0.4, 1, 1, 2],
+		["salt_pork", 1.5], ["cheese", 1], ["bread", 1], ["ale", 1.5]]},
+	"strongroom": {"name": "the strongroom", "keeps": [["coin", 4, 30, 100], ["silver_dish", 1.5], ["silver_ring", 1.5], ["goblet", 1], ["amber", 1]]},
+	"barn": {"name": "the barn", "keeps": [["grain", 4], ["timber", 3, 1, 3], ["rope", 2], ["leather", 1.5], ["nails", 1, 1, 2], ["pitch", 1], ["apple", 1, 1, 3]]},
+	"mill": {"name": "the mill", "keeps": [["grain", 5], ["bread", 2, 1, 2], ["timber", 2, 1, 2], ["rope", 1.5], ["cloth", 1, 1, 2]]},
+	"undercroft": {"name": "the undercroft", "keeps": [["salt_pork", 2], ["dried_fish", 2, 1, 3], ["ale", 2], ["cheese", 1.5], ["grain", 1], ["rope", 1.5], ["tallow", 1.5], ["pitch", 1]]},
+	"camp": {"name": "the soldiers' camps", "keeps": [["salt_pork", 2], ["bread", 2, 1, 2], ["ale", 1.5], ["bandage", 2, 1, 2], ["salve", 1.5], ["ligature", 1],
+		["splint", 0.6], ["leather", 1], ["rope", 1], ["whetstone", 1]]},
+	"green": {"name": "the green", "keeps": [["apple", 2, 1, 3], ["cheese", 1], ["cloth", 1.5, 1, 2], ["ale", 1], ["rope", 0.8], ["timber", 1]]},
+}
+## Containers whose contents depend on where they stand; the rest (woodpiles, altars, the dead,
+## caches, arms racks) hold what they are.
+const STORES := ["crate", "sack", "barrel", "chest", "toolbox", "desk"]
+## Found in a store only where it is kept.
+const KEPT_ONLY := ["iron_ingot", "charcoal", "nails", "timber", "grain", "bread", "turnip", "apple", "cheese", "dried_fish", "salt_pork",
+	"candlestick", "goblet", "chalice", "gold_cross", "silver_dish", "reliquary", "psalter"]
+
 
 static func has(table_id: String) -> bool:
 	return TABLES.has(table_id)
+
+
+## The rows a container draws from: its table's, and in a store, its place's goods in place of
+## what is not kept there.
+static func rows_in(table_id: String, place := "") -> Array:
+	var rows: Array = TABLES.get(table_id, {}).get("items", [])
+	if place == "" or not table_id in STORES:
+		return rows
+	var keeps: Array = PLACES.get(place, {}).get("keeps", [])
+	var kept := keeps.map(func(r: Array) -> String: return str(r[0]))
+	var out := rows.filter(func(r: Array) -> bool: return not str(r[0]) in KEPT_ONLY or str(r[0]) in kept)
+	out.append_array(keeps)
+	return out
+
+
+## What is found in a place every raid: [[id, min, max]].
+static func sure_in(place: String) -> Array:
+	return PLACES.get(place, {}).get("sure", [])
+
+
+## The places that keep an item, most first.
+static func kept_at(item_id: String) -> Array[String]:
+	var weights := {}
+	for p: String in PLACES:
+		for r: Array in PLACES[p].keeps:
+			if str(r[0]) == item_id:
+				weights[p] = float(r[1]) + (10.0 if sure_in(p).any(func(s: Array) -> bool: return str(s[0]) == item_id) else 0.0)
+	var out: Array[String] = []
+	out.assign(weights.keys())
+	out.sort_custom(func(a: String, b: String) -> bool: return float(weights[a]) > float(weights[b]))
+	return out
+
+
+## Where to look for an item, in words: "in the smithy", "in the houses, the barn or the mill";
+## "" for what is kept nowhere in particular.
+static func found_at(item_id: String) -> String:
+	var names := kept_at(item_id).slice(0, 3).map(func(p: String) -> String: return str(PLACES[p].name))
+	if names.is_empty():
+		return ""
+	if names.size() == 1:
+		return "in " + str(names[0])
+	return "in " + ", ".join(names.slice(0, names.size() - 1)) + " or " + str(names[-1])

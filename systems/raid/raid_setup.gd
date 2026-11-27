@@ -39,11 +39,18 @@ static func roll_open_road(map_id: String, start_id: String, dice: Dice) -> Stri
 	return str(dice.pick(roads)) if not roads.is_empty() else ""
 
 
+## Each container draws by its kind and its place (LootTables.PLACES); what a place has every raid
+## ("sure") lies in one of its stores, picked by the dice.
 static func _roll_loot(raid: RaidState, dice: Dice, abundance: float) -> void:
+	var sure_at := _sure_stores(raid.map.containers, dice)
 	for def in raid.map.containers:
 		var c := RaidContainer.make(def.id, def.kind, def.pos, def.get("lock", ""))
 		c.where = str(def.get("where", ""))
-		var items := LootRoller.roll(def.get("table", def.kind), raid.tier, dice, abundance)
+		c.place = str(def.get("place", ""))
+		var items := LootRoller.roll(def.get("table", def.kind), raid.tier, dice, abundance, c.place)
+		if sure_at.get(c.place, "") == c.id:
+			for s: Array in LootTables.sure_in(c.place):
+				items.push_front(Item.found(str(s[0]), dice.range_i(int(s[1]), int(s[2]))))
 		for extra in def.get("extra", []):
 			if not raid.spent.has(extra):
 				items.push_front(Item.found(extra))
@@ -57,3 +64,18 @@ static func _place_captives(raid: RaidState, rescued: Dictionary) -> void:
 	for def in raid.map.get("captives", []):
 		if not rescued.has(def.id):
 			raid.captives[def.id] = {"key": def.id, "id": def.id, "name": def.name, "pos": def.pos, "freed_by": -1}
+
+
+## For each kind of place with something sure in it, the store it lies in: {place: container id}.
+static func _sure_stores(containers: Array, dice: Dice) -> Dictionary:
+	var stores := {}
+	for def in containers:
+		var place := str(def.get("place", ""))
+		if not LootTables.sure_in(place).is_empty() and str(def.kind) in LootTables.STORES and def.get("lock", "") == "":
+			if not stores.has(place):
+				stores[place] = []
+			stores[place].append(str(def.id))
+	var out := {}
+	for place in stores:
+		out[place] = dice.pick(stores[place])
+	return out

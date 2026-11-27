@@ -7,6 +7,9 @@ extends RefCounted
 
 const BUILDING_NAMES := {"hall": "hall", "chapel": "church", "barn": "barn", "smithy": "smithy",
 	"undercroft": "undercroft", "mill": "mill", "cottage": "c"}
+## What kind of place each building is, for what it holds (LootTables.PLACES).
+const BUILDING_PLACES := {"cottage": "house", "smithy": "smithy", "chapel": "church", "hall": "hall", "barn": "barn",
+	"mill": "mill", "undercroft": "undercroft", "camp": "camp"}
 
 
 static func build(layout: TileLayout, entry: Dictionary) -> Dictionary:
@@ -76,18 +79,20 @@ static func _containers(layout: TileLayout, entry: Dictionary, buildings: Array,
 	var rooms: Array = entry.get("rooms", [])
 	var locks: Dictionary = entry.get("locks", {})
 	var extras: Dictionary = entry.get("extras", {})
+	var zone_places: Dictionary = entry.get("zone_places", {})
 	for c in layout.data.get("containers", []):
 		var tile_units := Vector2(float(c.x), float(c.y))
 		var tile := Vector2i(floori(tile_units.x), floori(tile_units.y))
 		var pos := layout.to_world(tile_units)
-		var place := _place(tile, pos, rooms, buildings, zones)
+		var at := _place(tile, pos, rooms, buildings, zones, zone_places)
+		var place := str(at.id)
 		var id := "%s_%s" % [place, c.kind]
 		var n := 2
 		while used.has(id):
 			id = "%s_%s_%d" % [place, c.kind, n]
 			n += 1
 		used[id] = true
-		var def := {"id": id, "kind": str(c.kind), "pos": pos, "where": _where(tile, pos, buildings, zones)}
+		var def := {"id": id, "kind": str(c.kind), "pos": pos, "where": _where(tile, pos, buildings, zones), "place": str(at.kind)}
 		if locks.has(place):
 			def.lock = locks[place]
 		if extras.has(id):
@@ -116,17 +121,20 @@ static func _where(tile: Vector2i, pos: Vector2, buildings: Array, zones: Array)
 	return ""
 
 
-static func _place(tile: Vector2i, pos: Vector2, rooms: Array, buildings: Array, zones: Array) -> String:
+## The room, building or zone a container stands in ({"id", "kind"}): its id names the container,
+## its kind of place (LootTables.PLACES) says what it holds. A zone is the kind its map entry
+## gives it in "zone_places", else its own id; out in the open is "wild".
+static func _place(tile: Vector2i, pos: Vector2, rooms: Array, buildings: Array, zones: Array, zone_places: Dictionary) -> Dictionary:
 	for r in rooms:
 		if (r.rect as Rect2i).has_point(tile):
-			return str(r.id)
+			return {"id": str(r.id), "kind": str(r.get("place", r.id))}
 	for b in buildings:
 		if (b.rect as Rect2i).has_point(tile):
-			return str(b.id)
+			return {"id": str(b.id), "kind": str(BUILDING_PLACES.get(b.kind, "wild"))}
 	for z in zones:
 		if pos.distance_to(z.pos) <= float(z.radius):
-			return str(z.id)
-	return "wild"
+			return {"id": str(z.id), "kind": str(zone_places.get(z.id, z.id))}
+	return {"id": "wild", "kind": "wild"}
 
 
 ## Where parties walk and stand: the browser version's patrol routes and posts, every zone, the

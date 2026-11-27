@@ -143,6 +143,9 @@ static func tooltip_text(item: Item, offer := "") -> String:
 		lines.append(vs)
 	if item.found_in_raid:
 		lines.append("[color=#%s]Found in the ruins[/color]" % _hex(Palette.GOOD))
+	var where := LootTables.found_at(item.id)
+	if where != "":
+		lines.append("[color=#%s]Up there, look %s[/color]" % [_hex(Palette.COLD), where])
 	if d.get("quest", false):
 		lines.append("[color=#%s]%s[/color]" % [_hex(Palette.GOLD), _quest_line(item.id)])
 	lines.append("[i][color=#%s]%s[/color][/i]" % [_hex(Palette.TEXT_DIM), str(d.get("desc", ""))])

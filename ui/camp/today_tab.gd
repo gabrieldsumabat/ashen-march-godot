@@ -222,6 +222,8 @@ func _bring_back() -> Control:
 			what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			what.add_child(UiKit.label(ItemDb.display_name(str(e.item)) + (" (found up there)" if e.found else ""), 14, Palette.TEXT))
 			what.add_child(UiKit.label("for " + ", ".join(e["for"]), 12, Palette.TEXT_FAINT, true))
+			if str(e.where) != "":
+				what.add_child(UiKit.label("Look " + str(e.where), 12, Palette.COLD, true))
 			row.add_child(what)
 		if e.has("errand"):
 			row.add_child(UiKit.label("for " + ", ".join(e["for"]), 12, Palette.TEXT_FAINT))

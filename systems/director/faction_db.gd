@@ -67,12 +67,13 @@ const ORDER := ["host", "bandits", "order", "mamluks", "beasts"]
 ## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
 const CHURCH_SIDES := ["order", "mamluks"]
 
-## What a looting band takes, by what it came for.
+## What a looting band takes, by what it came for, and the kinds of place it goes through for it,
+## first where it is surest to be (LootTables.PLACES: where the village kept such things).
 const WANTS := {
-	"food": {"label": "food", "seeking": "food", "categories": ["food"]},
-	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "shield", "head", "body", "legs", "mat", "tool"]},
-	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"]},
-	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"]},
+	"food": {"label": "food", "seeking": "food", "categories": ["food"], "places": ["house", "undercroft", "mill", "barn", "hall", "camp", "green"]},
+	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "shield", "head", "body", "legs", "mat", "tool"], "places": ["smithy", "camp", "strongroom"]},
+	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"], "places": ["church", "strongroom", "hall"]},
+	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"], "places": ["camp", "church", "house"]},
 }
 
 const BOSSES := {
@@ -154,3 +155,8 @@ static func are_hostile(faction_a: String, faction_b: String, band_a := -1, band
 
 static func item_wanted(want: String, item: Item) -> bool:
 	return item.category() in WANTS.get(want, {}).get("categories", [])
+
+
+## The kinds of place a party that came for this goes through, first where it is surest to be.
+static func places_for(want: String) -> Array:
+	return WANTS.get(want, {}).get("places", [])

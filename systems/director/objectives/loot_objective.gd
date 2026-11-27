@@ -68,11 +68,22 @@ func _worth_it(c: RaidContainer, band: Warband) -> bool:
 	return not c.is_locked() and c.claimed_by == -1 and not c.id in band.searched
 
 
+## Where to go next: the nearest container not yet searched in the kind of place its goods are
+## surest to be (FactionDb.places_for: iron at the smithy, then the camps), then the next kind;
+## once those are done, anywhere that still holds what it came for.
 func _pick(band: Warband, dir: RaidDirector) -> RaidContainer:
+	for place: String in FactionDb.places_for(band.want):
+		var there := _nearest(band, dir, func(c: RaidContainer) -> bool: return c.place == place)
+		if there:
+			return there
+	return _nearest(band, dir, func(c: RaidContainer) -> bool: return _has_wanted(c, band))
+
+
+func _nearest(band: Warband, dir: RaidDirector, fits: Callable) -> RaidContainer:
 	var best: RaidContainer = null
 	var best_d := INF
 	for c: RaidContainer in dir.raid.containers.values():
-		if not _worth_it(c, band) or not _has_wanted(c, band):
+		if not _worth_it(c, band) or not fits.call(c):
 			continue
 		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(0.6, 1.4)
 		if d < best_d:

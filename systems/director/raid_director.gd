@@ -303,10 +303,20 @@ func _arrive(b: Warband, announcement: String) -> void:
 		if bandits.hunts_you(b):
 			announcement = "Voices near %s: %s are up here, and they are looking for you." % [Wording.mid(way.name), b.called()]
 		elif b.objective_kind() == "loot":
-			announcement = "Voices near %s: %s have come up, looking for %s." % [Wording.mid(way.name), b.called(), FactionDb.seeking(b.want)]
+			announcement = "Voices near %s: %s have come up, looking for %s%s." % [Wording.mid(way.name), b.called(), FactionDb.seeking(b.want), _making_for(b.want)]
 		else:
 			announcement = "A horn near %s: more of %s are coming in." % [Wording.mid(way.name), b.called()]
 	say(announcement, "threat", b.faction)
+
+
+## Where a party that came for this will go first, for the news: ", making for the smithy"; "" if
+## this map has no such place.
+func _making_for(want: String) -> String:
+	for place: String in FactionDb.places_for(want):
+		for c: RaidContainer in raid.containers.values():
+			if c.place == place:
+				return ", making for " + str(LootTables.PLACES[place].name)
+	return ""
 
 
 func _arrive_notable() -> void:

@@ -23,6 +23,7 @@ var id: String
 var kind: String
 var label: String
 var where := ""                   # where it is, for the log: "at the Smithy", "in a cottage"
+var place := ""                   # the kind of place it stands in (LootTables.PLACES): what it holds, who comes for it
 var pos: Vector2
 var grid: ItemGrid
 var born := 0.0                    # when it came to be (a body: when the man fell), in raid seconds

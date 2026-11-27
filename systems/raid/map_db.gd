@@ -4,7 +4,8 @@ extends RefCounted
 ## (data/maps/<id>.json, read by TileLayout), and LayoutPlaces fills in its buildings,
 ## containers, zones and anchors from it. Its entry here adds what a layout cannot say, with
 ## positions given in tiles ("at"): the ways in and out and their rules, locked rooms, quest
-## items, the traders held captive there (only traders are ever held), and the boss. What the
+## items, the traders held captive there (only traders are ever held), and the boss, and what kind
+## of place each zone is ("zone_places", for what its containers hold: LootTables.PLACES). What the
 ## containers hold is rolled fresh for every raid.
 ## Positions are metres on the ground plane: x east, y south (the 3D world's z).
 ##
@@ -44,6 +45,7 @@ const MAPS := {
 		],
 		"tracks": [[Vector2i(28, 4), Vector2i(28, 14), Vector2i(34, 18), Vector2i(34, 30)]],
 		"zone_ids": {"reeve": "reeve_hall", "chapel": "church", "barn": "tithe_barn", "westcamp": "west_camp", "eastcamp": "east_camp"},
+		"zone_places": {"reeve_hall": "hall", "tithe_barn": "barn", "west_camp": "camp", "east_camp": "camp"},
 		"rooms": [{"id": "strongroom", "rect": Rect2i(63, 23, 4, 10)}],
 		"locks": {"strongroom": "reeve_key", "undercroft": "undercroft_key"},
 		"extras": {"strongroom_coffer": ["company_colours"], "church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"], "smithy_toolbox": ["tongs"], "wild_courier": ["route_map"]},

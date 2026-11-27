@@ -49,3 +49,47 @@ func when_a_grid_is_too_small_then_fill_returns_the_spill() -> void:
 
 func _ids(items: Array[Item]) -> Array:
 	return items.map(func(it: Item) -> String: return "%s×%d" % [it.id, it.count])
+
+
+func when_a_store_stands_in_the_smithy_then_it_may_hold_iron_but_never_bread() -> void:
+	var rows := LootTables.rows_in("crate", "smithy").map(func(r: Array) -> String: return str(r[0]))
+	expect_has(rows, "iron_ingot")
+	expect_lacks(rows, "bread")
+
+
+func when_a_store_stands_in_a_house_then_it_holds_food_and_firewood_but_never_iron() -> void:
+	var rows := LootTables.rows_in("crate", "house").map(func(r: Array) -> String: return str(r[0]))
+	expect_has(rows, "bread")
+	expect_has(rows, "timber")
+	expect_lacks(rows, "iron_ingot")
+
+
+func when_a_container_is_no_store_then_it_holds_what_it_is_wherever_it_stands() -> void:
+	expect_has(LootTables.rows_in("woodpile", "wild").map(func(r: Array) -> String: return str(r[0])), "timber")
+	expect_eq(LootTables.rows_in("rack", "camp"), LootTables.TABLES.rack.items, "an arms rack holds arms")
+
+
+func when_you_ask_where_things_lie_then_iron_is_at_the_smithy_and_silver_plate_in_the_church() -> void:
+	expect_eq(LootTables.found_at("iron_ingot"), "in the smithy")
+	expect(LootTables.found_at("goblet").begins_with("in the church"))
+	expect(LootTables.found_at("timber").contains("the houses"))
+	expect_eq(LootTables.found_at("silk"), "", "kept nowhere in particular")
+
+
+func when_dunmere_is_rolled_then_the_smithy_always_has_iron_and_the_church_silver() -> void:
+	for s in 8:
+		var raid := RaidSetup.create({"map_id": "dunmere", "seed": 300 + s})
+		var iron := 0
+		var goblets := 0
+		var stray_iron := 0
+		for c: RaidContainer in raid.containers.values():
+			var n := c.grid.count("iron_ingot")
+			if c.place == "smithy":
+				iron += n
+			elif c.kind in LootTables.STORES:
+				stray_iron += n
+			if c.place == "church":
+				goblets += c.grid.count("goblet")
+		expect(iron >= 1, "iron at the smithy, seed %d" % s)
+		expect(goblets >= 1, "silver in the church, seed %d" % s)
+		expect_eq(stray_iron, 0, "no iron in a store elsewhere, seed %d" % s)

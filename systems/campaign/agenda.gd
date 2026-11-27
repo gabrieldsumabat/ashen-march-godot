@@ -106,7 +106,7 @@ static func to_bring_back(camp: Campaign) -> Array[Dictionary]:
 ## Adds what one thing wants of an item: its needs are added up, and the stash is counted once.
 static func _want(items: Dictionary, key: String, item: String, have: int, need: int, wanted_by: String, found: bool) -> void:
 	if not items.has(key):
-		items[key] = {"item": item, "have": have, "need": 0, "for": [], "found": found}
+		items[key] = {"item": item, "have": have, "need": 0, "for": [], "found": found, "where": LootTables.found_at(item)}
 	items[key].need = int(items[key].need) + need
 	(items[key]["for"] as Array).append(wanted_by)
 

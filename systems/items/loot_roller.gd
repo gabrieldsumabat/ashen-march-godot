@@ -4,15 +4,16 @@ extends RefCounted
 
 
 ## abundance scales how many items are drawn: a map picked clean recently gives less (see
-## CampaignDirector). Worn things come out part-used.
-static func roll(table_id: String, tier: int, dice: Dice, abundance := 1.0) -> Array[Item]:
+## CampaignDirector). place: the kind of place it stands in (LootTables.PLACES), which a store's
+## contents follow. Worn things come out part-used.
+static func roll(table_id: String, tier: int, dice: Dice, abundance := 1.0, place := "") -> Array[Item]:
 	var out: Array[Item] = []
 	var table: Dictionary = LootTables.TABLES.get(table_id, {})
 	if table.is_empty():
 		return out
 	var pool := []
 	var weights := []
-	for e in table.items:
+	for e in LootTables.rows_in(table_id, place):
 		var min_tier := int(e[4]) if e.size() > 4 else 1
 		var max_tier := int(e[5]) if e.size() > 5 else 9
 		if tier >= min_tier and tier <= max_tier:
