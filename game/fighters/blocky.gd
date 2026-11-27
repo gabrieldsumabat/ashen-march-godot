@@ -4,7 +4,8 @@ extends RefCounted
 ## the skeleton itself, so all the animations (motion-captured and hand-authored), ragdolls,
 ## armour and hit zones keep working. No skin to deform: nothing can twist or look broken.
 ##
-## A look is a palette: {"skin", "shirt", "sleeve", "pants", "boots", "hair", "belt"} colours.
+## A look is a palette: {"skin", "shirt", "sleeve", "pants", "boots", "hair", "belt"} colours,
+## and two flags: "helmet" (no hair; headgear goes on instead) and "no_eyes" (no default eyes).
 
 const LOOKS := {
 	"levy": {"skin": Color(0.78, 0.6, 0.47), "shirt": Color(0.55, 0.47, 0.34), "sleeve": Color(0.5, 0.43, 0.31),
@@ -63,8 +64,9 @@ static func body(skel: Skeleton3D, look: Dictionary, only: Array = []) -> Array[
 		if not look.get("helmet", false):   # a helmet goes on instead (Armour)
 			made.append_array(_block(skel, "Head", Vector3(0.26, 0.06, 0.26), _mat(look, "hair"), Vector3(0, 0.25, -0.01), front))
 			made.append_array(_block(skel, "Head", Vector3(0.26, 0.16, 0.06), _mat(look, "hair"), Vector3(0, 0.17, -0.11), front))
-		for side in [-1.0, 1.0]:
-			made.append_array(_block(skel, "Head", Vector3(0.04, 0.035, 0.02), _dark(), Vector3(0.055 * side, 0.13, 0.12), front))
+		if not look.get("no_eyes", false):   # a Portrait builds its own eyes, to move them
+			for side in [-1.0, 1.0]:
+				made.append_array(_block(skel, "Head", Vector3(0.04, 0.035, 0.02), _dark(), Vector3(0.055 * side, 0.13, 0.12), front))
 	# fists and feet
 	for side in ["l", "r"]:
 		if _wanted("hand_" + side, only):
