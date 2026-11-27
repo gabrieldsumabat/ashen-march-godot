@@ -217,6 +217,8 @@ func _follow_order(dt: float) -> void:
 			v = to.normalized() * order_speed
 			rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-5.0 * dt))
 	_idle_move(v, dt)
+	if layout:
+		_glance(dt, v == Vector3.ZERO)
 	if layout or target == null or target.dead or notice_range <= 0.0:
 		return
 	var to_t := target.global_position - global_position
@@ -238,9 +240,10 @@ static var raid_time := 999.0
 const SENSE_EVERY := 0.12
 const LOOK_PACE := 0.55        # of his running pace, going to look
 const LOOK_GIVE_UP := 12.0     # seconds walking to a place before he gives it up
-const SEARCH_ROUND := 8.0      # metres round where he lost you that he searches
-const LOSE_AFTER := 10.0       # seconds chasing where you were before he stops and searches
-const NOISE_REACH := 24.0      # a fight is heard this far off
+const SEARCH_ROUND := 12.0     # metres round where he lost you that he searches
+const LOSE_AFTER := 16.0       # seconds chasing where you were before he stops and searches
+const NOISE_REACH := 30.0      # a fight is heard this far off
+const SEARCH_CORNERS := 4      # corners he searches when he loses you (one more if he is skilled)
 var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
 var skill := 0.5
 var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
@@ -262,6 +265,11 @@ var look_t := 0.0
 var look_wait := 0.0
 var search_left := 0
 var _sense_t := 0.0
+var _glance_t := randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
+var _glance_left := 0.0
+var _glance_from := 0.0
+var _glance_to := 0.0
+const GLANCE_BACK := 0.8       # seconds turning back after a glance
 var _path: Array[Vector2] = []
 var _path_goal := Vector2.INF
 var _path_t := 0.0
@@ -272,7 +280,8 @@ func _sense(dt: float) -> void:
 	if _sense_t > 0.0:
 		return
 	_sense_t = SENSE_EVERY
-	sees_target = _can_see(target)
+	var band := _view_band(target)
+	sees_target = band != "none"
 	if sees_target:
 		last_seen = target.global_position
 		lost_t = 0.0
@@ -280,7 +289,7 @@ func _sense(dt: float) -> void:
 			return
 		var crouched := _crouched(target)
 		var sight_m := Senses.sight(view, dusk, crouched, false, raid_time)
-		awareness += Senses.gain(global_position.distance_to(target.global_position), sight_m, crouched) * SENSE_EVERY
+		awareness += Senses.gain(global_position.distance_to(target.global_position), sight_m, crouched, band == "edge") * SENSE_EVERY
 		if awareness >= Senses.SURE:
 			engage()
 		elif awareness > Senses.SUSPECT and not looking:
@@ -290,23 +299,67 @@ func _sense(dt: float) -> void:
 
 
 func _can_see(t: Fighter) -> bool:
-	if t == null or t.dead or not is_instance_valid(t):
-		return false
+	return _view_band(t) != "none"
+
+
+## Where he has you in his sight (Senses.view_band): "full", "edge" or "none" (too far, behind
+## him, still at the edge of his eye, or a wall between).
+func _view_band(t: Fighter) -> String:
+	if t == null or not is_instance_valid(t) or t.dead:
+		return "none"
 	var to := t.global_position - global_position
 	var flat := Vector2(to.x, to.z)
 	var crouched := _crouched(t)
 	if flat.length() > Senses.sight(view, dusk, crouched, engaged, raid_time):
-		return false
+		return "none"
 	var face := facing()
 	var where := "fighting" if engaged else ("looking" if looking else "idle")
-	if not Senses.in_view(where, Vector2(face.x, face.z), flat, crouched):
-		return false
-	return layout.sees(Vector2(global_position.x, global_position.z), Vector2(t.global_position.x, t.global_position.z))
+	var moving := Vector2(t.velocity.x, t.velocity.z).length() > Senses.MOVING
+	var band := Senses.view_band(where, Vector2(face.x, face.z), flat, crouched, moving)
+	if band == "none" or not sees_point(t.global_position):
+		return "none"
+	return band
+
+
+## Whether nothing stands between him and a place (the tile map's walls).
+func sees_point(p: Vector3) -> bool:
+	return layout == null or layout.sees(Vector2(global_position.x, global_position.z), Vector2(p.x, p.z))
 
 
 static func _crouched(t: Fighter) -> bool:
 	return t is Player and (t as Player).crouching
 
+
+## Standing at his ease he looks about now and then (Senses.GLANCE_*): round over his shoulder for a
+## moment, then back the way he was facing. Walking, he looks where he goes.
+func _glance(dt: float, standing: bool) -> void:
+	if not standing:
+		_glance_left = 0.0
+		return
+	if _glance_left > 0.0:
+		_glance_left -= dt
+		var aim := _glance_to if _glance_left > GLANCE_BACK else _glance_from
+		rotation.y = lerp_angle(rotation.y, aim, 1.0 - exp(-7.0 * dt))
+		return
+	_glance_t -= dt
+	if _glance_t <= 0.0:
+		_glance_t = randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
+		turn_toward_angle(rotation.y + randf_range(-Senses.GLANCE_TURN, Senses.GLANCE_TURN))
+
+
+## He turns his head that way at once (a sound, a glance), and back again after.
+func turn_toward(at: Vector3) -> void:
+	var to := at - global_position
+	if engaged or looking or Vector2(to.x, to.z).length() < 0.3:
+		return
+	turn_toward_angle(atan2(-to.x, -to.z))
+
+
+func turn_toward_angle(yaw: float) -> void:
+	if _glance_left <= 0.0:
+		_glance_from = rotation.y
+	_glance_to = yaw
+	_glance_left = Senses.GLANCE_FOR + GLANCE_BACK
 
 ## Something half seen or heard: he goes to look. search: how many corners round about he tries
 ## once there, if it was you he lost.
@@ -369,7 +422,7 @@ func _hunt_lost(dt: float) -> bool:
 		_idle_move(way * SPEED * 1.2, dt)
 		return true
 	disengage()
-	come_to_look(_spot_near(last_seen, 3.0), 0.6, "call", 3 if skill > 0.5 else 2)
+	come_to_look(_spot_near(last_seen, 3.0), 0.6, "call", SEARCH_CORNERS + (1 if skill > 0.5 else 0))
 	return true
 
 
@@ -394,6 +447,8 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 		r.awareness = minf(Senses.HEARING_TOPS, r.awareness + gain)
 		if r.awareness > Senses.SUSPECT:
 			r.come_to_look(at, r.awareness)
+		else:
+			r.turn_toward(at)   # what was that? his head comes round, and his eyes do the rest
 
 
 ## A fight is heard: men within reach of it who are not fighting come to look.

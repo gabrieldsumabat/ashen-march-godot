@@ -47,6 +47,9 @@ var _roles_t := 0.0
 const ROLES_EVERY := 1.0
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
+var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
+var _fallen_t := 0.0
+const FALLEN_EVERY := 0.5
 
 
 func setup(raid_scene: Node3D, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
@@ -159,6 +162,10 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	_fallen_t += dt
+	if _fallen_t >= FALLEN_EVERY:
+		_fallen_t = 0.0
+		_find_the_fallen()
 	_brawl_t += dt
 	if _brawl_t >= BRAWL_EVERY:
 		_brawl_t = 0.0
@@ -358,6 +365,28 @@ func _on_provoked(who: Raider, band_id: int) -> void:
 	director.say("%s have had enough of you." % b.called(), "threat", b.faction)
 
 
+## A man who sees one of his own lying dead near by (Senses.body_alarms) shouts, goes to the body
+## and searches round it; each man finds each body once.
+func _find_the_fallen() -> void:
+	_fallen = _fallen.filter(func(f: Dictionary) -> bool: return raid.elapsed - float(f.t) <= Senses.BODY_FRESH)
+	for fallen: Dictionary in _fallen:
+		var at: Vector3 = fallen.at
+		for b: Warband in director.bands:
+			if b.faction != fallen.faction or b.engaged:
+				continue
+			for r: Raider in members(b):
+				if r.engaged or r.looking or fallen.seen.has(r):
+					continue
+				if not Senses.body_alarms(r.global_position.distance_to(at), raid.elapsed - float(fallen.t)):
+					continue
+				var to := at - r.global_position
+				var face := r.facing()
+				if not Senses.in_view("idle", Vector2(face.x, face.z), Vector2(to.x, to.z), false) or not r.sees_point(at):
+					continue
+				fallen.seen[r] = true
+				r.last_seen = at   # he searches round the body
+				r.come_to_look(at, Senses.BODY_ALARM, "call", Senses.BODY_SEARCH)
+
 ## The shout carries: men of the same side near by who are not fighting come to look.
 func _alert_kin(b: Warband, who: Raider) -> void:
 	for other: Warband in director.bands:
@@ -379,6 +408,8 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	if by_player:
 		raid.record_kill(0, unit, b.faction, b.boss_id if index == 0 else "", b.who() if index == 0 and b.leader_rank == "boss" else "")
 	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
+	if not FactionDb.is_beast(unit):
+		_fallen.append({"at": who.global_position, "faction": b.faction, "t": raid.elapsed, "seen": {}})
 	if is_instance_valid(_pips.get(who)):
 		(_pips[who] as Node).queue_free()
 	_pips.erase(who)

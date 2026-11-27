@@ -208,13 +208,17 @@ ground and runs if pressed. A savage party has one more swinging at once and nev
 and dusk raise it. Roles are dealt out afresh each second to whoever is best placed
 (`StrategyBook.roles_in_order`), as the browser version did.
 
-**Senses** (`systems/raid/senses.gd`, from the browser version's raid-ai.js): a man sees only
-where he is looking (a narrow cone at his ease, wider looking about, nearly all round fighting),
-never through a wall, less far at dusk and much less far of a man who crouches. What he sees
-builds his awareness over a moment: past a third he comes to look ("huh?"), at full he has seen
-you and shouts, and men of his side within 24 m come to look too. Blows are heard 24 m off. In a
-fight he goes round walls by the tile map's paths; if he loses sight of you he runs to where
-you were, then searches the corners round about, and gives up ("hmph").
+**Senses** (`systems/raid/senses.gd`, from the browser version's raid-ai.js, sharpened 2026-11-26): a
+man sees where he is looking (69° each side at his ease, 92° looking about, nearly all round
+fighting), and at the edge of his eye (109°) he catches a man moving upright, more slowly; never
+through a wall, less far at dusk and much less far of a man who crouches. Standing at his ease he
+glances over his shoulder every 6 to 12 s, and any sound turns his head. What he sees builds his
+awareness over a moment: past a third he comes to look ("huh?"), at full he has seen you and
+shouts, and men of his side within 24 m come to look too. Footfalls carry 2 m crouched, 9 m
+walking, 22 m running, and can make him all but sure; only sight makes him sure. A fallen comrade
+he sees within 12 m brings him to the body, shouting, to search round it. Blows are heard 30 m off.
+In a fight he goes round walls by the tile map's paths; if he loses sight of you he runs to where
+you were for 16 s, then searches four or five corners within 12 m, and gives up ("hmph").
 
 **Blocking** (`systems/raid/guard_rules.gd`): a blocked blow lands like a hit, as in
 Vermintide: you are shoved back and stunned for about half a second (longer for a heavy or a

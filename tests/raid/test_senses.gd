@@ -49,7 +49,7 @@ func when_you_stand_at_half_his_sight_then_he_is_sure_of_you_within_a_second() -
 
 
 func when_you_crouch_then_your_footfalls_carry_hardly_past_arms_length() -> void:
-	expect(Senses.step_heard(true, false, 1.0) < 2.0)
+	expect(Senses.step_heard(true, false, 1.0) < 2.5)
 	expect(Senses.step_heard(false, false, 1.0) > Senses.step_heard(true, false, 1.0) * 3.0)
 	expect(Senses.step_heard(false, true, 1.0) > Senses.step_heard(false, false, 1.0) * 2.0)
 
@@ -75,3 +75,40 @@ func when_a_footfall_is_out_of_reach_then_he_hears_nothing() -> void:
 
 func when_he_only_hears_you_then_he_is_wary_but_not_sure() -> void:
 	expect(Senses.HEARING_TOPS < Senses.SURE)
+
+
+func when_you_move_upright_at_the_edge_of_his_sight_then_he_catches_you() -> void:
+	var facing := Vector2(0, -1)
+	var side := Vector2(6, -1)   # well round to his right, inside the edge but outside the cone
+	expect_eq(Senses.view_band("idle", facing, side, false, true), "edge")
+	expect_eq(Senses.view_band("idle", facing, side, false, false), "none", "standing still beats it")
+	expect_eq(Senses.view_band("idle", facing, side, true, true), "none", "so does keeping low")
+
+
+func when_you_are_at_the_edge_of_his_sight_then_he_makes_you_out_more_slowly() -> void:
+	expect(Senses.gain(10.0, 36.0, false, true) < Senses.gain(10.0, 36.0, false) * 0.5)
+
+
+func when_a_man_stands_at_his_ease_then_he_sees_wider_than_he_used_to() -> void:
+	expect(Senses.in_view("idle", Vector2(0, -1), Vector2(4, -2.5), false), "about 58 degrees off")
+
+
+func when_he_hears_your_footfalls_again_and_again_then_he_grows_nearly_sure_but_only_sight_makes_him_sure() -> void:
+	expect(Senses.HEARING_TOPS >= 0.75)
+	expect(Senses.HEARING_TOPS < Senses.SURE)
+
+
+func when_a_running_man_passes_fifteen_metres_off_then_he_is_heard() -> void:
+	expect(Senses.hearing_gain(15.0, Senses.step_heard(false, true, 1.0)) > 0.0)
+	expect_eq(Senses.hearing_gain(15.0, Senses.step_heard(true, false, 1.0)), 0.0, "a crouched one is not")
+
+
+func when_a_man_stands_at_his_ease_then_he_glances_behind_him_now_and_then() -> void:
+	expect(Senses.GLANCE_TURN > PI * 0.75, "far enough round to see behind")
+	expect(Senses.GLANCE_EVERY.y <= 12.0)
+
+
+func when_a_comrade_lies_fresh_and_near_then_finding_him_alarms_a_man() -> void:
+	expect(Senses.body_alarms(8.0, 20.0))
+	expect_false(Senses.body_alarms(20.0, 20.0), "too far to make out")
+	expect_false(Senses.body_alarms(8.0, 400.0), "long dead: nothing new")

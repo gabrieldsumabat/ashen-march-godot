@@ -337,8 +337,9 @@ func _print_trace() -> void:
 	for b in director.bands:
 		if b.is_gone():
 			continue
-		print("  band %d %-8s %-12s obj=%-6s tactic=%-8s agg=%d engaged=%s alive=%d pos=%s dest=%s" % [b.id, b.faction, b.template, b.objective_kind(),
-			b.tactic, b.aggression, str(b.engaged), b.alive_count(), str(Vector2i(b.pos)), str(Vector2i(b.dest)) if b.has_dest else "-"])
+		var looking := bridge.members(b).filter(func(r: Raider) -> bool: return r.looking).size()
+		print("  band %d %-8s %-12s obj=%-6s tactic=%-8s agg=%d engaged=%s alive=%d looking=%d pos=%s dest=%s" % [b.id, b.faction, b.template, b.objective_kind(),
+			b.tactic, b.aggression, str(b.engaged), b.alive_count(), looking, str(Vector2i(b.pos)), str(Vector2i(b.dest)) if b.has_dest else "-"])
 		if b.engaged:
 			for r in bridge.members(b):
 				print("    %-10s %-5s %4.1f m  %s%s" % [r.kind, r.role, r.global_position.distance_to(player.global_position), r.state, " (on your flank)" if r._on_flank() else ""])
