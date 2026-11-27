@@ -198,17 +198,11 @@ func _grab_environment() -> void:
 
 
 func _find_quest_targets() -> void:
-	for q in camp.quests.all_quests():
-		if camp.quests.state(q, camp) != "active":
-			continue
-		for i in q.objectives.size():
-			var o: Dictionary = q.objectives[i]
-			if o.kind == "hand":
-				wanted[o.item] = true
-			elif o.kind == "visit" and o.map == raid.map_id and camp.quests.objective_progress(q, i, camp).x < 1:
-				for z in raid.map.zones:
-					if z.id == o.zone:
-						visit_targets[z.id] = z
+	wanted = camp.quests.wanted(camp)
+	for zone_id in camp.quests.places_to_visit(camp, raid.map_id):
+		var z := MapDb.zone_in(raid.map, zone_id)
+		if not z.is_empty():
+			visit_targets[zone_id] = z
 
 
 func _place_containers() -> void:
@@ -349,7 +343,7 @@ func _each_second() -> void:
 		zone = here
 		if here != "":
 			var first := raid.record_visit(0, here)
-			var name := _zone_name(here)
+			var name := MapDb.zone_name(raid.map_id, here)
 			if visit_targets.has(here) and first:
 				hud.say("You stand in %s. A quest wanted you here." % name, "quest", "")
 				visit_targets.erase(here)
@@ -726,13 +720,6 @@ func _finish(outcome: String) -> void:
 	player.frozen = true
 	if loot.visible:
 		loot.close()
-
-
-func _zone_name(zone_id: String) -> String:
-	for z in raid.map.zones:
-		if z.id == zone_id:
-			return z.name
-	return zone_id
 
 
 # ------------------------------------------------------------------ sound

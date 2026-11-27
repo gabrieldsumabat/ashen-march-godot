@@ -18,7 +18,7 @@ func when_both_sides_are_on_a_map_with_a_church_then_they_fight_over_it() -> voi
 func when_the_order_reaches_dunmere_then_the_sultans_men_come_with_it() -> void:
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
-	for day in range(2, CampaignDirector.ORDER_ARRIVES + 1):
+	for day in range(2, int(MapDb.get_map("dunmere").church_sides_from) + 1):
 		w.advance_day(day, Dice.new(day))
 	expect(w.strength("dunmere", "mamluks") > 0.0)
 	expect_ne(w.church_holder("dunmere"), "")

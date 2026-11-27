@@ -93,12 +93,12 @@ func objective_text(o: Dictionary) -> String:
 		"hand":
 			return "Hand over %d · %s%s" % [n, ItemDb.display_name(o.item), " (found)" if o.get("found", false) else ""]
 		"visit":
-			return "Stand in %s" % _zone_name(o.map, o.zone)
+			return "Stand in %s" % MapDb.zone_name(o.map, o.zone)
 		"extract":
 			return "Get out alive%s" % where + (" ×%d" % n if n > 1 else "")
 		"rescue":
 			if str(o.get("captive", "")) != "":
-				return "Free %s and get out" % _captive_name(str(o.captive))
+				return "Free %s and get out" % MapDb.captive_name(str(o.captive))
 			return "Free %d captives and get out" % n
 		"ransom":
 			return "Pay %d silver" % int(o.coin)
@@ -187,6 +187,19 @@ func wanted(camp: Campaign) -> Dictionary:
 	return out
 
 
+## The zones of this map that an active quest still wants you to stand in.
+func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for q in all_quests():
+		if state(q, camp) != "active":
+			continue
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if o.kind == "visit" and o.map == map_id and objective_progress(q, i, camp).x < 1 and not o.zone in out:
+				out.append(o.zone)
+	return out
+
+
 func claim(quest_id: String, camp: Campaign) -> bool:
 	var q := quest(quest_id)
 	if q.is_empty() or state(q, camp) != "ready":
@@ -240,18 +253,3 @@ func load_from(d: Dictionary) -> void:
 	for q in d.get("bounties", []):
 		if Bounties.is_valid(q):
 			bounties.append(q)
-
-
-func _zone_name(map_id: String, zone_id: String) -> String:
-	for z in MapDb.get_map(map_id).get("zones", []):
-		if z.id == zone_id:
-			return z.name
-	return zone_id
-
-
-func _captive_name(captive_id: String) -> String:
-	for m in MapDb.MAPS.values():
-		for c in m.get("captives", []):
-			if c.id == captive_id:
-				return c.name
-	return captive_id

@@ -5,8 +5,8 @@ extends VBoxContainer
 ## to find). Then where to come in, and going up. Below, the gangs in the hills: who leads them, how strong they are,
 ## what they come for, and who they hold a grudge against.
 
-static var map_id := "dunmere"
-static var start_id := "south_ford"
+static var map_id := ""
+static var start_id := ""
 var screen: CampScreen
 var camp: Campaign
 
@@ -14,6 +14,9 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
+	if map_id == "":
+		map_id = MapDb.built()[0]
+		start_id = str(MapDb.get_map(map_id).starts[0].id)
 	add_theme_constant_override("separation", 10)
 	add_child(UiKit.label("Where to go", 19, Palette.EMBER))
 	add_child(_places())

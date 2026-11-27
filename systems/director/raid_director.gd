@@ -235,10 +235,7 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 ## The Order keeps the church and nothing else: a post by it, a line, and they never run. False if
 ## the map has no church.
 func _keep_church(b: Warband) -> bool:
-	var church := {}
-	for z in raid.map.get("zones", []):
-		if z.id == "church":
-			church = z
+	var church := MapDb.zone_in(raid.map, "church")
 	if church.is_empty():
 		return false
 	var a := _church_posts * 2.4
@@ -928,10 +925,8 @@ static func rival(side: String) -> String:
 
 ## The middle of the map's church, or Vector2.INF if it has none.
 func church_pos() -> Vector2:
-	for z in raid.map.get("zones", []):
-		if z.id == "church":
-			return z.pos
-	return Vector2.INF
+	var church := MapDb.zone_in(raid.map, "church")
+	return Vector2.INF if church.is_empty() else church.pos
 
 
 ## The nearest party of the other side still holding the church, or null.

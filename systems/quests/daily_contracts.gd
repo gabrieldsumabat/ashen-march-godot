@@ -1,8 +1,9 @@
 class_name DailyContracts
 extends RefCounted
-## Each morning: a hunt (kill some of a faction that is strong on a map) and an errand (bring in
-## found goods someone at camp is short of). They expire at the next dawn. They pay in what the
-## cellar is built from (GOODS), the errand some silver besides.
+## Each morning: a hunt (kill some of a faction that is strong on a map; the built maps take it in
+## turns by the day) and an errand (bring in found goods someone at camp is short of). They expire
+## at the next dawn. They pay in what the cellar is built from (GOODS), the errand some silver
+## besides.
 
 const ERRANDS := [["cloth", 4, "maud"], ["timber", 4, "maud"], ["salt_pork", 2, "maud"], ["nails", 5, "osric"],
 	["iron_ingot", 2, "osric"], ["leather", 2, "osric"], ["herbs", 3, "anselm"], ["bandage", 3, "anselm"],
@@ -13,7 +14,8 @@ const GOODS := [["timber", 4], ["nails", 4], ["iron_ingot", 1], ["rope", 2], ["c
 
 static func roll(camp: Campaign, dice: Dice) -> Array:
 	var out := []
-	var map_id := "dunmere"
+	var maps := MapDb.built()
+	var map_id: String = maps[camp.day % maps.size()]
 	var faction := camp.world.strongest_on(map_id, ["host", "bandits", "order"])
 	if faction != "":
 		var n := dice.range_i(2, 4)

@@ -50,3 +50,29 @@ func when_container_ids_are_listed_then_none_repeats() -> void:
 func when_a_point_is_inside_a_zone_then_zone_at_names_it() -> void:
 	expect_eq(MapDb.zone_at("dunmere", Vector2(-45, 36)), "smithy")
 	expect_eq(MapDb.zone_at("dunmere", Vector2(-100, -100)), "", "the deep wood")
+
+
+func when_a_zone_is_looked_up_then_its_entry_and_name_come_back() -> void:
+	expect_eq(MapDb.zone("dunmere", "smithy").id, "smithy")
+	expect(MapDb.zone("dunmere", "nowhere").is_empty())
+	expect_eq(MapDb.zone_name("dunmere", "nowhere"), "nowhere", "an unknown zone keeps its id")
+	expect_eq(MapDb.zone_name("abbey", "church"), "The Abbey Church")
+	expect_false(MapDb.church_zone("dunmere").is_empty())
+	expect(MapDb.church_zone("hold").is_empty(), "the castle has no church")
+
+
+func when_a_named_captive_is_looked_up_then_their_name_comes_back() -> void:
+	expect_eq(MapDb.captive_name("osric"), "Osric the smith")
+	expect_eq(MapDb.captive_name(""), "", "the nameless have no entry")
+
+
+func when_a_map_names_the_day_the_church_sides_come_then_they_come_to_it() -> void:
+	var w := CampaignDirector.new()
+	w.setup(Dice.new(1))
+	var day := int(MapDb.get_map("dunmere").church_sides_from)
+	for d in range(2, day):
+		w.advance_day(d, Dice.new(d))
+	expect_eq(w.strength("dunmere", "order"), 0.0, "not before its day")
+	var news := w.advance_day(day, Dice.new(day))
+	expect(w.strength("dunmere", "order") > 0.0 and w.strength("dunmere", "mamluks") > 0.0)
+	expect(news.any(func(l: String) -> bool: return l.contains("come to Dunmere")), str(news))

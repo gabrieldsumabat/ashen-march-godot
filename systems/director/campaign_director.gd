@@ -7,8 +7,9 @@ extends RefCounted
 ##   - bandits drift toward the map with the most left to take (their incentive)
 ##   - the Host is as strong on a map as it knows you to be dangerous (HostNotice): the more of its
 ##     men you kill and the more who see you and live, the more of the map is the Host's
-##   - the Order of the White Hart reaches Dunmere on day ORDER_ARRIVES, the Sultan's men hard on
-##     its heels; wherever both are, they fight over the church (ChurchWar)
+##   - the Order of the White Hart comes to a map on the day its entry names (MapDb
+##     "church_sides_from"), the Sultan's men hard on its heels; wherever both are, they fight over
+##     the church (ChurchWar)
 ##   - the bandit gangs rise, feud, swallow each other and are replaced (Gangs)
 
 const KILL_DENT := 0.04
@@ -18,7 +19,7 @@ const REFILL := 0.08
 const MIN_ABUNDANCE := 0.25
 const MAX_ABUNDANCE := 1.2
 const BANDIT_PULL := 0.05
-const ORDER_ARRIVES := 8
+const CHURCH_SIDE_COMES := 0.3   # how strong the Order and the Sultan's men are on a map the day they come
 
 var influence := {}   # map id -> faction id -> 0..1
 var abundance := {}   # map id -> how much is left (1 = as found)
@@ -121,17 +122,8 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 			influence[map_id].bandits = minf(1.0, b + BANDIT_PULL)
 	if richest != "" and day % 3 == 0:
 		news.append("Bandits are drifting toward %s: there is still plenty to pick over." % MapDb.get_map(richest).name)
-	if day == ORDER_ARRIVES:
-		influence.dunmere.order = 0.3
-		news.append("White surcoats on the north road. The Order of the White Hart has come to Dunmere.")
-		if church.casket_with != "mamluks":
-			news.append("Yellow banners a mile behind them: the Sultan's men, who have chased the Order across half the world.")
-	if day >= ORDER_ARRIVES:
-		influence.dunmere.order = maxf(strength("dunmere", "order"), 0.3)
-		if church.casket_with != "mamluks":
-			if day > ORDER_ARRIVES and strength("dunmere", "mamluks") <= 0.0:
-				news.append("Yellow banners on the north road: the Sultan's men have run the Order of the White Hart to ground at Dunmere.")
-			influence.dunmere.mamluks = maxf(strength("dunmere", "mamluks"), 0.3)
+	for map_id in MapDb.ORDER:
+		_church_sides_come(map_id, day, news)
 	if church.casket_with == "mamluks":
 		for map_id in MapDb.ORDER:
 			influence[map_id].mamluks = maxf(0.0, strength(map_id, "mamluks") - ChurchWar.LEAVING)
@@ -150,20 +142,32 @@ func church_holder(map_id: String) -> String:
 	return church.holder(map_id)
 
 
+## A map whose entry names the day the church's two sides come to it (MapDb "church_sides_from"):
+## the Order of the White Hart that day, the Sultan's men on its heels unless they have gone home
+## with the casket, and both stay from then on.
+func _church_sides_come(map_id: String, day: int, news: Array[String]) -> void:
+	var m := MapDb.get_map(map_id)
+	var from := int(m.get("church_sides_from", 0))
+	if from <= 0 or day < from:
+		return
+	if day == from:
+		news.append("White surcoats on the north road. The Order of the White Hart has come to %s." % m.name)
+		if church.casket_with != "mamluks":
+			news.append("Yellow banners a mile behind them: the Sultan's men, who have chased the Order across half the world.")
+	influence[map_id].order = maxf(strength(map_id, "order"), CHURCH_SIDE_COMES)
+	if church.casket_with != "mamluks":
+		if day > from and strength(map_id, "mamluks") <= 0.0:
+			news.append("Yellow banners on the north road: the Sultan's men have run the Order of the White Hart to ground at %s." % m.name)
+		influence[map_id].mamluks = maxf(strength(map_id, "mamluks"), CHURCH_SIDE_COMES)
+
+
 static func has_church(map_id: String) -> bool:
-	return not _church_zone(map_id).is_empty()
-
-
-static func _church_zone(map_id: String) -> Dictionary:
-	for z: Dictionary in MapDb.get_map(map_id).get("zones", []):
-		if z.id == "church":
-			return z
-	return {}
+	return not MapDb.church_zone(map_id).is_empty()
 
 
 static func _church_name(map_id: String) -> String:
-	var z := _church_zone(map_id)
-	return Wording.mid(str(z.get("name", "the church"))) + ("" if map_id == "abbey" else " at " + str(MapDb.get_map(map_id).name))
+	var m := MapDb.get_map(map_id)
+	return str(m.get("church_called", Wording.mid(str(MapDb.church_zone(map_id).get("name", "the church"))) + " at " + str(m.name)))
 
 
 func _richest_map() -> String:

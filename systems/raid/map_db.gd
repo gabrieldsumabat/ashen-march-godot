@@ -15,12 +15,17 @@ extends RefCounted
 ##   dusk        open once dusk has fallen
 ##   no_heavy    open unless you wear heavy armour
 ## Raid length depends on the map (decided 2026-11-26).
+##
+## Also, optionally:
+##   church_sides_from  the day the Order of the White Hart and the Sultan's men come (CampaignDirector)
+##   church_called      how the news names its church (otherwise "the church at <map>")
 
 const MAPS := {
 	"dunmere": {
 		"name": "Dunmere", "sub": "the burned village", "tier": 1, "minutes": 18, "built": true, "layout": "dunmere",
 		"blurb": "The village your company fled into. Bandits strip it house by house; the Host's tithe-takers camp in the east wood.",
 		"presence": {"host": 0.55, "bandits": 0.7, "order": 0.0, "mamluks": 0.0, "beasts": 0.25},
+		"church_sides_from": 8,
 		"starts": [
 			{"id": "south_ford", "name": "The South Ford", "at": Vector2i(60, 113)},
 			{"id": "charcoal_trail", "name": "The Charcoal Trail", "at": Vector2i(6, 70)},
@@ -71,6 +76,7 @@ const MAPS := {
 			{"id": "armoury", "kind": "armoury", "pos": Vector2(20, 0)},
 		],
 		"zones": [{"id": "church", "name": "The Abbey Church", "pos": Vector2(0, -22), "radius": 8.0}],
+		"church_called": "the Abbey Church",
 		"captives": [{"id": "", "name": "", "pos": Vector2(-12, 8)}],
 		"boss": {},
 		"anchors": {"patrol": [Vector2(0, 0), Vector2(-20, -20), Vector2(20, 20)], "posts": [Vector2(0, -20)], "hub": Vector2(0, 0)},
@@ -141,17 +147,40 @@ static func layout(map_id: String) -> TileLayout:
 
 
 static func exit_def(map_id: String, exit_id: String) -> Dictionary:
-	for e in get_map(map_id).get("exits", []):
-		if e.id == exit_id:
-			return e
-	return {}
+	return _entry(get_map(map_id).get("exits", []), exit_id)
 
 
 static func start_def(map_id: String, start_id: String) -> Dictionary:
-	for s in get_map(map_id).get("starts", []):
-		if s.id == start_id:
-			return s
-	return {}
+	return _entry(get_map(map_id).get("starts", []), start_id)
+
+
+static func zone(map_id: String, zone_id: String) -> Dictionary:
+	return zone_in(get_map(map_id), zone_id)
+
+
+## A zone of a map already in hand (a raid's), or {} if it has none of that id.
+static func zone_in(map: Dictionary, zone_id: String) -> Dictionary:
+	return _entry(map.get("zones", []), zone_id)
+
+
+static func zone_name(map_id: String, zone_id: String) -> String:
+	return str(zone(map_id, zone_id).get("name", zone_id))
+
+
+## The church the Order of the White Hart and the Sultan's men fight over (the zone "church"), or {}.
+static func church_zone(map_id: String) -> Dictionary:
+	return zone(map_id, "church")
+
+
+## A named captive's name, from whichever map keeps them.
+static func captive_name(captive_id: String) -> String:
+	if captive_id == "":
+		return ""
+	for map_id in ORDER:
+		var c := _entry(get_map(map_id).get("captives", []), captive_id)
+		if not c.is_empty():
+			return str(c.name)
+	return captive_id
 
 
 static func zone_at(map_id: String, pos: Vector2) -> String:
@@ -159,3 +188,10 @@ static func zone_at(map_id: String, pos: Vector2) -> String:
 		if pos.distance_to(z.pos) <= float(z.radius):
 			return z.id
 	return ""
+
+
+static func _entry(list: Array, id: String) -> Dictionary:
+	for e: Dictionary in list:
+		if str(e.get("id", "")) == id:
+			return e
+	return {}

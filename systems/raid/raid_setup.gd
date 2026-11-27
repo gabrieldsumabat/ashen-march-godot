@@ -13,7 +13,7 @@ const CAPTIVE_CHANCE_TAKEN := 0.8   # the day's event "taken": more villagers ro
 ##   rescued    named captives already brought home: {id: true}
 ##   minutes    overrides the map's raid length (for tests and short demo runs)
 static func create(options: Dictionary) -> RaidState:
-	var map_id := str(options.get("map_id", "dunmere"))
+	var map_id := str(options.map_id)
 	var map := MapDb.get_map(map_id)
 	assert(not map.is_empty(), "unknown map " + map_id)
 	var raid := RaidState.new()

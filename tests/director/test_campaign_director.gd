@@ -57,7 +57,7 @@ func when_one_map_is_picked_clean_then_bandits_drift_to_the_richer_map() -> void
 
 func when_the_order_arrives_then_it_holds_part_of_dunmere() -> void:
 	var w := _world()
-	for d in range(2, CampaignDirector.ORDER_ARRIVES + 1):
+	for d in range(2, int(MapDb.get_map("dunmere").church_sides_from) + 1):
 		w.advance_day(d)
 	expect(w.strength("dunmere", "order") >= 0.3)
 
