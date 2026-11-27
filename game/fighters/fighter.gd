@@ -123,30 +123,30 @@ func facing() -> Vector3:
 
 
 ## A blow reaches us. Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or
-## "hit". kind: "cut", "pierce" or "blunt"; pen: the share of armour it ignores (BlowRules).
-## crushing: an enemy's flared heavy. Blocked, it breaks the guard; landed, it knocks the wind out
-## of you. Either way: no breath, staggering back.
-func receive_blow(from: Fighter, damage: float, zone: String, heavy: bool, crushing := false, kind := "cut", stagger_power := -1.0, unblockable := false, pen := 0.0) -> String:
+## "hit". A crushing blow (an enemy's flared heavy), blocked, breaks the guard; landed, it knocks
+## the wind out of you. Either way: no breath, staggering back.
+func receive_blow(blow: Blow) -> String:
 	if dead or iframes > 0.0:
 		return "miss"
-	last_attacker = from
-	last_hit_power = stagger_power if stagger_power >= 0.0 else (1.2 if heavy else 0.6)
-	var to_attacker := (from.global_position - global_position)
+	last_attacker = blow.from
+	last_hit_power = blow.stagger_power if blow.stagger_power >= 0.0 else (1.2 if blow.heavy else 0.6)
+	var to_attacker := (blow.from.global_position - global_position)
 	to_attacker.y = 0.0
 	var shield := shield_def() if guard_up else {}
 	var front := GuardRules.from_front(facing(), to_attacker.normalized(), shield)
-	if guard_up and unblockable:
+	if guard_up and blow.unblockable:
 		say("Unblockable!")   # some blows must be dodged
-	if guard_up and not unblockable:
-		return _on_guard(from, damage, zone, heavy, crushing, kind, pen, shield, front, to_attacker)
-	return _struck(from, damage, zone, heavy, crushing, kind, pen, front)
+	if guard_up and not blow.unblockable:
+		return _on_guard(blow, shield, front, to_attacker)
+	return _struck(blow, front)
 
 
 ## A blow on a raised guard. It covers every side (as in Vermintide), though blows from behind or
 ## the flank cost twice the breath; a parry needs you facing the attacker with the guard raised just
 ## in time. A flared (yellow) heavy can't be held but by a big shield: it smashes the guard aside.
 ## A blocked blow takes breath (GuardRules); with none left the guard is beaten down.
-func _on_guard(from: Fighter, damage: float, zone: String, heavy: bool, crushing: bool, kind: String, pen: float, shield: Dictionary, front: bool, to_attacker: Vector3) -> String:
+func _on_guard(blow: Blow, shield: Dictionary, front: bool, to_attacker: Vector3) -> String:
+	var from := blow.from
 	var facing_them := facing().dot(to_attacker.normalized()) > PARRY_FACING_COS
 	if facing_them and now() - guard_since <= GuardRules.parry_window(shield) + parry_bonus():
 		say("Parry!")
@@ -154,29 +154,29 @@ func _on_guard(from: Fighter, damage: float, zone: String, heavy: bool, crushing
 		riposte_t = RIPOSTE_TIME + riposte_bonus
 		spend(3.0)
 		from.stagger(0.8, 2.0)
-		on_parried(heavy)
+		on_parried(blow.heavy)
 		return "parry"
-	if crushing and not shield.get("holds", false):
+	if blow.crushing and not shield.get("holds", false):
 		say("Guard broken!")
 		on_blocked(true)
 		_broken_by(from)
 		return "guardbreak"
-	var cost := GuardRules.guard_damage(from.weapon_kg(), heavy, guard_factor(), not front, body.arms_bad() if body else 0)
-	if crushing:
+	var cost := GuardRules.guard_damage(from.weapon_kg(), blow.heavy, guard_factor(), not front, body.arms_bad() if body else 0)
+	if blow.crushing:
 		cost *= GuardRules.CRUSH_ON_SHIELD   # a big shield holds even a flared heavy, at a price
 	if stamina >= cost:
 		spend(cost)
 		stam_delay = GuardRules.BATTERED_WAIT   # a guard under blows that keep coming gets nothing back
 		say("Blocked" if front else "Blocked from behind")
-		on_blocked(heavy)
-		_stumble_from(from, heavy, not front)
-		_wear_shield(damage)
+		on_blocked(blow.heavy)
+		_stumble_from(from, blow.heavy, not front)
+		_wear_shield(blow.damage)
 		return "block"
 	stamina = 0.0
 	stam_delay = GuardRules.BROKEN_WAIT
 	say("Guard beaten down")
 	on_guard_broken()
-	_take(damage * 0.5, zone, from, false, kind, pen)
+	_take(blow.damage * 0.5, blow.zone, from, false, blow.kind, blow.pen)
 	if not dead:
 		stagger(0.9)
 	return "guardbreak"
@@ -184,24 +184,24 @@ func _on_guard(from: Fighter, damage: float, zone: String, heavy: bool, crushing
 
 ## A blow that lands: harder from behind, through whatever armour he wears (BlowRules), or skating
 ## off it; a heavy that lands knocks the wind out of him.
-func _struck(from: Fighter, damage: float, zone: String, heavy: bool, crushing: bool, kind: String, pen: float, front: bool) -> String:
-	var mult := 1.0 if body else float(ZONE_MULT.get(zone, 1.0))
+func _struck(blow: Blow, front: bool) -> String:
+	var mult := 1.0 if body else float(ZONE_MULT.get(blow.zone, 1.0))
 	if not front:
 		mult *= 1.5   # caught from behind with no guard up
 		say("From behind")
-	var soft := zone == "head" and not helmed
+	var soft := blow.zone == "head" and not helmed
 	if armor != "none" and not soft:
-		mult *= BlowRules.through(armor, heavy, kind, pen)
-		if BlowRules.glances(armor, heavy, kind):
+		mult *= BlowRules.through(armor, blow.heavy, blow.kind, blow.pen)
+		if BlowRules.glances(armor, blow.heavy, blow.kind):
 			# the edge skates off plate: almost nothing gets through, and the blade bounces
-			_take(damage * mult, zone, from, true, kind, pen)
+			_take(blow.damage * mult, blow.zone, blow.from, true, blow.kind, blow.pen)
 			say("Glances off armour")
 			return "glance"
-	_take(damage * mult, zone, from, false, kind, pen)
+	_take(blow.damage * mult, blow.zone, blow.from, false, blow.kind, blow.pen)
 	if not dead:
-		on_hurt(heavy, zone)
-		if crushing:
-			_broken_by(from)   # a heavy (yellow or red) that lands knocks the wind out of you
+		on_hurt(blow.heavy, blow.zone)
+		if blow.crushing:
+			_broken_by(blow.from)   # a heavy (yellow or red) that lands knocks the wind out of you
 	return "hit"
 
 

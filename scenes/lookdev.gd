@@ -375,7 +375,7 @@ func _rocks() -> void:
 		var s := rng.randf_range(0.4, 2.0)
 		for k in rng.randi_range(1, 3):
 			var mi := MeshInstance3D.new()
-			mi.mesh = _box(1.0, 1.0, 1.0)
+			mi.mesh = Shapes.box(1.0, 1.0, 1.0)
 			mi.material_override = mat
 			var ks := s * (1.0 if k == 0 else rng.randf_range(0.4, 0.7))
 			mi.scale = Vector3(ks * rng.randf_range(0.9, 1.5), ks * rng.randf_range(0.6, 1.0), ks * rng.randf_range(0.8, 1.3))
@@ -410,7 +410,7 @@ func _campfire(at: Vector3) -> void:
 	var wood := flat_material(Color(0.28, 0.19, 0.12), crunchy_texture(16, 0.6, 1.0, 0.6), 2.0)
 	for i in 4:
 		var log := MeshInstance3D.new()
-		log.mesh = _box(0.14, 0.14, 0.9)
+		log.mesh = Shapes.box(0.14, 0.14, 0.9)
 		log.material_override = wood
 		log.position = base + Vector3(0, 0.1 + (i % 2) * 0.12, 0)
 		log.rotation = Vector3(0, i * PI / 4.0, 0)
@@ -418,7 +418,7 @@ func _campfire(at: Vector3) -> void:
 	var stones := flat_material(Color(0.42, 0.41, 0.39), crunchy_texture(16, 0.6, 1.0, 0.5), 2.0)
 	for i in 9:
 		var s := MeshInstance3D.new()
-		s.mesh = _box(0.26, 0.18, 0.22)
+		s.mesh = Shapes.box(0.26, 0.18, 0.22)
 		s.material_override = stones
 		var a := i * TAU / 9.0
 		s.position = base + Vector3(cos(a) * 0.72, 0.09, sin(a) * 0.72)
@@ -435,7 +435,7 @@ func _campfire(at: Vector3) -> void:
 	core.emission = Color(1.0, 0.75, 0.3)
 	for f in [[0.36, 0.3, 0.32, ember], [0.24, 0.3, 0.6, ember], [0.14, 0.22, 0.85, core], [0.18, 0.2, 0.45, core]]:
 		var flame := MeshInstance3D.new()
-		flame.mesh = _box(f[0], f[1], f[0])
+		flame.mesh = Shapes.box(f[0], f[1], f[0])
 		flame.material_override = f[3]
 		flame.position = base + Vector3(rng.randf_range(-0.04, 0.04), f[2], rng.randf_range(-0.04, 0.04))
 		flame.rotation.y = rng.randf() * TAU
@@ -456,31 +456,6 @@ func _campfire(at: Vector3) -> void:
 	var ltw := light.create_tween().set_loops()
 	ltw.tween_property(light, "light_energy", light.light_energy * 0.8, 0.13)
 	ltw.tween_property(light, "light_energy", light.light_energy, 0.17)
-
-func _cyl(top: float, bottom: float, h: float, seg: int) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = top
-	m.bottom_radius = bottom
-	m.height = h
-	m.radial_segments = seg
-	m.rings = 1
-	return m
-
-
-func _box(x: float, y: float, z: float) -> BoxMesh:
-	var m := BoxMesh.new()
-	m.size = Vector3(x, y, z)
-	return m
-
-
-func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = 7
-	m.rings = 4
-	return m
-
 
 func _camera() -> void:
 	var cam := Camera3D.new()

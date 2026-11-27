@@ -52,3 +52,10 @@ func when_every_kind_is_listed_then_each_field_has_a_known_type() -> void:
 	for kind in PartyWire.KINDS:
 		for field in PartyWire.KINDS[kind]:
 			expect_has(["name", "id", "int", "float", "items"], PartyWire.KINDS[kind][field], "%s.%s" % [kind, field])
+
+
+func when_a_hello_comes_from_another_version_then_it_is_refused() -> void:
+	expect(PartyWire.decode(PartyWire.encode("hello", {"protocol": PartyWire.PROTOCOL, "name": "Wat"})).ok)
+	var other := PartyWire.decode(PartyWire.encode("hello", {"protocol": PartyWire.PROTOCOL + 1, "name": "Wat"}))
+	expect_false(other.ok)
+	expect(str(other.error).contains("version"), str(other.error))

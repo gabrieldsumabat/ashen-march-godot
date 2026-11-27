@@ -54,6 +54,8 @@ static func decode(text: String) -> Dictionary:
 		if clean == null:
 			return _refuse("bad " + field)
 		payload[field] = clean
+	if kind == "hello" and int(payload.protocol) != PROTOCOL:
+		return _refuse("another version of the game")
 	return {"ok": true, "kind": kind, "payload": payload}
 
 

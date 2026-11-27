@@ -142,3 +142,14 @@ func when_an_old_save_has_no_shield_then_it_loads_with_the_slot_empty() -> void:
 	back.load_from(d)
 	expect_eq(back.item_in("shield"), null)
 	expect_eq(back.item_in("weapon").id, "hatchet")
+
+
+func when_something_is_picked_up_then_it_goes_on_if_its_slot_is_free_or_else_into_the_pack() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("rope_belt"), "belt")
+	l.equip(Item.make("sack"), "pack")
+	expect(l.pick_up(Item.make("coif")))
+	expect_eq(l.item_in("head").id, "coif", "worn: the head was bare")
+	expect(l.pick_up(Item.make("kettle_helm")))
+	expect_eq(l.item_in("head").id, "coif", "the head is taken, so the helm is carried")
+	expect(l.all_items().any(func(it: Item) -> bool: return it.id == "kettle_helm"))

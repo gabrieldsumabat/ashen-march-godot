@@ -22,7 +22,6 @@ var vitals: Vitals
 var body: Body
 var _cols: HBoxContainer
 var _title: Label
-var _you: VBoxContainer
 var _changes_seen := -1   # the container's changes when last built: a party stripping it changes it
 
 
@@ -124,21 +123,27 @@ func _column_you() -> Control:
 	v.add_child(_section("You", Palette.EMBER))
 	v.add_child(BodyPanel.new(body))
 	v.add_child(_section("Equipment"))
-	var slots := GridContainer.new()
-	slots.columns = 3
-	slots.add_theme_constant_override("h_separation", 6)
-	slots.add_theme_constant_override("v_separation", 6)
+	v.add_child(_slots(func(slot: String) -> ItemSlot: return SlotView.new().setup(loadout, slot, Vector2(96, 86)), _slot_across))
+	v.add_child(UiKit.label("Carrying %.1f kg · %d silver at risk" % [loadout.total_weight(), roundi(_at_risk())], 13, Palette.TEXT_DIM))
+	return p
+
+
+## A grid of equipment slots, three across, each named: made by make (slot -> ItemSlot); a slot's
+## double-click goes to activated.
+func _slots(make: Callable, activated: Callable) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
 	for slot in Loadout.SLOTS:
 		var cell := UiKit.vbox(2)
 		cell.add_child(UiKit.label(slot.capitalize(), 11, Palette.TEXT_FAINT))
-		var sv := SlotView.new().setup(loadout, slot, Vector2(96, 86))
-		sv.changed.connect(_build)
-		sv.item_activated.connect(_slot_across)
-		cell.add_child(sv)
-		slots.add_child(cell)
-	v.add_child(slots)
-	v.add_child(UiKit.label("Carrying %.1f kg · %d silver at risk" % [loadout.total_weight(), roundi(_at_risk())], 13, Palette.TEXT_DIM))
-	return p
+		var view: ItemSlot = make.call(slot)
+		view.changed.connect(_build)
+		view.item_activated.connect(activated)
+		cell.add_child(view)
+		grid.add_child(cell)
+	return grid
 
 
 func _at_risk() -> float:
@@ -186,19 +191,7 @@ func _column_target() -> Control:
 	v.add_child(head)
 	if container.kind == "body":
 		v.add_child(_section("What he wore"))
-		var slots := GridContainer.new()
-		slots.columns = 3
-		slots.add_theme_constant_override("h_separation", 6)
-		slots.add_theme_constant_override("v_separation", 6)
-		for slot in Loadout.SLOTS:
-			var cell := UiKit.vbox(2)
-			cell.add_child(UiKit.label(slot.capitalize(), 11, Palette.TEXT_FAINT))
-			var gs := GearSlotView.new().setup(container, slot, Vector2(96, 86))
-			gs.changed.connect(_build)
-			gs.item_activated.connect(_take_gear)
-			cell.add_child(gs)
-			slots.add_child(cell)
-		v.add_child(slots)
+		v.add_child(_slots(func(slot: String) -> ItemSlot: return GearSlotView.new().setup(container, slot, Vector2(96, 86)), _take_gear))
 		for slot in ["belt", "pack"]:
 			var worn: Item = container.gear.get(slot)
 			if worn and worn.contents:
@@ -250,18 +243,9 @@ func _send_across(it: Item, v: GridView, mine: bool) -> void:
 	if mine:
 		if container and v.grid.remove(it) and not container.grid.add(it):
 			v.grid.add(it)
-	elif v.grid.remove(it) and not _take(it):
+	elif v.grid.remove(it) and not loadout.pick_up(it):
 		v.grid.add(it)
 	_build()
-
-
-## Onto you if a slot is free for it, otherwise into what you carry.
-func _take(it: Item) -> bool:
-	var slot := Loadout.slot_for(it)
-	if slot != "" and loadout.item_in(slot) == null and loadout.can_equip(it, slot):
-		loadout.equip(it, slot)
-		return true
-	return loadout.add_carried(it)
 
 
 ## Something you wear, into what you are searching (as in the browser version).
@@ -275,7 +259,7 @@ func _slot_across(it: Item, view: SlotView) -> void:
 
 func _take_gear(it: Item, view: GearSlotView) -> void:
 	container.take_gear(view.slot)
-	if not _take(it):
+	if not loadout.pick_up(it):
 		container.put_gear(view.slot, it)
 	_build()
 
@@ -292,7 +276,7 @@ func take_all() -> void:
 				if worn.contents.remove(it) and not loadout.add_carried(it):
 					worn.contents.add(it)
 		container.take_gear(slot)
-		if not _take(worn):
+		if not loadout.pick_up(worn):
 			container.put_gear(slot, worn)
 	for it in container.grid.items():
 		if container.grid.remove(it) and not loadout.add_carried(it):

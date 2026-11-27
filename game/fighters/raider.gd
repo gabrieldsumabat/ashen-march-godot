@@ -62,7 +62,6 @@ var read_swing := -1.0
 var block_at := -1.0
 var block_until := 0.0
 var shoved_guard := false
-var fled_emitted := false
 var atk_heavy := false
 var atk_landed := false
 var atk_swooshed := false
@@ -88,16 +87,17 @@ func _resolve_blow(_dist: float, _fwd: Vector3) -> void:
 		else:
 			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
 		var elite: bool = T.get("pool", "") == "elite"
-		var unblockable: bool = atk_unblockable
-		var r := t.receive_blow(self, dmg_heavy if atk_heavy else dmg_light, zone, atk_heavy or elite, atk_heavy, BlowRules.kind_of(weapon_def), -1.0, unblockable, float(weapon_def.get("pen", 0.0)))
+		var blow := Blow.new(self, dmg_heavy if atk_heavy else dmg_light, zone)
+		blow.heavy = atk_heavy or elite
+		blow.crushing = atk_heavy
+		blow.kind = BlowRules.kind_of(weapon_def)
+		blow.unblockable = atk_unblockable
+		blow.pen = float(weapon_def.get("pen", 0.0))
+		var r := t.receive_blow(blow)
 		if r == "block" or r == "parry":
 			Fx.sound(self, "clang", sword.tip_point(), 0.0)
 		elif r == "hit" or r == "guardbreak":
 			Fx.blood(get_parent(), t.global_position + Vector3.UP * 1.3, -to.normalized() * -1.0 + Vector3.UP * 0.2, 14)
-var closest_tip := 99.0
-var closest_info := ""
-var last_tip := Vector3.ZERO
-var speed_log: PackedStringArray = []
 var glint: OmniLight3D
 
 # Attack timing as fractions of the clip: a long tell, then a fast blow.
@@ -113,15 +113,11 @@ const STRIKE_WINDOWS := {
 	"mx/slash": [0.3, 0.45], "mx/attack": [0.33, 0.56], "mx/axe_down": [0.22, 0.42],
 	"mx/axe_horiz": [0.25, 0.44], "mx/axe_backhand": [0.24, 0.36], "mx/axe_360": [0.2, 0.41],
 }
-const AUTHORED_PACE := 1.0    # authored attacks carry their own wind-up (about 0.6 s light, 0.85 s heavy)
 const ATK_DMG := 30.0
 const ATK_HEAVY_DMG := 48.0
 
-# Only a few attackers swing at once; the rest circle and wait their turn (horde etiquette).
-# Fodder and elites take turns separately, so a horde can press you while an elite picks his moment.
+## Only a few swing at a man at once; the rest circle and wait their turn (horde etiquette).
 static var tokens: Array = []
-const MAX_TOKENS := 2
-const POOL_SIZE := {"fodder": 1, "elite": 1}
 ## One blade at a time: fights are a back-and-forth, not a mob. A rushing party (the director's
 ## "rush" tactic) raises it to two.
 static var max_attackers := 1
@@ -323,7 +319,7 @@ func _view_band(t: Fighter) -> String:
 
 ## Whether nothing stands between him and a place (the tile map's walls).
 func sees_point(p: Vector3) -> bool:
-	return layout == null or layout.sees(Vector2(global_position.x, global_position.z), Vector2(p.x, p.z))
+	return layout == null or layout.sees(map_pos(), Vector2(p.x, p.z))
 
 
 static func _crouched(t: Fighter) -> bool:
@@ -440,7 +436,7 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 		var d := r.global_position.distance_to(at)
 		if d >= reach:
 			continue
-		var heard_reach := reach * (Senses.THROUGH_WALL if layout.hushed(Vector2(r.global_position.x, r.global_position.z), here) else 1.0)
+		var heard_reach := reach * (Senses.THROUGH_WALL if layout.hushed(r.map_pos(), here) else 1.0)
 		var gain := Senses.hearing_gain(d, heard_reach)
 		if gain <= 0.0:
 			continue
@@ -464,7 +460,7 @@ static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
 ## Which way to go to reach a place: straight if nothing is in the way, else round by the tile
 ## map's paths (replanned now and then, and when the place moves).
 func _way_to(goal: Vector3) -> Vector3:
-	var here := Vector2(global_position.x, global_position.z)
+	var here := map_pos()
 	var to := Vector2(goal.x, goal.z)
 	var step := to
 	if layout and not layout.clear_walk(here, to):
@@ -511,7 +507,6 @@ const HEAVY_SPEEDUP := 1.25    # gold and red heavies: the wind-up only
 const SWING_PACE := 1.8        # ...and the blow itself fast
 var hold_left := 0.0
 var lean := Vector2.ZERO        # body lean from movement (pitch, roll)
-var trace_tick := -1
 var hitstop_until := 0.0
 # guard stamina per kind (their guard breaks when it runs out), and how often they feint
 const GUARD_STAM := {"levy": 12.5, "marauder": 25.0, "halberdier": 37.5, "knight": 60.0, "raider": 37.5, "thrall": 20.0}
@@ -524,6 +519,21 @@ var atk_unblockable := false
 
 
 func _ready() -> void:
+	_read_kind()
+	var weapon: String = str(weapon_def.get("model", Weapons.ALL.get(str(weapon_def.get("rig", "")), {}).get("model", T.weapon))) if kit.has("weapon") else str(T.weapon)
+	pace = randf_range(0.9, 1.1) * float(T.pace)
+	fighter_ready()
+	_build_body(float(T.get("scale", 1.0)))
+	_arm(weapon)
+	_add_hit_zones()
+	idle_anim = T.idle
+	_play(idle_anim, 0.0)
+	loco_anim = idle_anim
+
+
+## His numbers: his kind's (TYPES, FactionDb.UNITS), then what his kit makes of them: its weight, the
+## weapon he really carries, his armour and helm.
+func _read_kind() -> void:
 	T = (TYPES.get(kind, TYPES.raider) as Dictionary).duplicate()
 	T["feint"] = FEINT.get(kind, 0.0)
 	display_name = T.name
@@ -550,19 +560,19 @@ func _ready() -> void:
 			armor = str((kit.body as Item).def().get("armor", armor))
 		helmed = kit.has("head") and int((kit.head as Item).def().get("cls", 0)) >= 2
 	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
-	var outfit: String = T.outfit
-	var weapon: String = str(weapon_def.get("model", Weapons.ALL.get(str(weapon_def.get("rig", "")), {}).get("model", T.weapon))) if kit.has("weapon") else str(T.weapon)
-	pace = randf_range(0.9, 1.1) * float(T.pace)
-	fighter_ready()
+
+
+## His body: a capsule to collide with, the rigged model, the block body over it in his colours, and
+## his armour (his kind's gear, or what his kit puts on him).
+func _build_body(sc: float) -> void:
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	var sc: float = T.get("scale", 1.0)
 	cap.radius = 0.34 * sc
 	cap.height = 1.8 * sc
 	col.shape = cap
 	col.position.y = 0.9 * sc
 	add_child(col)
-	var built := CharacterModel.build(outfit)
+	var built := CharacterModel.build(str(T.outfit))
 	model = built[0]
 	skel = built[1]
 	ap = built[2]
@@ -582,7 +592,12 @@ func _ready() -> void:
 		Armour.dress(skel, T.gear)
 	elif not kit.is_empty():
 		Armour.from_kit(skel, kit)
-	# sword in the right hand
+
+
+## His weapon in his right hand, his fingers closed round the grip and the off hand on the shaft of a
+## two-handed one; the sweep that finds what it hits; his shield, if his kit has one and his weapon
+## leaves a hand for it.
+func _arm(weapon: String) -> void:
 	var grip := BoneAttachment3D.new()
 	grip.bone_name = "hand_r"
 	skel.add_child(grip)
@@ -590,7 +605,6 @@ func _ready() -> void:
 	sword.position = Vector3(0.0, 0.08, 0.02)
 	sword.rotation_degrees = Vector3(90, 0, 0)   # blade up from the fist, for the Mixamo hand angle
 	grip.add_child(sword)
-	# hands: fingers closed round the grip; the off hand on the shaft of a two-handed weapon
 	var rig := GripRig.new()
 	rig.weapon = sword
 	rig.off_hand_at = float(OFF_HAND.get(weapon, 0.0))
@@ -601,7 +615,10 @@ func _ready() -> void:
 	if sh:
 		shield_model = ShieldModel.for_item(sh, shield_paint, shield_mark)
 		ShieldModel.strap(skel, shield_model)
-	# hit zones on the bones
+
+
+## Where a blow can land on him: head, chest, belly, arms and legs, on their bones.
+func _add_hit_zones() -> void:
 	_zone("Head", "head", _sphere(0.14))
 	_zone("spine_03", "chest", _capsule(0.2, 0.5))
 	_zone("spine_01", "stomach", _capsule(0.19, 0.4))
@@ -610,9 +627,6 @@ func _ready() -> void:
 		_zone("lowerarm_" + s, "arm", _capsule(0.06, 0.3), Vector3(0, 0.13, 0))
 		_zone("thigh_" + s, "leg", _capsule(0.1, 0.46), Vector3(0, 0.2, 0))
 		_zone("calf_" + s, "leg", _capsule(0.08, 0.44), Vector3(0, 0.2, 0))
-	idle_anim = T.idle
-	_play(idle_anim, 0.0)
-	loco_anim = idle_anim
 
 
 ## The weapon he really carries (his kit) against his kind's usual one: it lengthens or shortens his

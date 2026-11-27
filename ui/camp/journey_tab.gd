@@ -94,7 +94,8 @@ func _people() -> Control:
 
 
 func _depart() -> void:
-	camp.departed = true
+	if not camp.set_out():
+		return
 	Game.save()
 	screen.show_report("You set out on day %d" % camp.day, [
 		"%d souls walk out of Dunmere behind a cart you built from its ruins." % camp.mouths(),

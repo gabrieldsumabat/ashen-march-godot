@@ -195,10 +195,7 @@ func _grid_view(g: ItemGrid, cell: int) -> GridView:
 ## belt or pack; from your kit into the stash.
 func _send_across(it: Item, v: GridView) -> void:
 	if v.grid == camp.stash:
-		var slot := Loadout.slot_for(it)
-		if slot != "" and camp.loadout.item_in(slot) == null and v.grid.remove(it):
-			camp.loadout.equip(it, slot)
-		elif v.grid.remove(it) and not camp.loadout.add_carried(it):
+		if v.grid.remove(it) and not camp.loadout.pick_up(it):
 			camp.stash.add(it)
 			screen.toast("No room in your belt or pack.", Palette.BAD)
 	elif v.grid.remove(it):

@@ -322,3 +322,23 @@ func when_anyone_else_kills_you_then_your_kit_is_lost_as_before() -> void:
 	r.killed_by = "gang:2"
 	c.apply_raid_result(r)
 	expect_eq(c.loadout.item_in("weapon"), null)
+
+
+func when_brand_is_paid_to_retrain_you_then_the_silver_goes_and_the_points_come_back() -> void:
+	var c := Campaign.new_game(2)
+	c.progress.level = 3
+	c.progress.take("deep_lungs")
+	c.coin = c.progress.retrain_cost() - 1
+	expect_false(c.retrain(), "not enough silver")
+	c.coin += 1
+	expect(c.retrain())
+	expect_eq(c.coin, 0)
+	expect_eq(c.progress.spent(), 0)
+	expect_false(c.retrain(), "nothing left to unlearn")
+
+
+func when_the_journey_is_not_ready_then_you_cannot_set_out() -> void:
+	var c := Campaign.new_game(2)
+	expect_false(c.journey.can_depart(c))
+	expect_false(c.set_out())
+	expect_false(c.departed)

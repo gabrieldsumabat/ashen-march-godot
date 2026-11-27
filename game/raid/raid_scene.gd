@@ -95,6 +95,11 @@ func _ready() -> void:
 	_opening_lines()
 	_start_sound()
 	_apply_sky()
+	_apply_test_args()
+
+
+## What the test options ask for once the raid stands (_read_test_args).
+func _apply_test_args() -> void:
 	hud.show_map = _test_map
 	if _trace:
 		for k in captive_props:
@@ -113,7 +118,7 @@ func _ready() -> void:
 		player.body.light.belly = 1
 		player.body.broken.right_leg = true
 	if _test_open == "body":
-		var at := Vector2(player.global_position.x, player.global_position.z) + Vector2(1.5, 0)
+		var at := player.map_pos() + Vector2(1.5, 0)
 		_test_open = raid.add_body(at, LootRoller.roll("pockets_rich", raid.tier, Dice.new(3)), "Knight (Order of the White Hart)", UnitKits.roll("knight", Dice.new(3)))
 	if _test_open == "kit":
 		_open_window(null)
@@ -243,7 +248,7 @@ func _physics_process(dt: float) -> void:
 			Game.finish_raid(outcome, extract_exit, player.body.fractions(), bridge.killer_of(player.last_attacker) if outcome == "died" else "")
 		return
 	raid.advance(dt)
-	var me: Array[Vector2] = [Vector2(player.global_position.x, player.global_position.z)]
+	var me: Array[Vector2] = [player.map_pos()]
 	director.host.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
 	director.tick(dt, me)
 	for e in director.drain_events():
@@ -285,7 +290,7 @@ func _each_second() -> void:
 		var c := raid.container(id)
 		if c:
 			(props[id] as ContainerProp).refresh(c, wanted)
-	var here := MapDb.zone_at(raid.map_id, Vector2(player.global_position.x, player.global_position.z))
+	var here := MapDb.zone_at(raid.map_id, player.map_pos())
 	if here != zone:
 		zone = here
 		if here != "":
@@ -320,7 +325,10 @@ func _smite_nearest() -> void:
 		if f != player and not f.dead and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
 			best = f
 	if best:
-		best.receive_blow(player, 9999.0, "head", true, false, "cut", -1.0, true)
+		var blow := Blow.new(player, 9999.0, "head")
+		blow.heavy = true
+		blow.unblockable = true
+		best.receive_blow(blow)
 		print("SMITE %s, %d kills, %d containers" % [best.display_name, raid.ledger(0).kills.size(), raid.containers.size()])
 
 
@@ -463,7 +471,7 @@ func _open_window(c: RaidContainer) -> void:
 func _on_loot_closed(c: RaidContainer) -> void:
 	_refresh_gear()
 	if c and c.kind != "body" and c.grid.count("gilded_casket") == 0 and camp.loadout.all_items().any(func(it: Item) -> bool: return it.id == "gilded_casket"):
-		bridge.casket_lifted(Vector2(player.global_position.x, player.global_position.z))
+		bridge.casket_lifted(player.map_pos())
 	if c:
 		raid.release_container(c.id, 0)
 		if props.has(c.id):
@@ -671,7 +679,7 @@ func _start_sound() -> void:
 
 ## What the place sounds like from where you stand, for the ambience.
 func _sound_state() -> Dictionary:
-	var here := Vector2(player.global_position.x, player.global_position.z)
+	var here := player.map_pos()
 	var fire_d := INF
 	for f in world.flames:
 		fire_d = minf(fire_d, here.distance_to(Vector2(f[0].x, f[0].z)))

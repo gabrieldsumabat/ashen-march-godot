@@ -38,20 +38,20 @@ func _init(s := "round", paint := Color("6b4a2b"), mark := "") -> void:
 			_disc(0.37, THICK, wood, Vector3.ZERO)
 			_disc(0.38, 0.016, iron, Vector3(0, 0, -0.006))                  # the rim
 			for x in [-0.13, 0.13]:
-				_part(_box(0.012, 0.66, 0.004), Sword.crunchy(paint.darkened(0.35)), Vector3(x, 0, THICK * 0.5))   # planks
+				Shapes.part(self, Shapes.box(0.012, 0.66, 0.004), Sword.crunchy(paint.darkened(0.35)), Vector3(x, 0, THICK * 0.5))   # planks
 			_boss(0.075, steel, THICK * 0.5)
 		"kite":
-			_part(_box(0.5, 0.3, THICK), wood, Vector3(0, 0.1, 0))
+			Shapes.part(self, Shapes.box(0.5, 0.3, THICK), wood, Vector3(0, 0.1, 0))
 			_disc(0.25, THICK, wood, Vector3(0, 0.25, 0))                    # the rounded top
 			_point(0.5, 0.56, wood, -0.05)
 		"heater":
-			_part(_box(0.56, 0.28, THICK), wood, Vector3(0, 0.16, 0))
+			Shapes.part(self, Shapes.box(0.56, 0.28, THICK), wood, Vector3(0, 0.16, 0))
 			_point(0.56, 0.42, wood, 0.02)
 	_mark(mark, top, paint)
 	# the back: a grip bar and straps, what you see of it in your own hand
-	_part(_box(0.14, 0.035, 0.03), leather, Vector3(0, 0, -THICK * 0.5 - 0.015))
+	Shapes.part(self, Shapes.box(0.14, 0.035, 0.03), leather, Vector3(0, 0, -THICK * 0.5 - 0.015))
 	if shape in ["kite", "heater"]:
-		_part(_box(0.05, 0.22, 0.012), leather, Vector3(0, 0.12, -THICK * 0.5 - 0.006))
+		Shapes.part(self, Shapes.box(0.05, 0.22, 0.012), leather, Vector3(0, 0.12, -THICK * 0.5 - 0.006))
 	face = Vector3(0, 0.0 if shape in ["buckler", "round"] else 0.08, THICK * 0.5)
 
 
@@ -60,17 +60,17 @@ func _mark(mark: String, top: float, paint: Color) -> void:
 	match mark:
 		"cross":
 			var red := Sword.crunchy(Color("a3221c"))
-			_part(_box(0.07, top * 1.7, 0.006), red, Vector3(0, top * 0.05 - 0.05, z))
-			_part(_box(top * 0.9, 0.07, 0.006), red, Vector3(0, top * 0.35, z))
+			Shapes.part(self, Shapes.box(0.07, top * 1.7, 0.006), red, Vector3(0, top * 0.05 - 0.05, z))
+			Shapes.part(self, Shapes.box(top * 0.9, 0.07, 0.006), red, Vector3(0, top * 0.35, z))
 		"fess":
-			_part(_box(top * 1.25, 0.09, 0.006), Sword.crunchy(paint.lightened(0.55)), Vector3(0, top * 0.25, z))
+			Shapes.part(self, Shapes.box(top * 1.25, 0.09, 0.006), Sword.crunchy(paint.lightened(0.55)), Vector3(0, top * 0.25, z))
 
 
 func _point(w: float, h: float, mat: Material, at_y: float) -> void:
 	## the tapering lower half of a kite or a heater, point down
 	var p := PrismMesh.new()
 	p.size = Vector3(w, h, THICK)
-	var mi := _part(p, mat, Vector3(0, at_y - h * 0.5, 0))
+	var mi := Shapes.part(self, p, mat, Vector3(0, at_y - h * 0.5, 0))
 	mi.rotation.z = PI
 
 
@@ -81,15 +81,9 @@ func _disc(r: float, h: float, mat: Material, at: Vector3) -> MeshInstance3D:
 	c.height = h
 	c.radial_segments = 12
 	c.rings = 1
-	var mi := _part(c, mat, at)
+	var mi := Shapes.part(self, c, mat, at)
 	mi.rotation.x = PI * 0.5   # its axis along Z: the face looks out
 	return mi
-
-
-func _box(x: float, y: float, z: float) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = Vector3(x, y, z)
-	return b
 
 
 func _boss(r: float, mat: Material, z: float) -> void:
@@ -100,17 +94,8 @@ func _boss(r: float, mat: Material, z: float) -> void:
 	s.radial_segments = 8
 	s.rings = 3
 	s.is_hemisphere = true
-	var mi := _part(s, mat, Vector3(0, 0, z))
+	var mi := Shapes.part(self, s, mat, Vector3(0, 0, z))
 	mi.rotation.x = PI * 0.5
-
-
-func _part(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	add_child(mi)
-	return mi
 
 
 ## Strapped to a man's left forearm (Raider): the face out from the back of the arm, the top

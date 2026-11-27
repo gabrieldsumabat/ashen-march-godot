@@ -249,7 +249,6 @@ func equip(id: String, model := "") -> void:
 
 
 var arms_rig: FPArms
-var arm_meshes: Array = []   # [MeshInstance3D, both arms, right arm only]
 var left_rest: Node3D
 
 
@@ -1270,7 +1269,12 @@ func _land(h: Dictionary) -> void:
 	# a man who never saw you coming (Backstab, and your fieldcraft grows by it)
 	var unaware := target is Raider and not (target as Raider).engaged and (target as Raider).awareness < Senses.SUSPECT
 	var harm: float = swing.dmg * falloff * ((1.0 + float(mods.get("backstab", 0.0))) if unaware else 1.0)
-	var result := target.receive_blow(self, harm, h.zone, staggers or swing.heavy, false, str(swing.get("type", "cut")), swing.stagger, false, float(swing.get("pen", 0.0)))
+	var blow := Blow.new(self, harm, h.zone)
+	blow.heavy = staggers or swing.heavy
+	blow.kind = str(swing.get("type", "cut"))
+	blow.stagger_power = swing.stagger
+	blow.pen = float(swing.get("pen", 0.0))
+	var result := target.receive_blow(blow)
 	var point: Vector3 = h.point
 	match result:
 		"hit", "guardbreak":

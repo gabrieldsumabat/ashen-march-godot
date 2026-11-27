@@ -1,6 +1,6 @@
 class_name FeudObjective
 extends Objective
-## Goes after the nearest party of a gang it holds a grudge against (RaidDirector.nearest_rival);
+## Goes after the nearest party of a gang it holds a grudge against (RaidGangs.nearest_rival);
 ## when none is left within reach, goes back to its errand.
 
 

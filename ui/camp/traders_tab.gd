@@ -7,8 +7,6 @@ extends VBoxContainer
 ## anything from your stash or kit onto the trader to sell it for silver, or right-click it for
 ## the best offer. The search at the top finds a thing among every trader's barters and goods.
 
-const UNLOCK_ICON := {"time": "hourglass", "rescue": "chain", "ransom": "coin", "boss": "crown"}
-
 static var chosen := "maud"
 static var search := ""        # kept while the camp redraws
 var screen: CampScreen

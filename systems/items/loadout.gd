@@ -74,6 +74,16 @@ func cases() -> Array[Item]:
 
 ## Into what you carry: a case made for it first (a key into the key ring), then onto matching
 ## stacks in your belt or pack, then wherever there is room, belt first.
+## Onto you if its slot is free, otherwise into what you carry (as in the browser version). False if
+## it fits nowhere.
+func pick_up(item: Item) -> bool:
+	var slot := slot_for(item)
+	if slot != "" and item_in(slot) == null and can_equip(item, slot):
+		equip(item, slot)
+		return true
+	return add_carried(item)
+
+
 func add_carried(item: Item) -> bool:
 	for c in cases():
 		if c.contents.only != "" and c.contents.accepts(item) and c.contents.add(item):

@@ -47,32 +47,6 @@ static func _dark() -> StandardMaterial3D:
 	return m
 
 
-static func _box(x: float, y: float, z: float) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = Vector3(x, y, z)
-	return b
-
-
-static func _cyl(top: float, bottom: float, h: float, seg: int) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = top
-	c.bottom_radius = bottom
-	c.height = h
-	c.radial_segments = seg
-	c.rings = 1
-	return c
-
-
-static func _sphere(r: float, h: float) -> SphereMesh:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = h * 2.0
-	s.radial_segments = 8
-	s.rings = 4
-	s.is_hemisphere = false
-	return s
-
-
 ## What a man's kit shows on him (UnitKits), for the kinds without a fixed suit: his helm or coif,
 ## his mail, brigandine, plates or leather jack, his mail or plate leggings.
 static func from_kit(skel: Skeleton3D, kit: Dictionary) -> void:

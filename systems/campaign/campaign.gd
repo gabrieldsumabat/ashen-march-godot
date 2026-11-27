@@ -495,6 +495,25 @@ func tend_all() -> bool:
 	return true
 
 
+## Sergeant Brand drills the habits out of you: every talent point back, for his price
+## (Progress.retrain_cost). False if you have none to unlearn or not the silver.
+func retrain() -> bool:
+	var cost := progress.retrain_cost()
+	if progress.spent() == 0 or coin < cost:
+		return false
+	coin -= cost
+	progress.retrain()
+	return true
+
+
+## You lead them south, once the journey's needs are met (Journey.can_depart). False if not yet.
+func set_out() -> bool:
+	if departed or not journey.can_depart(self):
+		return false
+	departed = true
+	return true
+
+
 func _heal_overnight(fed: bool, lines: Array[String]) -> void:
 	if wounds.is_empty():
 		return

@@ -1,6 +1,7 @@
 class_name RetrainingService
 extends TraderService
-## Sergeant Brand drills the habits out of you, for silver by your level: every talent point back.
+## Sergeant Brand drills the habits out of you, for silver by your level: every talent point back
+## (Campaign.retrain).
 
 
 func _init(s: CampScreen) -> void:
@@ -11,9 +12,7 @@ func _init(s: CampScreen) -> void:
 	b.disabled = p.spent() == 0 or camp.coin < cost
 	b.tooltip_text = "Old habits die hard: the price is %d silver a level." % Progress.RETRAIN_PER_LEVEL
 	b.pressed.connect(func() -> void:
-		if camp.coin >= cost and p.spent() > 0:
-			camp.coin -= cost
-			p.retrain()
+		if camp.retrain():
 			_done("A week of drill in a day. Your talents are yours to choose again.", Palette.GOOD)
 		else:
 			screen.refresh())

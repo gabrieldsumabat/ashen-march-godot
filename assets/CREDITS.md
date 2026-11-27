@@ -7,7 +7,7 @@
 | `rig/rig.tscn` | The skeleton of Quaternius, *Modular Character Outfits - Fantasy* (bones only, no meshes or textures) | CC0 1.0 |
 | `rig/ual2_lib.res` | The clips of Quaternius, *Universal Animation Library 2* | CC0 1.0 |
 | `anims/mixamo_lib.res` | Adobe Mixamo clips (*Sword And Shield Pack*, *Pro Melee Axe Pack*), retargeted onto the skeleton above | Mixamo terms: usable in games; keep this repository private, or remove this file before publishing |
-| `anims/authored_lib.res`, `anims/fp_swings.json`, `anims/grip_spin.json` | Our own (hand-authored moves, baked swing paths) | ours |
+| `anims/authored_lib.res`, `anims/grip_spin.json` | Our own (hand-authored moves, the grip spin) | ours |
 
 The people (block bodies, armour, weapons) are built in code. The raid world is made from the files below.
 

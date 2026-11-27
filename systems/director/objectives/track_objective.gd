@@ -2,7 +2,7 @@ class_name TrackObjective
 extends Objective
 ## The Host's hunting party, or a captain come for you: it makes for the last place the Host knew you
 ## were (its horns and runners), and if it has hounds they follow your trail from wherever they cross
-## it, freshest first (RaidDirector.trail: kept longer while you bleed). With nothing to go on it
+## it, freshest first (RaidHost.trail: kept longer while you bleed). With nothing to go on it
 ## sweeps the village from one end to the other.
 
 const SCENT := 25.0            # metres off your trail a hound picks it up

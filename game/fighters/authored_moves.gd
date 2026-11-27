@@ -12,7 +12,6 @@ extends RefCounted
 ## Directions and offsets use the character's axes: x = their left, y = up, z = forward.
 ## "strike" = [start, end] seconds when the blow is travelling and can land.
 
-const R_OUT := -1.0   # x of the right side (the character's right is -x)
 
 const MOVES := {
 	"test_axes": {

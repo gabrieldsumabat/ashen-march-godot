@@ -247,7 +247,7 @@ one dictionary, `Progress.mods()`, taken up by the player (`Player.take_up`).
 **A gang answers its losses** (decided 2026-11-26): a gang sends scouts first, small parties of its
 common men with no named leader (`Gang.scout_units`). When a party of its scouts is wiped out, by
 anyone, its lieutenant comes in by a road 20 to 60 s later with his men, to where they fell
-(`RaidDirector._gang_loss`); when he falls, the next lieutenant; when the last has fallen, the boss
+(`RaidGangs.on_death`); when he falls, the next lieutenant; when the last has fallen, the boss
 himself with his best men. Once the boss is down the gang sends no one else that raid. The gang
 holding the Reeve's Hall keeps its boss in the hall from the start, and stops at its lieutenants.
 No leader roams the map from the start any more.
@@ -276,7 +276,7 @@ slower (`Burden.top_speed`): light, you run down one who flees; in mail you cann
 **The church** (decided 2026-11-26): the Sultan's Mamluks (FactionDb "mamluks", yellow, turbans, sabres,
 lamellar) have chased the Order of the White Hart across half the world for a relic it carried off,
 the Gilded Casket. Wherever both are (the abbey from the start, Dunmere from day 5), they fight over
-the church (`ChurchWar`): one holds it when you come (`RaidDirector.church_holder`), and a party of
+the church (`ChurchWar`): one holds it when you come (`RaidChurch.holder`), and a party of
 the other comes in by a road partway through, gathers in sight of it and goes in
 (`AssaultObjective`; on its way it fights only the holders, `may_fall_out`). Once one side's party is
 beaten both pull back, the winners stripping what they can carry first, and the church stands empty.
