@@ -1,30 +1,44 @@
 class_name Vitals
 extends RefCounted
-## Hunger and thirst over a raid. Running low slows breath recovery first; running out costs
-## health.
+## Hunger and thirst over a raid. Running low on either slows breath recovery. Out of food, your
+## breath and how fast it comes back are halved; out of water, every limb slowly wears away (and a
+## ruined limb passes it on to the parts still whole, Body.hurt). A ruined belly burns through food
+## and water faster.
 
 const ENERGY_PER_MINUTE := 2.5
 const WATER_PER_MINUTE := 4.0
 const LOW := 25.0
 const LOW_BREATH_MULT := 0.6
-const EMPTY_HEALTH_PER_SECOND := 0.5
+const STARVING_BREATH := 0.5      # out of food: your breath, and how fast it comes back
+const THIRST_PER_SECOND := 0.2    # out of water: health each limb loses a second
+const BELLY_DRAIN := 2.0          # a ruined belly: hunger and thirst come on this much faster
 
 var energy := 100.0
 var water := 100.0
 var drain := 1.0     # Iron Gut: hunger and thirst come on this much as fast
 
 
-func tick(dt: float) -> void:
-	energy = maxf(0.0, energy - ENERGY_PER_MINUTE * drain * dt / 60.0)
-	water = maxf(0.0, water - WATER_PER_MINUTE * drain * dt / 60.0)
+## belly_lost: the belly is ruined (Body.ruined), and food and water go through it faster.
+func tick(dt: float, belly_lost := false) -> void:
+	var rate := drain * (BELLY_DRAIN if belly_lost else 1.0) * dt / 60.0
+	energy = maxf(0.0, energy - ENERGY_PER_MINUTE * rate)
+	water = maxf(0.0, water - WATER_PER_MINUTE * rate)
 
 
 func breath_recovery_mult() -> float:
+	if energy <= 0.0:
+		return STARVING_BREATH
 	return LOW_BREATH_MULT if energy < LOW or water < LOW else 1.0
 
 
-func health_drain_per_second() -> float:
-	return EMPTY_HEALTH_PER_SECOND if energy <= 0.0 or water <= 0.0 else 0.0
+## How much of your breath you have at its fullest: half of it, starving.
+func breath_cap_mult() -> float:
+	return STARVING_BREATH if energy <= 0.0 else 1.0
+
+
+## Health each limb loses a second to thirst (none while there is water).
+func thirst_per_second() -> float:
+	return THIRST_PER_SECOND if water <= 0.0 else 0.0
 
 
 ## "fine", "low" or "empty" for one of "energy" / "water" (the HUD colours by this).

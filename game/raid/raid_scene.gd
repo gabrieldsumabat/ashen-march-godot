@@ -32,6 +32,7 @@ var zone := ""
 var ending := ""
 var _end_t := 0.0
 var _second := 0.0
+var _empty := {}          # "energy" / "water" -> run out (told once each time it happens)
 var sky: RaidSky
 var rng := RandomNumberGenerator.new()
 var _test_at := Vector2.INF
@@ -252,11 +253,14 @@ func _physics_process(dt: float) -> void:
 	for b in director.drain_new_bands():
 		bridge.spawn(b)
 		_herald(b)
-	vitals.tick(dt * (2.0 if player.sprinting else 1.0))
+	vitals.tick(dt * (2.0 if player.sprinting else 1.0), player.body.ruined("belly"))
 	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.recovery(player.load_kg)
-	var drain := vitals.health_drain_per_second() * dt
-	if drain > 0.0 and not player.dead:
-		player.body.hurt("chest", drain)
+	player.max_stamina = player.full_breath * vitals.breath_cap_mult()   # starving: half your breath
+	player.stamina = minf(player.stamina, player.max_stamina)
+	var thirst := vitals.thirst_per_second() * dt
+	if thirst > 0.0 and not player.dead:
+		for limb in Body.LIMBS:
+			player.body.hurt(limb, thirst)
 	_update_use(dt)
 	_second += dt
 	if _second >= 1.0:
@@ -274,6 +278,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _each_second() -> void:
+	_tell_vitals()
 	if _trace and int(raid.elapsed) % 5 == 0:
 		_print_trace()
 	if _test_smite and int(raid.elapsed) % 4 == 0:
@@ -294,6 +299,15 @@ func _each_second() -> void:
 				hud.say("You stand in %s. A quest wanted you here." % name, "quest", "")
 				visit_targets.erase(here)
 			hud.show_place(name)
+
+
+## The moment you run out of food or water, what it costs you, once each time.
+func _tell_vitals() -> void:
+	for which: String in ["energy", "water"]:
+		var empty := vitals.level(which) == "empty"
+		if empty and not _empty.get(which, false):
+			hud.say("You are starving: your breath is half what it was, and slow to come back. Eat something." if which == "energy" else "You are parched, and your limbs are weakening. Drink something.", "bad", "")
+		_empty[which] = empty
 
 
 ## --trace: one line per party every five seconds, for checking the director from the console.

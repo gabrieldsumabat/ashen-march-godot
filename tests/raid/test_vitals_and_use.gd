@@ -15,12 +15,32 @@ func when_thirst_runs_low_then_breath_recovers_slower() -> void:
 	expect_eq(v.level("water"), "low")
 
 
-func when_food_runs_out_then_health_drains() -> void:
+func when_food_runs_out_then_your_breath_and_its_recovery_are_halved() -> void:
 	var v := Vitals.new()
-	expect_near(v.health_drain_per_second(), 0.0, 0.0001)
+	expect_near(v.breath_cap_mult(), 1.0, 0.0001)
 	v.energy = 0.0
-	expect(v.health_drain_per_second() > 0.0)
+	expect_near(v.breath_cap_mult(), 0.5, 0.0001)
+	expect_near(v.breath_recovery_mult(), 0.5, 0.0001)
 	expect_eq(v.level("energy"), "empty")
+	expect_near(v.thirst_per_second(), 0.0, 0.0001, "hunger alone wears no limb")
+
+
+func when_water_runs_out_then_every_limb_slowly_wears_away() -> void:
+	var v := Vitals.new()
+	expect_near(v.thirst_per_second(), 0.0, 0.0001)
+	v.water = 0.0
+	expect(v.thirst_per_second() > 0.0)
+	expect(v.thirst_per_second() < 0.5, "slowly")
+	expect_near(v.breath_cap_mult(), 1.0, 0.0001, "thirst alone keeps your breath")
+
+
+func when_the_belly_is_ruined_then_food_and_water_run_out_twice_as_fast() -> void:
+	var whole := Vitals.new()
+	var lost := Vitals.new()
+	whole.tick(60.0)
+	lost.tick(60.0, true)
+	expect_near(100.0 - lost.energy, (100.0 - whole.energy) * Vitals.BELLY_DRAIN, 0.001)
+	expect_near(100.0 - lost.water, (100.0 - whole.water) * Vitals.BELLY_DRAIN, 0.001)
 
 
 func when_bread_is_eaten_then_one_comes_off_the_stack_and_hunger_eases() -> void:

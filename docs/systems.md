@@ -57,7 +57,7 @@ everything the campaign knows (gangs, the church's holder, the Host's notice, Gh
 that let you be).
 | `raid_result.gd` | How one member's raid ended, handed to their campaign |
 | `body.gd` | The body in seven parts (the browser version's): head, chest, belly, arms, legs, each with its own health; light and heavy bleeds, broken limbs, ruined parts that pass their hurt on; what each medicine does |
-| `vitals.gd`, `item_use.gd` | Hunger and thirst in a raid; eating, drinking, binding and setting wounds, sharpening; the quick-use numbers and H |
+| `vitals.gd`, `item_use.gd` | Hunger and thirst in a raid (out of food: half your breath, slow to come back; out of water: every limb wears away; a ruined belly drains both twice as fast); eating, drinking, binding and setting wounds, sharpening; the quick-use numbers and H |
 | `weather.gd` | The sky and the day's word from the hills, the same for everyone on a given day |
 
 Items, shared by every system, are in `systems/items/`: `item_db.gd` (every item), `item.gd`,

@@ -125,6 +125,7 @@ const JOLT_DAMP := 22.0
 var progress: Progress = null   # your levels, skills and talents
 var mods := {}                   # what they give (Progress.mods)
 var free_kg := 0.0              # load your strength makes nothing of
+var full_breath := GuardRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
 var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): it slows you (Burden)
 var weapon_item: Item = null  # the weapon you carry; its stats scale the rig's blows
 var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
@@ -310,7 +311,8 @@ func shield_item() -> Item:
 func take_up(p: Progress) -> void:
 	progress = p
 	mods = p.mods()
-	max_stamina = GuardRules.BREATH + float(mods.breath)
+	full_breath = GuardRules.BREATH + float(mods.breath)
+	max_stamina = full_breath
 	stamina = max_stamina
 	breath_back_mult = float(mods.breath_back)
 	rocked_mult = float(mods.rocked)
