@@ -155,28 +155,30 @@ func _ready() -> void:
 		_search(raid.container(_test_open))
 
 
+## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
+## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise.
 func _roll_own_raid() -> void:
+	var map_id: String = MapDb.built()[0]
+	var start_id := ""
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--church="):
+		if a.begins_with("--map="):
+			map_id = a.substr(6)
+		elif a.begins_with("--start="):
+			start_id = a.substr(8)
+		elif a.begins_with("--church="):
 			_test_church = a.substr(9)   # read here: the raid is rolled before the other test options
 		elif a.begins_with("--notice="):
 			_test_notice = float(a.substr(9))
 		elif a.begins_with("--breaks="):
 			_test_breaks = int(a.substr(9))
-	var minutes := Game.raid_minutes
-	Game.raid = RaidSetup.create({"map_id": "dunmere", "seed": 7, "day": camp.day, "start_id": "south_ford",
-		"minutes": minutes if minutes > 0.0 else 18.0, "rescued": camp.flags.rescued, "spent": camp.quests.spent_items()})
-	Game.raid_seed = 7
-	Game.party.start_raid("dunmere", "south_ford")
-	Game.director = RaidDirector.new(Game.raid, camp.world.presence_for_raid("dunmere", camp.day), Dice.new(7), 1, Game.BUILT_UNITS)
-	Game.director.gangs = camp.world.gangs
-	Game.director.church_holder = _test_church if _test_church != "" else camp.world.church_holder("dunmere")
+	if start_id == "":
+		start_id = str(MapDb.get_map(map_id).starts[0].id)
 	if _test_notice >= 0.0:
 		camp.world.notice.level = _test_notice
 	if _test_breaks >= 0:
 		camp.world.notice.breaks = _test_breaks
-	Game.director.notice = camp.world.notice
-	Game.director.populate()
+	Game.raid_seed = Game.fixed_seed if Game.fixed_seed >= 0 else 7
+	Game.launch(map_id, start_id, {"church_holder": _test_church} if _test_church != "" else {})
 
 
 ## The browser version's maps are flat: walls, props and plants all stand at y = 0.

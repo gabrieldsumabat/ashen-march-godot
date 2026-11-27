@@ -343,7 +343,12 @@ func _church_deeds(result: RaidResult) -> Array[String]:
 ## Whether the Gilded Casket can be found in a church on this map: only while the two sides fight
 ## over it there, and only until you hold it or Brother Anselm has seen it to one of them.
 func casket_in_play(map_id: String) -> bool:
-	return world.church_holder(map_id) != "" and world.church.casket_with == "" and owned("gilded_casket") == 0
+	return world.church_holder(map_id) != "" and casket_loose()
+
+
+## Nobody has the casket yet: not you, and Brother Anselm has not seen it to either side.
+func casket_loose() -> bool:
+	return world.church.casket_with == "" and owned("gilded_casket") == 0
 
 
 ## How many of an item you have: the stash, what you wear and carry, what waits for room.

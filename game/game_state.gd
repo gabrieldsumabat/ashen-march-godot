@@ -63,25 +63,22 @@ func load_save() -> bool:
 
 func begin_raid(map_id: String, start_id: String) -> void:
 	raid_seed = fixed_seed if fixed_seed >= 0 else hash([campaign.day, map_id, Time.get_ticks_usec()])
-	var opts := {"map_id": map_id, "seed": raid_seed, "day": campaign.day, "start_id": start_id,
-		"abundance": campaign.world.abundance_of(map_id), "rescued": campaign.flags.rescued,
-		"spent": campaign.quests.spent_items()}
+	launch(map_id, start_id)
+	get_tree().change_scene_to_file(RAID_SCENE)
+
+
+## Rolls the raid and its director (RaidLaunch) without leaving the scene: the raid scene run on its
+## own uses it too. options: RaidLaunch's (church_holder for tests).
+func launch(map_id: String, start_id: String, options := {}) -> void:
+	var opts := options.duplicate()
+	opts.party = party.size()
+	opts.units = BUILT_UNITS
 	if raid_minutes > 0.0:
 		opts.minutes = raid_minutes
-	if not campaign.casket_in_play(map_id):
-		opts.spent["gilded_casket"] = true   # the casket lies in the church only while they fight over it
-	raid = RaidSetup.create(opts)
+	var l := RaidLaunch.begin(campaign, map_id, start_id, raid_seed, opts)
+	raid = l.raid
+	director = l.director
 	party.start_raid(map_id, start_id)
-	director = RaidDirector.new(raid, campaign.world.presence_for_raid(map_id, campaign.day), Dice.new(raid_seed).fork("director"), party.size(), BUILT_UNITS)
-	director.gangs = campaign.world.gangs
-	director.church_holder = campaign.world.church_holder(map_id)
-	director.notice = campaign.world.notice
-	director.witness_share = 0.5 if campaign.progress.mods().ghost else 1.0
-	director.lets_be = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.lets_be(s))
-	director.sworn = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "sworn")
-	director.hostile = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "hostile")
-	director.populate()
-	get_tree().change_scene_to_file(RAID_SCENE)
 
 
 ## outcome: "extracted" or "died". Applies the raid, passes the night, saves, goes home.
