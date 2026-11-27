@@ -24,8 +24,7 @@ const SPAWN_APART := 20.0             # hostile parties don't start on top of ea
 const FAR_FROM_PLAYERS := 40.0
 const ARRIVE_CLEAR := 45.0            # new parties come in by a way that is this far from players
 const NOTABLE_CHANCE := 0.5
-const BOSS_ABROAD := 0.15          # a gang's boss leads one of its parties this raid
-const LIEUTENANT_LEADS := 0.35     # a lieutenant leads a party
+const LEADER_COMES := Vector2(20.0, 60.0)   # seconds after a gang's loss before its next leader comes in
 const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
 const LEADER_ESCAPES := 0.45       # a beaten party's boss or lieutenant gets away from an off-map fight
@@ -67,6 +66,8 @@ var hostile: Array = []           # the sides whose men set on you on sight
 var notice: HostNotice = null     # how well the Duke's Host knows you (CampaignDirector); null: not at all
 var last_known := Vector2.INF     # where the Host last knew you were (its horns and runners)
 var _runners: Array[Dictionary] = []   # {"band": id, "at": Vector2, "t": seconds}: word on its way
+var gang_step := {}               # gang id -> its next leader to come this raid: "lieutenant", "boss", "spent"
+var _leaders_due: Array[Dictionary] = []   # {"gang": id, "rank", "name", "at": raid seconds, "where": Vector2}
 var trail: Array[Dictionary] = []      # {"at": Vector2, "t": raid seconds}: where you have been (its hounds follow it)
 var bleeding := false                 # you bleed: your trail lasts longer (the raid sets it)
 var _trail_t := 0.0
@@ -326,7 +327,7 @@ func make_gang_band(g: Gang) -> Warband:
 	var s := GangStyles.style(g.style)
 	var b := Warband.new()
 	b.faction = "bandits"
-	for u in g.party_units(dice):
+	for u in g.scout_units(dice):
 		if _can_build(u):
 			b.units.append(u)
 	if b.units.is_empty():
@@ -346,7 +347,6 @@ func make_gang_band(g: Gang) -> Warband:
 	b.tactic = StrategyBook.tactic_of(b.strategy)
 	b.set_objective(StrategyBook.objective_of(b.strategy))
 	b.want = str(dice.pick(s.wants))
-	_lead(b, g)
 	if g.has_grudge("player"):
 		b.aggression = 3
 	return b
@@ -359,24 +359,6 @@ func _join_gang(b: Warband, g: Gang) -> void:
 	b.style = g.style
 	b.morale = float(GangStyles.style(g.style).morale)
 
-
-## Now and then a gang's boss leads one of its parties (unless he keeps the hall), or one of his
-## lieutenants does; each named man at most once a raid.
-func _lead(b: Warband, g: Gang) -> void:
-	if not g.holds_hall and not _named.has(g.boss) and _can_build(Gang.BOSS_UNIT) and dice.chance(BOSS_ABROAD):
-		b.title = g.boss
-		b.leader_rank = "boss"
-		b.boss_id = g.who()
-		b.units[0] = Gang.BOSS_UNIT
-		b.aggression = maxi(b.aggression, 2)
-		_named[g.boss] = true
-		return
-	for l in g.lieutenants:
-		if not _named.has(l) and dice.chance(LIEUTENANT_LEADS):
-			b.title = l
-			b.leader_rank = "lieutenant"
-			_named[l] = true
-			return
 
 
 func _send_hunting_party() -> void:
@@ -447,6 +429,7 @@ func step() -> void:
 	_run_alarm()
 	_run_arrivals()
 	_run_church()
+	_run_gang_leaders()
 	_run_runners()
 	_run_hunters()
 	_run_dusk()
@@ -753,6 +736,8 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 		return
 	var killer := band(killer_band)
 	_note_death(b, index, "player" if by_player else (killer.who() if killer else ""))
+	if b.gang_id >= 0:
+		_gang_loss(b, index, at)
 	if b.rank_of(index) == "captain":
 		say("%s is down." % b.title if not by_player else "%s is dead at your hand. The Host will hear of it." % b.title, "good", "host")
 	var was_elite := FactionDb.is_elite(b.units[index])
@@ -1170,3 +1155,96 @@ func fresh_trail_near(at: Vector2, reach: float) -> Vector2:
 			best_t = float(p.t)
 			best = p.at
 	return best
+
+
+# ------------------------------------------------------------------ a gang answers its losses
+# A gang sends scouts first: small parties of its common men, no named leader. When a party of its
+# scouts is wiped out (whoever did it), its lieutenant comes in by a road with his men to see to it;
+# when he falls, the next lieutenant, and when the last has fallen, the boss himself with his best
+# men. Once the boss is down or gone, the gang sends no one else this raid. The gang that holds the
+# Reeve's Hall keeps its boss in the hall from the start, so it stops at its lieutenants.
+
+## One of a gang's men has fallen: if it ends a party of scouts, or it is its leader, the next leader
+## of the gang is sent for.
+func _gang_loss(b: Warband, index: int, at: Vector2) -> void:
+	var g := gangs.gang(b.gang_id) if gangs else null
+	if g == null:
+		return
+	var rank := b.rank_of(index)
+	if rank == "boss":
+		gang_step[g.id] = "spent"
+		return
+	if rank == "lieutenant" or (b.leader_rank == "" and b.alive_count() == 0):
+		_send_for_next(g, at)
+
+
+func _send_for_next(g: Gang, at: Vector2) -> void:
+	if str(gang_step.get(g.id, "")) == "spent" or _leaders_due.any(func(d: Dictionary) -> bool: return int(d.gang) == g.id):
+		return
+	for l in g.lieutenants:
+		if not _named.has(l):
+			_named[l] = true
+			gang_step[g.id] = "lieutenant"
+			_leaders_due.append({"gang": g.id, "rank": "lieutenant", "name": l, "at": raid.elapsed + dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
+			return
+	if g.holds_hall or _named.has(g.boss) or not _can_build(Gang.BOSS_UNIT):
+		gang_step[g.id] = "spent"
+		return
+	_named[g.boss] = true
+	gang_step[g.id] = "boss"
+	_leaders_due.append({"gang": g.id, "rank": "boss", "name": g.boss, "at": raid.elapsed + dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
+
+
+func _run_gang_leaders() -> void:
+	for d: Dictionary in _leaders_due.duplicate():
+		if raid.elapsed < float(d.at):
+			continue
+		_leaders_due.erase(d)
+		var g := gangs.gang(int(d.gang)) if gangs else null
+		if g == null:
+			continue
+		var b := _leader_band(g, str(d.rank), str(d.name))
+		if b == null:
+			continue
+		b.hunt_point = d.where   # they come to see what became of their men
+		var way := _quiet_way_in()
+		if way.is_empty():
+			continue
+		b.pos = way.pos
+		_add(b)
+		new_bands.append(b)
+		var from := Wording.mid(str(way.name))
+		if d.rank == "boss":
+			say("%s has lost his lieutenants. He comes in himself from %s, with his best men." % [g.boss, from], "threat", "bandits")
+		else:
+			say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), d.name, from], "threat", "bandits")
+
+
+## A gang's lieutenant or boss with his party, come to see to its losses: more men than its scouts,
+## and better (Gang.party_units); the boss leads his best.
+func _leader_band(g: Gang, rank: String, name: String) -> Warband:
+	var b := Warband.new()
+	b.faction = "bandits"
+	for u in g.party_units(dice):
+		if _can_build(u):
+			b.units.append(u)
+	if rank == "boss":
+		b.units.push_front(Gang.BOSS_UNIT)
+		b.units.append(str(GangStyles.style(g.style).elite))
+	if b.units.is_empty():
+		return null
+	for u in b.units:
+		b.alive.append(true)
+	_join_gang(b, g)
+	b.title = name
+	b.leader_rank = rank
+	if rank == "boss":
+		b.boss_id = g.who()
+	b.aggression = maxi(2, int(GangStyles.style(g.style).aggression))
+	b.strategy = "manhunt"
+	b.tactic = "line"
+	b.set_objective("hunt")
+	b.want = str(dice.pick(GangStyles.style(g.style).wants))
+	if g.has_grudge("player"):
+		b.aggression = 3
+	return b

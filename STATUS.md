@@ -62,7 +62,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-573 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+577 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)

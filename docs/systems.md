@@ -202,6 +202,14 @@ him, gives him momentum and slows his breath, as your own load does (`Burden`): 
 knights. **Hearing**: your footfalls (`Senses.step_heard`) make men near by warier, and past a
 third they turn and come to look.
 
+**A gang answers its losses** (decided 2026-11-26): a gang sends scouts first, small parties of its
+common men with no named leader (`Gang.scout_units`). When a party of its scouts is wiped out, by
+anyone, its lieutenant comes in by a road 20 to 60 s later with his men, to where they fell
+(`RaidDirector._gang_loss`); when he falls, the next lieutenant; when the last has fallen, the boss
+himself with his best men. Once the boss is down the gang sends no one else that raid. The gang
+holding the Reeve's Hall keeps its boss in the hall from the start, and stops at its lieutenants.
+No leader roams the map from the start any more.
+
 **The Host knows you** (decided 2026-11-26, `HostNotice`): how well the Duke's Host knows you, 0 to 100,
 measures its power on a map (`presence_for_raid`: its usual weight plus up to 0.6), in place of
 growing by the calendar and bleeding by its losses. Each of its men you kill adds 2 (an elite 4, a

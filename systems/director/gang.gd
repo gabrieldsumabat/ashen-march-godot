@@ -64,6 +64,14 @@ func party_units(dice: Dice) -> Array[String]:
 	return units
 
 
+## Its scouts: the first it sends out in a raid, two or three of its common men and no named leader.
+func scout_units(dice: Dice) -> Array[String]:
+	var roster: Array = GangStyles.style(style).roster
+	var units: Array[String] = []
+	for i in dice.range_i(2, 3):
+		units.append(str(dice.pick_weighted(roster.map(func(r: Array) -> String: return r[0]), roster.map(func(r: Array) -> float: return float(r[1])))))
+	return units
+
 func to_dict() -> Dictionary:
 	return {"id": id, "name": name, "style": style, "boss": boss, "lieutenants": lieutenants.duplicate(),
 		"renown": renown, "grudges": grudges.duplicate(), "holds_hall": holds_hall}
