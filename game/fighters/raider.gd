@@ -994,116 +994,13 @@ func _physics_process(dt: float) -> void:
 	var dist := to.length()
 	var fwd := to.normalized()
 	var right := Vector3.UP.cross(fwd)
-	# face the target; slowly during a wind-up, not at all once the blow is falling, so a
-	# sideways dodge takes you out of its arc (as in Vermintide)
-	var turn := 9.0
-	if state == "down":
-		turn = 0.0   # lying where he fell
-	if state == "attack":
-		var cur_anim := String(ap.current_animation)
-		var su := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
-		var falling := false
-		if cur_anim.begins_with("au/") and AuthoredMoves.MOVES.has(cur_anim.substr(3)):
-			var mv: Dictionary = AuthoredMoves.MOVES[cur_anim.substr(3)]
-			falling = su >= _peak_frac(mv)
-		turn = 0.0 if falling else 2.5
-	var want := atan2(-fwd.x, -fwd.z)
-	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-turn * dt))
-
+	_face_target(fwd, dt)
 	match state:
 		"down":
 			_lie(dt)
 			return
 		"attack":
-			# slow, readable wind-up; then the blow comes fast and hard
-			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
-			var cur := String(ap.current_animation)
-			var authored := cur.begins_with("au/")
-			var win: Array = STRIKE_WINDOWS.get(cur, [WINDUP_END, STRIKE_END])
-			if authored:
-				# hand-authored moves carry their own timing: exact strike, no time-warping
-				var mv: Dictionary = AuthoredMoves.MOVES[cur.substr(3)]
-				win = [float(mv.strike[0]) / float(mv.length), float(mv.strike[1]) / float(mv.length)]
-			var w_end: float = win[0]
-			var s_end: float = win[1]
-			var striking := u >= w_end and u < s_end
-			if authored:
-				# Stormvermin rhythm: a slow raise, a held beat at the top, then the blow comes fast
-				var mv2: Dictionary = AuthoredMoves.MOVES[cur.substr(3)]
-				# the top of the wind-up: the last key before the blow starts (the fully drawn-back pose)
-				var raise_end := _peak_frac(mv2)
-				var sp := 1.0
-				if u < raise_end:
-					# a light blow raises briskly (short, but plain to see); a heavy one slowly.
-					# Either way the raise slows as it reaches the top, the way a body gathers itself.
-					var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * float(T.atk_pace) * (0.8 if arm_hurt_t > 0.0 else 1.0)
-					var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
-					sp = base * lerpf(1.0, 0.4 if atk_heavy else 0.6, smoothstep(0.65, 1.0, r))
-				elif hold_left > 0.0:
-					sp = 0.15              # a breath at the top, still moving: never a dead stop
-					hold_left -= dt
-				elif u < s_end:
-					# then it comes down hard: fast from the first instant, faster into the impact
-					var p := clampf((u - raise_end) / maxf(s_end - raise_end, 0.001), 0.0, 1.0)
-					sp = lerpf(SWING_PACE, SWING_PACE * 1.5, p)
-				else:
-					# follow-through: the weight carries on and bleeds off
-					var q := clampf((u - s_end) / 0.15, 0.0, 1.0)
-					sp = lerpf(1.6, 0.9, q)
-				if atk_heavy and u < raise_end:
-					sp *= HEAVY_SPEEDUP   # only the wind-up is quicker; the fall of the blade stays readable
-				if now() < hitstop_until:
-					sp = 0.0
-				ap.speed_scale = sp
-				if striking and glint:
-					glint.queue_free()
-					glint = null
-			elif u < w_end:
-				ap.speed_scale = WINDUP_SPEED if ap.speed_scale > 0.0 else 0.0
-			elif u < s_end:
-				ap.speed_scale = STRIKE_SPEED if ap.speed_scale > 0.0 else 0.0
-				if glint:
-					glint.queue_free()
-					glint = null
-			else:
-				ap.speed_scale = 1.0 if ap.speed_scale > 0.0 else 0.0
-			# a feint: the wind-up breaks off to bait a parry, and he comes again a moment later
-			if atk_feint and u > w_end * 0.6:
-				say("Feint")
-				_abort_attack()
-				next_attack = now() + randf_range(0.35, 0.6)
-				_set_state("idle")
-				_play(idle_anim, 0.15)
-				loco_anim = idle_anim
-				return
-			if striking and not atk_swooshed:
-				atk_swooshed = true
-				Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.75 if atk_heavy else 0.9)
-			# The blow lands at the middle of the strike: whoever is in reach and in front takes it.
-			# (The clip is for reading the attack; the hit is decided here, as in Vermintide.)
-			if striking and not atk_landed and u >= (w_end + s_end) * 0.5:
-				atk_landed = true
-				_resolve_blow(dist, fwd)
-			if u >= 0.9 or state_t > 4.0:
-				ap.speed_scale = 1.0
-				# after a swing he is open for a moment: no guard, slow on his feet (your turn)
-				_set_state("recover")
-				_play(idle_anim, 0.25)
-				loco_anim = idle_anim
-				# then he looks for the next moment, the quicker the better he is; now and then he
-				# gives ground first (the browser version's cadence)
-				next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
-				if randf() < GuardRules.give_ground_chance(_hurt()):
-					backoff_t = randf_range(0.4, 0.9)
-				Raider.release_token(self)
-			# creep in during the wind-up, step through as the blow falls
-			# (the clips swing in place and fall short otherwise)
-			var lunge := Vector3.ZERO
-			if u < w_end and dist > 1.6:
-				lunge = fwd * 1.6
-			elif striking and u < (w_end + s_end) * 0.5 and dist > 1.35:
-				lunge = fwd * 5.0
-			_idle_move(lunge, dt)
+			_attack_step(dist, fwd, dt)
 			return
 		"hurt":
 			if state_t >= min(anim_len, 0.7) and stagger_t <= 0.0:
@@ -1126,57 +1023,13 @@ func _physics_process(dt: float) -> void:
 				queue_free()
 			return
 		"guard":
-			# baited: a feint drew the guard up for nothing; it drops and stays down a moment
-			if target is Player and (target as Player).feint_at > guard_since:
-				say("Baited")
-				raise_guard(false)
-				no_block_until = now() + 1.0
-				_set_state("idle")
-				_play(idle_anim, 0.15)
-				return
-			# another blow coming while his guard is up: he keeps it up if he can
-			if target is Player:
-				var q := target as Player
-				if q.phase == Player.Phase.WINDUP and read_swing != q.swing.hash():
-					read_swing = q.swing.hash()
-					if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
-						block_until = maxf(block_until, now() + float(q.swing.windup) + 0.35)
-			if now() >= block_until:
-				raise_guard(false)
-				_set_state("idle")
-				_play(idle_anim, 0.2)
-			_idle_move(-fwd * 0.3, dt)
+			_guard_step(fwd, dt)
 			return
-
 	if standoff > 0 and target is Player:
 		_stand_off(dist, fwd, right, dt)
 		return
-
-	# ---- reading the opponent
-	if target is Player:
-		var p := target as Player
-		# he sees your blow coming: his guard comes up by his skill, harder the more he is hurt (he
-		# is fighting for his life), or he steps back out of reach (GuardRules)
-		# any wind-up he still has time to answer, from as far as your weapon reaches (a spear's thrust is
-		# quick and comes in chains: it often starts while he is still busy with his own swing)
-		var left: float = float(p.swing.get("windup", 0.0)) - p.phase_t
-		if p.phase == Player.Phase.WINDUP and left > REACT and dist < float(p.wdef.get("view_reach", 2.2)) + 1.0 and read_swing != p.swing.hash():
-			read_swing = p.swing.hash()
-			if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
-				var lead: float = p.swing.windup - p.phase_t
-				block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05)
-			elif randf() < GuardRules.step_back_chance(skill, _hurt()):
-				_step_back(fwd)
-		if T.get("shoves", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
-			shoved_guard = true
-			if randf() < 0.6:
-				say("Shove")
-				velocity += fwd * 1.5
-				Fx.sound(self, "thud", global_position + fwd + Vector3.UP, -2.0)
-				p.take_shove(self, fwd)
-				return
-		if not p.guard_up:
-			shoved_guard = false
+	if target is Player and _read_your_swing(target as Player, dist, fwd):
+		return
 	if block_at > 0.0 and now() >= block_at:
 		block_at = -1.0
 		raise_guard(true)
@@ -1184,43 +1037,200 @@ func _physics_process(dt: float) -> void:
 		_set_state("guard")
 		_play(_guard_anim(), 0.1, 1.0)
 		return
-
-	# ---- footwork: people don't orbit at a constant speed. They pick a short intention (hold,
-	# drift, step in, give ground), commit to it for a beat, then pick again.
 	if now() > circle_flip:
-		# each intention has its own speed: a slow stalk, a drift, a quick dart, a sudden rush
-		var roll := randf()
-		if roll < 0.2:
-			step_intent = "hold"
-			circle_flip = now() + randf_range(0.3, 0.9)
-		elif roll < 0.45:
-			step_intent = "drift"           # slow stalking sideways
-			circle_dir = -circle_dir if randf() < 0.45 else circle_dir
-			step_pace = randf_range(0.25, 0.5)
-			circle_flip = now() + randf_range(0.8, 1.6)
-		elif roll < 0.6:
-			step_intent = "drift"           # a quick shuffle round
-			circle_dir = -circle_dir if randf() < 0.5 else circle_dir
-			step_pace = randf_range(0.9, 1.3)
-			circle_flip = now() + randf_range(0.25, 0.5)
-		elif roll < 0.78:
-			step_intent = "in"              # a dart in
-			step_pace = randf_range(1.0, 1.5)
-			circle_flip = now() + randf_range(0.2, 0.45)
-		elif roll < 0.9:
-			step_intent = "out"             # give ground
-			step_pace = randf_range(0.5, 1.1)
-			circle_flip = now() + randf_range(0.25, 0.6)
-		else:
-			step_intent = "rush"            # a sudden burst to close
-			step_pace = randf_range(1.5, 1.9)
-			circle_flip = now() + randf_range(0.3, 0.5)
+		_pick_footwork()
+	var flanked := _on_flank()
+	var winded := stamina < max_stamina * 0.22
+	_idle_move(_role_move(dist, fwd, right, flanked, winded, dt) * SPEED, dt)
+	var opening := target.stagger_t > 0.0
+	var giving_ground := (backoff_t > 0.0 or winded) and not opening
+	if _may_strike(dist, flanked) and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
+		_start_attack()
+
+
+## Faces the target: slowly during a wind-up, not at all once the blow is falling, so a sideways
+## dodge takes you out of its arc (as in Vermintide); not at all lying where he fell.
+func _face_target(fwd: Vector3, dt: float) -> void:
+	var turn := 9.0
+	if state == "down":
+		turn = 0.0
+	if state == "attack":
+		var cur_anim := String(ap.current_animation)
+		var su := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
+		var falling := false
+		if cur_anim.begins_with("au/") and AuthoredMoves.MOVES.has(cur_anim.substr(3)):
+			var mv: Dictionary = AuthoredMoves.MOVES[cur_anim.substr(3)]
+			falling = su >= _peak_frac(mv)
+		turn = 0.0 if falling else 2.5
+	var want := atan2(-fwd.x, -fwd.z)
+	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-turn * dt))
+
+
+## A swing under way: a slow, readable wind-up, then the blow comes fast and hard; it lands at the
+## middle of the strike, and after it he is open for a moment.
+func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
+	var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
+	var cur := String(ap.current_animation)
+	var authored := cur.begins_with("au/")
+	var win: Array = STRIKE_WINDOWS.get(cur, [WINDUP_END, STRIKE_END])
+	if authored:
+		# hand-authored moves carry their own timing: exact strike, no time-warping
+		var mv: Dictionary = AuthoredMoves.MOVES[cur.substr(3)]
+		win = [float(mv.strike[0]) / float(mv.length), float(mv.strike[1]) / float(mv.length)]
+	var w_end: float = win[0]
+	var s_end: float = win[1]
+	var striking := u >= w_end and u < s_end
+	if authored:
+		ap.speed_scale = _authored_pace(cur, u, s_end, dt)
+		if striking and glint:
+			glint.queue_free()
+			glint = null
+	elif u < w_end:
+		ap.speed_scale = WINDUP_SPEED if ap.speed_scale > 0.0 else 0.0
+	elif u < s_end:
+		ap.speed_scale = STRIKE_SPEED if ap.speed_scale > 0.0 else 0.0
+		if glint:
+			glint.queue_free()
+			glint = null
+	else:
+		ap.speed_scale = 1.0 if ap.speed_scale > 0.0 else 0.0
+	# a feint: the wind-up breaks off to bait a parry, and he comes again a moment later
+	if atk_feint and u > w_end * 0.6:
+		say("Feint")
+		_abort_attack()
+		next_attack = now() + randf_range(0.35, 0.6)
+		_set_state("idle")
+		_play(idle_anim, 0.15)
+		loco_anim = idle_anim
+		return
+	if striking and not atk_swooshed:
+		atk_swooshed = true
+		Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.75 if atk_heavy else 0.9)
+	# The blow lands at the middle of the strike: whoever is in reach and in front takes it.
+	# (The clip is for reading the attack; the hit is decided here, as in Vermintide.)
+	if striking and not atk_landed and u >= (w_end + s_end) * 0.5:
+		atk_landed = true
+		_resolve_blow(dist, fwd)
+	if u >= 0.9 or state_t > 4.0:
+		ap.speed_scale = 1.0
+		# after a swing he is open for a moment: no guard, slow on his feet (your turn)
+		_set_state("recover")
+		_play(idle_anim, 0.25)
+		loco_anim = idle_anim
+		# then he looks for the next moment, the quicker the better he is; now and then he
+		# gives ground first (the browser version's cadence)
+		next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
+		if randf() < GuardRules.give_ground_chance(_hurt()):
+			backoff_t = randf_range(0.4, 0.9)
+		Raider.release_token(self)
+	# creep in during the wind-up, step through as the blow falls
+	# (the clips swing in place and fall short otherwise)
+	var lunge := Vector3.ZERO
+	if u < w_end and dist > 1.6:
+		lunge = fwd * 1.6
+	elif striking and u < (w_end + s_end) * 0.5 and dist > 1.35:
+		lunge = fwd * 5.0
+	_idle_move(lunge, dt)
+
+
+## The pace of an authored move at this point of it, in the Stormvermin rhythm: a slow raise that
+## gathers itself at the top (brisk for a light, slow for a heavy), a held beat, then the blow comes
+## fast and faster into the impact, and the follow-through bleeds off.
+func _authored_pace(cur: String, u: float, s_end: float, dt: float) -> float:
+	var mv: Dictionary = AuthoredMoves.MOVES[cur.substr(3)]
+	# the top of the wind-up: the last key before the blow starts (the fully drawn-back pose)
+	var raise_end := _peak_frac(mv)
+	var sp := 1.0
+	if u < raise_end:
+		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * float(T.atk_pace) * (0.8 if arm_hurt_t > 0.0 else 1.0)
+		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
+		sp = base * lerpf(1.0, 0.4 if atk_heavy else 0.6, smoothstep(0.65, 1.0, r))
+	elif hold_left > 0.0:
+		sp = 0.15              # a breath at the top, still moving: never a dead stop
+		hold_left -= dt
+	elif u < s_end:
+		var p := clampf((u - raise_end) / maxf(s_end - raise_end, 0.001), 0.0, 1.0)
+		sp = lerpf(SWING_PACE, SWING_PACE * 1.5, p)
+	else:
+		var q := clampf((u - s_end) / 0.15, 0.0, 1.0)
+		sp = lerpf(1.6, 0.9, q)
+	if atk_heavy and u < raise_end:
+		sp *= HEAVY_SPEEDUP   # only the wind-up is quicker; the fall of the blade stays readable
+	if now() < hitstop_until:
+		sp = 0.0
+	return sp
+
+
+## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps it
+## up if he can; otherwise it comes down when its time is out.
+func _guard_step(fwd: Vector3, dt: float) -> void:
+	if target is Player and (target as Player).feint_at > guard_since:
+		say("Baited")
+		raise_guard(false)
+		no_block_until = now() + 1.0
+		_set_state("idle")
+		_play(idle_anim, 0.15)
+		return
+	if target is Player:
+		var q := target as Player
+		if q.phase == Player.Phase.WINDUP and read_swing != q.swing.hash():
+			read_swing = q.swing.hash()
+			if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
+				block_until = maxf(block_until, now() + float(q.swing.windup) + 0.35)
+	if now() >= block_until:
+		raise_guard(false)
+		_set_state("idle")
+		_play(idle_anim, 0.2)
+	_idle_move(-fwd * 0.3, dt)
+
+
+## He reads you: he sees your blow coming and gets his guard up by his skill, harder the more he is
+## hurt (he is fighting for his life), or steps back out of reach (GuardRules); any wind-up he still
+## has time to answer, from as far as your weapon reaches (a spear's thrust is quick and comes in
+## chains: it often starts while he is still busy with his own swing). A long-held guard he may
+## shove. True if the shove took his turn.
+func _read_your_swing(p: Player, dist: float, fwd: Vector3) -> bool:
+	var left: float = float(p.swing.get("windup", 0.0)) - p.phase_t
+	if p.phase == Player.Phase.WINDUP and left > REACT and dist < float(p.wdef.get("view_reach", 2.2)) + 1.0 and read_swing != p.swing.hash():
+		read_swing = p.swing.hash()
+		if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
+			var lead: float = p.swing.windup - p.phase_t
+			block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05)
+		elif randf() < GuardRules.step_back_chance(skill, _hurt()):
+			_step_back(fwd)
+	if T.get("shoves", false) and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
+		shoved_guard = true
+		if randf() < 0.6:
+			say("Shove")
+			velocity += fwd * 1.5
+			Fx.sound(self, "thud", global_position + fwd + Vector3.UP, -2.0)
+			p.take_shove(self, fwd)
+			return true
+	if not p.guard_up:
+		shoved_guard = false
+	return false
+
+
+## His next short intention between blows (Footwork).
+func _pick_footwork() -> void:
+	var f := Footwork.pick(_dice)
+	step_intent = f.intent
+	if f.turn:
+		circle_dir = -circle_dir
+	if float(f.pace) >= 0.0:
+		step_pace = float(f.pace)
+	circle_flip = now() + float(f.beat)
+
+
+## Where his part in the fight takes him this frame (in SPEED): pressing, flanking, holding off,
+## walking in with his line, harrying; a bandit faced by a raised guard, or anyone short of breath,
+## gives ground; a cut leg makes him limp; he keeps clear of the men around him.
+func _role_move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool, dt: float) -> Vector3:
 	var move := Vector3.ZERO
 	var reach := float(T.reach)
 	if role != _role_was:
 		_role_was = role
 		push = clampf(dist, reach + 0.3, HOLD_FROM)
-	var flanked := _on_flank()
 	if role == "flank" and not flanked and dist < FLANK_FROM:
 		move = _round_the_flank()
 	elif role == "hold" and dist > reach + 0.4:
@@ -1242,92 +1252,66 @@ func _physics_process(dt: float) -> void:
 		move = _press(dist, fwd, right)
 		if role == "captain":
 			move = move.limit_length(1.0)   # a captain comes on at a walk, never a run
-	# a bandit will not trade blows with a man who is ready for him: faced by a raised guard he
-	# gives ground and waits for a better moment; and anyone short of breath gives ground
 	if team.begins_with("bandits") and not boss_voice and target.guard_up and dist < float(T.reach) + 1.9 and backoff_t <= 0.0 and randf() < dt * 1.4:
 		backoff_t = randf_range(0.5, 1.1)
-	var winded := stamina < max_stamina * 0.22
 	if (backoff_t > 0.0 or winded) and dist < reach + 2.5:
 		move = -fwd * 0.7
 		if layout and not layout.walkable_at(Vector2(global_position.x - fwd.x * 1.2, global_position.z - fwd.z * 1.2)):
 			move = right * circle_dir * 0.6   # a wall at his back: round the side instead
-	move *= pace * (0.55 if leg_hurt_t > 0.0 else 1.0)   # a cut leg makes him limp
-	# keep apart from the others
+	move *= pace * (0.55 if leg_hurt_t > 0.0 else 1.0)
 	for f in get_tree().get_nodes_in_group("fighters"):
 		if f != self and f != target and not f.dead:
 			var away: Vector3 = global_position - f.global_position
 			away.y = 0.0
 			if away.length() < 1.3:
 				move += away.normalized() * (1.3 - away.length()) * 1.5
-	_idle_move(move * SPEED, dt)
+	return move
 
-	# ---- pick a moment; punish a staggered or recovering opponent
-	var opening := target.stagger_t > 0.0
-	# each part strikes when it is his to: the one in front whenever he can; a flanker from your side
-	# or back; a holder once he has closed to reach; a waiting man not at all. Any of them when you
-	# are busy with someone else, or he is the last of them.
+
+## Whether it is his part to strike now: the one in front whenever he can; a flanker from your side
+## or back; a holder once he has closed to reach; a waiting man not at all; a harrier once he has
+## come round again. Any of them when you are busy with someone else, or he is the last of them.
+func _may_strike(dist: float, flanked: bool) -> bool:
+	var reach := float(T.reach)
 	var busy := target is Player and (target as Player).phase != Player.Phase.READY
 	var alone := get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
-	var allowed := true
 	match role:
 		"wait":
-			allowed = alone
+			return alone
 		"hold", "line":
-			allowed = dist <= reach + 0.5 or busy or alone
+			return dist <= reach + 0.5 or busy or alone
 		"captain":
-			allowed = dist <= reach + 0.5 or line_guards == 0 or alone
+			return dist <= reach + 0.5 or line_guards == 0 or alone
 		"flank":
-			allowed = flanked or busy or alone
+			return flanked or busy or alone
 		"harry":
-			allowed = now() >= harry_until
-	var giving_ground := (backoff_t > 0.0 or winded) and not opening
-	if allowed and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
-		atk_heavy = randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()   # a levy has no heavy
-		if role == "harry":
-			harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
-			circle_dir = -circle_dir
-		spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))   # his swing costs him breath too
-		atk_feint = randf() < float(T.get("feint", 0.0))
-		# the held beat at the top: a little longer for heavies, never quite the same twice
-		# heavies hold at the top for a long beat; lights barely pause
-		hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0
-		atk_landed = false
-		atk_swooshed = false
+			return now() >= harry_until
+	return true
 
-		_set_state("attack")
-		var pool: Array = T.heavy if atk_heavy else T.light
-		var anim: String = pool[randi() % pool.size()]
-		_play(anim, 0.25, 1.0)
-		# the tell: a shout, and for a heavy a glint along the blade
-		var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and randf() < unblockable_chance)
-		atk_unblockable = no_block
-		voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
-		if atk_heavy:
-			# the heavy's tell: the weapon flares (gold: block or parry it; red: unblockable, dodge)
-			glint = OmniLight3D.new()
-			glint.light_color = Color(1.0, 0.12, 0.06) if no_block else Color(1.0, 0.72, 0.3)
-			glint.light_energy = 7.0 if no_block else 5.0
-			glint.omni_range = 2.5
-			glint.light_volumetric_fog_energy = 3.0
-			sword.add_child(glint)
-			glint.position = (sword.get_node("Tip") as Node3D).position * 0.92   # at the weapon's head
-			var flare := MeshInstance3D.new()
-			var fm := SphereMesh.new()
-			fm.radius = 0.09
-			fm.height = 0.18
-			flare.mesh = fm
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.albedo_color = glint.light_color
-			mat.emission_enabled = true
-			mat.emission = glint.light_color
-			mat.emission_energy_multiplier = 8.0
-			flare.material_override = mat
-			glint.add_child(flare)
-			var tw := create_tween().set_loops(4)
-			tw.tween_property(flare, "scale", Vector3.ONE * 1.8, 0.12)
-			tw.tween_property(flare, "scale", Vector3.ONE * 0.8, 0.12)
-		next_attack = now() + 99.0
+
+## He commits to a blow: a heavy now and then (more for a breaker or a harrier; a levy has none), a
+## feint by his kind, the breath it costs him, and the tell: a shout, and for a heavy a flare along
+## the weapon (Fx.heavy_glint).
+func _start_attack() -> void:
+	atk_heavy = randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
+	if role == "harry":
+		harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
+		circle_dir = -circle_dir
+	spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))
+	atk_feint = randf() < float(T.get("feint", 0.0))
+	hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0   # the held beat at the top of a heavy
+	atk_landed = false
+	atk_swooshed = false
+	_set_state("attack")
+	var pool: Array = T.heavy if atk_heavy else T.light
+	var anim: String = pool[randi() % pool.size()]
+	_play(anim, 0.25, 1.0)
+	var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and randf() < unblockable_chance)
+	atk_unblockable = no_block
+	voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
+	if atk_heavy:
+		glint = Fx.heavy_glint(sword, no_block)
+	next_attack = now() + 99.0
 
 
 # ------------------------------------------------------------------ his part in the fight

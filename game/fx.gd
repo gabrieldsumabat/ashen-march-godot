@@ -1,6 +1,7 @@
 class_name Fx
 extends RefCounted
-## Impact effects: blood spurts, and the sounds of blows (laid together from the bank: Sounds).
+## Impact effects: blood spurts, the sounds of blows (laid together from the bank: Sounds), and
+## the flare along an enemy's weapon that tells you a heavy is coming.
 
 
 static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void:
@@ -108,3 +109,32 @@ static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, p
 			name = "swing_light" if pitch > 1.1 else ("swing_heavy" if pitch < 0.85 else "swing")
 			p = 1.0
 		Sounds.at(where, name, at, volume_db + float(layer[1]), FIGHT_REACH, p)
+
+
+## A heavy's tell: the weapon flares at its head, gold for a blow you can block or parry, red for
+## one no guard stops (dodge it). Returns the light, which the swinger frees once the blow falls.
+static func heavy_glint(weapon: Sword, unblockable: bool) -> OmniLight3D:
+	var glint := OmniLight3D.new()
+	glint.light_color = Color(1.0, 0.12, 0.06) if unblockable else Color(1.0, 0.72, 0.3)
+	glint.light_energy = 7.0 if unblockable else 5.0
+	glint.omni_range = 2.5
+	glint.light_volumetric_fog_energy = 3.0
+	weapon.add_child(glint)
+	glint.position = (weapon.get_node("Tip") as Node3D).position * 0.92
+	var flare := MeshInstance3D.new()
+	var fm := SphereMesh.new()
+	fm.radius = 0.09
+	fm.height = 0.18
+	flare.mesh = fm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = glint.light_color
+	mat.emission_enabled = true
+	mat.emission = glint.light_color
+	mat.emission_energy_multiplier = 8.0
+	flare.material_override = mat
+	glint.add_child(flare)
+	var tw := glint.create_tween().set_loops(4)
+	tw.tween_property(flare, "scale", Vector3.ONE * 1.8, 0.12)
+	tw.tween_property(flare, "scale", Vector3.ONE * 0.8, 0.12)
+	return glint

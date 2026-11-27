@@ -535,11 +535,45 @@ func _start_light() -> bool:
 
 
 func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
+	var blow := _blow_of(entry, heavy, speed)
+	var family := str(Progress.FAMILY.get(weapon_id, ""))
+	if not _pay_breath(heavy, family):
+		blow.speed = float(blow.speed) * 1.3   # out of breath: you swing slow and leave yourself open
+	speed = float(blow.speed)
+	var blow_type := str(blow.type)
+	var kind: String = entry.cut
+	swing = {
+		"kind": kind, "keys": CUTS.get(kind, []), "heavy": heavy, "dmg": blow.dmg,
+		"cleave": int(entry.get("cleave", 1)) + (int(mods.get("cleave", 0)) if heavy else 0), "stagger": float(entry.get("stagger", 0.6)),
+		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or blow_type == "pierce",
+		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "pen": blow.pen,
+		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
+		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
+		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
+		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
+		"follow": (0.1 + 0.05 * float(wdef.get("weight", 1.0))) * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT * (1.0 + ARM_WEAK * int(blow.arms)),
+	}
+	if (swing.keys as Array).size() == 3:
+		swing.keys = _sure_grips(swing.keys)
+	swing.backhand = BACKHANDS.has(kind)
+	if swing.backhand:
+		swing.keys = _backhand_grips(swing.keys)
+	swing.roll = _strike_roll()
+	hits_this_swing = 0
+	pose_from = _current_pose()
+	drag = 1.0
+
+
+## The blow a swing will deal: its harm, its pace, how it wounds (cut, pierce or blunt: BlowRules) and
+## how much armour it ignores. The moveset's numbers, scaled by the weapon you carry and its edge, a
+## bad arm, a riposte, and what you have learned (Progress.mods): harm, heavier heavies, quicker
+## lights, the weapon family's skill.
+func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	var arms := body.arms_bad() if body else 0
 	if body and body.arm_bad("right"):
 		speed *= 1.0 + ARM_SLOW   # as the browser version: a ruined right arm strikes a fifth slower
 	var dmg := float(entry.dmg) * (1.0 - ARM_WEAK * arms)
-	var blow_type := str(wdef.get("type", "cut"))   # cut, pierce or blunt (BlowRules)
+	var blow_type := str(wdef.get("type", "cut"))
 	var pen := 0.0
 	if weapon_item and RIG_REF.has(weapon_id):
 		var own := weapon_item.def()
@@ -553,80 +587,70 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		dmg *= 1.3 + float(mods.get("riposte", 0.0))
 		riposte_t = 0.0
 		say("Riposte")
-	# what you have learned (Progress.mods): harm, heavier heavies, quicker lights, the weapon family's skill
 	var family := str(Progress.FAMILY.get(weapon_id, ""))
 	dmg *= float(mods.get("harm", 1.0)) * (float(mods.get("heavy_harm", 1.0)) if heavy else 1.0)
 	speed *= (1.0 if heavy else float(mods.get("light_speed", 1.0))) * float((mods.get("swing", {}) as Dictionary).get(family, 1.0))
-	# breath: every swing costs it, by the weapon (GuardRules), a heavy more than twice a light; out of
-	# breath, you swing slow and leave yourself open
+	return {"dmg": dmg, "speed": speed, "type": blow_type, "pen": pen, "arms": arms}
+
+
+## Every swing costs breath by the weapon (GuardRules), a heavy more than twice a light, less with the
+## weapon family's skill; a charged heavy replaces the light it grew from. False if you were out of
+## breath for it.
+func _pay_breath(heavy: bool, family: String) -> bool:
 	var cost := GuardRules.swing_cost(_weapon_stam(), heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
 	gain("vigor", 0.2)
 	if heavy and phase == Phase.WINDUP:
-		stamina = minf(max_stamina, stamina + last_cost)   # a charged heavy replaces the light it grew from
-	if stamina < cost:
-		speed *= 1.3
+		stamina = minf(max_stamina, stamina + last_cost)
+	var had := stamina >= cost
+	if not had:
 		say("Out of breath")
 	spend(cost)
 	last_cost = cost
-	var kind: String = entry.cut
-	swing = {
-		"kind": kind, "keys": CUTS.get(kind, []), "heavy": heavy, "dmg": dmg,
-		"cleave": int(entry.get("cleave", 1)) + (int(mods.get("cleave", 0)) if heavy else 0), "stagger": float(entry.get("stagger", 0.6)),
-		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or blow_type == "pierce",
-		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "pen": pen,
-		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
-		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
-		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
-		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
-		"follow": (0.1 + 0.05 * float(wdef.get("weight", 1.0))) * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT * (1.0 + ARM_WEAK * arms),
-	}
-	if (swing.keys as Array).size() == 3:
-		# where the grip rule is poorly defined at a key (the blade nearly along the knuckles'
-		# reference), take the impact's grip turned with the blade instead: the fist turns only as
-		# much as the blade does
-		var ks: Array = []
-		for kk in swing.keys:
-			ks.append((kk as Dictionary).duplicate())
-		var d1: Vector3 = (ks[1].dir as Vector3).normalized()
-		var q1 := _hand_basis(d1).get_rotation_quaternion()
-		for i in [0, 2]:
-			var di: Vector3 = (ks[i].dir as Vector3).normalized()
-			if _grip_sureness(di) < GRIP_SURE:
-				ks[i].q = Quaternion(d1, di) * q1
-		swing.keys = ks
-	swing.backhand = BACKHANDS.has(kind)
-	if swing.backhand:
-		# a backhand: the fist takes its grip at the impact and holds it through the whole cut,
-		# turning only as much as the blade does, so the sword travels straight instead of wheeling.
-		# The knuckles point straight on from the shoulder, so the wrist stays in line with the
-		# forearm (never bent back on itself) and the edge on the knuckle side leads the cut.
-		var kb: Array = []
-		var k1: Dictionary = (swing.keys as Array)[1]
-		var d1: Vector3 = (k1.dir as Vector3).normalized()
-		var q1 := _hand_basis(d1).get_rotation_quaternion()
-		var along := (k1.pos as Vector3) - SHOULDER
-		var kx := along - d1 * along.dot(d1)
-		if kx.length() > 0.05:
-			kx = kx.normalized()
-			q1 = Basis(kx, d1, kx.cross(d1).normalized()).get_rotation_quaternion()
-		for kk in swing.keys:
-			var k2 := (kk as Dictionary).duplicate()
-			k2.q = Quaternion(d1, (k2.dir as Vector3).normalized()) * q1
-			kb.append(k2)
-		# the follow-through's end: as the blade comes round past the hand the fist turns with the
-		# forearm too, so the wrist finishes in line instead of bent across it
-		var k_end: Dictionary = kb[2]
-		var d2: Vector3 = (k_end.dir as Vector3).normalized()
-		var along2 := (k_end.pos as Vector3) - SHOULDER
-		var kx2 := along2 - d2 * along2.dot(d2)
-		if kx2.length() > 0.05:
-			kx2 = kx2.normalized()
-			k_end.q = Basis(kx2, d2, kx2.cross(d2).normalized()).get_rotation_quaternion()
-		swing.keys = kb
-	swing.roll = _strike_roll()
-	hits_this_swing = 0
-	pose_from = _current_pose()
-	drag = 1.0
+	return had
+
+
+## Where the grip rule is poorly defined at a key (the blade nearly along the knuckles' reference),
+## the impact's grip turned with the blade instead: the fist turns only as much as the blade does.
+func _sure_grips(keys: Array) -> Array:
+	var ks: Array = []
+	for kk in keys:
+		ks.append((kk as Dictionary).duplicate())
+	var d1: Vector3 = (ks[1].dir as Vector3).normalized()
+	var q1 := _hand_basis(d1).get_rotation_quaternion()
+	for i in [0, 2]:
+		var di: Vector3 = (ks[i].dir as Vector3).normalized()
+		if _grip_sureness(di) < GRIP_SURE:
+			ks[i].q = Quaternion(d1, di) * q1
+	return ks
+
+
+## A backhand: the fist takes its grip at the impact and holds it through the whole cut, turning only
+## as much as the blade does, so the sword travels straight instead of wheeling. The knuckles point
+## straight on from the shoulder, so the wrist stays in line with the forearm (never bent back on
+## itself) and the edge on the knuckle side leads the cut. At the follow-through's end, as the blade
+## comes round past the hand, the fist turns with the forearm too, so the wrist finishes in line.
+func _backhand_grips(keys: Array) -> Array:
+	var kb: Array = []
+	var k1: Dictionary = keys[1]
+	var d1: Vector3 = (k1.dir as Vector3).normalized()
+	var q1 := _hand_basis(d1).get_rotation_quaternion()
+	var along := (k1.pos as Vector3) - SHOULDER
+	var kx := along - d1 * along.dot(d1)
+	if kx.length() > 0.05:
+		kx = kx.normalized()
+		q1 = Basis(kx, d1, kx.cross(d1).normalized()).get_rotation_quaternion()
+	for kk in keys:
+		var k2 := (kk as Dictionary).duplicate()
+		k2.q = Quaternion(d1, (k2.dir as Vector3).normalized()) * q1
+		kb.append(k2)
+	var k_end: Dictionary = kb[2]
+	var d2: Vector3 = (k_end.dir as Vector3).normalized()
+	var along2 := (k_end.pos as Vector3) - SHOULDER
+	var kx2 := along2 - d2 * along2.dot(d2)
+	if kx2.length() > 0.05:
+		kx2 = kx2.normalized()
+		k_end.q = Basis(kx2, d2, kx2.cross(d2).normalized()).get_rotation_quaternion()
+	return kb
 
 
 func _release_heavy() -> void:
@@ -980,41 +1004,12 @@ func _swing_kind() -> String:
 
 
 func _move(dt: float) -> void:
-	crouching = (not bot) and not frozen and Input.is_action_pressed("crouch")
-	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
-	# winded, as in the browser version: run your breath out and you walk until it is back past
-	# WINDED_UNTIL (no stutter between running and walking while Shift is held)
-	if stamina <= 0.0 and mods.get("second_wind", false) and not _second_wind:
-		_second_wind = true
-		stamina = max_stamina * 0.5
-		say("Second wind")
-	if stamina <= 0.0:
-		winded = true
-	elif stamina > WINDED_UNTIL:
-		winded = false
-	sprinting = wants_run and not winded
+	_run_or_walk()
 	var felt_kg := maxf(0.0, load_kg - free_kg)   # what your load is to you, past what your strength makes nothing of
 	if sprinting:
 		spend(RUN_BREATH * Burden.breath(felt_kg) * dt)
 		gain("vigor", 0.25 * dt)
-	var speed := (CROUCH if crouching else (RUN * float(mods.get("run", 1.0)) if sprinting else WALK)) * Burden.pace(felt_kg)
-	if busy:
-		speed *= 0.5
-	if body:
-		speed *= maxf(0.4, 1.0 - LEG_SLOW * body.legs_bad())
-	var backwards := _wish_dir().dot(Vector3(facing().x, 0, facing().z).normalized()) < -0.3
-	speed *= GuardRules.footwork(_swing_kind(), weapon_kg(), backwards)
-	if guard_up:
-		speed *= 0.7
-	if stagger_t > 0.0:
-		speed *= 0.35
-	elif stumble_t > 0.0:
-		speed *= STUNNED_FEET   # finding your feet after a blow on the guard
-	if leg_hurt_t > 0.0:
-		leg_hurt_t -= dt
-		speed *= 0.7
-	var wish := _wish_dir()
-	var target := wish * speed
+	var target := _wish_dir() * _pace(felt_kg, dt)
 	# weight has momentum: the more you carry, the longer to get going, to stop and to turn
 	var rate := Burden.accel(load_kg) if target.length() > walk_vel.length() else Burden.decel(load_kg)
 	if not is_on_floor():
@@ -1039,6 +1034,53 @@ func _move(dt: float) -> void:
 	else:
 		velocity.y -= 14.0 * dt
 	move_and_slide()
+	_touch_down(dt)
+	var eye := EYE - (0.55 if crouching else 0.0)
+	head.position.y = lerp(head.position.y, eye, 1.0 - pow(0.0001, dt))
+
+
+## Crouching, or running with Shift. Winded, as in the browser version: run your breath out and you
+## walk until it is back past WINDED_UNTIL (no stutter between running and walking while Shift is
+## held); Second Wind gives half of it back once a raid.
+func _run_or_walk() -> void:
+	crouching = (not bot) and not frozen and Input.is_action_pressed("crouch")
+	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
+	if stamina <= 0.0 and mods.get("second_wind", false) and not _second_wind:
+		_second_wind = true
+		stamina = max_stamina * 0.5
+		say("Second wind")
+	if stamina <= 0.0:
+		winded = true
+	elif stamina > WINDED_UNTIL:
+		winded = false
+	sprinting = wants_run and not winded
+
+
+## How fast you go this frame: crouched, walking or running, slowed by your load (Burden), by binding
+## a wound, by bad legs, by a swing's footwork (GuardRules), by your guard, a stagger or finding
+## your feet, and by a cut leg.
+func _pace(felt_kg: float, dt: float) -> float:
+	var speed := (CROUCH if crouching else (RUN * float(mods.get("run", 1.0)) if sprinting else WALK)) * Burden.pace(felt_kg)
+	if busy:
+		speed *= 0.5
+	if body:
+		speed *= maxf(0.4, 1.0 - LEG_SLOW * body.legs_bad())
+	var backwards := _wish_dir().dot(Vector3(facing().x, 0, facing().z).normalized()) < -0.3
+	speed *= GuardRules.footwork(_swing_kind(), weapon_kg(), backwards)
+	if guard_up:
+		speed *= 0.7
+	if stagger_t > 0.0:
+		speed *= 0.35
+	elif stumble_t > 0.0:
+		speed *= STUNNED_FEET   # finding your feet after a blow on the guard
+	if leg_hurt_t > 0.0:
+		leg_hurt_t -= dt
+		speed *= 0.7
+	return speed
+
+
+## Coming down after a jump or a fall: the thump of your feet, harder the further you fell.
+func _touch_down(dt: float) -> void:
 	if is_on_floor():
 		if _air_t >= LAND_AFTER:
 			_landed(_fall_speed)
@@ -1047,8 +1089,6 @@ func _move(dt: float) -> void:
 	else:
 		_air_t += dt
 		_fall_speed = maxf(_fall_speed, -velocity.y)
-	var eye := EYE - (0.55 if crouching else 0.0)
-	head.position.y = lerp(head.position.y, eye, 1.0 - pow(0.0001, dt))
 
 
 func _camera_feel(dt: float) -> void:
@@ -1093,79 +1133,17 @@ func _swing(dt: float) -> void:
 			arms_rig.off_hand_at = _off_hand()
 	match phase:
 		Phase.READY:
-			guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 7.0)   # about 0.14 s to raise
-			var idle := READY_POSE.duplicate()
-			idle.pos = idle.pos + Vector3(0, sin(now() * 1.7) * 0.006, 0)
-			var stand := _lerp_pose(idle, GUARD_POSE, _ease(guard_blend))
-			if settle_t > 0.0:
-				settle_t -= dt
-				stand = _lerp_pose(pose_from, stand, _ease(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
-			_apply_pose(stand)
-			if arms_rig and OFF_HAND_GUARD.has(weapon_id) and shield_on_arm == null:
-				# blocking: the off hand slides up onto the blade (half-sword) instead of reaching across
-				arms_rig.off_hand_at = lerpf(OFF_HAND[weapon_id], OFF_HAND_GUARD[weapon_id], _ease(guard_blend))
-			if buffer_t > 0.0 and stagger_t <= 0.0 and stumble_t <= 0.0 and not guard_up:
-				buffer_t = 0.0
-				_start_light()
+			_at_the_ready(dt)
 		Phase.WINDUP:
-			# heavy to get moving, rising a touch past the top before settling into it (anticipation)
-			var top := _lerp_pose(pose_from, swing.keys[0], _ease(u))
-			top.pos = (pose_from.pos as Vector3).lerp(swing.keys[0].pos, _ease_back(u, ANTICIPATION * _weight()))
-			_apply_pose(top)
-			if u >= 1.0:
-				if attack_held and not released_early:
-					# still held: this becomes a charged heavy
-					var hchain: Array = wdef.heavy
-					heavy_i = (heavy_i + 1) % hchain.size()
-					_begin_swing(hchain[heavy_i], true, 1.0)
-					_enter(Phase.CHARGE, 0.25)
-				else:
-					_enter(Phase.STRIKE, swing.strike)
+			_winding_up(u)
 		Phase.CHARGE:
-			var drawn := (swing.keys[0] as Dictionary).duplicate()
-			# drawn back a little further while held (not toward the face), trembling with the strain
-			drawn.pos = drawn.pos + Vector3(0.04, 0.05, 0.03) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
-			var e := _ease_out(minf(phase_t / 0.25, 1.0))
-			var held := _lerp_pose(pose_from, drawn, e)
-			# a heavy that starts on the other side from the light wind-up it grew out of crosses low
-			# in front of the chest, not over the top of the view
-			if (pose_from.pos as Vector3).x * (drawn.pos as Vector3).x < 0.0:
-				held.pos = (held.pos as Vector3) + Vector3(0.0, -0.3, -0.12) * sin(PI * e)
-			_apply_pose(held)
-			if not attack_held and phase_t >= 0.2:
-				_release_heavy()
+			_charging()
 		Phase.STRIKE:
-			# one continuous arc, swung like a person swings: speed builds into the blow, peaks as it
-			# meets the target (the middle of the arc), and bleeds away through the follow-through
-			var k: Array = swing.keys
-			var t := _swing_curve(u)
-			_apply_pose(_arc(k[0], k[1], k[2], t, _whip(t)))
-			for h in sweep.step(get_world_3d().direct_space_state):
-				_land(h)
-			if phase == Phase.STRIKE and u >= 1.0:
-				_enter(Phase.FOLLOW, swing.follow)
+			_striking(u)
 		Phase.FOLLOW:
-			# the weapon's momentum carries the arm on past the end of the cut, and it settles back
-			# (the window to chain the next blow)
-			var k2: Array = swing.keys
-			var end := _arc(k2[0], k2[1], k2[2], 1.0)
-			var on := ((k2[2].pos as Vector3) - (k2[1].pos as Vector3)).normalized()
-			end.pos = (end.pos as Vector3) + on * CARRY * _weight() * sin(u * PI)
-			_apply_pose(end)
-			if u >= 1.0:
-				pose_from = _current_pose()
-				_enter(Phase.RECOVER, swing.recover)
+			_following_through(u)
 		Phase.RECOVER:
-			# back to the ready on a natural arc: the weight drops a little on the way, not a straight line
-			var back := _lerp_pose(pose_from, READY_POSE, _ease(u))
-			back.pos = (back.pos as Vector3) + Vector3(0.0, -RECOVER_DIP * _weight(), 0.02) * sin(u * PI)
-			_apply_pose(back)
-			chain_reset = 0.5
-			if buffer_t > 0.0:
-				buffer_t = 0.0
-				_start_light()
-			elif u >= 1.0:
-				_enter(Phase.READY, 0.0)
+			_recovering(u)
 		Phase.RECOIL:
 			var back := READY_POSE.duplicate()
 			back.pos = back.pos + Vector3(0.12, 0.1, 0.15) * sin(u * PI)
@@ -1174,17 +1152,112 @@ func _swing(dt: float) -> void:
 				pose_from = _current_pose()
 				_enter(Phase.RECOVER, 0.15)
 		Phase.PUSH:
-			var t2 := sin(minf(u * 1.4, 1.0) * PI)
-			_apply_pose(_lerp_pose(GUARD_POSE, PUSH_POSE, t2))
-			if phase_t - dt < 0.08 and phase_t >= 0.08:
-				_do_push_hit()
-			if u >= 1.0:
-				if attack_held:
-					# push attack
-					_begin_swing(wdef.push_attack, false, 0.8)
-					_enter(Phase.STRIKE, swing.strike)
-				else:
-					_enter(Phase.READY, 0.0)
+			_pushing(u, dt)
+
+
+## At the ready, the guard coming up or down (about 0.14 s to raise), easing out of a cancelled swing;
+## a blow asked for while busy comes now.
+func _at_the_ready(dt: float) -> void:
+	guard_blend = move_toward(guard_blend, 1.0 if guard_up else 0.0, dt * 7.0)
+	var idle := READY_POSE.duplicate()
+	idle.pos = idle.pos + Vector3(0, sin(now() * 1.7) * 0.006, 0)
+	var stand := _lerp_pose(idle, GUARD_POSE, _ease(guard_blend))
+	if settle_t > 0.0:
+		settle_t -= dt
+		stand = _lerp_pose(pose_from, stand, _ease(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
+	_apply_pose(stand)
+	if arms_rig and OFF_HAND_GUARD.has(weapon_id) and shield_on_arm == null:
+		# blocking: the off hand slides up onto the blade (half-sword) instead of reaching across
+		arms_rig.off_hand_at = lerpf(OFF_HAND[weapon_id], OFF_HAND_GUARD[weapon_id], _ease(guard_blend))
+	if buffer_t > 0.0 and stagger_t <= 0.0 and stumble_t <= 0.0 and not guard_up:
+		buffer_t = 0.0
+		_start_light()
+
+
+## The wind-up: heavy to get moving, rising a touch past the top before settling into it
+## (anticipation). Still held at the top, it becomes a charged heavy.
+func _winding_up(u: float) -> void:
+	var top := _lerp_pose(pose_from, swing.keys[0], _ease(u))
+	top.pos = (pose_from.pos as Vector3).lerp(swing.keys[0].pos, _ease_back(u, ANTICIPATION * _weight()))
+	_apply_pose(top)
+	if u < 1.0:
+		return
+	if attack_held and not released_early:
+		var hchain: Array = wdef.heavy
+		heavy_i = (heavy_i + 1) % hchain.size()
+		_begin_swing(hchain[heavy_i], true, 1.0)
+		_enter(Phase.CHARGE, 0.25)
+	else:
+		_enter(Phase.STRIKE, swing.strike)
+
+
+## A heavy held back: drawn a little further (not toward the face), trembling with the strain; one
+## that starts on the other side from the light wind-up it grew out of crosses low in front of the
+## chest, not over the top of the view. Let go, it falls.
+func _charging() -> void:
+	var drawn := (swing.keys[0] as Dictionary).duplicate()
+	drawn.pos = drawn.pos + Vector3(0.04, 0.05, 0.03) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
+	var e := _ease_out(minf(phase_t / 0.25, 1.0))
+	var held := _lerp_pose(pose_from, drawn, e)
+	if (pose_from.pos as Vector3).x * (drawn.pos as Vector3).x < 0.0:
+		held.pos = (held.pos as Vector3) + Vector3(0.0, -0.3, -0.12) * sin(PI * e)
+	_apply_pose(held)
+	if not attack_held and phase_t >= 0.2:
+		_release_heavy()
+
+
+## The blow: one continuous arc, swung like a person swings: speed builds into the blow, peaks as it
+## meets the target (the middle of the arc), and bleeds away through the follow-through.
+func _striking(u: float) -> void:
+	var k: Array = swing.keys
+	var t := _swing_curve(u)
+	_apply_pose(_arc(k[0], k[1], k[2], t, _whip(t)))
+	for h in sweep.step(get_world_3d().direct_space_state):
+		_land(h)
+	if phase == Phase.STRIKE and u >= 1.0:
+		_enter(Phase.FOLLOW, swing.follow)
+
+
+## The weapon's momentum carries the arm on past the end of the cut, and it settles back (the window
+## to chain the next blow).
+func _following_through(u: float) -> void:
+	var k: Array = swing.keys
+	var end := _arc(k[0], k[1], k[2], 1.0)
+	var on := ((k[2].pos as Vector3) - (k[1].pos as Vector3)).normalized()
+	end.pos = (end.pos as Vector3) + on * CARRY * _weight() * sin(u * PI)
+	_apply_pose(end)
+	if u >= 1.0:
+		pose_from = _current_pose()
+		_enter(Phase.RECOVER, swing.recover)
+
+
+## Back to the ready on a natural arc (the weight drops a little on the way, not a straight line), or
+## straight into the next blow if one was asked for.
+func _recovering(u: float) -> void:
+	var back := _lerp_pose(pose_from, READY_POSE, _ease(u))
+	back.pos = (back.pos as Vector3) + Vector3(0.0, -RECOVER_DIP * _weight(), 0.02) * sin(u * PI)
+	_apply_pose(back)
+	chain_reset = 0.5
+	if buffer_t > 0.0:
+		buffer_t = 0.0
+		_start_light()
+	elif u >= 1.0:
+		_enter(Phase.READY, 0.0)
+
+
+## A shove with the guard; held on, it becomes the push attack.
+func _pushing(u: float, dt: float) -> void:
+	var t := sin(minf(u * 1.4, 1.0) * PI)
+	_apply_pose(_lerp_pose(GUARD_POSE, PUSH_POSE, t))
+	if phase_t - dt < 0.08 and phase_t >= 0.08:
+		_do_push_hit()
+	if u < 1.0:
+		return
+	if attack_held:
+		_begin_swing(wdef.push_attack, false, 0.8)
+		_enter(Phase.STRIKE, swing.strike)
+	else:
+		_enter(Phase.READY, 0.0)
 
 
 func _land(h: Dictionary) -> void:
