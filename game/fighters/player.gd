@@ -36,6 +36,7 @@ const RUN_BREATH := 4.5
 const WINDED_UNTIL := 12.5      # run your breath out and you cannot run again until it is back past this
 const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (GuardRules)
 const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
+const WINDED_SWING := 1.3   # out of breath, a blow and its recovery take this much longer
 
 # your blows
 const ARM_SLOW := 0.2    # a broken or ruined right arm makes your blows this much slower
@@ -186,7 +187,6 @@ var attack_held := false
 var released_early := false
 var buffer_t := 0.0
 var hits_this_swing := 0
-var last_cost := 0.0
 var feint_at := -100.0
 var ready_pose := {"pos": Vector3(0.27, -0.3, -0.42), "dir": Vector3(-0.25, 0.85, -0.35)}
 var guard_pose := {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)}
@@ -528,9 +528,6 @@ func _start_light() -> bool:
 
 func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 	var blow := _blow_of(entry, heavy, speed)
-	var family := str(Progress.FAMILY.get(weapon_id, ""))
-	if not _pay_breath(heavy, family):
-		blow.speed = float(blow.speed) * 1.3   # out of breath: you swing slow and leave yourself open
 	speed = float(blow.speed)
 	var blow_type := str(blow.type)
 	var kind: String = entry.cut
@@ -585,19 +582,17 @@ func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	return {"dmg": dmg, "speed": speed, "type": blow_type, "pen": pen, "arms": arms}
 
 
-## Every swing costs breath by the weapon (GuardRules), a heavy more than twice a light, less with the
-## weapon family's skill; a charged heavy replaces the light it grew from. False if you were out of
-## breath for it.
-func _pay_breath(heavy: bool, family: String) -> bool:
-	var cost := GuardRules.swing_cost(_weapon_stam(), heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
+## A blow costs its breath as it falls, by the weapon (GuardRules): a heavy more than twice a light,
+## less with the weapon family's skill. Winding up, holding a heavy and feinting cost nothing. False
+## if you were out of breath for it.
+func _pay_breath() -> bool:
+	var family := str(Progress.FAMILY.get(weapon_id, ""))
+	var cost := GuardRules.swing_cost(_weapon_stam(), swing.heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
 	gain("vigor", 0.2)
-	if heavy and phase == Phase.WINDUP:
-		stamina = minf(max_stamina, stamina + last_cost)
 	var had := stamina >= cost
 	if not had:
 		say("Out of breath")
 	spend(cost)
-	last_cost = cost
 	return had
 
 
@@ -713,6 +708,11 @@ func dodge(dir: Vector3) -> void:
 
 func _enter(p: Phase, length: float) -> void:
 	if p == Phase.STRIKE:
+		if not _pay_breath():
+			# out of breath: the blow and what follows it come slow, and leave you open
+			length *= WINDED_SWING
+			swing.follow = float(swing.follow) * WINDED_SWING
+			swing.recover = float(swing.recover) * WINDED_SWING
 		sweep.begin()
 		if swing.get("lunge", 0.0) > 0.0:
 			dodge_vel = facing() * float(swing.lunge)
