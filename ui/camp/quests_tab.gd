@@ -75,8 +75,8 @@ func _card(q: Dictionary) -> Control:
 	if q.get("daily", false):
 		top.add_child(UiKit.label("today", 12, Palette.EMBER))
 	top.add_child(UiKit.spacer())
-	top.add_child(UiKit.label(TraderDb.get_trader(q.by).name, 13, giver))
 	top.add_child(UiKit.label(state.to_upper(), 12, state_col))
+	top.add_child(_talk_button(q))
 	v.add_child(top)
 	if state == "locked":
 		var why := UiKit.hbox(5)
@@ -92,13 +92,20 @@ func _card(q: Dictionary) -> Control:
 	v.add_child(_reward_row(q.reward, q.id))
 	if state == "ready":
 		var claim := UiKit.button("Claim", Palette.GOOD, 15)
-		claim.pressed.connect(func() -> void:
-			if camp.quests.claim(q.id, camp):
-				screen.toast("%s: done." % q.name, Palette.GOLD)
-				Game.save()
-			screen.refresh())
+		claim.pressed.connect(func() -> void: screen.claim_quest(str(q.id)))
 		v.add_child(claim)
 	return card
+
+
+## The giver's face and name: press to hear them tell it (CampScreen.talk_quest).
+func _talk_button(q: Dictionary) -> Control:
+	var h := UiKit.hbox(6)
+	h.add_child(TraderFace.make(q.by, 30))
+	var b := UiKit.button(TraderDb.get_trader(q.by).name, Palette.trader(q.by).darkened(0.2), 13)
+	b.tooltip_text = "Hear %s tell it" % TraderDb.get_trader(q.by).name
+	b.pressed.connect(func() -> void: screen.talk_quest(q))
+	h.add_child(b)
+	return h
 
 
 ## A quest's objectives, each an icon in its state's colour, what it asks, and progress pips.

@@ -68,6 +68,11 @@ func _ready() -> void:
 	elif not camp.flags.get("intro_seen", false):
 		if not Args.has("--no-intro"):
 			show_intro()
+	if Args.given("--talk"):
+		var who := Args.text("--talk")
+		talk(who, PeopleDb.person(who).greet.first + PeopleDb.person(who).greet.morning)
+	elif _overlay == null:
+		_introduce()
 
 
 func refresh() -> void:
@@ -226,7 +231,8 @@ func _close_button(v: VBoxContainer, text := "Carry on") -> void:
 	b.pressed.connect(func() -> void:
 		_overlay.queue_free()
 		_overlay = null
-		refresh())
+		refresh()
+		_introduce())
 	v.add_child(b)
 
 
@@ -376,3 +382,67 @@ func _cellar_sound() -> void:
 	var amb := Ambience.new()
 	amb.state_of = func() -> Dictionary: return {"hollow": 1.0, "shelter": 1.0, "fire": 0.8, "wind": 0.25}
 	add_child(amb)
+
+
+# ------------------------------------------------------------------ the traders talking
+
+## A trader talks to you over the camp (Conversation): their lines, then what follows them.
+func talk(who: String, said: Array, after: Control = null) -> Conversation:
+	return Conversation.open(self, who, said, after)
+
+
+## A quest told by its giver: what they ask (or, done, how it went), then its objectives and, when
+## it is ready, the Claim button; a quest still waiting on its trader cannot be talked over.
+func talk_quest(q: Dictionary) -> void:
+	var state := camp.quests.state(q, camp)
+	if not camp.trade.is_unlocked(q.by, camp):
+		toast(camp.quests.lock_reason(q, camp), Palette.COLD)
+		return
+	if state == "done":
+		talk(q.by, Talk.quest(q, "done"))
+		return
+	var after := UiKit.vbox(8)
+	if state == "locked":
+		after.add_child(UiKit.label(camp.quests.lock_reason(q, camp), 14, Palette.COLD, true))
+	else:
+		after.add_child(QuestsTab.objectives(q, camp))
+		if q.has("teaches"):
+			after.add_child(UiKit.label(str(q.teaches), 13, Palette.COLD, true))
+	var begun := state == "active" and camp.quests.objective_progress(q, 0, camp).x > 0
+	var said: Array = PeopleDb.person(q.by).greet.ready if state == "ready" else Talk.quest(q, "nudge" if begun else "offer")
+	var c := talk(q.by, said, after)
+	var row := UiKit.hbox(10)
+	if state == "ready":
+		var claim := UiKit.act("Claim", "", Palette.GOLD, 15)
+		claim.pressed.connect(func() -> void:
+			c.close()
+			claim_quest(str(q.id)))
+		row.add_child(claim)
+	var leave := UiKit.button("I'll see to it" if state == "active" else "Leave it", Palette.BORDER, 14)
+	leave.pressed.connect(c.close)
+	row.add_child(leave)
+	after.add_child(row)
+
+
+## Claims a quest and hears its giver say how it went; a trader it brings home is met after.
+func claim_quest(quest_id: String) -> void:
+	var q := camp.quests.quest(quest_id)
+	if not camp.quests.claim(quest_id, camp):
+		return
+	Sounds.flat(self, "coin", -8.0)
+	toast("%s: done." % q.name, Palette.GOLD)
+	Game.save()
+	refresh()
+	talk(q.by, Talk.quest(q, "done")).finished.connect(_introduce)
+
+
+## A trader here you have not met yet introduces themself, once.
+func _introduce() -> void:
+	for tid in TraderDb.ORDER:
+		if camp.trade.is_unlocked(tid, camp) and not camp.flags.get("met", {}).has(tid):
+			if not camp.flags.has("met"):
+				camp.flags.met = {}
+			camp.flags.met[tid] = true
+			Game.save()
+			talk(tid, PeopleDb.person(tid).greet.first).finished.connect(_introduce)
+			return

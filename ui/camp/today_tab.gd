@@ -17,6 +17,7 @@ func _init(s: CampScreen) -> void:
 	camp = s.camp
 	add_theme_constant_override("separation", 16)
 	add_child(_road())
+	add_child(_greeting())
 	var step := CampAgenda.next_step(camp)
 	if not step.is_empty():
 		add_child(_next_step(step))
@@ -79,6 +80,22 @@ func _depart() -> void:
 		"This is the end of the demo's campaign. Start a new game from the top bar to play again."], Palette.GOOD)
 
 
+## Whoever has most reason to speak to you today, and what they say (Talk.greeting).
+func _greeting() -> Control:
+	var g := Talk.greeting(camp)
+	var who := str(g.who)
+	var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.trader(who))
+	var h := UiKit.hbox(10)
+	row.add_child(h)
+	h.add_child(TraderFace.make(who, 44))
+	var v := UiKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UiKit.label(TraderDb.get_trader(who).name, 13, Palette.trader(who)))
+	v.add_child(UiKit.label("“%s”" % g.text, 14, Palette.TEXT, true))
+	h.add_child(v)
+	return row
+
+
 # ------------------------------------------------------------------ the next step
 
 ## The guided path's step: its giver's words, what it asks, what it teaches; claimed here when met.
@@ -93,7 +110,9 @@ func _next_step(step: Dictionary) -> Control:
 	top.add_child(UiKit.label("Next", 13, Palette.GOLD))
 	top.add_child(UiKit.label(q.name, 19, Palette.TEXT))
 	top.add_child(UiKit.spacer())
-	top.add_child(UiKit.label(TraderDb.get_trader(q.by).name, 13, giver))
+	var talk := UiKit.button("Talk to %s" % TraderDb.get_trader(q.by).name, giver.darkened(0.2), 13)
+	talk.pressed.connect(func() -> void: screen.talk_quest(q))
+	top.add_child(talk)
 	v.add_child(top)
 	v.add_child(UiKit.label("“%s”" % q.text, 14, Palette.TEXT_DIM, true))
 	if step.state == "locked":
@@ -142,10 +161,8 @@ func _ready_now() -> Control:
 func _do(e: Dictionary) -> void:
 	match str(e.kind):
 		"claim":
-			var q := camp.quests.quest(str(e.id))
-			if camp.quests.claim(str(e.id), camp):
-				Sounds.flat(screen, "coin", -8.0)
-				screen.toast("%s: done." % q.name, Palette.GOLD)
+			screen.claim_quest(str(e.id))
+			return
 		"cart":
 			var stage := str(camp.journey.next_stage().get("name", "")).to_lower()
 			if camp.journey.build_next(camp):

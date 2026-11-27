@@ -94,7 +94,9 @@ func _take(o: Dictionary) -> void:
 	if Market.take(o, camp):
 		Sounds.flat(screen, "coin" if o.pay == "silver" else "cloth", -6.0)
 		var what := ItemDb.display_name(o.item)
-		screen.toast("Bought %s for %d silver." % [what, int(o.price)] if o.pay == "silver" else "Bartered for %s." % what, Palette.GOLD)
+		var done := "Bought %s for %d silver." % [what, int(o.price)] if o.pay == "silver" else "Bartered for %s." % what
+		var word := Talk.trade(o.trader, "buy", camp.day + int(o.index))
+		screen.toast("%s  %s: “%s”" % [done, TraderDb.get_trader(o.trader).name, word[1]], Palette.GOLD)
 		Game.save()
 	screen.refresh()
 
@@ -135,7 +137,8 @@ func sell(it: Item, from: ItemGrid) -> void:
 	var paid := 0 if offer.is_empty() else camp.trade.sell(offer.trader, it, from, camp)
 	if paid > 0:
 		Sounds.flat(screen, "coin", -6.0)
-		screen.toast("Sold %s to %s for %d silver." % [it.display_name(), TraderDb.get_trader(offer.trader).name, paid], Palette.GOLD)
+		var word := Talk.trade(offer.trader, "sell", paid)
+		screen.toast("Sold %s to %s for %d silver.  “%s”" % [it.display_name(), TraderDb.get_trader(offer.trader).name, paid, word[1]], Palette.GOLD)
 		Game.save()
 	else:
 		screen.toast("Nobody here will buy that.", Palette.BAD)

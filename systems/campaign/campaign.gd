@@ -33,12 +33,13 @@ var standing := Standing.new()     # with the Order of the White Hart and the Su
 var progress := Progress.new()     # your level, skills and talents
 var journey := Journey.new()
 var works := CampWorks.new()
-var flags := {"rescued": {}, "bosses": {}}
+var flags := {"rescued": {}, "bosses": {}, "met": {"maud": true}}   # met: the traders who have introduced themselves
 var stats := {"raids": 0, "extracted": 0, "died": 0, "kills": 0, "freed": 0}
 var journal: Array[String] = []
 var chronicle := Chronicle.new()   # what the camp hears of the world, told by the traders
 var departed := false
 var wounds := {}                 # body part -> share of its health left (missing: whole)
+var last_outcome := ""          # how the last raid ended ("extracted", "died"): the traders remark on it
 
 
 static func new_game(seed_value := 1) -> Campaign:
@@ -289,6 +290,7 @@ func store_all_food() -> float:
 func apply_raid_result(result: RaidResult) -> Array[String]:
 	var lines: Array[String] = []
 	stats.raids += 1
+	last_outcome = result.outcome
 	stats.kills += result.kills.size()
 	for k in result.kills:
 		if str(k.get("boss", "")) != "":
@@ -561,7 +563,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
 		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "progress": progress.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
-		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list()}
+		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list(), "last_outcome": last_outcome}
 
 
 ## Rebuilds a campaign from a save. Every value is checked: a save file is outside data.
@@ -595,7 +597,11 @@ static func from_dict(d: Dictionary) -> Campaign:
 		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))   # a save from before the gangs
 	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())
 	var raw_flags: Dictionary = d.get("flags", {})
-	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {})}
+	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {}), "met": {}}
+	if raw_flags.get("met") is Dictionary:
+		for tid in raw_flags.met:
+			if TraderDb.TRADERS.has(str(tid)):
+				c.flags.met[str(tid)] = true
 	for flag in ["route_known", "intro_seen"]:
 		if raw_flags.get(flag, false):
 			c.flags[flag] = true
@@ -605,7 +611,12 @@ static func from_dict(d: Dictionary) -> Campaign:
 		c.journal.append(str(line).left(400))
 	c.departed = bool(d.get("departed", false))
 	c.chronicle.load_from(d.get("chronicle", []))
+	c.last_outcome = str(d.get("last_outcome", "")) if str(d.get("last_outcome", "")) in ["", "extracted", "died", "left"] else ""
 	c.quests.catch_up(c)
+	if not raw_flags.has("met"):
+		for tid in TraderDb.ORDER:   # a save from before the introductions: everyone here is known
+			if c.trade.is_unlocked(tid, c):
+				c.flags.met[tid] = true
 	var raw_wounds: Variant = d.get("wounds", {})
 	if raw_wounds is Dictionary:
 		c.take_wounds(raw_wounds, false)

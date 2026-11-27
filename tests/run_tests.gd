@@ -14,6 +14,13 @@ class ErrorCounter:
 
 
 func _initialize() -> void:
+	# tests build campaigns and press buttons that save: never onto the real save, or not at all
+	var game := root.get_node_or_null("Game")
+	if game == null:
+		printerr("The Game autoload is missing: refusing to run tests that could write the save.")
+		quit(1)
+		return
+	game.set("saving", false)
 	var filter := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--filter="):

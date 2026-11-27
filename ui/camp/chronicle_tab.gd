@@ -35,8 +35,8 @@ func _heard() -> Control:
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.trader(e.teller))
 		var h := UiKit.hbox(8)
 		row.add_child(h)
-		h.add_child(UiKit.label(TraderDb.get_trader(e.teller).name, 13, Palette.trader(e.teller)))
-		var said := UiKit.label(str(e.text), 14, Palette.TEXT, true)
+		h.add_child(TraderFace.make(str(e.teller), 30))
+		var said := UiKit.label(Talk.rumour(e), 14, Palette.TEXT, true)
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(said)
 		v.add_child(row)

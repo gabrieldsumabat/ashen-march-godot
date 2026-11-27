@@ -78,7 +78,7 @@ const SOUNDS := {
 	"bodyfall_plate": [0.5, 2], "ui": [0.1, 2], "eat": [0.8, 2],
 	"drink": [0.8, 2], "whet": [0.9, 2], "find": [0.1, 2], "bell": [3.3, 1], "horn": [2.8, 2], "crow": [1.4, 3], "owl": [1.5, 3],
 	"thunder": [4.0, 2], "breath": [0.9, 3], "heart": [0.4, 2], "sting_out": [2.8, 1], "sting_dead": [2.8, 1], "sting_begin": [2.0, 1],
-	"howl": [3.6, 3], "growl": [1.5, 3], "snarl": [0.6, 3], "whuff": [0.3, 2], "yelp": [0.4, 3], "whine": [0.9, 2], "wolf_death": [1.2, 2],
+	"howl": [3.6, 3], "growl": [1.5, 3], "snarl": [0.6, 3], "whuff": [0.3, 2], "yelp": [0.4, 3], "whine": [0.9, 2], "wolf_death": [1.2, 2], "murmur": [0.12, 6],
 	"bird": [1.2, 8], "cricket": [0.2, 2], "crackle": [0.08, 6],
 	"tabor": [0.3, 2], "drone": [8.6, 1], "lute": [5.0, 4],
 }
@@ -238,6 +238,13 @@ static func _step(s: Synth, surf: String) -> void:
 static func _sound(s: Synth, name: String) -> void:
 	var v := 1.0
 	match name:
+		"murmur":
+			# one soft syllable of speech, a voice through a vowel: the traders murmur as their words come
+			var base := s.rnd(140.0, 175.0)
+			var vowel: float = s.pick([420.0, 560.0, 700.0, 850.0])
+			s.tn(0, 0.11, base, base * s.rnd(0.85, 1.15), 0.5 * v, "sawtooth", 0.015, vowel, 2.0)
+			s.tn(0, 0.11, base, base * 0.95, 0.18 * v, "sawtooth", 0.015, vowel * 2.6, 3.0)
+			s.nz(0, 0.05, 2400, 1800, 0.04 * v, "bandpass", 2.0, 0.01)
 		"swing_light", "swing", "swing_heavy":
 			var w: float = {"swing_light": 0.6, "swing": 1.0, "swing_heavy": 1.5}[name]
 			var d := 0.12 + 0.09 * w
