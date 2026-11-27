@@ -13,8 +13,8 @@ villagers alive until there is enough to lead them south to safer lands.
 
 **A playable demo of the whole loop.** The game opens at the camp. Kit up, choose where to come
 in, go up into Dunmere, search, fight, free Osric the smith, get out by an open exit (or fall and lose
-your gear), and the night passes. Trade, claim quests, store food and medicine, build the cart,
-and set out when the journey's four needs are met.
+your gear), and the night passes. Trade, claim quests, store food, build the cart,
+and set out when the journey's three needs are met.
 
 ### The five systems (see docs/systems.md)
 
@@ -26,7 +26,7 @@ and set out when the journey's four needs are met.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
   Anselm by ransom; Sergeant Brand by killing Black Tom), each a person with a voice, greetings
   and a way of passing on news, who tells their quests in conversation. The story quests are a
-  guided path of twenty steps from your first raid to the road south, each teaching one thing;
+  guided path of nineteen steps from your first raid to the road south, each teaching one thing;
   two daily contracts and gang bounties besides. Everything for sale is in one Market.
   Everything is bartered for goods found in the ruins; a trader's level of trade is their work in
   the cellar, which you build by handing materials over as you find them. Quests pay in

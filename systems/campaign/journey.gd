@@ -1,11 +1,10 @@
 class_name Journey
 extends RefCounted
 ## The goal: enough supplies for everyone to survive the long road to safer lands.
-## You need provisions for every mouth for the whole road, a medicine chest, a cart, and a route
-## past the Host's pickets.
+## You need provisions for every mouth for the whole road, a cart, and a route past the Host's
+## pickets.
 
 const DAYS_ON_ROAD := 10
-const MEDICINE_BASE := 6
 const CART_STAGES := [
 	{"name": "Frame", "need": {"timber": 8, "nails": 6}},
 	{"name": "Wheels", "need": {"wheel": 2, "iron_ingot": 2}},
@@ -19,15 +18,10 @@ func provisions_needed(camp: Campaign) -> int:
 	return camp.mouths() * DAYS_ON_ROAD
 
 
-func medicine_needed(camp: Campaign) -> int:
-	return MEDICINE_BASE + camp.mouths()
-
-
 ## Each requirement as [have, need]; the UI colours each line by whether it is met.
 func readiness(camp: Campaign) -> Dictionary:
 	return {
 		"provisions": Vector2i(int(camp.larder), provisions_needed(camp)),
-		"medicine": Vector2i(int(camp.medicine), medicine_needed(camp)),
 		"cart": Vector2i(cart_stage, CART_STAGES.size()),
 		"route": Vector2i(1 if camp.flags.get("route_known", false) else 0, 1),
 	}

@@ -10,8 +10,8 @@ extends RefCounted
 ##   ransom     coin (paid when you claim)                    larder     portions in store
 ##   day        reach day n                                   cart       cart stages built
 ##   work       work, n (its level)                           barter     n barters at the Market
-##   talent     n talent points spent                         medicine   n in the chest
-##   road       need: provisions, medicine, cart, route or all (the road south's needs met)
+##   talent     n talent points spent
+##   road       need: provisions, cart, route or all (the road south's needs met)
 ## Rewards: items [[id, n]] (mostly what the cellar is built from and what traders barter for),
 ## coin, flag (campaign flag set). Some quests also open a barter (TraderDb stock "quest").
 
@@ -60,10 +60,6 @@ const QUESTS := [
 		"teaches": "Wounds: bind a bleed with a bandage (1) or a ligature (2); Brother Anselm tends what is left at camp.",
 		"objectives": [{"kind": "hand", "item": "herbs", "n": 4}, {"kind": "hand", "item": "cloth", "n": 4}],
 		"reward": {"items": [["poultice", 2], ["ligature", 2]]}},
-	{"id": "a_chest", "by": "anselm", "path": true, "after": "a_physic", "name": "The Chest",
-		"text": "The road south is long and cold, and the sick do not wait for a town. Put physic by in the chest, a little at a time.",
-		"teaches": "The medicine chest is one of the four things the road south needs: medicine goes in from the stash.",
-		"objectives": [{"kind": "medicine", "n": 6}], "reward": {"items": [["herbs", 3], ["cloth", 2]]}},
 	{"id": "m_black_tom", "by": "maud", "path": true, "after": "m_teeth", "name": "Black Tom",
 		"text": "The bandits answer to Black Tom in the Reeve's Hall. He has a prisoner too, one of yours, a sergeant. Kill Tom and the rest are a rabble.",
 		"teaches": "Bosses keep guards and hit hard: a red glint is a blow no guard stops. Step out of it.",
@@ -88,19 +84,19 @@ const QUESTS := [
 		"objectives": [{"kind": "hand", "item": "iron_ingot", "n": 4}], "reward": {"items": [["wheel", 1]]}},
 	{"id": "y_route", "by": "ysolde", "path": true, "after": "y_fair_deal", "name": "The Drove Roads",
 		"text": "You want to go south with a cart and a crowd of villagers, captain? You'll need the drovers' roads. The Host's courier in the east camp carries a map.",
-		"teaches": "The route past the Host's pickets is one of the four things the road south needs.",
+		"teaches": "The route past the Host's pickets is one of the three things the road south needs.",
 		"objectives": [{"kind": "hand", "item": "route_map", "n": 1, "found": true}], "reward": {"items": [["leather", 2]], "flag": "route_known"}},
-	{"id": "a_ledger", "by": "anselm", "path": true, "after": "a_chest", "name": "What Was Owed",
+	{"id": "a_ledger", "by": "anselm", "path": true, "after": "a_physic", "name": "What Was Owed",
 		"text": "The tithe ledger proves whose land this is, and who owes whom. It was in the undercroft by the barn. Stand in the church first, friend, and pray for them.",
 		"teaches": "The church's two sides remember what you do to them, and what you send them through Brother Anselm.",
 		"objectives": [{"kind": "visit", "map": "dunmere", "zone": "church"}, {"kind": "hand", "item": "tithe_ledger", "n": 1, "found": true}],
 		"reward": {"coin": 150, "items": [["tincture", 2], ["honey", 1]]}},
 	{"id": "m_provisions", "by": "maud", "path": true, "after": "m_mouths", "name": "Ten Days on the Road",
 		"text": "Ten days to safe country, Grey, and every one of us eating every one of them. Fill the larder for the road and not a crumb less.",
-		"teaches": "Provisions for every mouth, ten days on the road, is one of the four things the road south needs.",
+		"teaches": "Provisions for every mouth, ten days on the road, is one of the three things the road south needs.",
 		"objectives": [{"kind": "road", "need": "provisions"}], "reward": {"items": [["rope", 2], ["cloth", 2]]}},
 	{"id": "m_road_south", "by": "maud", "path": true, "after": "m_provisions", "name": "The Road South",
-		"text": "Food, physic, a cart and a road. When we have all four we go, and we don't look back at what's burning.",
+		"text": "Food, a cart and a road. When we have all three we go, and we don't look back at what's burning.",
 		"teaches": "When the road south has all it needs, Set out ends the campaign: everyone you brought this far comes with you.",
 		"objectives": [{"kind": "road", "need": "all"}], "reward": {}},
 	# ---------------------------------------------------------------- off the path
@@ -111,10 +107,10 @@ const QUESTS := [
 ## The guided path, in order: the camp's "Next step" is the first of these not done and not
 ## locked. Each step teaches one thing just as you need it ("teaches").
 const PATH := ["m_first_light", "m_mouths", "m_teeth", "m_free_osric", "y_tallies", "y_fair_deal", "o_forge", "o_bench",
-	"m_ransom_anselm", "a_physic", "a_chest", "m_black_tom", "b_steel", "b_colours", "o_frame", "o_wheels", "y_route",
+	"m_ransom_anselm", "a_physic", "m_black_tom", "b_steel", "b_colours", "o_frame", "o_wheels", "y_route",
 	"a_ledger", "m_provisions", "m_road_south"]
 ## Steps added to the path after saves were made: a save past them counts them done (QuestLog.catch_up).
-const ADDED_STEPS := ["m_first_light", "y_fair_deal", "o_bench", "a_chest", "o_frame"]
+const ADDED_STEPS := ["m_first_light", "y_fair_deal", "o_bench", "o_frame"]
 
 
 static func find(quest_id: String) -> Dictionary:

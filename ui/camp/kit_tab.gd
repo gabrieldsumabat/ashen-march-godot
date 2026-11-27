@@ -119,15 +119,6 @@ func _stash_column() -> Control:
 		_changed())
 	var stores := UiKit.hbox(8)
 	stores.add_child(food)
-	var meds := camp.stash_medicine()
-	var chest := UiKit.button("All medicine to the chest (+%d)" % roundi(meds) if meds > 0.0 else "No medicine for the chest", Palette.COLD if meds > 0.0 else Palette.BORDER, 13)
-	chest.disabled = meds <= 0.0
-	chest.tooltip_text = "Bandages, salves, splints and the like in the stash go in the medicine chest for the journey south. What you carry stays on you. One at a time: right-click it."
-	chest.pressed.connect(func() -> void:
-		var m := camp.store_all_medicine()
-		screen.toast("+%d medicine. The chest holds %d." % [roundi(m), int(camp.medicine)], Palette.GOOD)
-		_changed())
-	stores.add_child(chest)
 	var worth := camp.valuables_worth()
 	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, 13)
 	sell.disabled = int(worth.count) == 0

@@ -39,8 +39,8 @@ ransom Anselm, physic, Black Tom, talents, keys) and the way out (the cart's fra
 which open the abbey and Aldric's Hold, the route, the provisions, and the road south). The camp's
 Today page always shows the next step. A few quests stay off the path.
 - **The goal (built):** the journey south. You need provisions for every mouth for ten days on
-  the road, a medicine chest, a cart built in three stages, and a route past the Host's pickets.
-  When all four are met you can set out, which ends the campaign.
+  the road, a cart built in three stages, and a route past the Host's pickets. When all three
+  are met you can set out, which ends the campaign.
 - **The old premise (replaced):** a villager who survived the sack, lasting as long as possible.
 
 ## How the traders come (decided 2026-11-26)

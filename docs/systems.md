@@ -97,7 +97,7 @@ drawn in chunks), `props.gd`, `world_tex.gd` (textures and materials), `mesh_kit
 | `trader_db.gd` | The five fixed traders: how each is unlocked, their work in the cellar, what they want, their barters, their services (tending, the church, mending, retraining) and the news of their arrival |
 | `trade_book.gd` | A trader's level of trade (their cellar work), what a barter costs at that level, daily limits, barters opened by quests, selling for silver |
 | `market.gd` | Everything for sale from every trader in one list by kind (`Market`): price, what is left, why not now, and what opens it, said as what to do ("Finish the quest The Smith", "Build Osric's Bench to level 2", "Arrives on day 3"); the services the same way |
-| `quest_db.gd` | The story quests: the guided path (`PATH`, twenty steps in three acts, each saying what it `teaches`) from the first raid to the road south, and a few off it. Saves from before the path count its new steps done once past them (`QuestLog.catch_up`) |
+| `quest_db.gd` | The story quests: the guided path (`PATH`, nineteen steps in three acts, each saying what it `teaches`) from the first raid to the road south, and a few off it. Saves from before the path count its new steps done once past them (`QuestLog.catch_up`) |
 | `quest_log.gd` | Quest state (locked, active, ready, done), progress from raid events, claiming rewards |
 | `goals/*.gd` | Each kind of objective (`QuestGoal.of(kind)`): how far along it is, how it reads, what it wants, what claiming takes. One small class each, so a new kind is a new file |
 | `people_db.gd` | The five traders as people (`PeopleDb`): who each is, what they call you, their voice, greetings by situation, words as you trade, and how they pass news on. Every line is [mood, words] |
@@ -126,8 +126,8 @@ ransoms, the ferryman and the basic goods themselves: each trader sells a few of
 never as dear as anyone buys them back. **Mending** (`systems/campaign/mending.gd`): once Osric is
 home and his bench is built, he mends any worn armour you wear, carry or keep, for materials by
 what it is made of (linen for padding, hide for leather, iron and nails for mail, iron and charcoal
-for plate), its share of them by how worn it is, never less than one of each. "All medicine to the chest" puts the stash's medicine in the chest for the journey (right-click
-one to put in just that). The kit's unload
+for plate), its share of them by how worn it is, never less than one of each. Medicine is for your wounds alone: nothing
+stores it for the road (decided 2026-11-27). The kit's unload
 button moves what the cellar can use (food, materials, tools, valuables, spare arms) from the
 belt, pack and secure pouch into the stash; physic, keys and the key ring, drink and the whetstone
 stay on you. Cellar works take their materials a few at a time and are built when
@@ -135,7 +135,7 @@ all are in. Needs, costs and rewards are shown as item pictures.
 
 **Objective kinds:** kill, kill a boss, hand over (optionally found in raid only), visit a zone,
 get out alive, rescue, pay a ransom, larder portions, reach a day, build the cart, build a work to
-a level, make a barter, learn a talent, medicine in the chest, and a road-south need met. Kills and
+a level, make a barter, learn a talent, and a road-south need met. Kills and
 visits count even if you die; getting out and rescues count only if you get out.
 
 **UI:** `ui/camp/market_tab.gd`, `quests_tab.gd`, and the conversations (`conversation.gd`, with
@@ -493,9 +493,9 @@ has a line for every cry.
 ## The campaign: `systems/campaign/`
 
 `campaign.gd` holds everything between raids: the day, silver, the stash, your kit, the
-survivors, the larder and medicine chest, the traders, quests and factions, and saving.
-`journey.gd` is the goal: provisions for every mouth for ten days on the road, a medicine chest,
-a cart built in three stages, and a route past the Host's pickets.
+survivors, the larder, the traders, quests and factions, and saving.
+`journey.gd` is the goal: provisions for every mouth for ten days on the road, a cart built in
+three stages, and a route past the Host's pickets.
 `camp_works.gd` is the cellar's works and what can be made at them; `mending.gd` is Osric
 mending armour at his bench.
 `agenda.gd` (`CampAgenda`) gathers what to do: the guided path's next step, what is ready now,

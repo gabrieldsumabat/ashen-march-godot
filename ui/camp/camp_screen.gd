@@ -1,7 +1,7 @@
 class_name CampScreen
 extends Control
 ## The cellar between raids, laid out as the browser version laid it out: a top bar of meters
-## (day, silver, mouths, food, medicine, journey); yourself on the left and the stash beside you,
+## (day, silver, mouths, food, journey); yourself on the left and the stash beside you,
 ## always in view (KitTab); and on the right, tabs named for what you do there: Today (what to do
 ## next), the Market, Quests, Build, the Chronicle, You and Go up. A toast line for feedback, and overlays for the raid summary and
 ## the morning report.
@@ -120,8 +120,6 @@ func _build_bar() -> void:
 	_stat("hand", "%d mouths" % camp.mouths(), Palette.TEXT, "Everyone in the cellar, you too, eats a portion from the larder each night.")
 	var days := camp.days_of_food()
 	_stat("bowl", "%d portions · %.1f days" % [int(camp.larder), days], Palette.meter(days / 4.0), _larder_tip(days))
-	var need_med := camp.journey.medicine_needed(camp)
-	_stat("cross", "Medicine %d/%d" % [int(camp.medicine), need_med], Palette.meter(camp.medicine / float(need_med)), "The medicine chest for the journey south. \"All medicine to the chest\" puts in what is in the stash; right-click a medicine to put in just that.")
 	var ready := 0
 	var r := camp.journey.readiness(camp)
 	for v in r.values():
@@ -265,7 +263,7 @@ func show_intro() -> void:
 	var v := _open_overlay("The Grey Company broke at the river", Palette.EMBER)
 	for line in ["You ran with the rest, and stopped running in Dunmere. The village was already burning; the Duke's Host had been through it, and the hill bandits were picking over what was left.",
 			"Under the alehouse, Maud and a handful of villagers were hiding in the cellar. You had a sword and they had nothing. So you stayed.",
-			"Go up into the ruins. Bring back food for the larder, medicine for the chest, timber and iron for a cart. When there is enough to feed everyone on a long road, you can lead them south to safer lands.",
+			"Go up into the ruins. Bring back food for the larder, timber and iron for a cart, and keep what physic you find to bind your own wounds. When there is enough to feed everyone on a long road, you can lead them south to safer lands.",
 			"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it."]:
 		v.add_child(UiKit.label(line, 15, Palette.TEXT, true))
 	camp.flags.intro_seen = true
@@ -346,10 +344,6 @@ func item_menu(it: Item, source: Object) -> void:
 				toast(str(res.text), Palette.GOOD if res.ok else Palette.TEXT_DIM))
 		else:
 			add.call("Every edge you own is good", func() -> void: pass)
-	if from_grid and it.category() == "med" and Campaign.medicine_in(it) > 0.0:
-		add.call("Put in the medicine chest (+%.1f)" % Campaign.medicine_in(it), func() -> void:
-			camp.store_medicine(it, from_grid)
-			toast("The medicine chest holds %d." % int(camp.medicine), Palette.GOOD))
 	if from_grid:
 		var offer := camp.trade.best_offer(it, camp)
 		if not offer.is_empty():

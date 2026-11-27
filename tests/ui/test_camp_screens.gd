@@ -43,7 +43,6 @@ func when_every_trader_is_open_and_quests_are_ready_then_every_tab_builds() -> v
 func when_the_journey_is_ready_then_every_tab_builds() -> void:
 	var c := Campaign.new_game(5)
 	c.larder = 500.0
-	c.medicine = 100.0
 	c.journey.cart_stage = Journey.CART_STAGES.size()
 	c.flags.route_known = true
 	c.departed = true

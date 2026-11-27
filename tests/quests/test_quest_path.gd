@@ -80,15 +80,12 @@ func when_the_new_kinds_are_read_then_they_follow_the_camp() -> void:
 	var c := _camp()
 	var work := {"kind": "work", "work": "bench", "n": 1}
 	var talent := {"kind": "talent", "n": 1}
-	var chest := {"kind": "medicine", "n": 6}
 	var road := {"kind": "road", "need": "provisions"}
 	expect_eq(QuestGoal.of("work").have(work, c, 0), 0)
 	c.works.levels["bench"] = 1
 	expect_eq(QuestGoal.of("work").have(work, c, 0), 1)
 	expect_eq(QuestGoal.of("work").text(work), "Build Osric's Bench")
 	expect_eq(QuestGoal.of("talent").have(talent, c, 0), c.progress.spent())
-	c.medicine = 7.0
-	expect_eq(QuestGoal.of("medicine").have(chest, c, 0), 7)
 	expect_eq(QuestGoal.of("road").have(road, c, 0), 0)
 	c.larder = float(c.journey.provisions_needed(c))
 	expect_eq(QuestGoal.of("road").have(road, c, 0), 1)

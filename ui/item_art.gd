@@ -138,8 +138,6 @@ static func tooltip_text(item: Item, offer := "") -> String:
 	var how := _how_to_use(item)
 	if how != "":
 		lines.append(how)
-	if d.has("medicine"):
-		lines.append("[color=#%s]%d medicine for the journey[/color]" % [_hex(Palette.COLD), int(d.medicine)])
 	var vs := versus(item)
 	if vs != "":
 		lines.append(vs)

@@ -26,7 +26,6 @@ func when_the_frame_materials_are_in_the_stash_then_the_frame_is_built() -> void
 func when_any_requirement_is_short_then_you_cannot_depart() -> void:
 	var c := _camp()
 	c.larder = 10000.0
-	c.medicine = 1000.0
 	c.journey.cart_stage = Journey.CART_STAGES.size()
 	expect_false(c.journey.can_depart(c), "the route is still unknown")
 	c.flags.route_known = true

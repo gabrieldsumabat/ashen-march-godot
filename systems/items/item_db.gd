@@ -7,7 +7,6 @@ extends RefCounted
 ##   only      the one category a box accepts   rig       first-person weapon (Weapons.ALL)
 ##   armor     body armour class for Fighter.armor ("none", "armored", "super")
 ##   heavy     too heavy for the cliff path     portions  larder portions when stored at camp
-##   medicine  points for the journey's medicine chest
 ##   fx        what a medicine does to the body (Body.treat): bleed, heavy, heal (from its pool),
 ##             frac, surgery, pain (seconds)
 ##   use       seconds it takes to use in a raid    key   its quick-use number (1-9)
@@ -99,14 +98,14 @@ const ITEMS := {
 	"baldric": {"name": "Quartermaster's Harness", "cat": "belt", "w": 2, "h": 2, "value": 260, "weight": 1.2, "box": [5, 2], "desc": "Belt, baldric and five pouches."},
 	"keyring": {"name": "Key Ring", "cat": "case", "w": 1, "h": 1, "value": 120, "weight": 0.1, "box": [3, 2], "only": "key", "desc": "Six keys in the space of one."},
 	# ---------------------------------------------------------------- medicine
-	"bandage": {"name": "Linen Bandage", "cat": "med", "w": 1, "h": 1, "value": 14, "weight": 0.1, "stack": 3, "fx": {"bleed": 1}, "use": 2.5, "key": 1, "medicine": 1, "desc": "Stops a light bleed. Takes a few breaths to tie."},
-	"ligature": {"name": "Leather Ligature", "cat": "med", "w": 1, "h": 1, "value": 22, "weight": 0.1, "stack": 2, "fx": {"heavy": 1}, "use": 3.5, "key": 2, "medicine": 1, "desc": "A strap and a stick to twist it. Stops a heavy bleed."},
-	"salve": {"name": "Goose-grease Salve", "cat": "med", "w": 1, "h": 1, "value": 18, "weight": 0.2, "pool": 30, "fx": {"heal": 30}, "use": 2.5, "key": 3, "medicine": 2, "desc": "Mends 30 health in all before the pot is empty."},
-	"poultice": {"name": "Yarrow Poultice", "cat": "med", "w": 1, "h": 1, "value": 45, "weight": 0.3, "pool": 70, "fx": {"heal": 70}, "use": 3.0, "key": 3, "medicine": 3, "desc": "Mends 70 health in all before the pot is empty."},
-	"splint": {"name": "Splint", "cat": "med", "w": 1, "h": 1, "value": 30, "weight": 0.4, "fx": {"frac": 1}, "use": 5.0, "key": 4, "medicine": 1, "desc": "Sets a broken arm or leg."},
-	"surgeon_roll": {"name": "Surgeon's Roll", "cat": "med", "w": 1, "h": 1, "value": 160, "weight": 0.4, "pool": 3, "fx": {"surgery": 1}, "use": 9.0, "key": 5, "medicine": 4, "desc": "Needle, gut and lancet. Brings a ruined limb back to use, three times."},
-	"willow": {"name": "Willow Bark", "cat": "med", "w": 1, "h": 1, "value": 6, "weight": 0.05, "stack": 4, "fx": {"pain": 45}, "use": 1.5, "key": 6, "medicine": 1, "desc": "Chewed, it dulls pain for a short while."},
-	"tincture": {"name": "Poppy Tincture", "cat": "med", "w": 1, "h": 1, "value": 70, "weight": 0.1, "pool": 2, "fx": {"pain": 150}, "use": 2.0, "key": 6, "medicine": 2, "desc": "Two swallows. For a time you ignore ruined limbs."},
+	"bandage": {"name": "Linen Bandage", "cat": "med", "w": 1, "h": 1, "value": 14, "weight": 0.1, "stack": 3, "fx": {"bleed": 1}, "use": 2.5, "key": 1, "desc": "Stops a light bleed. Takes a few breaths to tie."},
+	"ligature": {"name": "Leather Ligature", "cat": "med", "w": 1, "h": 1, "value": 22, "weight": 0.1, "stack": 2, "fx": {"heavy": 1}, "use": 3.5, "key": 2, "desc": "A strap and a stick to twist it. Stops a heavy bleed."},
+	"salve": {"name": "Goose-grease Salve", "cat": "med", "w": 1, "h": 1, "value": 18, "weight": 0.2, "pool": 30, "fx": {"heal": 30}, "use": 2.5, "key": 3, "desc": "Mends 30 health in all before the pot is empty."},
+	"poultice": {"name": "Yarrow Poultice", "cat": "med", "w": 1, "h": 1, "value": 45, "weight": 0.3, "pool": 70, "fx": {"heal": 70}, "use": 3.0, "key": 3, "desc": "Mends 70 health in all before the pot is empty."},
+	"splint": {"name": "Splint", "cat": "med", "w": 1, "h": 1, "value": 30, "weight": 0.4, "fx": {"frac": 1}, "use": 5.0, "key": 4, "desc": "Sets a broken arm or leg."},
+	"surgeon_roll": {"name": "Surgeon's Roll", "cat": "med", "w": 1, "h": 1, "value": 160, "weight": 0.4, "pool": 3, "fx": {"surgery": 1}, "use": 9.0, "key": 5, "desc": "Needle, gut and lancet. Brings a ruined limb back to use, three times."},
+	"willow": {"name": "Willow Bark", "cat": "med", "w": 1, "h": 1, "value": 6, "weight": 0.05, "stack": 4, "fx": {"pain": 45}, "use": 1.5, "key": 6, "desc": "Chewed, it dulls pain for a short while."},
+	"tincture": {"name": "Poppy Tincture", "cat": "med", "w": 1, "h": 1, "value": 70, "weight": 0.1, "pool": 2, "fx": {"pain": 150}, "use": 2.0, "key": 6, "desc": "Two swallows. For a time you ignore ruined limbs."},
 	# ---------------------------------------------------------------- food and drink
 	"bread": {"name": "Black Bread", "cat": "food", "w": 1, "h": 1, "value": 5, "weight": 0.3, "stack": 3, "portions": 1, "energy": 20, "water": -3, "desc": "Dense as a brick."},
 	"turnip": {"name": "Turnips", "cat": "food", "w": 1, "h": 1, "value": 3, "weight": 0.4, "stack": 4, "portions": 1, "energy": 10, "water": 3, "desc": "Dug from a trampled field."},
@@ -116,7 +115,7 @@ const ITEMS := {
 	"salt_pork": {"name": "Salt Pork", "cat": "food", "w": 1, "h": 1, "value": 14, "weight": 0.5, "portions": 2, "energy": 35, "water": -12, "desc": "Keeps for a whole journey."},
 	"venison": {"name": "Venison", "cat": "food", "w": 1, "h": 1, "value": 16, "weight": 0.8, "stack": 3, "portions": 3, "energy": 25, "water": 0, "desc": "Fresh meat."},
 	"grain": {"name": "Sack of Barley", "cat": "food", "w": 1, "h": 2, "value": 14, "weight": 2.5, "portions": 4, "raw": true, "desc": "Cannot be eaten raw. Four portions once Maud has it."},
-	"honey": {"name": "Honeycomb", "cat": "food", "w": 1, "h": 1, "value": 30, "weight": 0.3, "portions": 1, "energy": 18, "water": 0, "medicine": 1, "desc": "Sweet, and good on a wound."},
+	"honey": {"name": "Honeycomb", "cat": "food", "w": 1, "h": 1, "value": 30, "weight": 0.3, "portions": 1, "energy": 18, "water": 0, "desc": "Sweet, and good on a wound."},
 	"waterskin": {"name": "Waterskin", "cat": "food", "w": 1, "h": 2, "value": 12, "weight": 1.0, "pool": 3, "energy": 0, "water": 40, "desc": "Three long drinks. Refilled at camp."},
 	"ale": {"name": "Small Ale", "cat": "food", "w": 1, "h": 1, "value": 9, "weight": 0.5, "stack": 2, "energy": 5, "water": 22, "desc": "Wets the throat."},
 	# ---------------------------------------------------------------- materials and tools
@@ -125,7 +124,7 @@ const ITEMS := {
 	"iron_ingot": {"name": "Iron Bloom", "cat": "mat", "w": 1, "h": 1, "value": 30, "weight": 1.5, "stack": 3, "desc": "The smith always wants iron."},
 	"cloth": {"name": "Linen Scraps", "cat": "mat", "w": 1, "h": 1, "value": 5, "weight": 0.1, "stack": 6, "desc": "Clean enough to boil into bandages."},
 	"rope": {"name": "Hemp Rope", "cat": "mat", "w": 1, "h": 1, "value": 10, "weight": 0.6, "stack": 2, "desc": "Lashings, traces, a cart's cover."},
-	"herbs": {"name": "Yarrow", "cat": "mat", "w": 1, "h": 1, "value": 8, "weight": 0.05, "stack": 6, "medicine": 1, "desc": "Staunches blood."},
+	"herbs": {"name": "Yarrow", "cat": "mat", "w": 1, "h": 1, "value": 8, "weight": 0.05, "stack": 6, "desc": "Staunches blood."},
 	"leather": {"name": "Cured Hide", "cat": "mat", "w": 1, "h": 1, "value": 14, "weight": 0.8, "stack": 2, "desc": "Straps, harness, shoe-soles."},
 	"pitch": {"name": "Pot of Pitch", "cat": "mat", "w": 1, "h": 1, "value": 9, "weight": 0.6, "desc": "Seals a barrel or a cart's bed."},
 	"charcoal": {"name": "Charcoal", "cat": "mat", "w": 1, "h": 1, "value": 4, "weight": 0.3, "stack": 4, "desc": "Osric's forge eats it."},

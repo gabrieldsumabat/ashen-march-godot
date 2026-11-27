@@ -31,7 +31,7 @@ func _init(s: CampScreen) -> void:
 
 # ------------------------------------------------------------------ the road south
 
-## The four things the road needs, each a small meter, and the way out once all four are met.
+## The three things the road needs, each a small meter, and the way out once all three are met.
 func _road() -> Control:
 	var v := UiKit.vbox(8)
 	var top := UiKit.hbox(10)
@@ -40,10 +40,10 @@ func _road() -> Control:
 	v.add_child(top)
 	var r := camp.journey.readiness(camp)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 6)
-	for need in [["bowl", "Provisions", r.provisions], ["cross", "Medicine chest", r.medicine], ["wheel", "The cart", r.cart], ["flag", "A route south", r.route]]:
+	for need in [["bowl", "Provisions", r.provisions], ["wheel", "The cart", r.cart], ["flag", "A route south", r.route]]:
 		grid.add_child(_need(need[0], need[1], need[2]))
 	v.add_child(grid)
 	if camp.journey.can_depart(camp):

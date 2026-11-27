@@ -88,7 +88,7 @@ const PEOPLE := {
 			"hurt": [["stern", "Sit. No, sit. Let me see that before it festers."]],
 			"fell": [["sad", "They brought you down grey as ash. God was kind. Do not test Him again."]],
 			"hungry": [["sad", "The little ones are hungry. Hunger heals nothing."]],
-			"nearly": [["glad", "The road south. I will pray for good weather, and pack the chest myself."]],
+			"nearly": [["glad", "The road south. I will pray for good weather, and walk beside the sick."]],
 		},
 		"trade": {"buy": [["plain", "Use it well, friend."], ["plain", "Clean the wound before you bind it."]],
 			"sell": [["plain", "It will do more good down here than in your pack."]]},

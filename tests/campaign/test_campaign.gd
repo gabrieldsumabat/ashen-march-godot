@@ -38,14 +38,6 @@ func when_something_that_is_not_food_is_stored_then_nothing_happens() -> void:
 	expect(c.stash.has_item(ring))
 
 
-func when_a_half_used_pot_goes_in_the_medicine_chest_then_it_counts_half() -> void:
-	var c := _camp()
-	var pot := Item.make("poultice")
-	pot.uses = 35
-	c.stash.add(pot)
-	expect_near(c.store_medicine(pot, c.stash), 1.5, 0.001)
-
-
 func when_night_falls_with_enough_food_then_everyone_eats_one_portion() -> void:
 	var c := _camp()
 	c.larder = 20.0
@@ -272,23 +264,6 @@ func when_armour_is_worn_then_the_whetstone_leaves_it_to_osric() -> void:
 	expect_eq(c.dullest_edge(), null)
 	expect_false(c.sharpen(Item.make("whetstone"), c.stash).ok)
 	expect_near(mail.condition, 0.2, 0.001)
-
-
-func when_all_medicine_goes_to_the_chest_then_the_stash_s_physic_goes_and_what_you_carry_stays() -> void:
-	var c := _camp()
-	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
-	c.stash.add(Item.make("bandage", 2))
-	c.stash.add(Item.make("splint"))
-	c.stash.add(Item.make("herbs", 3))
-	var carried := c.loadout.count_carried("bandage")
-	var expected := Campaign.medicine_in(Item.make("bandage", 2)) + Campaign.medicine_in(Item.make("splint"))
-	expect_near(c.stash_medicine(), expected, 0.001)
-	var before := c.medicine
-	expect_near(c.store_all_medicine(), expected, 0.001)
-	expect_near(c.medicine, before + expected, 0.001)
-	expect_eq(c.stash.count("bandage"), 0)
-	expect_eq(c.stash.count("herbs"), 3, "yarrow is for the herb bed and salves")
-	expect_eq(c.loadout.count_carried("bandage"), carried, "what you carry stays on you")
 
 
 func when_a_save_from_before_the_gangs_had_black_tom_dead_then_his_lieutenant_leads_and_hates_you() -> void:

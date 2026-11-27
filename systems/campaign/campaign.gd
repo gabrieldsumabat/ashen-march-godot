@@ -20,7 +20,6 @@ const RANSOM_SHARE := 1.0 / 3.0     # of the purse, when the Order of the White 
 var day := 1
 var coin := 150
 var larder := 12.0
-var medicine := 0.0
 var stash := ItemGrid.new(STASH_W, STASH_H)
 var overflow: Array[Item] = []   # rewards that didn't fit, waiting for room
 var loadout := Loadout.new()
@@ -211,18 +210,10 @@ func clear_overflow() -> int:
 	return placed
 
 
-# ------------------------------------------------------------------ the larder and medicine chest
+# ------------------------------------------------------------------ the larder
 
 static func portions_in(item: Item) -> float:
 	return float(item.def().get("portions", 0)) * item.count
-
-
-static func medicine_in(item: Item) -> float:
-	var d := item.def()
-	var per := float(d.get("medicine", 0))
-	if d.has("pool"):
-		return per * float(item.uses) / float(d.pool)
-	return per * item.count
 
 
 ## Portions an item gives once Maud's Pot (the kitchen) has had its way with it.
@@ -237,33 +228,6 @@ func store_food(item: Item, from: ItemGrid) -> float:
 		return 0.0
 	larder += p
 	return p
-
-
-func store_medicine(item: Item, from: ItemGrid) -> float:
-	var m := medicine_in(item)
-	if m <= 0.0 or item.category() != "med" or not from.remove(item):
-		return 0.0
-	medicine += m
-	return m
-
-
-## The medicine the stash's physic would add to the chest for the journey.
-func stash_medicine() -> float:
-	var total := 0.0
-	for it in stash.items():
-		if it.category() == "med":
-			total += medicine_in(it)
-	return total
-
-
-## Every piece of medicine in the stash into the chest for the journey (what you carry stays on
-## you). Returns the medicine added.
-func store_all_medicine() -> float:
-	var total := 0.0
-	for it in stash.items():
-		if it.category() == "med":
-			total += store_medicine(it, stash)
-	return total
 
 
 ## The portions the stash's food would add to the larder. Drink (ale, water) has none: it is for
@@ -560,7 +524,7 @@ func to_dict() -> Dictionary:
 	var over := []
 	for it in overflow:
 		over.append(it.to_dict())
-	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
+	return {"v": 1, "day": day, "coin": coin, "larder": larder, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
 		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "progress": progress.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
 		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list(), "last_outcome": last_outcome}
@@ -572,7 +536,6 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.day = clampi(int(d.get("day", 1)), 1, 100000)
 	c.coin = clampi(int(d.get("coin", 0)), 0, 10000000)
 	c.larder = clampf(float(d.get("larder", 0.0)), 0.0, 100000.0)
-	c.medicine = clampf(float(d.get("medicine", 0.0)), 0.0, 100000.0)
 	c.hungry_days = clampi(int(d.get("hungry_days", 0)), 0, 100)
 	if d.get("works") is Dictionary:
 		c.works.load_from(d.works)

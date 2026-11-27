@@ -80,13 +80,7 @@ const STORIES := {
 			["plain", "Four bundles of yarrow, four of linen. And when you bleed up there, bind it: a bandage for a cut, a ligature for a bad one."]],
 		"nudge": [["plain", "Yarrow grows by walls and in the old herb beds. Linen is in chests, and on the dead."]],
 		"done": [["glad", "Thank you. Truly. Somebody will live because of this."],
-			["plain", "Now, the road. If we mean to go south, we will need a chest of physic for it."]],
-	},
-	"a_chest": {
-		"offer": [["stern", "The road south is long and cold, and the sick do not wait for a town."],
-			["plain", "Put physic by in the chest, a little at a time. Bandages, salves, the pots I make. Six to begin with."]],
-		"nudge": [["plain", "The chest is one of the four things the road needs. Small steps, friend."]],
-		"done": [["glad", "Six. A beginning. The chest will want more before we go, but it is a beginning."]],
+			["plain", "Keep some of what you find on you when you go up. A bandage tied in time saves a poultice later."]],
 	},
 	"m_black_tom": {
 		"offer": [["angry", "Black Tom. He sits in the Reeve's Hall like he owns it, and the hill men do as he says."],
@@ -147,8 +141,8 @@ const STORIES := {
 			["sad", "Hob would have laughed at it. My man. He marched with the levy and never came back."]],
 	},
 	"m_road_south": {
-		"offer": [["plain", "Food, physic, a cart and a road. When we have all four, we go."], ["stern", "And we don't look back at what's burning."]],
-		"nudge": [["plain", "All four, Grey. Then we go."]],
+		"offer": [["plain", "Food, a cart and a road. When we have all three, we go."], ["stern", "And we don't look back at what's burning."]],
+		"nudge": [["plain", "All three, Grey. Then we go."]],
 		"done": [["glad", "We're going. All of us. Because of you."]],
 	},
 	# ---------------------------------------------------------------- off the path
