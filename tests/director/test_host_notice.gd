@@ -13,9 +13,9 @@ func _kills(n: int, unit := "marauder", rank := "") -> Array:
 func when_you_kill_the_hosts_men_then_it_knows_you_better() -> void:
 	var h := HostNotice.new()
 	h.after_raid(_kills(3), 0, false, false, false, false)
-	expect_near(h.level, 9.0, 0.01)
+	expect_near(h.level, 3.0 * HostNotice.KILL, 0.01)
 	h.after_raid(_kills(1, "knight"), 0, false, false, false, false)
-	expect_near(h.level, 14.0, 0.01, "an elite counts for more")
+	expect_near(h.level, 3.0 * HostNotice.KILL + HostNotice.KILL_ELITE, 0.01, "an elite counts for more")
 
 
 func when_men_who_saw_you_get_away_then_they_tell_it() -> void:
@@ -230,3 +230,45 @@ func when_you_leave_by_a_way_out_it_holds_then_it_is_a_break_through() -> void:
 	d.raid.held_exits["mill_road"] = "host"
 	d.closing("mill_road", "extracted")
 	expect(d.chronicle.any(func(e: Dictionary) -> bool: return e.kind == "broke_through"))
+
+
+func when_you_are_hunted_and_have_broken_through_then_a_hunting_party_comes_in_after_you() -> void:
+	var d := _raid(60.0)
+	d.notice.breaks = 1
+	d.populate()
+	d._hunt_at = 1.0
+	_run(d, 3)
+	var hunters := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "track")
+	expect_eq(hunters.size(), 1)
+	expect((hunters[0] as Warband).has_hounds())
+	expect(d.chronicle.any(func(e: Dictionary) -> bool: return e.kind == "hunted"))
+
+
+func when_hounds_cross_your_trail_then_they_follow_it_freshest_first() -> void:
+	var d := _raid(0.0)
+	d.trail = [{"at": Vector2(10, 0), "t": 5.0}, {"at": Vector2(14, 0), "t": 9.0}, {"at": Vector2(90, 0), "t": 12.0}]
+	expect_eq(d.fresh_trail_near(Vector2(0, 0), TrackObjective.SCENT), Vector2(14, 0))
+	expect_eq(d.fresh_trail_near(Vector2(-50, -50), TrackObjective.SCENT), Vector2.INF)
+
+
+func when_you_bleed_then_your_trail_stays_fresh_longer() -> void:
+	var d := _raid(0.0)
+	d.raid.elapsed = 100.0
+	d.trail = [{"at": Vector2(0, 0), "t": 10.0}]
+	d.bleeding = true
+	d._lay_trail()
+	expect_eq(d.trail.size(), 1, "90 s old, still there while you bleed")
+	d.bleeding = false
+	d._lay_trail()
+	expect_eq(d.trail.filter(func(p: Dictionary) -> bool: return float(p.t) == 10.0).size(), 0, "gone once you stop")
+
+
+func when_a_captain_comes_then_he_leads_his_party_by_name() -> void:
+	var d := _raid(85.0)
+	d.populate()
+	d._captain_at = 1.0
+	_run(d, 3)
+	var cap := d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == "captain")
+	expect_eq(cap.size(), 1)
+	expect_eq((cap[0] as Warband).title, HostNotice.FIRST_CAPTAIN)
+	expect((cap[0] as Warband).hp_mult > 1.0)

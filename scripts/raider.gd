@@ -635,7 +635,7 @@ func _take_up(w: Dictionary) -> void:
 ## more heavies and harder, and some of his heavies no guard can stop.
 func harden(rank: String) -> void:
 	match rank:
-		"boss":
+		"boss", "captain":
 			poise = maxf(poise, 1.5)
 			max_stamina *= 2.0
 			skill = minf(0.95, skill + 0.25)

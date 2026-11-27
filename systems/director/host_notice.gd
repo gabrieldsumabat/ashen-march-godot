@@ -11,10 +11,10 @@ extends RefCounted
 ##             for every break and every raid you get away from it
 ##   captains  a named captain comes for you with his party (captain_units), harder each raid he fails
 
-const KILL := 3.0
-const KILL_ELITE := 5.0
+const KILL := 2.0
+const KILL_ELITE := 4.0
 const KILL_CAPTAIN := 10.0
-const WITNESS := 5.0
+const WITNESS := 4.0
 const BREAK := 6.0
 const FADE := 4.0              # off each quiet day
 const DEATH_KEEPS := 0.5       # of it left when you fall

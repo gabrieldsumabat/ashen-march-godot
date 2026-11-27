@@ -19,6 +19,7 @@ func _init(s: CampScreen) -> void:
 	add_child(_places())
 	add_child(_map_card(map_id))
 	add_child(_go_column())
+	add_child(_host())
 	add_child(_gangs())
 	var church := _churches()
 	if church:
@@ -122,6 +123,47 @@ func _go_column() -> Control:
 
 ## The four gangs: each in its colour, with its boss and lieutenants, its strength, what it comes
 ## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
+## How well the Duke's Host knows you (HostNotice): its stage in words and a bar, what it means for
+## your next raid, and the captain it has sent for you.
+func _host() -> Control:
+	var n := camp.world.notice
+	var v := UiKit.vbox(4)
+	v.add_child(UiKit.label("The Duke's Host", 19, Palette.EMBER))
+	var stage := n.stage()
+	var col := Palette.TEXT_DIM if stage == "unknown" else (Palette.WARN if stage in ["armed", "watched"] else Palette.BAD)
+	v.add_child(UiKit.label(str(HOST_SAYS[stage]), 14, col, true))
+	var bar := ProgressBar.new()
+	bar.max_value = 100.0
+	bar.value = n.level
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(260, 10)
+	bar.modulate = col
+	bar.tooltip_text = "How well the Host knows you: %d of 100. Every man of it you kill and every one who sees you and lives adds to it; each quiet day takes a little off; each time you fall, half of it goes." % roundi(n.level)
+	v.add_child(bar)
+	var next := PackedStringArray()
+	if n.at_least("armed"):
+		next.append("its men come in mail and helms")
+	if n.gates_held() > 0:
+		next.append("%d way%s out held against you" % [n.gates_held(), "" if n.gates_held() == 1 else "s"])
+	if n.hunts():
+		next.append("a hunting party with hounds comes in after you")
+	elif n.at_least("hunted"):
+		next.append("break through a way out it holds, and it will hunt you")
+	if n.captain_comes():
+		next.append("%s comes for you with his men" % (str(n.captain.name) if not n.captain.is_empty() else "a captain"))
+	if not next.is_empty():
+		v.add_child(UiKit.label("Next time: " + "; ".join(next) + ".", 12, Palette.TEXT_DIM, true))
+	return v
+
+
+const HOST_SAYS := {
+	"unknown": "It does not know you are up there.",
+	"armed": "It has heard of a deserter in the ruins.",
+	"watched": "It is watching the ways out for you.",
+	"hunted": "It is hunting you.",
+	"captains": "The Duke has sent a captain after you by name.",
+}
+
 ## Who holds each church the Order of the White Hart and the Sultan's men fight over (ChurchWar),
 ## and where you stand with each (Standing; Brother Anselm speaks for you). null if none is fought over.
 func _churches() -> Control:

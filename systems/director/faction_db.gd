@@ -80,8 +80,6 @@ const BOSSES := {
 ## Named arrivals that may come in partway through a raid. (The bandits' named men are the gangs'
 ## bosses and lieutenants: Gangs.)
 const NOTABLES := [
-	{"id": "ser_joss", "name": "Ser Joss Harrow", "faction": "host", "unit": "knight", "with": ["hound", "hound", "marauder"], "hp_mult": 1.2,
-		"say": "A banner on the road. Ser Joss Harrow has come in for the Duke, looking for whoever kills his men."},
 	{"id": "greymane", "name": "Old Greymane", "faction": "beasts", "unit": "wolf", "with": ["wolf", "wolf"], "hp_mult": 3.0,
 		"say": "A howl deeper than the rest. Old Greymane is down from the hill."},
 ]

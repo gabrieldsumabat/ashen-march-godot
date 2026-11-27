@@ -126,7 +126,7 @@ func kit_overrides(b: Warband, unit: String, index := -1) -> Dictionary:
 		kit = kit.merged(HOST_ARMED, true)   # it knows what you are: its men come ready for you
 		if not (str(Raider.TYPES.get(unit, {}).get("weapon", "")) in Raider.TWO_HANDED) and not FactionDb.is_beast(unit):
 			kit = kit.merged(HOST_ARMED_HANDS, true)
-	if index == 0 and b.leader_rank == "boss":
+	if index == 0 and b.leader_rank in ["boss", "captain"]:
 		kit = kit.merged(BOSS_KIT, true)
 	elif index == 0 and b.leader_rank == "lieutenant":
 		kit = kit.merged(LIEUTENANT_KIT, true)

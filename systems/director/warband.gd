@@ -95,6 +95,10 @@ func strength() -> float:
 	return FactionDb.strength_of(alive_units())
 
 
+func has_hounds() -> bool:
+	return alive_units().has("hound")
+
+
 func has_elite() -> bool:
 	for u in alive_units():
 		if FactionDb.is_elite(u):

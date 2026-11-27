@@ -67,6 +67,11 @@ var hostile: Array = []           # the sides whose men set on you on sight
 var notice: HostNotice = null     # how well the Duke's Host knows you (CampaignDirector); null: not at all
 var last_known := Vector2.INF     # where the Host last knew you were (its horns and runners)
 var _runners: Array[Dictionary] = []   # {"band": id, "at": Vector2, "t": seconds}: word on its way
+var trail: Array[Dictionary] = []      # {"at": Vector2, "t": raid seconds}: where you have been (its hounds follow it)
+var bleeding := false                 # you bleed: your trail lasts longer (the raid sets it)
+var _trail_t := 0.0
+var _hunt_at := -1.0                  # when its hunting party comes in after you
+var _captain_at := -1.0               # when its captain comes for you
 var eaten := {}                        # bodies the wolves have fed on (FeedObjective)
 var _feeding_told := {}
 ## What happened that the campaign remembers (Gangs, CampaignDirector): who died and at whose
@@ -128,6 +133,10 @@ func populate() -> void:
 		_hold_church()
 	if notice:
 		_watch_ways_out()
+		if notice.hunts():
+			_hunt_at = raid.duration * dice.range_f(HUNT_AT.x, HUNT_AT.y)
+		if notice.captain_comes():
+			_captain_at = raid.duration * dice.range_f(CAPTAIN_AT.x, CAPTAIN_AT.y)
 	if raid.event == "wolves":
 		for i in 2:
 			var pack := make_band("beasts")
@@ -439,6 +448,7 @@ func step() -> void:
 	_run_arrivals()
 	_run_church()
 	_run_runners()
+	_run_hunters()
 	_run_dusk()
 	_update_held()
 	for b in bands:
@@ -743,6 +753,8 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 		return
 	var killer := band(killer_band)
 	_note_death(b, index, "player" if by_player else (killer.who() if killer else ""))
+	if b.rank_of(index) == "captain":
+		say("%s is down." % b.title if not by_player else "%s is dead at your hand. The Host will hear of it." % b.title, "good", "host")
 	var was_elite := FactionDb.is_elite(b.units[index])
 	if by_player and FactionDb.FACTIONS[b.faction].answers_alarm and _alarm.is_empty():
 		_alarm = {"at": at, "faction": b.faction, "t": dice.range_f(ALARM_DELAY[0], ALARM_DELAY[1])}
@@ -1078,3 +1090,83 @@ func closing(exit_id: String, outcome: String) -> void:
 		chronicle.append({"kind": "witnesses", "faction": "host", "n": n})
 	if outcome == "extracted" and str(raid.held_exits.get(exit_id, "")) == "host":
 		chronicle.append({"kind": "broke_through", "exit": exit_id})
+
+
+# ------------------------------------------------------------------ hunted
+# Hunted (and once you have broken through a way out it held), the Host sends a hunting party in after
+# you partway through each raid, stronger every time you get away from it; at the last stage, a named
+# captain with his party too. Both track you (TrackObjective): to the last place it knew you were,
+# then by its hounds along your trail.
+
+const HUNT_AT := Vector2(0.15, 0.35)
+const CAPTAIN_AT := Vector2(0.3, 0.55)
+const TRAIL_EVERY := 2.0
+const TRAIL_FOR := 60.0            # seconds your trail stays fresh, twice that while you bleed
+
+
+func _run_hunters() -> void:
+	_lay_trail()
+	if _hunt_at >= 0.0 and raid.elapsed >= _hunt_at:
+		_hunt_at = -1.0
+		_send_hunters(notice.hunt_units(), "", 1.0)
+		say("Hounds giving tongue on the road: a hunting party of the Host has your scent.", "threat", "host")
+	if _captain_at >= 0.0 and raid.elapsed >= _captain_at:
+		_captain_at = -1.0
+		var c := notice.current_captain(dice)
+		var b := _send_hunters(notice.captain_units(), str(c.name), notice.captain_hp_mult())
+		if b:
+			say("A banner on the road: %s has come for you, with %d men." % [c.name, b.units.size() - 1], "threat", "host")
+
+
+## A party of the Host come in by a road to track you. title: a captain's name ("" for none).
+func _send_hunters(units: Array[String], title: String, hp_mult: float) -> Warband:
+	var way := _quiet_way_in()
+	if way.is_empty():
+		return null
+	var b := Warband.new()
+	b.faction = "host"
+	for u in units:
+		if _can_build(u):
+			b.units.append(u)
+			b.alive.append(true)
+	if b.units.is_empty():
+		return null
+	b.strategy = "manhunt"
+	b.tactic = "flank"
+	b.set_objective("track")
+	b.aggression = 3
+	b.morale = 0.0
+	b.pos = way.pos
+	b.hunt_point = last_known if last_known != Vector2.INF else Vector2.ZERO
+	if title != "":
+		b.title = title
+		b.leader_rank = "captain"
+		b.hp_mult = hp_mult
+		b.tactic = "line"
+	b.want = "silver"
+	_add(b)
+	new_bands.append(b)
+	if not chronicle.any(func(e: Dictionary) -> bool: return e.kind == "hunted"):
+		chronicle.append({"kind": "hunted"})
+	return b
+
+
+## Where you have been, every few seconds, kept while it is fresh (longer while you bleed).
+func _lay_trail() -> void:
+	_trail_t -= STEP
+	if _trail_t <= 0.0 and not players.is_empty():
+		_trail_t = TRAIL_EVERY
+		trail.append({"at": players[0], "t": raid.elapsed})
+	var keep := TRAIL_FOR * (2.0 if bleeding else 1.0)
+	trail = trail.filter(func(p: Dictionary) -> bool: return raid.elapsed - float(p.t) <= keep)
+
+
+## The freshest point of your trail within reach of a place, or Vector2.INF if it crosses none.
+func fresh_trail_near(at: Vector2, reach: float) -> Vector2:
+	var best := Vector2.INF
+	var best_t := -INF
+	for p: Dictionary in trail:
+		if (p.at as Vector2).distance_to(at) <= reach and float(p.t) > best_t:
+			best_t = float(p.t)
+			best = p.at
+	return best
