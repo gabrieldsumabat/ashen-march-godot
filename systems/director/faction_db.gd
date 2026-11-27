@@ -24,7 +24,7 @@ const UNITS := {
 }
 
 const FACTIONS := {
-	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "drill": 1.35, "livery": "7c2420", "answers_alarm": true, "infights": false, "wants": ["silver", "iron"],
+	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "drill": 1.35, "livery": "7c2420", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
 		"templates": [
 			{"id": "squad", "units": ["raider", "marauder"], "tiers": [1, 3], "weight": 3.0},

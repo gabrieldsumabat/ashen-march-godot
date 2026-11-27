@@ -75,6 +75,7 @@ func begin_raid(map_id: String, start_id: String) -> void:
 	director = RaidDirector.new(raid, campaign.world.presence_for_raid(map_id, campaign.day), Dice.new(raid_seed).fork("director"), party.size(), BUILT_UNITS)
 	director.gangs = campaign.world.gangs
 	director.church_holder = campaign.world.church_holder(map_id)
+	director.notice = campaign.world.notice
 	director.lets_be = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.lets_be(s))
 	director.sworn = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "sworn")
 	director.hostile = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "hostile")
@@ -89,6 +90,7 @@ func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") 
 	var result := raid.result_for(host_id, outcome, exit_id)
 	result.killed_by = killed_by if outcome == "died" else ""
 	if director:
+		director.closing(exit_id, outcome)
 		result.chronicle = director.chronicle.duplicate(true)
 	var lines := campaign.apply_raid_result(result)
 	campaign.take_wounds(wounds, outcome == "died")

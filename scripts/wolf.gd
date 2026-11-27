@@ -134,6 +134,11 @@ func collar(colour: Color) -> void:
 	_box(body_node, Vector3(0.3, 0.07, 0.08), Vector3(0, 0.08, -0.42), Mats.flat(colour))
 
 
+## A beast runs by its own pace, not a man's (Burden.top_speed is for men).
+func top_speed() -> float:
+	return SPEED * TOP_PACE * pace * Burden.pace(load_kg)
+
+
 ## The gait, the crouch, the leap, the jaw and the ears, from how it moves and what it is doing.
 func _animate(dt: float) -> void:
 	var spd := Vector2(velocity.x, velocity.z).length()

@@ -43,12 +43,18 @@ const LINE_SPACINGS := {"order": 1.15}   # the Order stands shoulder to shoulder
 const SHIELD_MARKS := {"order": "cross", "host": "fess"}   # a device on a side's shields (ShieldModel)
 const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
 	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
+const HOST_ARMED := {"body": [["mail_hauberk", 0.7], ["brigandine", 0.3]], "head": [["kettle_helm", 0.5], ["bascinet", 0.3], ["nasal_helm", 0.2]], "legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
+const HOST_ARMED_HANDS := {"weapon": [["flanged_mace", 0.4], ["war_hammer", 0.3], ["arming_sword", 0.3]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.4]]}
 const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
 var _roles_t := 0.0
 const ROLES_EVERY := 1.0
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
 var _casket_taken := false
+var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
+var _horn_after := {}              # band id -> raid seconds before it may blow again
+const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from seeing you to the horn
+const HORN_AGAIN := 30.0
 const CASKET_SEEN := 40.0     # metres off the church's holders see you take the casket
 const SWORN_HELP := 30.0      # a party sworn to you this near a fight of yours comes to your side
 var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
@@ -116,6 +122,10 @@ func spawn(b: Warband) -> void:
 ## (the Host's mail and helms); a boss in mail and a helm, a lieutenant in a helm (index: his place).
 func kit_overrides(b: Warband, unit: String, index := -1) -> Dictionary:
 	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else UnitKits.faction_kit(b.faction, unit)
+	if b.faction == "host" and director.notice and director.notice.at_least("armed"):
+		kit = kit.merged(HOST_ARMED, true)   # it knows what you are: its men come ready for you
+		if not (str(Raider.TYPES.get(unit, {}).get("weapon", "")) in Raider.TWO_HANDED) and not FactionDb.is_beast(unit):
+			kit = kit.merged(HOST_ARMED_HANDS, true)
 	if index == 0 and b.leader_rank == "boss":
 		kit = kit.merged(BOSS_KIT, true)
 	elif index == 0 and b.leader_rank == "lieutenant":
@@ -169,6 +179,7 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	_blow_horns(dt)
 	_fallen_t += dt
 	if _fallen_t >= FALLEN_EVERY:
 		_fallen_t = 0.0
@@ -360,6 +371,9 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 		return
 	director.report_engaged(band_id, true)
 	var stance := _stance(b)
+	if b.faction == "host":
+		director.saw_you(b)
+		_raise_horn(who, band_id, Vector2(player.global_position.x, player.global_position.z))
 	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", 4.0)
 	var roles := b.roles()
 	var list: Array = bodies.get(band_id, [])
@@ -399,6 +413,34 @@ func _stance(b: Warband) -> int:
 		return 0
 	return 1 if b.aggression == 1 else 2
 
+
+## A man of the Host who saw you (or found one of its dead) raises his horn, and blows it a moment
+## later unless he is dead by then; a staggered man blows it when he finds his feet. One horn a party at
+## a time (HORN_AGAIN). at: where he would tell them you were.
+func _raise_horn(who: Raider, band_id: int, at: Vector2) -> void:
+	if raid.elapsed < float(_horn_after.get(band_id, -1.0)):
+		return
+	_horn_after[band_id] = raid.elapsed + HORN_AGAIN
+	_horns.append({"who": who, "band": band_id, "at": at, "t": _dice.range_f(HORN_DELAY.x, HORN_DELAY.y)})
+
+
+func _blow_horns(dt: float) -> void:
+	for h: Dictionary in _horns.duplicate():
+		h.t = float(h.t) - dt
+		if float(h.t) > 0.0:
+			continue
+		var who: Variant = h.who
+		if not is_instance_valid(who) or (who as Raider).dead:
+			_horns.erase(h)   # silenced before he could blow
+			continue
+		var r := who as Raider
+		if r.stagger_t > 0.0:
+			h.t = 0.4
+			continue
+		_horns.erase(h)
+		var at: Vector2 = Vector2(player.global_position.x, player.global_position.z) if r.sees_target else h.at
+		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
+		director.horn(int(h.band), at)
 
 ## A side sworn to you that sees you fighting comes to your side: a party of it near by falls on the
 ## party you are fighting (Brawls.join).
@@ -473,6 +515,8 @@ func _find_the_fallen() -> void:
 				fallen.seen[r] = true
 				r.last_seen = at   # he searches round the body
 				r.come_to_look(at, Senses.BODY_ALARM, "call", Senses.BODY_SEARCH)
+				if b.faction == "host":
+					_raise_horn(r, b.id, Vector2(at.x, at.z))
 
 ## The shout carries: men of the same side near by who are not fighting come to look.
 func _alert_kin(b: Warband, who: Raider) -> void:

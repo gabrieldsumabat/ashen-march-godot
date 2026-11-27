@@ -202,6 +202,20 @@ him, gives him momentum and slows his breath, as your own load does (`Burden`): 
 knights. **Hearing**: your footfalls (`Senses.step_heard`) make men near by warier, and past a
 third they turn and come to look.
 
+**The Host knows you** (decided 2026-11-26, `HostNotice`): how well the Duke's Host knows you, 0 to 100,
+measures its power on a map (`presence_for_raid`: its usual weight plus up to 0.6), in place of
+growing by the calendar and bleeding by its losses. Each of its men you kill adds 3 (an elite 5, a
+named captain 10), each witness 5 (one of its men whose party saw you and who lives when the raid
+ends), each way out it held that you left by 6; every quiet day takes 4 off, all the way; each fall
+halves it. Stages: armed (15: mail, helms, maces and its heavier parties), watched (35: squads hold
+ways out, one more for every 15 points, never all but two), hunted (55, once you have broken
+through: a hunting party comes after you), captains (80: a named captain with his party). In a
+raid it shares what it learns by horns and runners: a man of it who sees you, or finds one of its
+dead, blows a horn 1.5 to 3 s later unless he is dead first; every Host party within 70 m hurries to
+where you were, and 40 s later a runner takes word to all of them if any of the horn-blower's party
+lives. A kill nobody sees brings nobody. Men run at your pace under the same load rule, a touch
+slower (`Burden.top_speed`): light, you run down one who flees; in mail you cannot.
+
 **The church** (decided 2026-11-26): the Sultan's Mamluks (FactionDb "mamluks", yellow, turbans, sabres,
 lamellar) have chased the Order of the White Hart across half the world for a relic it carried off,
 the Gilded Casket. Wherever both are (the abbey from the start, Dunmere from day 8), they fight over

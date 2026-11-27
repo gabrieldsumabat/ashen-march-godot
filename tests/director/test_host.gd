@@ -65,24 +65,12 @@ func when_parties_take_gates_then_none_holds_the_road_you_came_in_by() -> void:
 			expect(b.gate != "south_ford", "seed %d" % s)
 
 
-func when_the_host_loses_men_on_a_map_then_it_weakens_there_and_the_others_rise() -> void:
+## The Host no longer grows by the calendar or bleeds by its losses: it is as strong as it knows you
+## to be (HostNotice).
+func when_the_days_pass_quietly_then_the_host_grows_no_stronger() -> void:
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
-	var host := w.strength("dunmere", "host")
-	var bandits := w.strength("dunmere", "bandits")
-	var r := RaidResult.new()
-	r.map_id = "dunmere"
-	for i in 8:
-		r.chronicle.append({"kind": "death", "faction": "host", "who": "host", "unit": "marauder", "rank": "", "name": "", "by": "gang:2"})
-	w.on_raid(r, 0)
-	expect(w.strength("dunmere", "host") < host)
-	expect(w.strength("dunmere", "bandits") > bandits)
-
-
-func when_the_days_pass_then_the_host_grows_stronger() -> void:
-	var w := CampaignDirector.new()
-	w.setup(Dice.new(1))
-	var start := w.strength("dunmere", "host")
+	var start := float(w.presence_for_raid("dunmere", 1).host)
 	for day in range(2, 20):
 		w.advance_day(day, Dice.new(day))
-	expect(w.strength("dunmere", "host") > start + 0.1)
+	expect_near(float(w.presence_for_raid("dunmere", 20).host), start, 0.001)

@@ -44,3 +44,19 @@ func when_the_kinds_of_men_are_weighed_then_a_knight_carries_most_and_a_levy_lea
 	expect(halberdier > 12.0 and halberdier < knight, "halberdier %.1f kg" % halberdier)
 	expect(Burden.pace(knight) < 0.8, "a knight is slowed")
 	expect_near(Burden.pace(levy), 1.0, 0.001, "a levy is not")
+
+
+func when_a_man_flees_at_your_load_then_you_are_a_touch_faster_and_catch_him() -> void:
+	expect(Burden.top_speed(Player.RUN, 1.0, 4.0) < Player.RUN * Burden.pace(4.0))
+
+
+func when_you_are_in_mail_and_he_is_light_then_he_gets_away() -> void:
+	expect(Burden.top_speed(Player.RUN, 1.0, 4.0) > Player.RUN * Burden.pace(28.0))
+
+
+func when_he_is_in_mail_and_you_are_light_then_you_run_him_down() -> void:
+	expect(Burden.top_speed(Player.RUN, 1.0, 22.0) < Player.RUN * Burden.pace(4.0) * 0.85)
+
+
+func when_his_kind_is_nimble_then_he_is_no_fleeter_than_you() -> void:
+	expect_near(Burden.top_speed(Player.RUN, 1.15, 0.0), Burden.top_speed(Player.RUN, 1.0, 0.0), 0.001)

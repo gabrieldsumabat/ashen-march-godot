@@ -64,6 +64,9 @@ var _assault_at := -1.0           # when the other side comes against the church
 var lets_be: Array = []           # the sides that let you be this raid (Standing: friendly or sworn)
 var sworn: Array = []             # the sides that come to your side in a fight
 var hostile: Array = []           # the sides whose men set on you on sight
+var notice: HostNotice = null     # how well the Duke's Host knows you (CampaignDirector); null: not at all
+var last_known := Vector2.INF     # where the Host last knew you were (its horns and runners)
+var _runners: Array[Dictionary] = []   # {"band": id, "at": Vector2, "t": seconds}: word on its way
 var eaten := {}                        # bodies the wolves have fed on (FeedObjective)
 var _feeding_told := {}
 ## What happened that the campaign remembers (Gangs, CampaignDirector): who died and at whose
@@ -123,6 +126,8 @@ func populate() -> void:
 		_add(b)
 	if church_holder != "":
 		_hold_church()
+	if notice:
+		_watch_ways_out()
 	if raid.event == "wolves":
 		for i in 2:
 			var pack := make_band("beasts")
@@ -388,7 +393,8 @@ func _add(b: Warband) -> void:
 func _templates(faction: String) -> Array:
 	var out := []
 	for t in FactionDb.FACTIONS.get(faction, {}).get("templates", []):
-		if raid.tier < int(t.tiers[0]) or raid.tier > int(t.tiers[1]):
+		var from_tier := 1 if faction == "host" and notice and notice.at_least("armed") else int(t.tiers[0])   # it sends its heavier parties against you
+		if raid.tier < from_tier or raid.tier > int(t.tiers[1]):
 			continue
 		if t.units.all(func(u: String) -> bool: return _can_build(u)):
 			out.append(t)
@@ -432,6 +438,7 @@ func step() -> void:
 	_run_alarm()
 	_run_arrivals()
 	_run_church()
+	_run_runners()
 	_run_dusk()
 	_update_held()
 	for b in bands:
@@ -974,3 +981,100 @@ func _settle_church(winner: Warband) -> void:
 		else:
 			b.breaking = true
 	say("%s have beaten %s at the church. Both sides are pulling back." % [Wording.sentence(FactionDb.called(winner.faction)), FactionDb.called(rival(winner.faction))], "info", "")
+
+
+# ------------------------------------------------------------------ the Host knows you
+# HostNotice decides how hard it comes: watched, it holds ways out against you; it shares what it
+# learns of you by horns and runners; at the end of the raid, those of it who saw you and lived are
+# counted as witnesses, and a way out it held that you left by as a break-through.
+
+const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
+const RUNNER_AFTER := 40.0        # seconds before a runner takes word to all of them
+
+
+## Watched: Host squads hold ways out against you, never all of them (the road you came in by and one
+## more stay open).
+func _watch_ways_out() -> void:
+	var most := maxi(0, raid.map.get("exits", []).size() - 2)
+	var held := bands.filter(func(b: Warband) -> bool: return b.gate != "").size()
+	for i in mini(notice.gates_held(), most - held):
+		var b := make_band("host")
+		if b == null:
+			continue
+		b.strategy = "hold_gate"
+		b.tactic = "line"
+		b.set_objective("gate")
+		b.gate = free_gate(b)
+		if b.gate == "":
+			return
+		b.post = gate_post(b.gate)
+		b.pos = b.post
+		_add(b)
+
+
+## A party of the Host has seen you: its men are witnesses unless they die.
+func saw_you(b: Warband) -> void:
+	if b.saw_you.size() != b.units.size():
+		b.saw_you.resize(b.units.size())
+		b.saw_you.fill(false)
+	for i in b.units.size():
+		if b.alive[i]:
+			b.saw_you[i] = true
+
+
+## A horn from a man of the Host who saw you (or found one of its dead): every party of it in earshot
+## that is not fighting hurries to where you were, and a runner takes word to the rest later.
+func horn(band_id: int, at: Vector2) -> void:
+	var from := band(band_id)
+	if from == null:
+		return
+	last_known = at
+	for o in bands:
+		if o != from and o.faction == "host" and not o.is_gone() and o.pos.distance_to(from.pos) <= HORN_REACH:
+			_send_after_you(o, at)
+	_runners.append({"band": band_id, "at": at, "t": RUNNER_AFTER})
+	if near_player(from.pos, HORN_REACH * 1.5):
+		say("A horn, short and angry: the Host knows you are here.", "threat", "host")
+
+
+func _run_runners() -> void:
+	for r: Dictionary in _runners.duplicate():
+		r.t = float(r.t) - STEP
+		if float(r.t) > 0.0:
+			continue
+		_runners.erase(r)
+		var from := band(int(r.band))
+		if from == null or from.alive_count() == 0:
+			continue   # nobody left to carry word
+		for o in bands:
+			if o.faction == "host" and not o.is_gone():
+				_send_after_you(o, r.at)
+		say("A rider goes off at a gallop toward the Host's camp. Word of you is out.", "threat", "host")
+
+
+## Sends a party of the Host to where you were, unless it is fighting or holds a post it must not leave.
+func _send_after_you(o: Warband, at: Vector2) -> void:
+	if o.engaged or o.breaking or o.objective_kind() in ["gate", "strip"] or o.in_hall:
+		return
+	if o.objective_kind() in ["track"]:
+		o.hunt_point = at
+		return
+	o.set_objective("hunt")
+	o.hunt_point = at
+	o.aggression = maxi(o.aggression, 3)
+
+
+## The raid is over: those of the Host who saw you and live, and whether you broke through a way out it
+## held, go into the chronicle (HostNotice reads them).
+func closing(exit_id: String, outcome: String) -> void:
+	var n := 0
+	for b in bands:
+		if b.faction != "host":
+			continue
+		for i in mini(b.saw_you.size(), b.alive.size()):
+			if b.saw_you[i] and b.alive[i]:
+				n += 1
+	if n > 0:
+		chronicle.append({"kind": "witnesses", "faction": "host", "n": n})
+	if outcome == "extracted" and str(raid.held_exits.get(exit_id, "")) == "host":
+		chronicle.append({"kind": "broke_through", "exit": exit_id})

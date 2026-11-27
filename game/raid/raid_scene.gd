@@ -51,6 +51,8 @@ var _trace := false
 var _test_open := ""   # --open=<container id>: open it at once (Tab's kit view for "kit")
 var _test_smite := false   # --smite: every 4 s the nearest enemy falls to an unblockable blow (checks kills and bodies)
 var _test_church := ""     # --church=order|mamluks: that side holds the church, the other comes against it
+var _test_notice := -1.0   # --notice=N: the Host knows you this well (HostNotice), N 0..100; --breaks=N: you have broken through N times
+var _test_breaks := -1
 var _test_hurt := false    # --hurt: start with a bleed, a heavy bleed and a broken leg (checks the body)
 var _test_map := false     # --map: open the map at once
 var _test_free := false    # --free: cut the nearest captive loose at once (checks them running)
@@ -156,6 +158,10 @@ func _roll_own_raid() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--church="):
 			_test_church = a.substr(9)   # read here: the raid is rolled before the other test options
+		elif a.begins_with("--notice="):
+			_test_notice = float(a.substr(9))
+		elif a.begins_with("--breaks="):
+			_test_breaks = int(a.substr(9))
 	var minutes := Game.raid_minutes
 	Game.raid = RaidSetup.create({"map_id": "dunmere", "seed": 7, "day": camp.day, "start_id": "south_ford",
 		"minutes": minutes if minutes > 0.0 else 18.0, "rescued": camp.flags.rescued, "spent": camp.quests.spent_items()})
@@ -164,6 +170,11 @@ func _roll_own_raid() -> void:
 	Game.director = RaidDirector.new(Game.raid, camp.world.presence_for_raid("dunmere", camp.day), Dice.new(7), 1, Game.BUILT_UNITS)
 	Game.director.gangs = camp.world.gangs
 	Game.director.church_holder = _test_church if _test_church != "" else camp.world.church_holder("dunmere")
+	if _test_notice >= 0.0:
+		camp.world.notice.level = _test_notice
+	if _test_breaks >= 0:
+		camp.world.notice.breaks = _test_breaks
+	Game.director.notice = camp.world.notice
 	Game.director.populate()
 
 
@@ -289,6 +300,8 @@ func _physics_process(dt: float) -> void:
 	director.tick(dt, me)
 	for e in director.drain_events():
 		hud.say(e.text, e.severity, e.faction)
+		if _trace:
+			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
 	for b in director.drain_new_bands():
 		bridge.spawn(b)
 		_herald(b)
@@ -345,9 +358,12 @@ func _print_trace() -> void:
 		var looking := bridge.members(b).filter(func(r: Raider) -> bool: return r.looking).size()
 		print("  band %d %-8s %-12s obj=%-6s tactic=%-8s agg=%d engaged=%s alive=%d looking=%d pos=%s dest=%s" % [b.id, b.faction, b.template, b.objective_kind(),
 			b.tactic, b.aggression, str(b.engaged), b.alive_count(), looking, str(Vector2i(b.pos)), str(Vector2i(b.dest)) if b.has_dest else "-"])
-		if b.engaged:
+		var near := bridge.members(b).any(func(r: Raider) -> bool: return r.global_position.distance_to(player.global_position) < 30.0)
+		if b.engaged or near:
 			for r in bridge.members(b):
-				print("    %-10s %-5s %4.1f m  %s%s" % [r.kind, r.role, r.global_position.distance_to(player.global_position), r.state, " (on your flank)" if r._on_flank() else ""])
+				var to := player.global_position - r.global_position
+				var facing := rad_to_deg(r.facing().angle_to(Vector3(to.x, 0, to.z)))
+				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, Raider.dusk, false, false, Raider.raid_time), str(r.sees_point(player.global_position)), Raider.dusk, Raider.raid_time, " (on your flank)" if r._on_flank() else ""])
 
 
 func _smite_nearest() -> void:

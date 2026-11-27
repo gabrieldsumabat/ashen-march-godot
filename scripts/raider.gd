@@ -256,7 +256,7 @@ var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
 var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (WarbandBridge)
 var shield_mark := ""                   # and its device (ShieldModel)
 var shield_model: ShieldModel
-const TOP_PACE := 1.7          # his fastest, in SPEED, before his load takes its share
+const TOP_PACE := 1.7          # a beast's fastest, in SPEED (a man's is Burden.top_speed)
 var awareness := 0.0
 var sees_target := false
 var last_seen := Vector3.ZERO
@@ -1499,6 +1499,12 @@ func _stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 	_idle_move((right * circle_dir * 0.2 + fwd * s) * SPEED * pace, dt)
 
 
+## His fastest, m/s: your run at his load, a touch under (Burden.top_speed), so a man who flees can
+## be caught by one lighter than he is.
+func top_speed() -> float:
+	return Burden.top_speed(Player.RUN, pace, load_kg)
+
+
 func _idle_move(v: Vector3, dt: float) -> void:
 	var before := Vector3(velocity.x, 0, velocity.z)
 	# weight has momentum, as yours does (Burden): a heavy man is slower to get going, to stop and
@@ -1508,7 +1514,7 @@ func _idle_move(v: Vector3, dt: float) -> void:
 	if state == "attack":
 		rate = maxf(rate, 14.0)
 	else:
-		v = v.limit_length(SPEED * TOP_PACE * pace * Burden.pace(load_kg))
+		v = v.limit_length(top_speed())
 	var flat := before.move_toward(v, rate * dt)
 	velocity.x = flat.x
 	velocity.z = flat.z

@@ -63,15 +63,15 @@ func when_a_guard_party_is_set_up_then_it_stands_on_a_post() -> void:
 			expect_eq(b.pos, b.post)
 
 
-func when_a_player_kills_one_of_the_host_then_a_host_party_comes_hunting_there() -> void:
+## The Host learns of a kill only by a horn: from one who saw you, or found the body (HostNotice).
+func when_a_player_kills_one_of_the_host_unseen_then_nobody_comes() -> void:
 	var d := _director(7, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0, "beasts": 0.0})
 	var victim := _first(d, func(b: Warband) -> bool: return b.faction == "host" and b.boss_id == "")
 	var at := Vector2(10, 10)
 	d.report_death(victim.id, victim.units.size() - 1, true, at)
 	for i in 30:
 		d.tick(1.0, FAR_AWAY)
-	var hunters := d.bands.filter(func(b: Warband) -> bool: return b.hunt_point == at)
-	expect_eq(hunters.size(), 1, "one party answers the alarm")
+	expect(d.bands.filter(func(b: Warband) -> bool: return b.hunt_point == at).is_empty())
 
 
 func when_bandits_are_killed_then_nobody_comes_looking() -> void:
