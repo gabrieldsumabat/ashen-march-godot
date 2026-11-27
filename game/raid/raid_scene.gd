@@ -72,6 +72,7 @@ func _read_test_args() -> void:
 			_test_still = true
 		elif a == "--trace":
 			_trace = true
+			Fighter.trace = true
 		elif a.begins_with("--open="):
 			_test_open = a.substr(7)
 		elif a == "--smite":

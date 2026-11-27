@@ -47,19 +47,6 @@ static func _dark() -> StandardMaterial3D:
 	return m
 
 
-static func _on(skel: Skeleton3D, bone: String, mesh: Mesh, mat: Material, offset: Vector3) -> void:
-	if skel.find_bone(bone) < 0:
-		return
-	var att := BoneAttachment3D.new()
-	att.bone_name = bone
-	skel.add_child(att)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = offset
-	att.add_child(mi)
-
-
 static func _box(x: float, y: float, z: float) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = Vector3(x, y, z)

@@ -167,13 +167,6 @@ func has_fracture() -> bool:
 	return false
 
 
-func any_hurt() -> bool:
-	for p in PARTS:
-		if hp[p] < max_hp[p] - 0.5:
-			return true
-	return false
-
-
 # ------------------------------------------------------------------ treating
 
 ## Why a medicine would do nothing now, or "" if it would help. fx: the item's "fx".

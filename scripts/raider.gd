@@ -302,10 +302,6 @@ func _sense(dt: float) -> void:
 		awareness = maxf(0.0, awareness - Senses.FADE * SENSE_EVERY)
 
 
-func _can_see(t: Fighter) -> bool:
-	return _view_band(t) != "none"
-
-
 ## Where he has you in his sight (Senses.view_band): "full", "edge" or "none" (too far, behind
 ## him, still at the edge of his eye, or a wall between).
 func _view_band(t: Fighter) -> String:

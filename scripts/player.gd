@@ -411,26 +411,6 @@ func _fp_block(m: MeshInstance3D) -> void:
 	m.material_override = mat
 
 
-static func _fp_bone(bn: String) -> bool:
-	for part in ["lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]:
-		if bn.begins_with(part):
-			return true
-	return false
-
-
-static func _fade_near(mesh: ArrayMesh) -> void:
-	## anything of the arms within a hand's breadth of the eye dithers away (an overhead swing
-	## brings the upper arm past the camera); the hands themselves never come that close
-	for si in mesh.get_surface_count():
-		var mat := mesh.surface_get_material(si)
-		if mat is BaseMaterial3D:
-			var faded := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-			faded.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-			faded.distance_fade_min_distance = 0.12
-			faded.distance_fade_max_distance = 0.24
-			mesh.surface_set_material(si, faded)
-
-
 func _add_arm() -> void:
 	var leather := Sword.crunchy(Color(0.28, 0.2, 0.14))
 	var fist := MeshInstance3D.new()
@@ -600,16 +580,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
 		"follow": (0.1 + 0.05 * float(wdef.get("weight", 1.0))) * speed, "recover": float(entry.recover) * speed * RECOVER_WEIGHT * (1.0 + ARM_WEAK * arms),
 	}
-	var paths := fp_swings()
-	if paths.has(kind):
-		# a motion-captured strike (tools/bake_swing_paths.gd): played in real time, so the speed
-		# comes from the person who swung it; its first, impact and last poses frame the rest
-		var mc: Dictionary = paths[kind]
-		var path: Array = mc.keys
-		swing.path = path
-		swing.keys = [_path_key(path[0]), _path_key(path[int(mc.impact)]), _path_key(path[path.size() - 1])]
-		swing.strike = path.size() * float(mc.dt) * speed * MOCAP_PACE * (HEAVY_MOCAP_PACE if heavy else 1.0)
-	if not swing.has("path") and (swing.keys as Array).size() == 3:
+	if (swing.keys as Array).size() == 3:
 		# where the grip rule is poorly defined at a key (the blade nearly along the knuckles'
 		# reference), take the impact's grip turned with the blade instead: the fist turns only as
 		# much as the blade does
@@ -624,7 +595,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 				ks[i].q = Quaternion(d1, di) * q1
 		swing.keys = ks
 	swing.backhand = BACKHANDS.has(kind)
-	if swing.backhand and not swing.has("path"):
+	if swing.backhand:
 		# a backhand: the fist takes its grip at the impact and holds it through the whole cut,
 		# turning only as much as the blade does, so the sword travels straight instead of wheeling.
 		# The knuckles point straight on from the shoulder, so the wrist stays in line with the
@@ -739,10 +710,6 @@ func _enter(p: Phase, length: float) -> void:
 		if swing.get("lunge", 0.0) > 0.0:
 			dodge_vel = facing() * float(swing.lunge)
 		Fx.sound(self, "swoosh", sword.tip_point(), -4.0, 1.25 if not swing.heavy else 0.9)
-		if bot:
-			for f in get_tree().get_nodes_in_group("fighters"):
-				if f != self:
-					print("SWING %.2f %s heavy=%s dist=%.2f" % [now(), swing.kind, swing.heavy, global_position.distance_to(f.global_position)])
 	elif phase == Phase.STRIKE:
 		sweep.end()
 	phase = p
@@ -1170,12 +1137,9 @@ func _swing(dt: float) -> void:
 		Phase.STRIKE:
 			# one continuous arc, swung like a person swings: speed builds into the blow, peaks as it
 			# meets the target (the middle of the arc), and bleeds away through the follow-through
-			if swing.has("path"):
-				_apply_pose(_path_pose(swing.path, u))
-			else:
-				var k: Array = swing.keys
-				var t := _swing_curve(u)
-				_apply_pose(_arc(k[0], k[1], k[2], t, _whip(t)))
+			var k: Array = swing.keys
+			var t := _swing_curve(u)
+			_apply_pose(_arc(k[0], k[1], k[2], t, _whip(t)))
 			for h in sweep.step(get_world_3d().direct_space_state):
 				_land(h)
 			if phase == Phase.STRIKE and u >= 1.0:
@@ -1367,17 +1331,7 @@ func _strike_roll() -> float:
 	## mid-cut). A sword has two edges, so it takes the smaller turn.
 	var k: Array = swing.keys
 	var d: Vector3 = (k[1].dir as Vector3).normalized()
-	var v: Vector3
-	if swing.has("path"):
-		var path: Array = swing.path
-		var imp := 0
-		for i in path.size():
-			if _path_key(path[i]).pos == k[1].pos:
-				imp = i
-				break
-		v = _path_key(path[mini(imp + 1, path.size() - 1)]).pos - _path_key(path[maxi(imp - 1, 0)]).pos
-	else:
-		v = (k[2].pos as Vector3) - (k[0].pos as Vector3)
+	var v: Vector3 = (k[2].pos as Vector3) - (k[0].pos as Vector3)
 	var across := v - d * v.dot(d)
 	if across.length() < 0.001:
 		return 0.0
@@ -1428,32 +1382,6 @@ func _arc(a: Dictionary, b: Dictionary, c: Dictionary, t: float, tb := -1.0) -> 
 	else:
 		q = _pose_q(b).slerp(_pose_q(c), tb * 2.0 - 1.0)
 	return {"pos": pos, "dir": Basis(q).y, "q": q}
-
-
-const FP_SWINGS := "res://assets/anims/fp_swings.json"
-const MOCAP_PACE := 1.15   # a touch slower than the capture: weight, and time to read the blow
-const HEAVY_MOCAP_PACE := 1.2   # heavies carry more weight still
-static var _fp_swings: Dictionary = {}
-
-
-static func fp_swings() -> Dictionary:
-	if _fp_swings.is_empty() and FileAccess.file_exists(FP_SWINGS):
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(FP_SWINGS))
-		if parsed is Dictionary:
-			_fp_swings = parsed
-	return _fp_swings
-
-
-static func _path_key(k: Array) -> Dictionary:
-	return {"pos": Vector3(k[0], k[1], k[2]), "dir": Vector3(k[3], k[4], k[5])}
-
-
-func _path_pose(path: Array, u: float) -> Dictionary:
-	var f := clampf(u, 0.0, 1.0) * (path.size() - 1)
-	var i := mini(int(f), path.size() - 2)
-	var a := _path_key(path[i])
-	var b := _path_key(path[i + 1])
-	return _lerp_pose(a, b, f - i)
 
 
 func _swing_curve(x: float) -> float:
@@ -1510,9 +1438,6 @@ func _torso(dt: float) -> void:
 
 func _ease(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
-
-func _ease_in(t: float) -> float:
-	return t * t
 
 func _ease_out(t: float) -> float:
 	return 1.0 - (1.0 - t) * (1.0 - t)

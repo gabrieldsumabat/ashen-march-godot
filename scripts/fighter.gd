@@ -29,6 +29,7 @@ const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg"
 @export var poise := 0.0
 var last_hit_power := 0.0
 var last_attacker: Fighter   # who the last blow came from (for reactions)
+static var trace := false     # print every event (the arena, and a raid run with --trace)
 
 @export var max_health := 100.0
 @export var max_stamina := GuardRules.BREATH   # shallow, so every swing, block and shove bites
@@ -101,7 +102,8 @@ func say(text: String) -> void:
 	last_event = text
 	last_event_at = now()
 	event.emit(text)
-	print("EV %.2f %s: %s" % [now(), display_name, text])
+	if trace:
+		print("EV %.2f %s: %s" % [now(), display_name, text])
 
 
 func raise_guard(up: bool) -> void:
@@ -112,10 +114,6 @@ func raise_guard(up: bool) -> void:
 
 func facing() -> Vector3:
 	return -global_transform.basis.z
-
-
-func is_busy() -> bool:
-	return dead or stagger_t > 0.0
 
 
 ## A blow reaches us. Returns "miss", "parry", "block", "guardbreak", "glance" (bounced off armour) or

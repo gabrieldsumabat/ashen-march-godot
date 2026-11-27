@@ -36,11 +36,6 @@ func strength() -> float:
 	return 3.0 + renown / 3.0
 
 
-## No boss and nobody to take his place: what is left of it scatters or is swallowed.
-func is_broken() -> bool:
-	return boss == "" and lieutenants.is_empty()
-
-
 func has_grudge(against: String) -> bool:
 	return against in grudges
 

@@ -53,6 +53,7 @@ var _wave_began := 0.0
 
 
 func _ready() -> void:
+	Fighter.trace = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--time="):
 			time_of_day = a.substr(7)

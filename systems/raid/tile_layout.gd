@@ -111,10 +111,6 @@ func walkable_at(p: Vector2) -> bool:
 	return not solid(to_tile(p))
 
 
-func speed_at(p: Vector2) -> float:
-	return SPEED[kind_at(p)]
-
-
 ## The wall height at a wall tile: the layout's own, its building's, or a default for the kind.
 func wall_height(t: Vector2i) -> float:
 	if wall_heights.has(t):
@@ -252,15 +248,6 @@ func cut_track(points: Array) -> void:
 
 func buildings() -> Array:
 	return data.get("buildings", [])
-
-
-func building_index_at(t: Vector2i) -> int:
-	var list := buildings()
-	for i in list.size():
-		var b: Dictionary = list[i]
-		if t.x >= int(b.x) and t.y >= int(b.y) and t.x < int(b.x) + int(b.w) and t.y < int(b.y) + int(b.h):
-			return i
-	return -1
 
 
 func count(of_kind: int) -> int:

@@ -18,5 +18,3 @@ var chronicle: Array = []        # what the raid's director saw happen (RaidDire
 var gains := {}                   # skill id -> points you earned by use this raid (Progress.add_skill)
 
 
-func survived() -> bool:
-	return outcome != "died"

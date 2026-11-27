@@ -406,40 +406,6 @@ func _person(look: String, _unused: String, anim: String, at: Vector3, yaw_deg: 
 		print("missing animation ", anim)
 	return root
 
-func _villager(at: Vector3, yaw_deg: float) -> void:
-	## Placeholder until real characters are in: a hooded figure for scale and palette.
-	var root := Node3D.new()
-	root.position = ground(at.x, at.z)
-	root.rotation_degrees.y = yaw_deg
-	add_child(root)
-	var cloth := flat_material(Color(0.34, 0.27, 0.2), crunchy_texture(16, 0.65, 1.0, 0.7), 3.0)
-	var cloak := flat_material(Color(0.24, 0.26, 0.22), crunchy_texture(16, 0.6, 1.0, 0.7), 3.0)
-	var skin := flat_material(Color(0.62, 0.47, 0.38))
-	var leather := flat_material(Color(0.2, 0.15, 0.11))
-	# [mesh, material, position, rotation degrees]
-	var parts := [
-		[_box(0.13, 0.8, 0.15), cloth, Vector3(-0.11, 0.4, 0), Vector3.ZERO],      # legs
-		[_box(0.13, 0.8, 0.15), cloth, Vector3(0.11, 0.4, 0), Vector3.ZERO],
-		[_box(0.15, 0.12, 0.26), leather, Vector3(-0.11, 0.06, 0.04), Vector3.ZERO], # boots
-		[_box(0.15, 0.12, 0.26), leather, Vector3(0.11, 0.06, 0.04), Vector3.ZERO],
-		[_cyl(0.2, 0.3, 0.7, 7), cloth, Vector3(0, 1.05, 0), Vector3.ZERO],        # tunic
-		[_box(0.46, 0.06, 0.28), leather, Vector3(0, 0.82, 0), Vector3.ZERO],      # belt
-		[_cyl(0.24, 0.34, 0.62, 7), cloak, Vector3(0, 1.12, -0.04), Vector3.ZERO], # cloak
-		[_box(0.1, 0.55, 0.11), cloth, Vector3(-0.3, 1.1, 0.05), Vector3(0, 0, -8)], # arms
-		[_box(0.1, 0.55, 0.11), cloth, Vector3(0.3, 1.1, 0.05), Vector3(0, 0, 8)],
-		[_sphere(0.13), skin, Vector3(0, 1.58, 0.02), Vector3.ZERO],               # head
-		[_cyl(0.05, 0.2, 0.34, 6), cloak, Vector3(0, 1.64, -0.02), Vector3(-10, 0, 0)], # hood
-		[_box(0.04, 1.6, 0.04), leather, Vector3(0.42, 0.85, 0.12), Vector3(6, 0, 0)],   # staff
-	]
-	for p in parts:
-		var mi := MeshInstance3D.new()
-		mi.mesh = p[0]
-		mi.material_override = p[1]
-		mi.position = p[2]
-		mi.rotation_degrees = p[3]
-		root.add_child(mi)
-
-
 func _campfire(at: Vector3) -> void:
 	## block campfire: crossed log blocks, a ring of stone blocks, glowing flame blocks that flicker
 	var base := Vector3(at.x, block_top(at.x, at.z), at.z)

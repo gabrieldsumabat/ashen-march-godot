@@ -122,39 +122,3 @@ static func head_only(mesh: Mesh, skin: Skin) -> ArrayMesh:
 	return out
 
 
-## A copy of a skinned mesh keeping only triangles mostly bound to bones whose names end with
-## 'suffix' (e.g. "_r": the right arm only).
-static func side_only(mesh: Mesh, skin: Skin, suffix: String) -> ArrayMesh:
-	return bones_only(mesh, skin, func(bn: String) -> bool: return bn.ends_with(suffix))
-
-
-## A copy of a skinned mesh keeping only triangles mostly bound to bones the predicate accepts.
-static func bones_only(mesh: Mesh, skin: Skin, accept: Callable) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	for si in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(si)
-		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var nv := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-		var per := bones.size() / maxi(nv, 1)
-		var keep_bone := {}
-		for i in skin.get_bind_count():
-			if accept.call(String(skin.get_bind_name(i))):
-				keep_bone[i] = true
-		var keep_v := PackedByteArray()
-		keep_v.resize(nv)
-		for v in nv:
-			var w := 0.0
-			for k in per:
-				if keep_bone.has(bones[v * per + k]):
-					w += weights[v * per + k]
-			keep_v[v] = 1 if w > 0.5 else 0
-		var new_idx := PackedInt32Array()
-		for t3 in range(0, idx.size(), 3):
-			if keep_v[idx[t3]] and keep_v[idx[t3 + 1]] and keep_v[idx[t3 + 2]]:
-				new_idx.append_array([idx[t3], idx[t3 + 1], idx[t3 + 2]])
-		arr[Mesh.ARRAY_INDEX] = new_idx
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(si, mesh.surface_get_material(si))
-	return out
