@@ -178,22 +178,26 @@ static func stays_on_you(item: Item) -> bool:
 ## things moved.
 func unload_carried() -> int:
 	var moved := 0
-	for g in loadout.all_grids():
-		for it in g.items():
-			if not stays_on_you(it) and g.remove(it):
-				receive(it)
-				moved += 1
+	for pair in _unloadable():
+		if (pair[0] as ItemGrid).remove(pair[1]):
+			receive(pair[1])
+			moved += 1
 	return moved
 
 
 ## How many things unloading would move.
 func carried_count() -> int:
-	var n := 0
+	return _unloadable().size()
+
+
+## What unloading would move: [grid, item] pairs.
+func _unloadable() -> Array:
+	var out := []
 	for g in loadout.all_grids():
 		for it in g.items():
 			if not stays_on_you(it):
-				n += 1
-	return n
+				out.append([g, it])
+	return out
 
 
 func clear_overflow() -> int:
@@ -219,12 +223,12 @@ static func medicine_in(item: Item) -> float:
 	return per * item.count
 
 
-## Moves food from a grid into the larder. Returns portions added (0 if it isn't food).
 ## Portions an item gives once Maud's Pot (the kitchen) has had its way with it.
 func portions_for(item: Item) -> float:
 	return portions_in(item) * works.food_mult()
 
 
+## Moves food from a grid into the larder. Returns portions added (0 if it is not food).
 func store_food(item: Item, from: ItemGrid) -> float:
 	var p := portions_for(item)
 	if p <= 0.0 or not from.remove(item):
@@ -340,13 +344,8 @@ func _church_deeds(result: RaidResult) -> Array[String]:
 	return lines
 
 
-## Whether the Gilded Casket can be found in a church on this map: only while the two sides fight
-## over it there, and only until you hold it or Brother Anselm has seen it to one of them.
-func casket_in_play(map_id: String) -> bool:
-	return world.church_holder(map_id) != "" and casket_loose()
-
-
-## Nobody has the casket yet: not you, and Brother Anselm has not seen it to either side.
+## Nobody has the casket yet: not you, and Brother Anselm has not seen it to either side. It lies in
+## a church only while the two sides fight over it there (RaidLaunch).
 func casket_loose() -> bool:
 	return world.church.casket_with == "" and owned("gilded_casket") == 0
 
@@ -392,6 +391,7 @@ func _give_up(item: Item) -> bool:
 			g.remove(item)
 			return true
 	return false
+
 
 ## Taken by the Order of the White Hart: they keep the silver you carry and a third of the purse at
 ## home as your ransom, and leave you your kit. Returns what they took from the purse.

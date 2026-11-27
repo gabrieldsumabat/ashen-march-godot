@@ -67,6 +67,7 @@ func scout_units(dice: Dice) -> Array[String]:
 		units.append(str(dice.pick_weighted(roster.map(func(r: Array) -> String: return r[0]), roster.map(func(r: Array) -> float: return float(r[1])))))
 	return units
 
+
 func to_dict() -> Dictionary:
 	return {"id": id, "name": name, "style": style, "boss": boss, "lieutenants": lieutenants.duplicate(),
 		"renown": renown, "grudges": grudges.duplicate(), "holds_hall": holds_hall}

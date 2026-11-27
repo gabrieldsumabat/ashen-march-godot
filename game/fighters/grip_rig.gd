@@ -21,6 +21,7 @@ static func spins() -> Dictionary:
 		_spins = JSON.parse_string(FileAccess.get_file_as_string(SPIN_FILE))
 	return _spins
 
+
 ## Spin a held weapon about its own shaft so its edge (axe head, blade edge) faces 'forward'.
 static func face_edge(w: Node3D, forward: Vector3) -> void:
 	var shaft := w.global_transform.basis.y.normalized()

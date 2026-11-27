@@ -400,6 +400,7 @@ func turn_toward_angle(yaw: float) -> void:
 	_glance_to = yaw
 	_glance_left = Senses.GLANCE_FOR + GLANCE_BACK
 
+
 ## Something half seen or heard: he goes to look. search: how many corners round about he tries
 ## once there, if it was you he lost.
 func come_to_look(at: Vector3, aware := 0.35, cry := "huh", search := 0) -> void:
@@ -1383,6 +1384,7 @@ func _harry(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 		var out := -fwd if dist < float(T.reach) + HARRY_OUT else Vector3.ZERO
 		return (out + right * circle_dir).limit_length(1.3)
 	return _press(dist, fwd, right) * HARRY_PACE
+
 
 ## A captain: behind the middle of his line, until you come near him, or the line falls.
 func _behind_the_line(fwd: Vector3) -> Vector3:

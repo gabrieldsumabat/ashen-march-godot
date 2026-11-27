@@ -272,6 +272,7 @@ func when_a_good_is_bought_for_silver_then_no_trader_buys_it_back_for_as_much() 
 			for buyer in TraderDb.ORDER:
 				expect(c.trade.sell_price(buyer, it) < TradeBook.silver_price(tid, i, c), "%s from %s" % [it.id, tid])
 
+
 func when_you_search_the_traders_then_every_barter_and_good_by_that_name_is_found() -> void:
 	var hits := TradeBook.find("ROPE")
 	var found := hits.map(func(h: Dictionary) -> String: return "%s %s" % [h.trader, h.kind])

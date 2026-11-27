@@ -13,7 +13,7 @@ extends Node
 ## Above each enemy a pip shows what they know: white unaware, amber watching, red fighting,
 ## green running.
 
-signal body_dropped(container_id: String, at: Vector3)
+signal body_dropped(container_id: String)
 signal killed(band: Warband, index: int)
 
 const FORMATION := [Vector2(0, 0), Vector2(-1.6, 1.8), Vector2(1.6, 1.8), Vector2(0, 3.4), Vector2(-1.8, 4.2), Vector2(1.8, 4.2), Vector2(0, 5.4)]
@@ -23,31 +23,35 @@ const PIP_RANGE := 40.0
 const LEAVE_UNSEEN := 25.0
 const STRAGGLE := 5.0
 const WAYPOINT_REACHED := 1.4
+const BRAWL_EVERY := 0.5
+const ROLES_EVERY := 1.0
+const FALLEN_EVERY := 0.5
+const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
+const CASKET_SEEN := 40.0     # metres off the church's holders see you take the casket
+const SWORN_HELP := 30.0      # a party sworn to you this near a fight of yours comes to your side
+const CHATTER_EVERY := Vector2(6.0, 18.0)
+## Each man's habit when he thinks nobody is listening, by his voice.
+const HABITS := ["whistle", "mutter", "cough", "mutter", "sniff", "mutter", "cough", "whistle"]
 
 var scene: RaidScene
 var director: RaidDirector
 var raid: RaidState
 var player: Player
+var brawls: Brawls
 var bodies := {}     # band id -> Array (Raider or null), by member index
+var _dice: Dice
 var _pips := {}      # Raider -> MeshInstance3D
 var _lost := {}      # band id -> seconds the player has been out of reach
 var _routes := {}    # band id -> {"dest": Vector2, "points": Array[Vector2]}
-var _dice: Dice
-var brawls: Brawls
-var _brawl_t := 0.0
-const BRAWL_EVERY := 0.5
-var _roles_t := 0.0
-const ROLES_EVERY := 1.0
-const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
 var _casket_taken := false
 var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
 var _horn_after := {}              # band id -> raid seconds before it may blow again
-const CASKET_SEEN := 40.0     # metres off the church's holders see you take the casket
-const SWORN_HELP := 30.0      # a party sworn to you this near a fight of yours comes to your side
 var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
+var _chatter_t := {}          # Raider -> seconds to his next small sound
+var _brawl_t := 0.0
+var _roles_t := 0.0
 var _fallen_t := 0.0
-const FALLEN_EVERY := 0.5
 
 
 func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
@@ -244,6 +248,7 @@ func _work_bodies(b: Warband, list: Array) -> bool:
 		n += 1
 	return true
 
+
 ## The leader walks a route round walls and trees (the tile map), replanned when the order changes.
 func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
 	var here := leader.map_pos()
@@ -350,6 +355,7 @@ func _blow_horns(dt: float) -> void:
 		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
 		director.host.horn(int(h.band), at)
 
+
 ## A side sworn to you that sees you fighting comes to your side: a party of it near by falls on the
 ## party you are fighting (Brawls.join).
 func _sworn_help() -> void:
@@ -365,6 +371,7 @@ func _sworn_help() -> void:
 				brawls.join(ally, foe)
 				break
 
+
 ## You lifted the casket: whoever holds the church and is there to see it sets on you, friendly or
 ## not, and will never forget it (Standing.lifted_under_guard, from the chronicle). Once only.
 func casket_lifted(at: Vector2) -> void:
@@ -379,27 +386,29 @@ func casket_lifted(at: Vector2) -> void:
 		if b.is_gone() or b.faction != holder or b.pos.distance_to(at) > CASKET_SEEN:
 			continue
 		seen = true
-		_provoked[b.id] = true
-		for r in members(b):
-			r.friendly = false
-			r.standoff = 0
-			r.engage()
+		_set_on(b)
 	if seen:
 		director.chronicle.append({"kind": "casket", "from": holder})
 		director.say("%s saw you take the casket. They are coming for it." % Wording.sentence(FactionDb.called(holder)), "threat", holder)
+
 
 ## A wary or timid party has had enough of you: every man of it sets on you.
 func _on_provoked(who: Raider, band_id: int) -> void:
 	var b := director.band(band_id)
 	if b == null or _provoked.get(band_id, false):
 		return
-	_provoked[band_id] = true
 	who.voice("alert", 4.0)
+	_set_on(b)
+	director.say("%s have had enough of you." % b.called(), "threat", b.faction)
+
+
+## Every man of a party sets on you, whatever his side thinks of you, and it is not forgotten.
+func _set_on(b: Warband) -> void:
+	_provoked[b.id] = true
 	for r in members(b):
 		r.friendly = false
 		r.standoff = 0
 		r.engage()
-	director.say("%s have had enough of you." % b.called(), "threat", b.faction)
 
 
 ## A man who sees one of his own lying dead near by (Senses.body_alarms) shouts, goes to the body
@@ -425,6 +434,7 @@ func _find_the_fallen() -> void:
 				r.come_to_look(at, Senses.BODY_ALARM, "call", Senses.BODY_SEARCH)
 				if b.faction == "host":
 					_raise_horn(r, b.id, Vector2(at.x, at.z))
+
 
 ## The shout carries: men of the same side near by who are not fighting come to look.
 func _alert_kin(b: Warband, who: Raider) -> void:
@@ -479,7 +489,7 @@ func _drop_body(b: Warband, index: int, at3: Vector3, kit := {}) -> void:
 	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), Wording.sentence(b.gang_name) if b.gang_name != "" else FactionDb.faction_name(b.faction)]
 	var gear: Dictionary = kit if not kit.is_empty() else UnitKits.roll(unit, _dice, UnitKits.overrides(b, unit, -1, director.host.sends_heavier()))
 	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, gear)
-	body_dropped.emit(id, at3)
+	body_dropped.emit(id)
 
 
 ## Members the director killed off-stage (a fight far from you) fall where they stand.
@@ -488,8 +498,6 @@ func _drop_offstage_dead(b: Warband, list: Array) -> void:
 		var r: Raider = list[i]
 		if r and not r.dead and not b.alive[i]:
 			_drop_body(b, i, r.global_position, r.kit)
-			if _pips.has(r):
-				_pips.erase(r)
 			_remove(r)
 			list[i] = null
 
@@ -499,7 +507,6 @@ func _leave(b: Warband, list: Array) -> void:
 	for i in list.size():
 		var r: Raider = list[i]
 		if r and not r.dead and r.global_position.distance_to(player.global_position) > LEAVE_UNSEEN:
-			_pips.erase(r)
 			_remove(r)
 			list[i] = null
 
@@ -571,11 +578,8 @@ func killer_of(f: Fighter) -> String:
 
 ## The faction of the fighter under the crosshair, for the HUD (or "").
 func faction_of(f: Fighter) -> String:
-	for band_id in bodies:
-		if f in bodies[band_id]:
-			var b := director.band(band_id)
-			return b.faction if b else ""
-	return ""
+	var b := director.band(band_of(f))
+	return b.faction if b else ""
 
 
 ## Takes a body out of the world. Anyone fighting him turns back to you first, so no fighter is
@@ -590,13 +594,6 @@ func _remove(r: Raider) -> void:
 
 
 # ------------------------------------------------------------------ what you hear before you see them
-
-const CHATTER_EVERY := Vector2(6.0, 18.0)
-## Each man's habit when he thinks nobody is listening, by his voice.
-const HABITS := ["whistle", "mutter", "cough", "mutter", "sniff", "mutter", "cough", "whistle"]
-
-var _chatter_t := {}
-
 
 ## The small sounds men make when nobody is listening: talk (and an answer, if a fellow stands
 ## near), a tune through the teeth, a cough. They tell you where a man is before you see him.

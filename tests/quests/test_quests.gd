@@ -45,6 +45,15 @@ func when_the_raider_dies_then_kills_still_count_but_rescues_do_not() -> void:
 	expect_eq(c.quests.objective_progress(QuestDb.find("m_teeth"), 0, c).x, 1)
 
 
+func when_a_rescue_quest_is_active_then_its_named_captive_is_wanted() -> void:
+	var c := _camp()
+	var wanted := c.quests.captives_wanted(c)
+	expect(wanted.has("osric"))
+	expect_false(wanted.has(""), "a quest for anyone at all names nobody")
+	c.quests.done["m_free_osric"] = true
+	expect_false(c.quests.captives_wanted(c).has("osric"))
+
+
 func when_osric_is_freed_and_brought_out_then_the_smith_quest_is_ready() -> void:
 	var c := _camp()
 	var r := _result()

@@ -88,7 +88,7 @@ func when_anselm_sees_the_casket_to_the_sultans_men_then_their_errand_is_done() 
 	expect(c.give_casket("mamluks"))
 	expect_eq(c.world.church.casket_with, "mamluks")
 	expect_eq(c.owned("gilded_casket"), 0)
-	expect_false(c.casket_in_play("abbey"), "it lies in no church any more")
+	expect_false(c.casket_loose(), "it lies in no church any more")
 
 
 func when_a_raid_saw_you_take_the_casket_then_that_side_is_your_enemy_for_good() -> void:

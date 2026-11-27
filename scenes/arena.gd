@@ -291,6 +291,7 @@ func _bot() -> void:
 		bot_release = t + (0.6 if heavy else 0.05)
 		bot_next = t + (randf_range(0.25, 0.4) if randf() < 0.6 else randf_range(0.8, 1.4))
 
+
 ## Swing the weapon's chain in place on a steady beat, so each attack can be captured cleanly:
 ## lights chain one into the next; heavies are held to full charge.
 func _drill() -> void:

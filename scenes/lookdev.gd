@@ -240,6 +240,7 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col:
 		st.set_color(col)
 		st.add_vertex(v)
 
+
 ## A block pine: a square trunk and stacked square tiers, smaller toward the top, each turned a little.
 func _pine_mesh() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -263,6 +264,7 @@ func _pine_mesh() -> ArrayMesh:
 	st.commit(mesh)
 	mesh.surface_set_material(1, flat_material(Color(0.15, 0.24, 0.15), crunchy_texture(16, 0.65, 1.0, 0.6), 1.5))
 	return mesh
+
 
 func _forest() -> void:
 	var mm := MultiMesh.new()
@@ -364,6 +366,7 @@ func _cell_centre(v: float) -> float:
 func block_top(x: float, z: float) -> float:
 	return snappedf(height(_cell_centre(x), _cell_centre(z)), STEP)
 
+
 ## Block boulders: tilted boxes, some in clusters of two or three.
 func _rocks() -> void:
 	var mat := flat_material(Color(0.5, 0.49, 0.47), crunchy_texture(16, 0.6, 1.0, 0.35), 1.2)
@@ -403,6 +406,7 @@ func _person(look: String, _unused: String, anim: String, at: Vector3, yaw_deg: 
 	else:
 		print("missing animation ", anim)
 	return root
+
 
 ## Block campfire: crossed log blocks, a ring of stone blocks, glowing flame blocks that flicker.
 func _campfire(at: Vector3) -> void:
@@ -456,6 +460,7 @@ func _campfire(at: Vector3) -> void:
 	var ltw := light.create_tween().set_loops()
 	ltw.tween_property(light, "light_energy", light.light_energy * 0.8, 0.13)
 	ltw.tween_property(light, "light_energy", light.light_energy, 0.17)
+
 
 func _camera() -> void:
 	var cam := Camera3D.new()

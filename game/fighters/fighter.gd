@@ -17,6 +17,10 @@ const LAYER_HITBOXES := 4
 const PARRY_FACING_COS := 0.6   # about 53 degrees either side: you must be facing who you parry
 const RIPOSTE_TIME := 0.8
 const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg": 0.7}
+const BROKEN_STAGGER := 1.5   # seconds reeling after a heavy breaks you
+const BROKEN_PUSH := 1.2      # times a blocked heavy's shove: sent staggering back
+const STEP_CADENCE := 1.4
+const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
 
 @export var display_name := "Fighter"
 @export var team := "raiders"   # blades pass through allies (no friendly fire within a faction)
@@ -102,7 +106,7 @@ func tick_fighter(dt: float) -> void:
 	_footfalls(dt)
 	if body:
 		body.tick(dt)
-		_sync_health()
+		sync_health()
 		if body.is_dead() and not cheats_death():
 			_die(null)
 
@@ -213,10 +217,6 @@ func _struck(blow: Blow, front: bool) -> String:
 	return "hit"
 
 
-const BROKEN_STAGGER := 1.5   # seconds reeling after a heavy breaks you
-const BROKEN_PUSH := 1.2      # times a blocked heavy's shove: sent staggering back
-
-
 ## All your breath gone, guard down, staggering backwards (harder from a heavier weapon).
 func _broken_by(from: Fighter) -> void:
 	on_guard_broken()
@@ -234,7 +234,7 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "
 		amount = _through_armour(part, amount, kind, quiet, pen)
 		for what in body.wound(part, amount, kind, _dice):
 			wounded.emit(part, what)
-		_sync_health()
+		sync_health()
 		if not quiet:
 			say("Hit in the %s (%.0f)" % [Body.NAMES[part], amount])
 		if body.is_dead() and not cheats_death():
@@ -270,10 +270,6 @@ func voice(kind: String, volume_db := 0.0) -> void:
 	Sounds.voice(get_parent(), speaker, kind, global_position + Vector3.UP * 1.6, boss_voice, volume_db)
 
 
-const STEP_CADENCE := 1.4
-const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
-
-
 ## Footfalls on whatever is underfoot, quicker and longer the faster he goes.
 func _footfalls(dt: float) -> void:
 	if dead or not is_on_floor():
@@ -304,7 +300,8 @@ func _die(from: Fighter) -> void:
 	died.emit(self)
 
 
-func _sync_health() -> void:
+## His health as the share his body has left (a fighter with a Body).
+func sync_health() -> void:
 	health = max_health * body.total() / body.total_max()
 
 
@@ -341,10 +338,33 @@ func stagger(t: float, power := 1.0) -> void:
 func resists_stagger(_power: float) -> bool:
 	return false
 
+
 func on_hurt(_heavy: bool, _zone: String) -> void:
 	pass
 
+
 func on_parried(_heavy: bool) -> void:
+	pass
+
+
+func on_stumble(_t: float, push: Vector3) -> void:
+	velocity += push
+
+
+func on_blocked(_heavy: bool) -> void:
+	pass
+
+
+func on_staggered(_t: float) -> void:
+	pass
+
+
+## The guard gives way: out of breath under a blow, smashed aside by a heavy, or shoved aside.
+func on_guard_broken() -> void:
+	pass
+
+
+func on_death(_killer: Fighter) -> void:
 	pass
 
 
@@ -469,25 +489,6 @@ func _stumble_from(from: Fighter, heavy: bool, behind := false) -> void:
 	away.y = 0.0
 	stumble_t = maxf(stumble_t, t)
 	on_stumble(t, away.normalized() * GuardRules.push(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult)
-
-
-func on_stumble(_t: float, push: Vector3) -> void:
-	velocity += push
-
-
-func on_blocked(_heavy: bool) -> void:
-	pass
-
-func on_staggered(_t: float) -> void:
-	pass
-
-## The guard gives way: out of breath under a blow, smashed aside by a heavy, or shoved aside.
-func on_guard_broken() -> void:
-	pass
-
-
-func on_death(_killer: Fighter) -> void:
-	pass
 
 
 ## A hitbox on this fighter: an Area3D on the hitbox layer that knows its owner and zone.

@@ -131,6 +131,18 @@ func wanted(camp: Campaign) -> Dictionary:
 	return out
 
 
+## The captives an active quest wants brought home: id -> true.
+func captives_wanted(camp: Campaign) -> Dictionary:
+	var out := {}
+	for q in all_quests():
+		if state(q, camp) != "active":
+			continue
+		for o in q.objectives:
+			if o.kind == "rescue" and str(o.get("captive", "")) != "":
+				out[str(o.captive)] = true
+	return out
+
+
 ## The zones of this map that an active quest still wants you to stand in.
 func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
 	var out: Array[String] = []

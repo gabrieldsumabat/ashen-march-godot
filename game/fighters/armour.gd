@@ -41,6 +41,7 @@ static func dress(skel: Skeleton3D, kind: String) -> void:
 				B.call("thigh_" + s, Vector3(0.19, 0.3, 0.19), black, Vector3(0, -0.2, 0))
 				B.call("calf_" + s, Vector3(0.16, 0.3, 0.16), black, Vector3(0, -0.2, 0))
 
+
 static func _dark() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.02, 0.02, 0.02)

@@ -343,6 +343,7 @@ func cheats_death() -> bool:
 func seen_mult() -> float:
 	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0)
 
+
 ## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing
 ## in a crowd never turns them on you.
 func spares(other: Fighter) -> bool:
@@ -1396,6 +1397,7 @@ func _lead_edge(d: Vector3) -> void:
 	_roll = lerp_angle(_roll, target, 1.0 - pow(ROLL_RATE, dt))
 	sword.rotation = Vector3(0.0, _roll, 0.0)
 
+
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var q := _pose_q(a).slerp(_pose_q(b), t)
 	return {"pos": (a.pos as Vector3).lerp(b.pos, t), "dir": Basis(q).y, "q": q}
@@ -1459,6 +1461,7 @@ func _torso(dt: float) -> void:
 
 func _ease(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
+
 
 func _ease_out(t: float) -> float:
 	return 1.0 - (1.0 - t) * (1.0 - t)

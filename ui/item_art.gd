@@ -192,6 +192,7 @@ static func _shield_lines(d: Dictionary) -> Array[String]:
 	out.append("Needs a hand free: with a two-handed weapon it hangs on your back and does nothing")
 	return out
 
+
 ## Condition: a weapon's edge and what share of its harm it does; armour's wear and what share of
 ## its protection it gives, and what Osric would take to mend it.
 static func _condition(item: Item) -> String:

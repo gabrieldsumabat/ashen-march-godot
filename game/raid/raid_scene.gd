@@ -162,12 +162,14 @@ func _place_containers() -> void:
 		_add_prop(c)
 
 
-func _add_prop(c: RaidContainer) -> void:
+## A container in the world; one placed with the map is turned any which way, a body lies as it fell.
+func _add_prop(c: RaidContainer, turned := true) -> void:
 	var p := ContainerProp.new()
 	add_child(p)
 	p.build(c)
 	p.global_position = ground(c.pos.x, c.pos.y)
-	p.rotation.y = rng.randf() * TAU
+	if turned:
+		p.rotation.y = rng.randf() * TAU
 	p.refresh(c, wanted)
 	props[c.id] = p
 
@@ -183,16 +185,11 @@ func _place_exits() -> void:
 
 
 func _place_captives() -> void:
+	var quests_want := camp.quests.captives_wanted(camp)
 	for c in raid.captives.values():
 		var p := CaptiveProp.new()
 		add_child(p)
-		var quest_wants := false
-		for q in camp.quests.all_quests():
-			if camp.quests.state(q, camp) == "active":
-				for o in q.objectives:
-					if o.kind == "rescue" and str(o.get("captive", "")) == str(c.id) and str(c.id) != "":
-						quest_wants = true
-		p.build(c, quest_wants)
+		p.build(c, quests_want.has(str(c.id)))
 		p.global_position = ground(c.pos.x, c.pos.y)
 		captive_props[c.key] = p
 
@@ -209,16 +206,13 @@ func _spawn_player() -> void:
 	var rig := camp.loadout.weapon_rig()
 	player.equip(rig if rig != "" else "axe", camp.loadout.weapon_model())
 	player.armor = "none"   # a body takes blows part by part, through what is worn on each (Fighter.worn)
-	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
-	player.weapon_item = camp.loadout.item_in("weapon")
-	player.take_up_shield(camp.loadout.shield_in_use())
+	_refresh_gear()
 	player.shield_split.connect(_on_shield_split)
-	player.load_kg = camp.loadout.total_weight()
 	player.take_up(camp.progress)
 	player.body = Body.from_fractions(camp.wounds, float(player.mods.health))
 	player.body.bleed_mult = float(player.mods.bleed)
 	vitals.drain = float(player.mods.hunger)
-	player.health = player.max_health * player.body.total() / player.body.total_max()
+	player.sync_health()
 	player.wounded.connect(_on_wounded)
 	if _test_at.x < INF:
 		player.global_position = ground(_test_at.x, _test_at.y) + Vector3(0, 0.2, 0)
@@ -599,16 +593,10 @@ func _nearest_exit_pos(from: Vector3) -> Vector3:
 	return best
 
 
-func _on_body_dropped(container_id: String, at: Vector3) -> void:
+func _on_body_dropped(container_id: String) -> void:
 	var c := raid.container(container_id)
-	if c == null:
-		return
-	var p := ContainerProp.new()
-	add_child(p)
-	p.build(c)
-	p.global_position = ground(at.x, at.z)
-	p.refresh(c, wanted)
-	props[container_id] = p
+	if c:
+		_add_prop(c, false)
 
 
 # ------------------------------------------------------------------ getting out
