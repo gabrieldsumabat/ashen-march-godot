@@ -324,3 +324,12 @@ func when_a_new_game_begins_then_you_carry_enough_physic_for_a_bad_first_fight()
 	expect(c.loadout.count_carried("salve") >= 2, "two salves")
 	expect(c.loadout.count_carried("bandage") >= 3, "three bandages")
 	expect(c.loadout.count_carried("ligature") >= 1, "a ligature")
+
+
+func when_every_weapon_is_given_then_the_stash_holds_one_of_each_and_only_once() -> void:
+	var c := Campaign.new_game(6)
+	var given := c.give_every_weapon()
+	expect(given >= 20, "every weapon: %d" % given)
+	expect_eq(c.stash.count("greatsword") + c.overflow.filter(func(it: Item) -> bool: return it.id == "greatsword").size(), 1)
+	expect_eq(c.stash.count("rough_hatchet"), 0, "not the cellar's hatchet")
+	expect_eq(c.give_every_weapon(), 0, "once a campaign")

@@ -2,6 +2,7 @@ extends Node
 ## Autoload "Game": the campaign and the co-op party between scenes. Starts a raid (rolls it,
 ## sets up its director), finishes it (applies the result, passes the night) and saves.
 ## Options after --: --new-game  --raid-minutes=N (shorter raids for testing)  --seed=N  --no-save
+##   --all-weapons (one of every weapon in the stash, once, for testing them)
 
 const SAVE_PATH := "user://ashen_march.json"
 const CAMP_SCENE := "res://scenes/camp.tscn"
@@ -26,6 +27,8 @@ func _ready() -> void:
 	saving = not Args.has("--no-save")
 	if Args.has("--new-game") or not load_save():
 		new_game()
+	if Args.has("--all-weapons") and campaign.give_every_weapon() > 0:
+		save()
 	party = Party.solo("You")
 
 

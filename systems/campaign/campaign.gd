@@ -83,6 +83,21 @@ func receive(item: Item) -> void:
 		overflow.append(item)
 
 
+## For testing the weapons: one of every weapon (but the cellar's rough hatchet) into the stash,
+## once a campaign (Game's --all-weapons). Returns how many came.
+func give_every_weapon() -> int:
+	if flags.get("every_weapon", false):
+		return 0
+	flags.every_weapon = true
+	var n := 0
+	for id: String in ItemDb.ITEMS:
+		var d := ItemDb.def(id)
+		if str(d.get("cat", "")) == "weapon" and not d.get("no_sale", false):
+			receive(Item.make(id))
+			n += 1
+	return n
+
+
 ## The edge in most need of a whetstone: the weapon you carry or any in the stash, the dullest
 ## first (the browser version's whetstone at home); never armour, which Osric mends. Null if
 ## every edge is good.
