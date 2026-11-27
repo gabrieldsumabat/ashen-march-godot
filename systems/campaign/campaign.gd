@@ -36,6 +36,7 @@ var works := CampWorks.new()
 var flags := {"rescued": {}, "bosses": {}}
 var stats := {"raids": 0, "extracted": 0, "died": 0, "kills": 0, "freed": 0}
 var journal: Array[String] = []
+var chronicle := Chronicle.new()   # what the camp hears of the world, told by the traders
 var departed := false
 var wounds := {}                 # body part -> share of its health left (missing: whole)
 
@@ -292,6 +293,8 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 	for k in result.kills:
 		if str(k.get("boss", "")) != "":
 			flags.bosses[k.boss] = true
+			if FactionDb.BOSSES.has(k.boss):
+				chronicle.add(day, "%s is dead. The hills are already saying who did it." % FactionDb.BOSSES[k.boss].name, "deeds", self)
 	if result.outcome == "died" and result.killed_by == "order":
 		stats.died += 1
 		var ransom := ransomed()
@@ -316,11 +319,13 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 			stats.freed += 1
 			flags.rescued[f.id] = true
 			lines.append("%s is free and back at the cellar." % f.name)
+			chronicle.add(day, "%s is home, and the cellar is the better for it." % f.name, "cellar", self)
 		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
 	lines.append_array(_church_deeds(result))
 	lines.append_array(progress.after_raid(result))
 	lines.append_array(quests.apply_raid(result, self))
 	lines.append_array(world.on_raid(result, result.searched, Dice.new(hash([day, result.map_id, "gangs"]))))
+	_hear_the_world()
 	return lines
 
 
@@ -335,6 +340,7 @@ func _church_deeds(result: RaidResult) -> Array[String]:
 		if e.kind == "casket":
 			standing.lifted_under_guard(str(e.from))
 			lines.append("%s saw you take the casket. There is no making that good." % Wording.sentence(Standing.name_of(str(e.from))))
+			chronicle.add(day, "%s are telling everyone who took the casket from under their noses." % Wording.sentence(Standing.name_of(str(e.from))), "church", self)
 	if result.outcome == "died" and result.killed_by in Standing.SIDES:
 		standing.deed(result.killed_by, Standing.FELL)
 	return lines
@@ -444,12 +450,21 @@ func end_day(dice: Dice) -> Array[String]:
 	trade.new_day()
 	quests.roll_daily(self, dice.fork("daily"))
 	lines.append_array(world.advance_day(day, dice.fork("world")))
+	_hear_the_world()
 	lines.append_array(Bounties.update(self))
 	_night_event(dice.fork("night"), lines)
-	lines.append_array(TraderDb.arriving_on(day))
+	for arrival in TraderDb.arriving_on(day):
+		lines.append(arrival)
+		chronicle.add(day, arrival, "cellar", self)
 	for l in lines:
 		note(l)
 	return lines
+
+
+## What the world did, as the camp hears it: into the Chronicle, each piece told by whoever would know.
+func _hear_the_world() -> void:
+	for n in world.take_heard():
+		chronicle.add(day, str(n.text), str(n.about), self)
 
 
 # ------------------------------------------------------------------ wounds
@@ -546,7 +561,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
 		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "progress": progress.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
-		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate()}
+		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list()}
 
 
 ## Rebuilds a campaign from a save. Every value is checked: a save file is outside data.
@@ -589,6 +604,7 @@ static func from_dict(d: Dictionary) -> Campaign:
 	for line in d.get("journal", []):
 		c.journal.append(str(line).left(400))
 	c.departed = bool(d.get("departed", false))
+	c.chronicle.load_from(d.get("chronicle", []))
 	var raw_wounds: Variant = d.get("wounds", {})
 	if raw_wounds is Dictionary:
 		c.take_wounds(raw_wounds, false)

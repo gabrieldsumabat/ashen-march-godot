@@ -106,6 +106,31 @@ func why_not_build(module_id: String, camp: Campaign) -> String:
 	return ""
 
 
+## What still stands between the stash and a work's next level: {item id: n} the stash is short,
+## and each tool not at hand as 1. Empty when it can be built now (or is fully built).
+func missing(module_id: String, camp: Campaign) -> Dictionary:
+	var out := {}
+	var lv := next_level(module_id)
+	if lv.is_empty():
+		return out
+	var left := still_needs(module_id)
+	for id in left:
+		var short := int(left[id]) - camp.stash.count(id)
+		if short > 0:
+			out[id] = short
+	for t in lv.get("tool", []):
+		if camp.stash.count(t) < 1:
+			out[t] = 1
+	return out
+
+
+## What to do to have a work at a level, as the camp says it: "Build Osric's Bench", or "Build
+## Osric's Bench to level 2".
+static func build_to(module_id: String, at_level: int) -> String:
+	var name: String = MODULES[module_id].name
+	return "Build %s" % name if at_level <= 1 else "Build %s to level %d" % [name, at_level]
+
+
 func build(module_id: String, camp: Campaign) -> bool:
 	if why_not_build(module_id, camp) != "":
 		return false
@@ -121,7 +146,7 @@ func build(module_id: String, camp: Campaign) -> bool:
 
 func why_not_craft(recipe: Dictionary, camp: Campaign) -> String:
 	if level(recipe.module) < int(recipe.level):
-		return "Needs %s %s" % [MODULES[recipe.module].name, "built" if int(recipe.level) == 1 else "improved"]
+		return build_to(recipe.module, int(recipe.level))
 	return _missing(recipe.need, recipe.get("tool", []), camp.stash)
 
 

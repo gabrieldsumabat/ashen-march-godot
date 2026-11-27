@@ -52,7 +52,7 @@ const MAPS := {
 		"dens": [{"at": Vector2i(17, 50)}, {"at": Vector2i(103, 110)}, {"at": Vector2i(32, 110)}],
 	},
 	"abbey": {
-		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "half_size": 70.0,
+		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "opens_with_cart": 1, "half_size": 70.0,
 		"blurb": "A walled abbey in the fen, held by the Order of the White Hart. Medicine in the infirmary, plate in the sacristy.",
 		"presence": {"host": 0.3, "bandits": 0.25, "order": 0.75, "mamluks": 0.6, "beasts": 0.3},
 		"starts": [{"id": "causeway", "name": "The Causeway", "pos": Vector2(0, 62)}, {"id": "west_dyke", "name": "The West Dyke", "pos": Vector2(-62, 0)}],
@@ -76,7 +76,7 @@ const MAPS := {
 		"anchors": {"patrol": [Vector2(0, 0), Vector2(-20, -20), Vector2(20, 20)], "posts": [Vector2(0, -20)], "hub": Vector2(0, 0)},
 	},
 	"hold": {
-		"name": "Aldric's Hold", "sub": "the castle", "tier": 3, "minutes": 30, "built": false, "half_size": 70.0,
+		"name": "Aldric's Hold", "sub": "the castle", "tier": 3, "minutes": 30, "built": false, "opens_with_cart": 2, "half_size": 70.0,
 		"blurb": "The castle the Host left a captain to hold. Mail and plate on every wall.",
 		"presence": {"host": 0.9, "bandits": 0.0, "order": 0.3, "mamluks": 0.0, "beasts": 0.1},
 		"starts": [{"id": "siege_lines", "name": "The Siege Lines", "pos": Vector2(0, 62)}],
@@ -110,6 +110,38 @@ static func built() -> Array[String]:
 	var out: Array[String] = []
 	for id in ORDER:
 		if MAPS[id].get("built", false):
+			out.append(id)
+	return out
+
+
+## The maps you can raid with the cart this far along: built, and opened by a stage the cart has
+## (a map's "opens_with_cart"; deeper maps, richer pickings).
+static func open_maps(cart_stage: int) -> Array[String]:
+	var out: Array[String] = []
+	for id in built():
+		if cart_stage >= int(MAPS[id].get("opens_with_cart", 0)):
+			out.append(id)
+	return out
+
+
+## Why a map cannot be raided yet, said as what to do: the cart's stage that opens it, and that its
+## ground is not made yet if it is not. "" if it can be raided.
+static func shut_because(map_id: String, cart_stage: int) -> String:
+	var m := get_map(map_id)
+	var need := int(m.get("opens_with_cart", 0))
+	var why := ""
+	if cart_stage < need:
+		why = "Opens with the cart's %s" % str(Journey.CART_STAGES[need - 1].name).to_lower()
+	if not m.get("built", false):
+		why = "Not built yet" if why == "" else why + " (not built yet)"
+	return why
+
+
+## The maps a stage of the cart opens (0: the first stage).
+static func opened_by_cart(stage: int) -> Array[String]:
+	var out: Array[String] = []
+	for id in ORDER:
+		if int(MAPS[id].get("opens_with_cart", 0)) == stage + 1:
 			out.append(id)
 	return out
 

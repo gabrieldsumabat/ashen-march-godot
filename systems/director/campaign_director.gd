@@ -27,6 +27,7 @@ var gangs := Gangs.new()
 var church := ChurchWar.new()
 var notice := HostNotice.new()   # how well the Duke's Host knows you
 var _host_blood := false         # a man of the Host fell to you since the last night: not a quiet day
+var heard: Array[Dictionary] = []   # news since the camp last asked, with what it is about (take_heard)
 
 
 func setup(dice: Dice = null) -> void:
@@ -82,9 +83,10 @@ func on_raid(result: RaidResult, containers_searched: int, dice: Dice = null) ->
 		if m.has(k.faction) and k.faction != "host":
 			m[k.faction] = maxf(0.05, float(m[k.faction]) - KILL_DENT)
 	church.apply(result.map_id, result.chronicle)
-	var news := _host_notice(result)
+	var news: Array[String] = []
+	_tell(news, _host_notice(result), "host")
 	abundance[result.map_id] = maxf(MIN_ABUNDANCE, abundance_of(result.map_id) - SEARCH_DENT * containers_searched)
-	news.append_array(gangs.apply(result.chronicle, dice if dice else Dice.new(1)))
+	_tell(news, gangs.apply(result.chronicle, dice if dice else Dice.new(1)), "gangs")
 	return news
 
 
@@ -105,8 +107,8 @@ func _host_notice(result: RaidResult) -> Array[String]:
 ## The world moves on overnight. Returns news for the camp's morning report.
 func advance_day(day: int, dice: Dice = null) -> Array[String]:
 	var news: Array[String] = []
-	news.append_array(gangs.advance_day(dice if dice else Dice.new(day)))
-	news.append_array(notice.advance_day(not _host_blood))
+	_tell(news, gangs.advance_day(dice if dice else Dice.new(day)), "gangs")
+	_tell(news, notice.advance_day(not _host_blood), "host")
 	_host_blood = false
 	for map_id in MapDb.ORDER:
 		var base: Dictionary = MapDb.get_map(map_id).presence
@@ -121,9 +123,11 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 		if map_id == richest and float(MapDb.get_map(map_id).presence.get("bandits", 0.0)) > 0.0:
 			influence[map_id].bandits = minf(1.0, b + BANDIT_PULL)
 	if richest != "" and day % 3 == 0:
-		news.append("Bandits are drifting toward %s: there is still plenty to pick over." % MapDb.get_map(richest).name)
+		_tell(news, ["Bandits are drifting toward %s: there is still plenty to pick over." % MapDb.get_map(richest).name], "roads")
 	for map_id in MapDb.ORDER:
-		_church_sides_come(map_id, day, news)
+		var came: Array[String] = []
+		_church_sides_come(map_id, day, came)
+		_tell(news, came, "church")
 	if church.casket_with == "mamluks":
 		for map_id in MapDb.ORDER:
 			influence[map_id].mamluks = maxf(0.0, strength(map_id, "mamluks") - ChurchWar.LEAVING)
@@ -132,8 +136,22 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 			church.contest(map_id)
 		else:
 			church.end(map_id)
-	news.append_array(church.advance_day(dice if dice else Dice.new(day), func(map_id: String) -> String: return _church_name(map_id)))
+	_tell(news, church.advance_day(dice if dice else Dice.new(day), func(map_id: String) -> String: return _church_name(map_id)), "church")
 	return news
+
+
+## News goes into the morning report, and is heard by the camp as what it is about (Chronicle).
+func _tell(news: Array[String], lines: Array[String], about: String) -> void:
+	news.append_array(lines)
+	for line in lines:
+		heard.append({"text": line, "about": about})
+
+
+## The news heard since last asked: [{"text", "about"}]. Asking clears it.
+func take_heard() -> Array[Dictionary]:
+	var out := heard
+	heard = []
+	return out
 
 
 ## Who holds the church on this map in the next raid ("order", "mamluks"), or "" if they are not

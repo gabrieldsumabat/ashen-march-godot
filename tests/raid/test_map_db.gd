@@ -76,3 +76,19 @@ func when_a_map_names_the_day_the_church_sides_come_then_they_come_to_it() -> vo
 	var news := w.advance_day(day, Dice.new(day))
 	expect(w.strength("dunmere", "order") > 0.0 and w.strength("dunmere", "mamluks") > 0.0)
 	expect(news.any(func(l: String) -> bool: return l.contains("come to Dunmere")), str(news))
+
+
+func when_the_cart_has_no_frame_then_the_abbey_is_shut_and_says_why() -> void:
+	expect(MapDb.shut_because("abbey", 0).begins_with("Opens with the cart's frame"), MapDb.shut_because("abbey", 0))
+	expect_eq(MapDb.shut_because("dunmere", 0), "")
+
+
+func when_a_map_has_no_ground_yet_then_it_is_not_offered_whatever_the_cart() -> void:
+	expect_false("abbey" in MapDb.open_maps(3))
+	expect_eq(MapDb.shut_because("abbey", 3), "Not built yet")
+	expect_eq(MapDb.open_maps(0), ["dunmere"] as Array[String])
+
+
+func when_the_cart_gets_its_wheels_then_the_hold_is_what_it_opens() -> void:
+	expect_eq(MapDb.opened_by_cart(0), ["abbey"] as Array[String])
+	expect_eq(MapDb.opened_by_cart(1), ["hold"] as Array[String])

@@ -86,7 +86,7 @@ func when_trade_rises_then_new_barters_open_and_old_ones_cost_less() -> void:
 	var c := _camp()
 	var cheese := _index_of("maud", "cheese")
 	expect_false(TradeBook.is_open("maud", cheese, c), "cheese wants Maud's Pot built")
-	expect_eq(TradeBook.closed_because("maud", cheese, c), "Needs Maud's Pot built")
+	expect_eq(c.trade.shut_because("maud", cheese, c), "Build Maud's Pot")
 	var satchel := _index_of("maud", "satchel")
 	var at_one := TradeBook.cost("maud", satchel, c)
 	c.works.levels["kitchen"] = 2
@@ -101,7 +101,7 @@ func when_a_barter_is_opened_by_a_quest_then_it_waits_for_that_quest() -> void:
 	c.quests.done["m_free_osric"] = true
 	var helm := _index_of("osric", "kettle_helm", true)
 	expect_false(TradeBook.is_open("osric", helm, c))
-	expect(TradeBook.closed_because("osric", helm, c).contains("My Forge"))
+	expect_eq(c.trade.shut_because("osric", helm, c), "Finish the quest My Forge")
 	c.quests.done["o_forge"] = true
 	expect(TradeBook.is_open("osric", helm, c))
 	expect_eq(TraderDb.opened_by("o_forge"), [["osric", helm]])
@@ -299,3 +299,21 @@ func when_a_trader_who_comes_by_time_arrives_then_the_morning_says_so() -> void:
 	var arriving := TraderDb.arriving_on(int(TraderDb.get_trader("ysolde").unlock.day))
 	expect(arriving.size() == 1 and arriving[0].contains("Ysolde"), str(arriving))
 	expect(TraderDb.arriving_on(5).is_empty())
+
+
+func when_a_trader_is_not_home_then_their_goods_name_the_quest_that_brings_them() -> void:
+	var c := _camp()
+	expect_eq(c.trade.shut_because("osric", 0, c), "Finish the quest The Smith")
+	expect_eq(c.trade.why_not_buy("osric", 0, c), "Finish the quest The Smith")
+	expect_eq(TradeBook.arrival("ysolde"), "Arrives on day 3")
+
+
+func when_a_barter_wants_a_work_built_up_then_it_names_the_level() -> void:
+	var c := _camp()
+	var at_three := -1
+	var stock := TraderDb.stock("maud")
+	for i in stock.size():
+		if int(stock[i].level) == 3 and not stock[i].has("quest"):
+			at_three = i
+	expect(at_three >= 0, "Maud has a barter that opens at trade level 3")
+	expect_eq(c.trade.shut_because("maud", at_three, c), "Build Maud's Pot to level 2")

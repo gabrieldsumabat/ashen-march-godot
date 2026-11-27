@@ -23,19 +23,13 @@ func is_unlocked(trader_id: String, camp: Campaign) -> bool:
 	return camp.quests.is_done(str(u.quest))
 
 
-## A short line for a locked trader's card: how they become available.
-func unlock_hint(trader_id: String) -> String:
+## What brings a trader who is not here yet, said as what to do: "Finish the quest The Smith", or
+## "Arrives on day 3".
+static func arrival(trader_id: String) -> String:
 	var u: Dictionary = TraderDb.get_trader(trader_id).unlock
-	match str(u.kind):
-		"time":
-			return "Arrives on day %d" % int(u.day)
-		"rescue":
-			return "Rescue: " + QuestDb.find(u.quest).name
-		"ransom":
-			return "Ransom: " + QuestDb.find(u.quest).name
-		"boss":
-			return "Defeat: " + QuestDb.find(u.quest).name
-	return ""
+	if str(u.kind) == "time":
+		return "Arrives on day %d" % int(u.day)
+	return "Finish the quest %s" % QuestDb.find(str(u.quest)).name
 
 
 ## The level of trade, 1 to MOST_LEVEL: one more for each level of the trader's work in the cellar.
@@ -68,25 +62,25 @@ static func is_open(trader_id: String, index: int, camp: Campaign) -> bool:
 	return level(trader_id, camp) >= int(e.level)
 
 
-## Why a barter is closed, for its card: the quest that opens it or the work that does.
-static func closed_because(trader_id: String, index: int, camp: Campaign) -> String:
+## What opens a barter shut to you, said as what to do: the quest that brings its trader or opens
+## it, or the work in the cellar to build up ("" if it is open). Never by the trader's name alone.
+func shut_because(trader_id: String, index: int, camp: Campaign) -> String:
+	if not is_unlocked(trader_id, camp):
+		return arrival(trader_id)
 	var e: Dictionary = TraderDb.stock(trader_id)[index]
 	if e.has("quest") and not camp.quests.is_done(str(e.quest)):
-		return "Opened by the quest %s" % QuestDb.find(str(e.quest)).name
+		return "Finish the quest %s" % QuestDb.find(str(e.quest)).name
 	if level(trader_id, camp) < int(e.level):
-		var work := str(TraderDb.get_trader(trader_id).works)
-		return "Needs %s %s" % [CampWorks.MODULES[work].name, "built" if int(e.level) == 2 else "improved"]
+		return CampWorks.build_to(str(TraderDb.get_trader(trader_id).works), int(e.level) - 1)
 	return ""
 
 
 ## "" when the barter can go ahead, else why not.
 func why_not_buy(trader_id: String, index: int, camp: Campaign) -> String:
 	var e: Dictionary = TraderDb.stock(trader_id)[index]
-	if not is_unlocked(trader_id, camp):
-		return "Not here yet"
-	var closed := closed_because(trader_id, index, camp)
-	if closed != "":
-		return closed
+	var shut := shut_because(trader_id, index, camp)
+	if shut != "":
+		return shut
 	if stock_left(trader_id, index) <= 0:
 		return "None left today"
 	var price := cost(trader_id, index, camp)
@@ -152,7 +146,7 @@ func silver_left(trader_id: String, index: int) -> int:
 func why_not_buy_for_silver(trader_id: String, index: int, camp: Campaign) -> String:
 	var e: Dictionary = silver_goods(trader_id)[index]
 	if not is_unlocked(trader_id, camp):
-		return "Not here yet"
+		return arrival(trader_id)
 	if silver_left(trader_id, index) <= 0:
 		return "None left today"
 	if camp.coin < silver_price(trader_id, index, camp):

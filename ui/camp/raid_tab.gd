@@ -14,8 +14,8 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	if map_id == "":
-		map_id = MapDb.built()[0]
+	if map_id == "" or not map_id in MapDb.open_maps(camp.journey.cart_stage):
+		map_id = MapDb.open_maps(camp.journey.cart_stage)[0]
 		start_id = str(MapDb.get_map(map_id).starts[0].id)
 	add_theme_constant_override("separation", 10)
 	add_child(UiKit.label("Where to go", 19, Palette.EMBER))
@@ -29,21 +29,28 @@ func _init(s: CampScreen) -> void:
 		add_child(church)
 
 
+## The maps, each a button; those not open yet are greyed, and a line under them says what opens
+## each (the cart's stage, MapDb.shut_because).
 func _places() -> Control:
+	var v := UiKit.vbox(4)
 	var row := UiKit.hbox(6)
+	v.add_child(row)
 	for id in MapDb.ORDER:
 		var m := MapDb.get_map(id)
-		var built: bool = m.built
+		var shut := MapDb.shut_because(id, camp.journey.cart_stage)
 		var tier_col: Color = [Palette.GOOD, Palette.WARN, Palette.BAD][int(m.tier) - 1]
-		var b := UiKit.button(m.name if built else "%s (not yet)" % m.name, Palette.EMBER if id == map_id else tier_col.darkened(0.3), 14)
+		var b := UiKit.button(m.name, Palette.EMBER if id == map_id else tier_col.darkened(0.3), 14)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = not built
+		b.disabled = shut != ""
+		b.tooltip_text = shut
+		if shut != "":
+			v.add_child(UiKit.label("%s: %s" % [m.name, shut], 12, Palette.COLD))
 		b.pressed.connect(func() -> void:
 			map_id = id
 			start_id = m.starts[0].id
 			screen.refresh())
 		row.add_child(b)
-	return row
+	return v
 
 
 func _map_card(id: String) -> Control:

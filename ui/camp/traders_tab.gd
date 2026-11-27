@@ -100,7 +100,7 @@ func _found_heading(tid: String) -> Control:
 	if here:
 		h.add_child(UiKit.label("trades at level %d" % TradeBook.level(tid, camp), 12, Palette.TEXT_DIM))
 	else:
-		h.add_child(UiKit.label("Not here yet: " + camp.trade.unlock_hint(tid), 12, Palette.WARN))
+		h.add_child(UiKit.label("Not here yet: " + TradeBook.arrival(tid), 12, Palette.WARN))
 	return h
 
 
@@ -121,7 +121,7 @@ func _choices() -> Control:
 				search = ""
 				screen.refresh())
 		else:
-			b.tooltip_text = camp.trade.unlock_hint(tid)
+			b.tooltip_text = TradeBook.arrival(tid)
 		row.add_child(b)
 	return row
 
@@ -161,7 +161,7 @@ func _trader() -> Control:
 	var locked := []
 	for tid in TraderDb.ORDER:
 		if not camp.trade.is_unlocked(tid, camp):
-			locked.append("%s: %s" % [TraderDb.get_trader(tid).name, camp.trade.unlock_hint(tid)])
+			locked.append("%s: %s" % [TraderDb.get_trader(tid).name, TradeBook.arrival(tid)])
 	if not locked.is_empty():
 		v.add_child(UiKit.label("Not here yet. " + " · ".join(locked), 12, Palette.WARN, true))
 	return card
@@ -268,7 +268,7 @@ func _stock_row(tid: String, i: int, e: Dictionary) -> Control:
 	cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
 	cost.add_child(NeedsView.of_needs(TradeBook.cost(tid, i, camp), camp.stash.count))
 	v.add_child(cost)
-	var because := TradeBook.closed_because(tid, i, camp)
+	var because := camp.trade.shut_because(tid, i, camp)
 	if because != "":
 		v.add_child(UiKit.label(because, 12, Palette.COLD))
 	h.add_child(v)
