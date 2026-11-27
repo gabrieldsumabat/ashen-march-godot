@@ -62,7 +62,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-627 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+628 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
@@ -88,6 +88,12 @@ plays:
   its sides as a raid does (`Muster`); a blow is a `Blow`, not nine arguments; one base for item
   slots (`ItemSlot`), one rule for picking things up (`Loadout.pick_up`), one set of block meshes
   (`Shapes`); retraining and setting out are the campaign's, not the UI's.
+- **A third pass, for simplicity:** the fighters declare everything in one header; the enemy's
+  swing runs on authored moves only (the old clip-timing tables no attack used are gone), and his
+  breath and feints are in his roster (`Raider.TYPES`); the player's hidden arm meshes are gone.
+  Copies became shared helpers: `Fighter.add_collider`, the collision shapes in `Shapes`,
+  `UiKit.act` (a button greyed with why not), `QuestDb.is_rolled`, `QuestLog.captives_wanted`. Doc
+  comments sit above their functions, and every function is set off by two blank lines.
 
 [docs/systems.md](docs/systems.md) has the folder map and the reusable pieces.
 

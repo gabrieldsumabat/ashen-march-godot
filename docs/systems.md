@@ -21,8 +21,10 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 for map facts; `RaidLaunch.begin` to start a raid from a campaign; `Warband.of` and `follow` to
 make a party; `QuestGoal.of(kind)` for what an objective counts and says; `TraderService.make` for
 a trader's panel; `Muster.man` and `dress` to give a party bodies; `Blow` to strike a man;
-`Loadout.pick_up` to take something up; `Shapes` for block meshes; `Fighter.now` (game time, never
-the wall clock) and `map_pos`; `Args` for any command-line option.
+`Loadout.pick_up` to take something up; `Shapes` for block meshes and a fighter's collision
+shapes, `Fighter.add_collider` for the capsule he stands in; `Fighter.now` (game time, never the
+wall clock) and `map_pos`; `Args` for any command-line option; `UiKit.act` for a button you may
+or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rolled quest's shape.
 
 ## Rules for the code (decided 2026-11-26)
 
