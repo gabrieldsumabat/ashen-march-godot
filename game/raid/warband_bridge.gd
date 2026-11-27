@@ -122,7 +122,7 @@ func spawn(b: Warband) -> void:
 ## (the Host's mail and helms); a boss in mail and a helm, a lieutenant in a helm (index: his place).
 func kit_overrides(b: Warband, unit: String, index := -1) -> Dictionary:
 	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else UnitKits.faction_kit(b.faction, unit)
-	if b.faction == "host" and director.notice and director.notice.at_least("armed"):
+	if b.faction == "host" and director.host.notice and director.host.notice.at_least("armed"):
 		kit = kit.merged(HOST_ARMED, true)   # it knows what you are: its men come ready for you
 		if not (str(Raider.TYPES.get(unit, {}).get("weapon", "")) in Raider.TWO_HANDED) and not FactionDb.is_beast(unit):
 			kit = kit.merged(HOST_ARMED_HANDS, true)
@@ -138,7 +138,7 @@ func kit_overrides(b: Warband, unit: String, index := -1) -> Dictionary:
 func _dress(r: Raider, b: Warband, i: int) -> void:
 	var hp_mult := 1.0
 	r.speaker = hash([b.id, i])
-	var gang := director.gangs.gang(b.gang_id) if director.gangs and b.gang_id >= 0 else null
+	var gang := director.bandits.gangs.gang(b.gang_id) if director.bandits.gangs and b.gang_id >= 0 else null
 	if i == 0 and b.leader_rank == "boss":
 		hp_mult = gang.boss_hp_mult() if gang else float(FactionDb.BOSSES.get(b.boss_id, {}).get("hp_mult", 1.5))
 		r.display_name = b.title
@@ -372,7 +372,7 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	director.report_engaged(band_id, true)
 	var stance := _stance(b)
 	if b.faction == "host":
-		director.saw_you(b)
+		director.host.saw_you(b)
 		_raise_horn(who, band_id, Vector2(player.global_position.x, player.global_position.z))
 	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", 4.0)
 	var roles := b.roles()
@@ -440,7 +440,7 @@ func _blow_horns(dt: float) -> void:
 		_horns.erase(h)
 		var at: Vector2 = Vector2(player.global_position.x, player.global_position.z) if r.sees_target else h.at
 		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
-		director.horn(int(h.band), at)
+		director.host.horn(int(h.band), at)
 
 ## A side sworn to you that sees you fighting comes to your side: a party of it near by falls on the
 ## party you are fighting (Brawls.join).
@@ -463,7 +463,7 @@ func casket_lifted(at: Vector2) -> void:
 	if _casket_taken:
 		return
 	_casket_taken = true
-	var holder := director.church_holder
+	var holder := director.church.holder
 	if holder == "":
 		return
 	var seen := false

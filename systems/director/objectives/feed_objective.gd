@@ -18,7 +18,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	band.has_dest = false
 	band.work += RaidDirector.STEP
 	if band.work >= FEED_TIME:
-		dir.eaten[band.feeding] = true
+		dir.wolves.eaten[band.feeding] = true
 		band.feeding = ""
 		band.aggression = 2
 		band.set_objective("prowl")

@@ -55,6 +55,27 @@ var search_left := 0.0
 var fever := false
 
 
+## A party of a faction, every man of it alive.
+static func of(faction_id: String, unit_ids: Array) -> Warband:
+	var b := Warband.new()
+	b.faction = faction_id
+	for u in unit_ids:
+		b.add_man(str(u))
+	return b
+
+
+func add_man(unit: String) -> void:
+	units.append(unit)
+	alive.append(true)
+
+
+## A strategy, the tactic it fights by and the objective it moves by, set together.
+func follow(strategy_id: String, tactic_id: String, objective_kind_id: String) -> void:
+	strategy = strategy_id
+	tactic = tactic_id
+	set_objective(objective_kind_id)
+
+
 func set_objective(kind: String) -> void:
 	objective = Objective.make(kind)
 	has_dest = false

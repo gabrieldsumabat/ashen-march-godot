@@ -9,7 +9,7 @@ func _init() -> void:
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
-	var rival := dir.nearest_rival(band)
+	var rival := dir.bandits.nearest_rival(band)
 	if rival == null:
 		band.feud = -1
 		band.set_objective(StrategyBook.objective_of(band.strategy))

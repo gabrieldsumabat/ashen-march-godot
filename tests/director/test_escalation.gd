@@ -35,11 +35,11 @@ func when_a_raid_begins_then_no_gang_leader_roams_the_map() -> void:
 func when_a_gangs_scouts_are_wiped_out_then_its_lieutenant_comes_in_after_a_while() -> void:
 	var d := _raid()
 	var scouts: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == "bandits" and not b.in_hall)[0]
-	var g := d.gangs.gang(scouts.gang_id)
+	var g := d.bandits.gangs.gang(scouts.gang_id)
 	_wipe(d, scouts)
 	_run(d, 2)
 	expect(_roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == "lieutenant").is_empty(), "word takes time to reach him")
-	_run(d, int(RaidDirector.LEADER_COMES.y) + 2)
+	_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
 	var lt := _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == "lieutenant")
 	expect_eq(lt.size(), 1)
 	expect_has(g.lieutenants, (lt[0] as Warband).title)
@@ -48,32 +48,32 @@ func when_a_gangs_scouts_are_wiped_out_then_its_lieutenant_comes_in_after_a_whil
 
 func when_its_lieutenants_fall_then_the_boss_himself_comes() -> void:
 	var d := _raid()
-	var scouts: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == "bandits" and not b.in_hall and not d.gangs.gang(b.gang_id).holds_hall)[0]
-	var g := d.gangs.gang(scouts.gang_id)
+	var scouts: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == "bandits" and not b.in_hall and not d.bandits.gangs.gang(b.gang_id).holds_hall)[0]
+	var g := d.bandits.gangs.gang(scouts.gang_id)
 	d.bands = d.bands.filter(func(b: Warband) -> bool: return b == scouts)   # nobody else about to fall on them
 	_wipe(d, scouts)
 	for i in g.lieutenants.size():
-		_run(d, int(RaidDirector.LEADER_COMES.y) + 2)
+		_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
 		var lt: Warband = _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == "lieutenant" and b.alive[0])[0]
 		d.report_death(lt.id, 0, true, lt.pos)
-	_run(d, int(RaidDirector.LEADER_COMES.y) + 2)
+	_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
 	var boss := _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == "boss")
 	expect_eq(boss.size(), 1)
 	expect_eq((boss[0] as Warband).title, g.boss)
 	d.report_death((boss[0] as Warband).id, 0, true, Vector2.ZERO)
-	expect_eq(str(d.gang_step[g.id]), "spent", "he is the last it sends")
+	expect_eq(str(d.bandits.gang_step[g.id]), "spent", "he is the last it sends")
 
 
 func when_the_gang_holding_the_hall_loses_its_lieutenants_then_its_boss_stays_in_the_hall() -> void:
 	var d := _raid()
-	var hall: Gang = d.gangs.hall_holder()
+	var hall: Gang = d.bandits.gangs.hall_holder()
 	if hall == null:
 		return
 	for l in hall.lieutenants:
-		d._send_for_next(hall, Vector2.ZERO)
-		_run(d, int(RaidDirector.LEADER_COMES.y) + 2)
+		d.bandits.send_for_next(hall, Vector2.ZERO)
+		_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
 		for b: Warband in _roaming(d, hall.id).filter(func(x: Warband) -> bool: return x.leader_rank == "lieutenant"):
 			d.report_death(b.id, 0, true, b.pos)
-	d._send_for_next(hall, Vector2.ZERO)
-	expect_eq(str(d.gang_step[hall.id]), "spent")
+	d.bandits.send_for_next(hall, Vector2.ZERO)
+	expect_eq(str(d.bandits.gang_step[hall.id]), "spent")
 	expect(_roaming(d, hall.id).filter(func(b: Warband) -> bool: return b.leader_rank == "boss").is_empty())

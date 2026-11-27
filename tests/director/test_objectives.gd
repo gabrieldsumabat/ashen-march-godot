@@ -9,7 +9,7 @@ func _setup(objective: String, faction := "bandits") -> Array:
 	var b := d.make_band(faction)
 	b.set_objective(objective)
 	b.pos = Vector2(0, 4)
-	d._add(b)
+	d.add(b)
 	return [d, b]
 
 

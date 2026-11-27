@@ -6,8 +6,8 @@ func when_a_raid_is_launched_then_its_director_knows_what_the_campaign_knows() -
 	c.standing.deed("order", 40)
 	c.world.notice.level = 40.0
 	var l := RaidLaunch.begin(c, "dunmere", "south_ford", 11)
-	expect(l.director.gangs == c.world.gangs, "the campaign's gangs")
-	expect(l.director.notice == c.world.notice, "the Host's notice of you")
+	expect(l.director.bandits.gangs == c.world.gangs, "the campaign's gangs")
+	expect(l.director.host.notice == c.world.notice, "the Host's notice of you")
 	expect("order" in l.director.lets_be, "the Order lets you be")
 	expect_false("mamluks" in l.director.lets_be)
 	expect_false(l.director.bands.is_empty(), "populated")
@@ -20,7 +20,7 @@ func when_ghost_is_taken_then_witnesses_count_for_half() -> void:
 	for id in ["soft_step", "soft_step", "soft_step", "light_fingers", "light_fingers", "light_fingers", "low_profile", "low_profile", "fleet", "fleet", "ghost"]:
 		c.progress.take(id)
 	expect(c.progress.mods().ghost, "Ghost taken")
-	expect_near(RaidLaunch.begin(c, "dunmere", "south_ford", 11).director.witness_share, 0.5, 0.001)
+	expect_near(RaidLaunch.begin(c, "dunmere", "south_ford", 11).director.host.witness_share, 0.5, 0.001)
 
 
 func when_the_church_is_not_fought_over_then_the_casket_is_not_there() -> void:
@@ -29,7 +29,7 @@ func when_the_church_is_not_fought_over_then_the_casket_is_not_there() -> void:
 	expect(quiet.raid.spent.has("gilded_casket"), "nobody fights over Dunmere's church on day 1")
 	var fought := RaidLaunch.begin(c, "dunmere", "south_ford", 11, {"church_holder": "order"})
 	expect_false(fought.raid.spent.has("gilded_casket"), "it lies in the church while they fight for it")
-	expect_eq(fought.director.church_holder, "order")
+	expect_eq(fought.director.church.holder, "order")
 
 
 func when_options_are_given_then_the_raid_follows_them() -> void:

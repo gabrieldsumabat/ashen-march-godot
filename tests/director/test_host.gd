@@ -22,7 +22,7 @@ func when_a_host_squad_meets_a_bandit_party_off_the_map_then_it_wins_more_often_
 	for i in fights:
 		var d := _director(i)
 		var host := d.make_band("host")
-		var bandits := d.make_gang_band(d.gangs.list[i % d.gangs.list.size()])
+		var bandits := d.bandits.make_gang_band(d.bandits.gangs.list[i % d.bandits.gangs.list.size()])
 		if d.resolve_fight(host, bandits) == host:
 			wins += 1
 	expect(wins > fights * 0.55, "the Host won %d of %d" % [wins, fights])
@@ -41,7 +41,7 @@ func when_a_squad_holds_a_gate_then_the_way_out_shows_amber_but_stays_open() -> 
 	b.strategy = "hold_gate"
 	b.set_objective("gate")
 	b.pos = d.hub()
-	d._add(b)
+	d.add(b)
 	for i in 120:
 		d.step()
 		b.pos = b.pos.move_toward(b.dest, 6.0) if b.has_dest else b.pos
@@ -60,7 +60,7 @@ func when_parties_take_gates_then_none_holds_the_road_you_came_in_by() -> void:
 		for i in 6:
 			var b := d.make_band("host")
 			b.pos = d.hub()
-			d._add(b)
+			d.add(b)
 			b.gate = d.free_gate(b)
 			expect(b.gate != "south_ford", "seed %d" % s)
 

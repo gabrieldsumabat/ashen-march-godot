@@ -161,7 +161,7 @@ func _raid(level: float) -> RaidDirector:
 	var d := RaidDirector.new(raid, {"host": 1.0}, Dice.new(21))
 	var n := HostNotice.new()
 	n.level = level
-	d.notice = n
+	d.host.notice = n
 	return d
 
 
@@ -175,7 +175,7 @@ func when_it_watches_for_you_then_squads_hold_ways_out() -> void:
 	var d := _raid(55.0)
 	d.populate()
 	var gates := d.bands.filter(func(b: Warband) -> bool: return b.faction == "host" and b.gate != "")
-	expect(gates.size() >= d.notice.gates_held(), "%d held" % gates.size())
+	expect(gates.size() >= d.host.notice.gates_held(), "%d held" % gates.size())
 	expect(gates.size() <= d.raid.map.exits.size() - 2, "never every way out")
 
 
@@ -183,42 +183,42 @@ func when_a_horn_is_blown_then_parties_in_earshot_come_and_the_far_ones_wait_for
 	var d := _raid(20.0)
 	var a := d.make_band("host")
 	a.pos = Vector2(0, 0)
-	d._add(a)
+	d.add(a)
 	var near := d.make_band("host")
 	near.set_objective("patrol")
 	near.pos = Vector2(40, 0)
-	d._add(near)
+	d.add(near)
 	var far := d.make_band("host")
 	far.set_objective("patrol")
 	far.pos = Vector2(-100, -100)
-	d._add(far)
-	d.horn(a.id, Vector2(5, 5))
+	d.add(far)
+	d.host.horn(a.id, Vector2(5, 5))
 	expect_eq(near.objective_kind(), "hunt")
 	expect_eq(far.objective_kind(), "patrol", "out of earshot")
-	_run(d, int(RaidDirector.RUNNER_AFTER) + 2)
+	_run(d, int(RaidHost.RUNNER_AFTER) + 2)
 	expect_eq(far.hunt_point, Vector2(5, 5), "the runner got through")
 
 
 func when_the_horn_blowers_party_is_all_dead_then_no_runner_gets_through() -> void:
 	var d := _raid(20.0)
 	var a := d.make_band("host")
-	d._add(a)
+	d.add(a)
 	var far := d.make_band("host")
 	far.set_objective("patrol")
 	far.pos = Vector2(-100, -100)
-	d._add(far)
-	d.horn(a.id, Vector2(5, 5))
+	d.add(far)
+	d.host.horn(a.id, Vector2(5, 5))
 	for i in a.units.size():
 		a.kill(i)
-	_run(d, int(RaidDirector.RUNNER_AFTER) + 2)
+	_run(d, int(RaidHost.RUNNER_AFTER) + 2)
 	expect_eq(far.objective_kind(), "patrol")
 
 
 func when_the_raid_ends_then_only_living_witnesses_are_counted() -> void:
 	var d := _raid(0.0)
 	var a := d.make_band("host")
-	d._add(a)
-	d.saw_you(a)
+	d.add(a)
+	d.host.saw_you(a)
 	a.kill(0)
 	d.closing("", "extracted")
 	var w := d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "witnesses")
@@ -234,9 +234,9 @@ func when_you_leave_by_a_way_out_it_holds_then_it_is_a_break_through() -> void:
 
 func when_you_are_hunted_and_have_broken_through_then_a_hunting_party_comes_in_after_you() -> void:
 	var d := _raid(60.0)
-	d.notice.breaks = 1
+	d.host.notice.breaks = 1
 	d.populate()
-	d._hunt_at = 1.0
+	d.host.hunt_at = 1.0
 	_run(d, 3)
 	var hunters := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "track")
 	expect_eq(hunters.size(), 1)
@@ -246,27 +246,27 @@ func when_you_are_hunted_and_have_broken_through_then_a_hunting_party_comes_in_a
 
 func when_hounds_cross_your_trail_then_they_follow_it_freshest_first() -> void:
 	var d := _raid(0.0)
-	d.trail = [{"at": Vector2(10, 0), "t": 5.0}, {"at": Vector2(14, 0), "t": 9.0}, {"at": Vector2(90, 0), "t": 12.0}]
-	expect_eq(d.fresh_trail_near(Vector2(0, 0), TrackObjective.SCENT), Vector2(14, 0))
-	expect_eq(d.fresh_trail_near(Vector2(-50, -50), TrackObjective.SCENT), Vector2.INF)
+	d.host.trail = [{"at": Vector2(10, 0), "t": 5.0}, {"at": Vector2(14, 0), "t": 9.0}, {"at": Vector2(90, 0), "t": 12.0}]
+	expect_eq(d.host.fresh_trail_near(Vector2(0, 0), TrackObjective.SCENT), Vector2(14, 0))
+	expect_eq(d.host.fresh_trail_near(Vector2(-50, -50), TrackObjective.SCENT), Vector2.INF)
 
 
 func when_you_bleed_then_your_trail_stays_fresh_longer() -> void:
 	var d := _raid(0.0)
 	d.raid.elapsed = 100.0
-	d.trail = [{"at": Vector2(0, 0), "t": 10.0}]
-	d.bleeding = true
-	d._lay_trail()
-	expect_eq(d.trail.size(), 1, "90 s old, still there while you bleed")
-	d.bleeding = false
-	d._lay_trail()
-	expect_eq(d.trail.filter(func(p: Dictionary) -> bool: return float(p.t) == 10.0).size(), 0, "gone once you stop")
+	d.host.trail = [{"at": Vector2(0, 0), "t": 10.0}]
+	d.host.bleeding = true
+	d.host.lay_trail()
+	expect_eq(d.host.trail.size(), 1, "90 s old, still there while you bleed")
+	d.host.bleeding = false
+	d.host.lay_trail()
+	expect_eq(d.host.trail.filter(func(p: Dictionary) -> bool: return float(p.t) == 10.0).size(), 0, "gone once you stop")
 
 
 func when_a_captain_comes_then_he_leads_his_party_by_name() -> void:
 	var d := _raid(85.0)
 	d.populate()
-	d._captain_at = 1.0
+	d.host.captain_at = 1.0
 	_run(d, 3)
 	var cap := d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == "captain")
 	expect_eq(cap.size(), 1)

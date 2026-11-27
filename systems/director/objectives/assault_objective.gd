@@ -15,7 +15,7 @@ func _init() -> void:
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
-	var church := dir.church_pos()
+	var church := dir.church.pos()
 	if band.work == 0.0:
 		var from := band.pos - church
 		band.post = dir.clamp_to_map(church + (from.normalized() if from.length() > 0.1 else Vector2.DOWN) * RALLY_FROM)
@@ -31,10 +31,10 @@ func step(band: Warband, dir: RaidDirector) -> void:
 				dir.say("%s are forming up in sight of the church." % band.called(), "threat", band.faction)
 			band.send(church, Warband.HURRY)
 		return
-	var holder := dir.church_defender(band)
+	var holder := dir.church.defender(band)
 	if holder == null:
 		if band.arrived():
-			dir.church_empty(band)
+			dir.church.empty(band)
 		return
 	if band.pos.distance_to(holder.pos) <= CLOSE and not dir.near_player(band.pos, RaidDirector.FAR_FROM_PLAYERS):
 		dir.resolve_fight(band, holder)

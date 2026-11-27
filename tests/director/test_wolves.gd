@@ -58,7 +58,7 @@ func when_a_pack_smells_a_fresh_body_then_it_goes_to_feed_and_guards_the_kill() 
 		if pack.objective_kind() == "prowl":
 			break
 	expect_eq(pack.objective_kind(), "prowl")
-	expect(d.eaten.has(body_id))
+	expect(d.wolves.eaten.has(body_id))
 
 
 func when_a_body_is_old_or_a_wolf_s_then_no_pack_comes_to_it() -> void:
@@ -69,7 +69,7 @@ func when_a_body_is_old_or_a_wolf_s_then_no_pack_comes_to_it() -> void:
 	d.step()
 	expect_eq(pack.objective_kind(), "prowl")
 	d.raid.add_body(pack.pos + Vector2(5, 0), [] as Array[Item], "Levy (the Duke's Host)")
-	d.raid.elapsed = 10.0 + RaidDirector.FRESH + 1.0
+	d.raid.elapsed = 10.0 + RaidWolves.FRESH + 1.0
 	d.step()
 	expect_eq(pack.objective_kind(), "prowl")
 

@@ -89,7 +89,7 @@ func when_an_elite_falls_in_a_skirmishing_party_then_the_fodder_usually_break() 
 		var d := RaidDirector.new(_raid(s), {"bandits": 1.0}, Dice.new(s))
 		var b := d.make_band("bandits", "bravos")
 		b.tactic = "skirmish"
-		d._add(b)
+		d.add(b)
 		d.report_death(b.id, 0, true, Vector2.ZERO)
 		if b.breaking:
 			broke += 1
@@ -143,8 +143,8 @@ func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> v
 	a.post = a.pos
 	b.pos = Vector2(-48, 50)
 	b.post = b.pos
-	d._add(a)
-	d._add(b)
+	d.add(a)
+	d.add(b)
 	d.raid.advance(RaidDirector.INFIGHT_AFTER)
 	for i in 60:
 		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
@@ -161,8 +161,8 @@ func when_the_raid_has_just_begun_then_parties_do_not_fight_yet() -> void:
 	a.post = a.pos
 	b.pos = Vector2(-48, 50)
 	b.post = b.pos
-	d._add(a)
-	d._add(b)
+	d.add(a)
+	d.add(b)
 	for i in 30:
 		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
 		d.raid.advance(1.0)
@@ -188,8 +188,8 @@ func when_hostile_parties_meet_near_a_player_then_the_director_leaves_the_fight_
 	a.post = a.pos
 	b.pos = Vector2(2, 0)
 	b.post = b.pos
-	d._add(a)
-	d._add(b)
+	d.add(a)
+	d.add(b)
 	d.tick(1.0, [Vector2(5, 0)] as Array[Vector2])
 	expect_false(a.is_gone() or b.is_gone())
 
@@ -234,7 +234,7 @@ func _shape(b: Warband) -> String:
 func _party_of(d: RaidDirector, faction: String) -> Warband:
 	var b := d.make_band(faction)
 	b.pos = d.hub()
-	d._add(b)
+	d.add(b)
 	return b
 
 
@@ -282,9 +282,9 @@ func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its
 	for b in d.bands:
 		expect(b.gang_id >= 0, "every bandit party is a gang's")
 		expect_eq(b.band_no, b.gang_id)
-		expect(d.gangs.gang(b.gang_id) != null)
-	var same := d.make_gang_band(d.gangs.list[0])
-	var other := d.make_gang_band(d.gangs.list[0])
+		expect(d.bandits.gangs.gang(b.gang_id) != null)
+	var same := d.bandits.make_gang_band(d.bandits.gangs.list[0])
+	var other := d.bandits.make_gang_band(d.bandits.gangs.list[0])
 	expect_false(FactionDb.are_hostile(same.faction, other.faction, same.band_no, other.band_no))
 
 
@@ -294,7 +294,7 @@ func when_black_tom_is_dead_then_his_successor_holds_the_hall() -> void:
 	var tom := gangs.hall_holder()
 	gangs.apply([{"kind": "death", "faction": "bandits", "who": tom.who(), "unit": "raider", "rank": "boss", "name": Gangs.BLACK_TOM, "by": "player"}], Dice.new(1))
 	var d := RaidDirector.new(raid, MapDb.get_map("dunmere").presence, Dice.new(3))
-	d.gangs = gangs
+	d.bandits.gangs = gangs
 	d.populate()
 	var hall := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "guard" and b.leader_rank == "boss")
 	expect_eq(hall.size(), 1)
@@ -304,23 +304,23 @@ func when_black_tom_is_dead_then_his_successor_holds_the_hall() -> void:
 
 func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
 	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
-	var g := d.gangs.list[1]
+	var g := d.bandits.gangs.list[1]
 	g.grudges.append("player")
 	for i in 6:
-		expect_eq(d.make_gang_band(g).aggression, 3)
+		expect_eq(d.bandits.make_gang_band(g).aggression, 3)
 
 
 func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
 	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
-	var a := d.make_gang_band(d.gangs.list[1])
-	var b := d.make_gang_band(d.gangs.list[2])
-	d.gangs.list[1].grudges.append(d.gangs.list[2].who())
+	var a := d.bandits.make_gang_band(d.bandits.gangs.list[1])
+	var b := d.bandits.make_gang_band(d.bandits.gangs.list[2])
+	d.bandits.gangs.list[1].grudges.append(d.bandits.gangs.list[2].who())
 	a.pos = d.hub()
 	b.pos = d.hub() + Vector2(40, 0)
 	d.bands.append(a)
 	d.bands.append(b)
 	d.raid.elapsed = RaidDirector.INFIGHT_AFTER + 1.0
-	expect_eq(d.nearest_rival(a), b)
-	expect(d.feuding(a, b) and d.feuding(b, a))
+	expect_eq(d.bandits.nearest_rival(a), b)
+	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
 	d.step()
 	expect(a.objective_kind() == "feud" or a.is_gone(), a.objective_kind())

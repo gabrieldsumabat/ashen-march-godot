@@ -28,10 +28,10 @@ static func begin(camp: Campaign, map_id: String, start_id: String, seed_value: 
 	out.raid = RaidSetup.create(opts)
 	var d := RaidDirector.new(out.raid, camp.world.presence_for_raid(map_id, camp.day), Dice.new(seed_value).fork("director"),
 		int(options.get("party", 1)), options.get("units", []))
-	d.gangs = camp.world.gangs
-	d.church_holder = holder
-	d.notice = camp.world.notice
-	d.witness_share = 0.5 if camp.progress.mods().ghost else 1.0
+	d.bandits.gangs = camp.world.gangs
+	d.church.holder = holder
+	d.host.notice = camp.world.notice
+	d.host.witness_share = 0.5 if camp.progress.mods().ghost else 1.0
 	d.lets_be = Standing.SIDES.filter(func(s: String) -> bool: return camp.standing.lets_be(s))
 	d.sworn = Standing.SIDES.filter(func(s: String) -> bool: return camp.standing.band(s) == "sworn")
 	d.hostile = Standing.SIDES.filter(func(s: String) -> bool: return camp.standing.band(s) == "hostile")

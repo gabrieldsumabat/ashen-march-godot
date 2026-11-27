@@ -103,7 +103,7 @@ func when_the_war_is_saved_then_it_loads_the_same() -> void:
 func _raid(holder := "order") -> RaidDirector:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
 	var d := RaidDirector.new(raid, {"bandits": 0.0, "order": 0.3, "mamluks": 0.3}, Dice.new(21))
-	d.church_holder = holder
+	d.church.holder = holder
 	d.populate()
 	return d
 
@@ -120,13 +120,13 @@ func when_the_order_holds_the_church_then_its_men_guard_it_and_no_sultans_men_ar
 	expect(not holders.is_empty())
 	for b: Warband in holders:
 		expect_eq(b.objective_kind(), "guard")
-		expect(b.pos.distance_to(d.church_pos()) < 10.0)
+		expect(b.pos.distance_to(d.church.pos()) < 10.0)
 	expect(d.bands.filter(func(b: Warband) -> bool: return b.faction == "mamluks").is_empty())
 
 
 func when_the_sultans_men_hold_it_then_the_order_comes_against_them() -> void:
 	var d := _raid("mamluks")
-	d._assault_at = 1.0
+	d.church.assault_at = 1.0
 	_run(d, 3)
 	var orders := d.bands.filter(func(b: Warband) -> bool: return b.faction == "order")
 	expect_eq(orders.size(), 1)
@@ -135,9 +135,9 @@ func when_the_sultans_men_hold_it_then_the_order_comes_against_them() -> void:
 
 func when_the_assault_comes_to_blows_far_from_you_then_both_sides_pull_back() -> void:
 	var d := _raid()
-	d._assault_at = 1.0
+	d.church.assault_at = 1.0
 	_run(d, 400)
-	expect(d.church_decided, "the church was settled")
+	expect(d.church.decided, "the church was settled")
 	var clash := d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "clash")
 	expect_eq(clash.size(), 1)
 	for b: Warband in d.bands:

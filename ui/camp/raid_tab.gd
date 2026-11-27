@@ -180,7 +180,7 @@ func _churches() -> Control:
 	v.add_child(UiKit.label("The churches", 19, Palette.EMBER))
 	for map_id in held:
 		var holder := camp.world.church_holder(map_id)
-		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(RaidDirector.rival(holder))], 13, Palette.faction(holder), true))
+		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(Standing.rival(holder))], 13, Palette.faction(holder), true))
 	for side in Standing.SIDES:
 		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, Standing.SAYS[camp.standing.band(side)]], 12, Palette.TEXT_DIM))
 	return v

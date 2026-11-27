@@ -13,7 +13,7 @@ func _init() -> void:
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
-	var scent := dir.fresh_trail_near(band.pos, SCENT) if band.has_hounds() else Vector2.INF
+	var scent := dir.host.fresh_trail_near(band.pos, SCENT) if band.has_hounds() else Vector2.INF
 	if scent != Vector2.INF:
 		band.send(scent, Warband.HURRY)
 		return

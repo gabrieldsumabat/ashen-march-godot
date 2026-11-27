@@ -297,7 +297,7 @@ func _physics_process(dt: float) -> void:
 		return
 	raid.advance(dt)
 	var me: Array[Vector2] = [Vector2(player.global_position.x, player.global_position.z)]
-	director.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
+	director.host.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
 	director.tick(dt, me)
 	for e in director.drain_events():
 		hud.say(e.text, e.severity, e.faction)
