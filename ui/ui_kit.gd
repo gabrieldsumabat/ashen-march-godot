@@ -32,6 +32,7 @@ static func label(text: String, px := 15, col := Palette.TEXT, wrap := false) ->
 	l.add_theme_color_override("font_color", col)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # wrapped text in a row takes the room it is given, not none
 	return l
 
 

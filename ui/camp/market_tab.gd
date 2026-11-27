@@ -31,8 +31,14 @@ func _fill() -> void:
 		_body.add_child(UiKit.label("Nobody sells anything by that name.", 13, Palette.TEXT_FAINT))
 	for group in groups:
 		_body.add_child(UiKit.label(group.heading, 17, Palette.EMBER))
+		var shut: Array = group.offers.filter(func(o: Dictionary) -> bool: return o.shut != "")
 		for o in group.offers:
-			_body.add_child(_offer(o))
+			if o.shut == "":
+				_body.add_child(_offer(o))
+		if not shut.is_empty():
+			_body.add_child(UiKit.label("Not yet", 12, Palette.TEXT_FAINT))
+			for o in shut:
+				_body.add_child(_shut_offer(o))
 	if search.strip_edges() == "":
 		_body.add_child(UiKit.label("Services", 17, Palette.EMBER))
 		for sv in Market.services(camp):
@@ -52,12 +58,9 @@ func _search_box() -> Control:
 
 
 ## One thing for sale: its picture, how many, what it costs and what you have of it, who sells it,
-## and the button; or, shut to you, what opens it.
+## and the button.
 func _offer(o: Dictionary) -> Control:
-	var shut: bool = o.shut != ""
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	if shut:
-		row.modulate.a = 0.65
 	var h := UiKit.hbox(10)
 	row.add_child(h)
 	h.add_child(ItemTile.new(Item.make(o.item, int(o.n))))
@@ -65,17 +68,11 @@ func _offer(o: Dictionary) -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top := UiKit.hbox(8)
 	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 15, Palette.TEXT))
-	if not shut:
-		top.add_child(UiKit.label("%d left today" % int(o.left), 12, Palette.TEXT_FAINT))
+	top.add_child(UiKit.label("%d left today" % int(o.left), 12, Palette.TEXT_FAINT))
 	top.add_child(UiKit.spacer())
 	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader).darkened(0.2)))
 	v.add_child(top)
-	if shut:
-		var why := UiKit.hbox(6)
-		why.add_child(Icons.Glyph.new("lock", Palette.COLD, 14))
-		why.add_child(UiKit.label(o.shut, 13, Palette.COLD, true))
-		v.add_child(why)
-	elif o.pay == "barter":
+	if o.pay == "barter":
 		var cost := UiKit.hbox(6)
 		cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
 		cost.add_child(NeedsView.of_needs(o.price, camp.stash.count))
@@ -83,10 +80,35 @@ func _offer(o: Dictionary) -> Control:
 	else:
 		v.add_child(NeedsView.of_silver(int(o.price), camp.coin))
 	h.add_child(v)
-	if not shut:
-		var b := UiKit.act("Barter" if o.pay == "barter" else "Buy", o.why, Palette.GOOD if o.pay == "barter" else Palette.GOLD)
-		b.pressed.connect(func() -> void: _take(o))
-		h.add_child(b)
+	var b := UiKit.act("Barter" if o.pay == "barter" else "Buy", o.why, Palette.GOOD if o.pay == "barter" else Palette.GOLD)
+	b.pressed.connect(func() -> void: _take(o))
+	h.add_child(b)
+	return row
+
+
+## A thing not open to you yet, quieter and smaller: its picture and name, who sells it, and on a
+## line of its own what opens it.
+func _shut_offer(o: Dictionary) -> Control:
+	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
+	row.modulate.a = 0.75
+	var h := UiKit.hbox(12)
+	row.add_child(h)
+	var tile := ItemTile.new(Item.make(o.item, int(o.n)))
+	tile.custom_minimum_size = Vector2(36, 36)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(tile)
+	var v := UiKit.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UiKit.hbox(8)
+	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 14, Palette.TEXT_DIM))
+	top.add_child(UiKit.spacer())
+	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader).darkened(0.3)))
+	v.add_child(top)
+	var why := UiKit.hbox(6)
+	why.add_child(Icons.Glyph.new("lock", Palette.COLD, 13))
+	why.add_child(UiKit.label(o.shut, 13, Palette.COLD, true))
+	v.add_child(why)
+	h.add_child(v)
 	return row
 
 

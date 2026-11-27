@@ -74,18 +74,19 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if _i < 0 or _i >= lines.size():
 		return
-	var words := str(lines[_i][1])
-	if _shown >= words.length():
+	var said := _text.text   # the line as it shows, quotes and all
+	if _shown >= said.length():
 		return
-	_shown = minf(words.length(), _shown + dt * LETTERS_A_SECOND)
+	_shown = minf(said.length(), _shown + dt * LETTERS_A_SECOND)
 	_text.visible_characters = int(_shown)
 	var at := int(_shown)
 	if at > _letters:
 		for k in range(_letters, at):
-			if k % MURMUR_EVERY == 0 and words[k] != " ":
+			if k % MURMUR_EVERY == 0 and said[k] != " ":
 				_murmur()
 		_letters = at
-	if _shown >= words.length():
+	if _shown >= said.length():
+		_text.visible_characters = -1
 		TraderFace.set_talking(trader_id, false)
 
 
@@ -110,8 +111,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 ## Finishes the line coming, or goes to the next.
 func _advance() -> void:
-	if _i < lines.size() and _shown < str(lines[_i][1]).length():
-		_shown = str(lines[_i][1]).length()
+	if _i < lines.size() and _shown < _text.text.length():
+		_shown = _text.text.length()
 		_text.visible_characters = -1
 		TraderFace.set_talking(trader_id, false)
 		return

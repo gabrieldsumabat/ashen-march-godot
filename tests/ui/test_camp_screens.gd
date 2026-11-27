@@ -106,3 +106,17 @@ func when_a_quest_is_talked_over_then_its_giver_says_every_line_and_it_closes() 
 	expect(conv.ending != null and conv.ending.get_parent() != null, "the objectives follow the last line")
 	s.free()
 	Game.campaign = saved
+
+
+func when_a_line_has_had_time_to_come_then_it_shows_whole_to_its_last_mark() -> void:
+	var c := Campaign.new_game(4)
+	var saved: Campaign = Game.campaign
+	var s := _show(c, "today")
+	var conv := s.talk("maud", [["plain", "Mind the third step. Everyone does."]])
+	conv._ready()
+	conv._process(30.0)
+	expect_eq(conv._text.text, "“Mind the third step. Everyone does.”")
+	expect(conv._text.visible_characters == -1 or conv._text.visible_characters >= conv._text.text.length(),
+		"shows %d of %d" % [conv._text.visible_characters, conv._text.text.length()])
+	s.free()
+	Game.campaign = saved
