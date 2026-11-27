@@ -13,12 +13,37 @@
   only falls (hunger drives them off). Not a colony to manage (decided 2026-11-27).
 - **Captives are traders only** (decided 2026-11-27): Osric the smith is held in his smithy; once
   every trader is home, nobody is left to free. Ordinary villagers are never held.
+
+## The traders (decided 2026-11-27)
+
+Each trader is a person, with a way of talking like Vermintide's innkeeper or Tarkov's traders
+(`systems/quests/people_db.gd`), and tells their own quests in conversation
+(`systems/quests/quest_story.gd`):
+
+- **Maud** keeps the cellar. Her man Hob marched with the levy and never came back. Warm and
+  scolding, she counts every portion. She calls you Grey.
+- **Ysolde** is a pedlar: quick, teasing, a gossip, everything a deal. She calls you captain, half
+  in jest.
+- **Osric** is the smith: gruff, few words, all iron, bitter that the Host made him mend their kit.
+  He calls you soldier.
+- **Brother Anselm** is the infirmarer of St Osyth's: gentle, learned, and the cellar's conscience
+  about the church war. He calls you friend.
+- **Sergeant Brand**, the Grey Company's last sergeant, barks like a drill yard and grieves for the
+  Company. He calls you corporal.
+
+## The path (decided 2026-11-27)
+
+The story quests are a guided path that teaches the game and leads to the escape, in three acts:
+the cellar (get out alive, fill the larder, fight, free Osric, trade), getting strong (build,
+ransom Anselm, physic, Black Tom, talents, keys) and the way out (the cart's frame and wheels,
+which open the abbey and Aldric's Hold, the route, the provisions, and the road south). The camp's
+Today page always shows the next step. A few quests stay off the path.
 - **The goal (built):** the journey south. You need provisions for every mouth for ten days on
   the road, a medicine chest, a cart built in three stages, and a route past the Host's pickets.
   When all four are met you can set out, which ends the campaign.
 - **The old premise (replaced):** a villager who survived the sack, lasting as long as possible.
 
-## The traders (decided 2026-11-26)
+## How the traders come (decided 2026-11-26)
 
 The traders are fixed. Each is unlocked by time or by a quest: rescue them on the map once,
 ransom them, or beat the boss who holds them.

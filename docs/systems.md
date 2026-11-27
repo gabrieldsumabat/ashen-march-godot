@@ -96,18 +96,22 @@ drawn in chunks), `props.gd`, `world_tex.gd` (textures and materials), `mesh_kit
 |---|---|
 | `trader_db.gd` | The five fixed traders: how each is unlocked, their work in the cellar, what they want, their barters, their services (tending, the church, mending, retraining) and the news of their arrival |
 | `trade_book.gd` | A trader's level of trade (their cellar work), what a barter costs at that level, daily limits, barters opened by quests, selling for silver |
-| `quest_db.gd` | The story quests |
+| `market.gd` | Everything for sale from every trader in one list by kind (`Market`): price, what is left, why not now, and what opens it, said as what to do ("Finish the quest The Smith", "Build Osric's Bench to level 2", "Arrives on day 3"); the services the same way |
+| `quest_db.gd` | The story quests: the guided path (`PATH`, twenty steps in three acts, each saying what it `teaches`) from the first raid to the road south, and a few off it. Saves from before the path count its new steps done once past them (`QuestLog.catch_up`) |
 | `quest_log.gd` | Quest state (locked, active, ready, done), progress from raid events, claiming rewards |
 | `goals/*.gd` | Each kind of objective (`QuestGoal.of(kind)`): how far along it is, how it reads, what it wants, what claiming takes. One small class each, so a new kind is a new file |
+| `people_db.gd` | The five traders as people (`PeopleDb`): who each is, what they call you, their voice, greetings by situation, words as you trade, and how they pass news on. Every line is [mood, words] |
+| `quest_story.gd` | Every quest told by its giver (`QuestStory`): offered, under way and done; the day's contracts and bounties get a word from their giver |
+| `talk.gd` | Which line comes when (`Talk`): today's greeting from whoever has most reason to speak, a quest's lines by its stage, how a rumour is told, a word as you deal |
 | `daily_contracts.gd` | Two small contracts each morning: a hunt (the built maps take it in turns) and an errand |
 
 **Unlocks:** Maud from the start and Ysolde on day 3 (time); Osric by rescuing him from his
 smithy (rescue); Brother Anselm by paying the Order his ransom (ransom); Sergeant Brand by
 killing Black Tom (boss).
 
-**Barter, not silver** (decided 2026-11-26): things are bartered for, not bought. The traders tab has
-a search at the top (TradeBook.find): it finds a thing by name among every trader's barters and
-goods for silver, open ones first, with why the others are closed or who is not here yet. Each trader barters for
+**Barter, not silver** (decided 2026-11-26): things are bartered for, not bought. Everything for
+sale is in one Market (decided 2026-11-27), grouped by kind, with a search: what is shut to you says
+what to do to open it, never only a trader's name. Each trader barters for
 goods they want (Maud grain, linen and tallow; Ysolde tallies and trinkets; Osric iron, charcoal
 and timber; Anselm yarrow, linen and honey; Brand tallies, iron and writs), which you go up into
 the ruins to find. A trader's level of trade is their work in the cellar (Maud's Pot, Shelves,
@@ -130,15 +134,16 @@ stay on you. Cellar works take their materials a few at a time and are built whe
 all are in. Needs, costs and rewards are shown as item pictures.
 
 **Objective kinds:** kill, kill a boss, hand over (optionally found in raid only), visit a zone,
-get out alive, rescue, pay a ransom, larder portions, reach a day, build the cart. Kills and
+get out alive, rescue, pay a ransom, larder portions, reach a day, build the cart, build a work to
+a level, make a barter, learn a talent, medicine in the chest, and a road-south need met. Kills and
 visits count even if you die; getting out and rescues count only if you get out.
 
-**UI:** `ui/camp/traders_tab.gd` and `ui/camp/quests_tab.gd`. What a trader does besides barter is
-a panel of its own in `ui/camp/services/` (`TraderService.make`), named in the trader's entry: a
+**UI:** `ui/camp/market_tab.gd`, `quests_tab.gd`, and the conversations (`conversation.gd`, with
+faces from `trader_face.gd`). What a trader does besides barter is a panel of its own in `ui/camp/services/` (`TraderService.make`), named in the trader's entry: a
 new service is one panel and one word in `TraderDb`.
 
-**Next steps:** more quests per trader and story beats that change the world; trader dialogue;
-the camp crafting and upgrades from the browser version.
+**Next steps:** more quests per trader and story beats that change the world; the animated faces
+(a session is building them); the camp crafting and upgrades from the browser version.
 
 ## 3. Director System: `systems/director/`
 
@@ -434,7 +439,8 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 | `item_art.gd` | How an item tile is drawn: its picture, a short name in the corner, category tint, value-tier underline, quest star, found-in-raid dot, wear bar |
 | `item_tile.gd` | One item drawn as a tile with its tooltip, for lists (barters, relics, mending, makings) |
 | `grid_view.gd`, `slot_view.gd` | Grids and equipment slots with drag and drop (green where it fits, red where it doesn't) |
-| `camp/*.gd` | The camp: top bar, kit and stash, traders, quests, journey, you, choosing a raid |
+| `camp/*.gd` | The camp: the top bar, kit and stash, and tabs named for what you do: Today (the road south, the next step, what is ready, what to bring back), Market, Quests, Build (the cart and the works), Chronicle, You, Go up |
+| `camp/conversation.gd`, `camp/trader_face.gd` | A trader talking to you: face, name, lines typing out with their murmur; every face on screen comes from `TraderFace` |
 | `camp/services/*.gd` | What a trader does besides barter, one panel each: tending, the church, mending, retraining |
 | `raid/raid_hud.gd` | The raid HUD: clock, compass, exits list (O), prompts, the body diagram, meters, messages, the enemy under the crosshair, the parchment map (M) |
 | `raid/inventory_screen.gd` | The Tarkov-style screen (Tab, or searching): you (body and equipment) on the left, your belt, pack and pouch in the middle, the chest or body on the right; a body shows everything he wore (`gear_slot_view.gd`) |
@@ -492,6 +498,10 @@ survivors, the larder and medicine chest, the traders, quests and factions, and 
 a cart built in three stages, and a route past the Host's pickets.
 `camp_works.gd` is the cellar's works and what can be made at them; `mending.gd` is Osric
 mending armour at his bench.
+`agenda.gd` (`CampAgenda`) gathers what to do: the guided path's next step, what is ready now,
+what is nearly ready and what it lacks, and what to bring back from the ruins. `chronicle.gd` is
+what the camp hears of the world, dated and told by whoever would hear it. The cart's stages open
+the deeper maps (MapDb `"opens_with_cart"`).
 
 **Each night:** everyone eats a portion; three hungry nights and someone leaves. The traders
 restock, new contracts come, the factions move, and something happens in the night.

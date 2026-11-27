@@ -24,7 +24,10 @@ and set out when the journey's four needs are met.
   toll, a key, dusk or wearing no heavy armour for the rest. The light fails from day to dusk to
   night over the raid's 18 minutes. Hunger and thirst drain.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
-  Anselm by ransom; Sergeant Brand by killing Black Tom), 16 story quests, two daily contracts.
+  Anselm by ransom; Sergeant Brand by killing Black Tom), each a person with a voice, greetings
+  and a way of passing on news, who tells their quests in conversation. The story quests are a
+  guided path of twenty steps from your first raid to the road south, each teaching one thing;
+  two daily contracts and gang bounties besides. Everything for sale is in one Market.
   Everything is bartered for goods found in the ruins; a trader's level of trade is their work in
   the cellar, which you build by handing materials over as you find them. Quests pay in
   materials and goods, and some open barters. Valuables sell for silver in one go, keeping back what
@@ -56,13 +59,15 @@ and set out when the journey's four needs are met.
   message format. No network transport yet; the demo runs a party of one through it.
 - **UI:** colour drives every interaction: green you can, amber at a cost, red you can't, gold
   the story wants it, blue locked. Faction and trader colours on sashes, cards and messages. The
-  camp is laid out as the browser version laid it out: yourself and the stash always in view,
-  the traders (drag to sell), quests, journey, cellar and going up in tabs beside them. A serif
+  camp keeps yourself and the stash always in view, with tabs named for what you do: Today (the
+  road south, the next step, what is ready now, what to bring back), Market, Quests, Build (the
+  cart, whose stages open the deeper maps, and the works), Chronicle (rumours, and how things
+  stand), You and Go up. A serif
   face (Georgia) throughout, and the whole UI scales with the window.
 
 ### Tests
 
-629 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+668 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
