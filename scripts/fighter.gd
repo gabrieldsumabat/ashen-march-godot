@@ -341,6 +341,11 @@ func guard_factor() -> float:
 	return 1.0
 
 
+## Whether his blows pass through another, as through his own side: no friendly fire.
+func spares(other: Fighter) -> bool:
+	return other == self or other.team == team
+
+
 ## The shield on his arm, if his weapon leaves a hand free for it (Loadout.shield_with).
 func shield_item() -> Item:
 	return null

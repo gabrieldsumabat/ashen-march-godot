@@ -30,7 +30,7 @@ func begin() -> void:
 	# our own body and our allies' bodies are not in the way
 	_exclude.clear()
 	for f in owner_fighter.get_tree().get_nodes_in_group("fighters"):
-		if f == owner_fighter or (f as Fighter).team == owner_fighter.team:
+		if owner_fighter.spares(f as Fighter):
 			_exclude.append_array((f as Fighter).hitbox_rids)
 
 

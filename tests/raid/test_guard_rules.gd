@@ -192,3 +192,22 @@ func when_a_flared_heavy_meets_a_shield_then_only_the_big_ones_hold_it() -> void
 		expect(ItemDb.def(id).get("holds", false), id)
 		var held := GuardRules.guard_damage(1.2, true, float(ItemDb.def(id).block)) * GuardRules.CRUSH_ON_SHIELD
 		expect(held < GuardRules.BREATH * 0.7, "%s holds it at %d of %d breath" % [id, held, GuardRules.BREATH])
+
+
+func when_a_heavy_is_under_way_then_you_can_hardly_turn() -> void:
+	expect(GuardRules.turn_rate("heavy", "strike", 2.2) < 1.5, "a heavy carries you round with it")
+	expect(GuardRules.turn_rate("heavy", "strike", 2.2) < GuardRules.turn_rate("light", "strike", 2.2) * 0.4)
+
+
+func when_a_light_blow_is_under_way_then_you_turn_a_little_less_freely() -> void:
+	var light := GuardRules.turn_rate("light", "strike", 2.2)
+	expect(light < INF)
+	expect(light > 3.0, "still quick enough to follow a man who steps aside")
+
+
+func when_you_are_not_swinging_then_you_turn_as_you_like() -> void:
+	expect_eq(GuardRules.turn_rate("", "", 2.2), INF)
+
+
+func when_your_weapon_is_long_then_it_turns_slower_in_a_swing() -> void:
+	expect(GuardRules.turn_rate("light", "strike", 2.8) < GuardRules.turn_rate("light", "strike", 2.2))

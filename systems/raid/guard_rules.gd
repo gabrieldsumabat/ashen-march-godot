@@ -155,6 +155,27 @@ static func footwork(kind: String, weapon_kg: float, backwards: bool) -> float:
 	return maxf(0.12, k) * (BACKING_AWAY if backwards else 1.0)
 
 
+# ------------------------------------------------------------------ turning in a swing
+# A blow carries you round with it, not the other way: once it is under way you cannot whip it round
+# after a man at your side. In a heavy you can hardly turn at all; in a light a little less freely
+# than at rest; a longer weapon turns slower still, so a spear swung round no longer sweeps a
+# wide arc. Radians a second of turn, by the kind of blow and its part.
+
+const TURN := {
+	"light": {"windup": 8.0, "strike": 4.5, "recover": 7.0},
+	"heavy": {"windup": 2.5, "strike": 1.0, "recover": 3.0},
+}
+const TURN_REACH := 2.2        # weapons reaching further than this (view_reach, m) turn slower in proportion
+
+
+## How fast you can turn, rad/s, in this kind of blow ("light", "heavy") and part of it ("windup",
+## "strike", "recover"); INF when you are not swinging. reach: your weapon's, m.
+static func turn_rate(kind: String, part: String, reach: float) -> float:
+	if not TURN.has(kind) or not (TURN[kind] as Dictionary).has(part):
+		return INF
+	return float(TURN[kind][part]) * TURN_REACH / maxf(TURN_REACH, reach)
+
+
 # ------------------------------------------------------------------ breath coming back
 # Breath comes back once it has waited: a moment after a swing or a push, longer after a blow or a
 # shove taken on the guard (so a guard under blows that keep coming gets nothing back), longest

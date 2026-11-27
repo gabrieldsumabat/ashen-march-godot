@@ -143,6 +143,8 @@ var bot := false
 var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
 var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
+var _turn_left := INF          # radians you may still turn this frame (in a swing, GuardRules.turn_rate)
+var _tilt_left := INF
 var weapon_item: Item = null  # the weapon you carry (a raid sets it); its stats scale the rig's blows
 var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
 var fp_shield: FPShield
@@ -264,6 +266,12 @@ func take_up_shield(it: Item) -> void:
 
 func shield_item() -> Item:
 	return shield_on_arm
+
+
+## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing
+## in a crowd never turns them on you.
+func spares(other: Fighter) -> bool:
+	return super(other) or (other is Raider and (other as Raider).friendly)
 
 
 func on_shield_split() -> void:
@@ -401,8 +409,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if bot or frozen:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= e.relative.x * MOUSE_SENS
-		pitch = clamp(pitch - e.relative.y * MOUSE_SENS, -1.45, 1.45)
+		# in a swing the blow carries you: you can turn only so far each frame (GuardRules.turn_rate)
+		var turn := clampf(-e.relative.x * MOUSE_SENS, -_turn_left, _turn_left)
+		var tilt := clampf(-e.relative.y * MOUSE_SENS, -_tilt_left, _tilt_left)
+		_turn_left -= absf(turn)
+		_tilt_left -= absf(tilt)
+		yaw += turn
+		pitch = clamp(pitch + tilt, -1.45, 1.45)
 		sway += e.relative   # the weapon lags behind the turn of the head
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -619,7 +632,7 @@ func _do_push_hit() -> void:
 	shake = 0.12
 	for f in get_tree().get_nodes_in_group("fighters"):
 		var fi := f as Fighter
-		if fi == self or fi.dead:
+		if spares(fi) or fi.dead:
 			continue
 		var to := fi.global_position - global_position
 		to.y = 0.0
@@ -826,6 +839,7 @@ func on_death(_k: Fighter) -> void:
 
 func _physics_process(dt: float) -> void:
 	tick_fighter(dt)
+	_turn_budget(dt)
 	_winded(dt)
 	dodge_cd = max(0.0, dodge_cd - dt)
 	dodge_reset -= dt
@@ -879,6 +893,30 @@ func _wish_dir() -> Vector3:
 
 
 ## What your feet are doing in a swing, for GuardRules.footwork: "light", "heavy", "recover" or "".
+## What you may turn this frame: all you like at rest; in a swing, as fast as GuardRules.turn_rate
+## lets the blow carry you round.
+func _turn_budget(dt: float) -> void:
+	var rate := GuardRules.turn_rate(_turn_kind(), _turn_part(), float(wdef.get("view_reach", 2.2)))
+	_turn_left = rate * dt if rate < INF else INF
+	_tilt_left = _turn_left
+
+
+func _turn_kind() -> String:
+	if phase == Phase.CHARGE:
+		return "heavy"
+	return "heavy" if swing.get("heavy", false) else "light"
+
+
+func _turn_part() -> String:
+	match phase:
+		Phase.WINDUP, Phase.CHARGE:
+			return "windup"
+		Phase.STRIKE, Phase.FOLLOW:
+			return "strike"
+		Phase.RECOVER:
+			return "recover"
+	return ""
+
 func _swing_kind() -> String:
 	match phase:
 		Phase.CHARGE:

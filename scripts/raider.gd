@@ -73,7 +73,7 @@ const ARC_COS := 0.45    # about 63 degrees either side of where he faces
 func _resolve_blow(_dist: float, _fwd: Vector3) -> void:
 	for f in get_tree().get_nodes_in_group("fighters"):
 		var t := f as Fighter
-		if t == self or t.dead or t.team == team:
+		if t.dead or spares(t):
 			continue
 		var to := t.global_position - global_position
 		to.y = 0.0
@@ -874,6 +874,11 @@ func shield_item() -> Item:
 	if T.get("weapon", "") in TWO_HANDED:
 		return null
 	return Loadout.shield_with(kit.get("shield"), kit.get("weapon"))
+
+
+## A man whose side lets you be: his blows pass through you, as yours through him.
+func spares(other: Fighter) -> bool:
+	return super(other) or (friendly and other is Player)
 
 
 func on_shield_split() -> void:

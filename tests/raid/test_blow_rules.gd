@@ -40,3 +40,29 @@ func when_worn_mail_takes_a_pointed_blow_that_ignores_armour_then_less_is_stoppe
 func when_a_weapon_has_no_type_then_its_blows_cut() -> void:
 	expect_eq(BlowRules.kind_of({}), "cut")
 	expect_eq(BlowRules.kind_of(ItemDb.def("spear")), "pierce")
+
+
+func when_a_side_lets_you_be_then_your_blows_pass_through_its_men_and_theirs_through_you() -> void:
+	var you := Player.new()
+	var friend := Raider.new()
+	friend.team = "order"
+	friend.friendly = true
+	expect(you.spares(friend))
+	expect(friend.spares(you))
+	friend.friendly = false
+	expect_false(you.spares(friend), "struck or turned, he is fair game again")
+	expect_false(friend.spares(you))
+	you.free()
+	friend.free()
+
+
+func when_two_men_are_of_one_side_then_their_blows_pass_through_each_other() -> void:
+	var a := Raider.new()
+	var b := Raider.new()
+	a.team = "host"
+	b.team = "host"
+	expect(a.spares(b))
+	b.team = "order"
+	expect_false(a.spares(b))
+	a.free()
+	b.free()

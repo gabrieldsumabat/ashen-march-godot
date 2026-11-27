@@ -307,6 +307,13 @@ halberdiers and knights two-handed ones. The gangs and sides carry what suits th
 knifemen and the Crows, clubs and hammers for the brutes and the rabble, maces and hammers for the
 Host (and poleaxes for its halberdiers), maces for the Order.
 
+**Turning in a swing** (decided 2026-11-26, `GuardRules.turn_rate`): a blow carries you round with it.
+In a heavy you turn at most about 1 rad/s while it falls (2.5 winding up, 3 recovering); in a light
+4.5 while it falls (8 winding up, 7 recovering); a weapon reaching past 2.2 m turns slower in
+proportion, so a spear swung round no longer sweeps a wide arc. At rest you turn freely. **No
+friendly fire** (`Fighter.spares`): your blows pass through the men of a side that lets you be
+(friendly or sworn), and theirs through you, as through your own side.
+
 **Footwork in a swing:** a blow plants your feet (`GuardRules.footwork`): 45% of your walk in a light,
 25% in a heavy, 65% while you recover, less with a heavier weapon, and half that again backing
 away, so nobody fights walking backwards. **Arms:** a bad right arm makes your blows a fifth
