@@ -1303,8 +1303,14 @@ func _land(h: Dictionary) -> void:
 				_enter(Phase.RECOIL, 0.3)
 
 
+## Where the hand is now, as a pose to swing on from: its turn with a one-handed weapon (_roll) taken
+## out, since _apply_pose turns the fist by _roll again (counted twice, the weapon spun round as it
+## came back).
 func _current_pose() -> Dictionary:
-	return {"pos": hand.position, "dir": hand.transform.basis.y, "q": hand.transform.basis.orthonormalized().get_rotation_quaternion()}
+	var b := hand.transform.basis.orthonormalized()
+	if _one_hand():
+		b = b * Basis(Vector3.UP, -_roll)
+	return {"pos": hand.position, "dir": b.y, "q": b.get_rotation_quaternion()}
 
 
 ## The hand's orientation for a pose: given, or (for a key pose) the grip rule for its blade
@@ -1417,17 +1423,29 @@ func _lead_edge(b: Basis, d: Vector3) -> void:
 	if sword == null:
 		return
 	var dt := get_physics_process_delta_time()
-	var target := 0.0
+	var target := _rest_roll(b, d)
 	if swing.has("roll") and phase in [Phase.WINDUP, Phase.CHARGE, Phase.STRIKE, Phase.FOLLOW]:
 		target = swing.roll
-	elif weapon_id == "axe":
-		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
-		if fwd.length() > 0.05:
-			target = _roll_toward(b, fwd.normalized())
-	elif not _one_hand() and absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
-		target = PI   # a two-handed sword looks the same either way round: settle into the nearer rest, no spin
+	elif swing.has("roll") and phase == Phase.RECOVER:
+		# eased from the cut's turn to where it rests once the hand is back, not re-aimed on the way:
+		# as the blade sweeps through pointing straight ahead "away from you" swings round, and the
+		# weapon with it
+		var ready_b := Basis(_pose_q(ready_pose))
+		target = lerp_angle(swing.roll, _rest_roll(ready_b, ready_b.y), clampf(phase_t / maxf(phase_len, 0.01), 0.0, 1.0))
 	_roll = lerp_angle(_roll, target, 1.0 - pow(ROLL_RATE, dt))
 	sword.rotation = Vector3(0.0, 0.0 if _one_hand() else _roll, 0.0)
+
+
+## Where the weapon rests in the fist b (blade d): an axe's head faces away from you; a two-handed
+## sword settles into whichever of its two rests is nearer (it looks the same either way round); any
+## other one-handed weapon sits in its natural grip.
+func _rest_roll(b: Basis, d: Vector3) -> float:
+	if weapon_id == "axe":
+		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
+		return _roll_toward(b, fwd.normalized()) if fwd.length() > 0.05 else 0.0
+	if not _one_hand() and absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
+		return PI
+	return 0.0
 
 
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
