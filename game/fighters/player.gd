@@ -144,7 +144,8 @@ var sweep: BladeSweep
 var fp_shield: FPShield
 var arms_rig: FPArms
 var left_rest: Node3D
-var left_blocks: Array[MeshInstance3D] = []
+var left_blocks: Array[MeshInstance3D] = []   # the left forearm and fist: shown with a two-hander or a shield
+var left_upper: Array[MeshInstance3D] = []    # the left upper arm: shown with both hands on the weapon
 var yaw := 0.0
 var pitch := 0.0
 
@@ -380,6 +381,8 @@ func _left_hand() -> void:
 	arms_rig.off_hand_at = _off_hand()
 	for m in left_blocks:
 		m.visible = OFF_HAND.has(weapon_id) or shield_on_arm != null
+	for m in left_upper:
+		m.visible = _off_hand() != 0.0
 
 
 ## Arms in view: block arms hung on a character skeleton, posed by IK onto the weapon grip.
@@ -403,7 +406,12 @@ func _add_fp_arms() -> void:
 		_fp_block(m)
 	for m in Blocky.body(skel, look, ["lowerarm_l", "hand_l"]):
 		_fp_block(m)
-		left_blocks.append(m)   # shown only with two-handed weapons
+		left_blocks.append(m)
+	# with both hands on a long shaft the left arm reaches past any elbow's bend, so it is drawn
+	# whole: it rises from the bottom of the view rather than starting in mid-air
+	for m in Blocky.body(skel, look, ["upperarm_l"]):
+		_fp_block(m)
+		left_upper.append(m)
 	left_rest = Node3D.new()
 	left_rest.position = Vector3(-0.4, -0.95, 0.05)   # one-handed: the left arm hangs down, out of view
 	cam.add_child(left_rest)

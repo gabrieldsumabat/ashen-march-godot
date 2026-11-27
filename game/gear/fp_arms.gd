@@ -22,6 +22,9 @@ var elbow_hint_l := Vector3(-0.45, -0.5, -0.15)   # camera space: where a left f
 # breadth either way, which pulled the fist off the grip and the elbow into the view), low and
 # to the left and within reach of the grip lowered, raised and punched out
 var shield_shoulder := Vector3(-0.3, -0.25, -0.3)
+# camera space: the left shoulder with both hands on the weapon, held still for the same reason,
+# low and to the left, so the left arm rises into view from the corner rather than from mid-air
+var two_hand_shoulder := Vector3(-0.2, -0.38, 0.0)
 var curl_deg := 80.0     # each finger joint, so the fingertips press into the palm
 var thumb_deg := 35.0    # the thumb closes over the index finger
 var grip_tilt := deg_to_rad(30.0)   # the handle crosses the palm diagonally, blade tipped toward the knuckles
@@ -93,7 +96,8 @@ func _process_modification() -> void:
 		var knuck := along - blade * blade.dot(along)
 		if knuck.length() < 0.01:
 			knuck = edge
-		_hold(s, "l", at, blade, knuck.normalized())
+		var sh2: Vector3 = to_skel * (view.global_transform * two_hand_shoulder) if view else s.get_bone_global_pose(_b.upperarm_l).origin
+		_hold(s, "l", at, blade, knuck.normalized(), sh2)
 	elif left_grip and is_instance_valid(left_grip):
 		var g: Transform3D = to_skel * left_grip.global_transform
 		var sh: Vector3 = to_skel * (view.global_transform * shield_shoulder) if view else s.get_bone_global_pose(_b.upperarm_l).origin
