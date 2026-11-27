@@ -62,7 +62,7 @@ and set out when the journey's four needs are met.
 
 ### Tests
 
-513 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+541 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### Combat (working, tuned by feel)
@@ -199,10 +199,13 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--hurt` | Start with a bleed, a heavy bleed and a broken leg |
 | `--map` | Open the map at once |
 | `--smite` | Every 4 s the nearest enemy falls (checks kills and bodies) |
+| `--church=order|mamluks` | That side holds Dunmere's church; the other comes against it |
 
 **Arena options** (after `--`): `--time=day|dusk|night`, `--weapon=`, `--wave=N`, `--duel`,
 `--bot`, `--passive`, `--turtle`, `--heavy`, `--drill=light|heavy`, `--only=<cut>`,
-`--slow=<scale>`.
+`--slow=<scale>`. `--faction=<side>` with `--versus=<side>` and `--rounds=N`: two sides' parties fight
+each other, printing who won each round (VERSUS lines). `--shield=`, `--foe-shield=`, `--item=`.
+
 
 **Captures:** `tools/shot.gd` saves frames, for example
 `--shot=a.png,b.png --wait=60 --every=30`. It prints fps, draw calls and primitives.

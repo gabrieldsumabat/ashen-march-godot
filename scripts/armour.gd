@@ -117,6 +117,12 @@ static func from_kit(skel: Skeleton3D, kit: Dictionary) -> void:
 		"great_helm":
 			B.call("Head", Vector3(0.3, 0.34, 0.3), black, Vector3(0, 0.12, 0))
 			B.call("Head", Vector3(0.24, 0.03, 0.02), Armour._dark(), Vector3(0, 0.15, 0.155))
+		"turban_helm":
+			var cloth := Sword.crunchy(Color(0.89, 0.86, 0.79), 16, 0.8, 1.0)
+			B.call("Head", Vector3(0.3, 0.1, 0.3), cloth, Vector3(0, 0.25, 0))         # the wrap
+			B.call("Head", Vector3(0.22, 0.08, 0.22), iron, Vector3(0, 0.33, 0))       # the iron crown
+			B.call("Head", Vector3(0.05, 0.1, 0.05), iron, Vector3(0, 0.41, 0))        # its spike
+			B.call("Head", Vector3(0.04, 0.12, 0.03), iron, Vector3(0, 0.16, 0.15))    # the nasal
 	match _id(kit, "body"):
 		"mail_hauberk":
 			B.call("spine_03", Vector3(0.46, 0.32, 0.3), mail, Vector3(0, 0.1, 0))
@@ -133,6 +139,13 @@ static func from_kit(skel: Skeleton3D, kit: Dictionary) -> void:
 			B.call("spine_01", Vector3(0.42, 0.26, 0.3), black, Vector3(0, 0.08, 0))
 		"leather_jack":
 			B.call("spine_03", Vector3(0.44, 0.3, 0.28), leather, Vector3(0, 0.1, 0))
+		"lamellar_coat":
+			var plates := Sword.crunchy(Color(0.47, 0.42, 0.3), 8, 0.55, 1.0)   # small plates, laced
+			plates.metallic = 0.4
+			B.call("spine_03", Vector3(0.46, 0.32, 0.3), plates, Vector3(0, 0.1, 0))
+			B.call("spine_01", Vector3(0.42, 0.3, 0.29), plates, Vector3(0, 0.0, 0))
+			for s in ["l", "r"]:
+				B.call("upperarm_" + s, Vector3(0.17, 0.1, 0.17), plates, Vector3(0, 0.04, 0))   # shoulder plates
 	match _id(kit, "legs"):
 		"mail_chausses":
 			for s in ["l", "r"]:
@@ -149,7 +162,7 @@ static func covers_head(kit: Dictionary) -> bool:
 
 ## A metal helm, not a coif: no gang mark goes over it.
 static func helmed(kit: Dictionary) -> bool:
-	return _id(kit, "head") in ["nasal_helm", "kettle_helm", "bascinet", "great_helm"]
+	return _id(kit, "head") in ["nasal_helm", "kettle_helm", "bascinet", "great_helm", "turban_helm"]
 
 
 static func _id(kit: Dictionary, slot: String) -> String:

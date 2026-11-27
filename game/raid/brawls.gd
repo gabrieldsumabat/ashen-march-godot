@@ -13,6 +13,7 @@ const PROVOKED_RANGE := 8.0
 var bridge: WarbandBridge
 var fighting := {}   # band id -> true while it brawls with another party
 var began := {}      # band id -> raid seconds its brawl began (its dead since then are stripped after)
+var foe_of := {}     # band id -> the faction it fought (a church clash settles when one side wins)
 var _told := {}
 
 
@@ -37,6 +38,8 @@ func _start_new() -> void:
 			var b := live[j]
 			if a.breaking or b.breaking or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
 				continue
+			if not bridge.director.may_fall_out(a, b):
+				continue
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
 			if not (_near_player(a) or _near_player(b)) or _closest(a, b) > START_RANGE * (2.0 if bridge.director.feuding(a, b) else 1.0):
@@ -49,10 +52,17 @@ func _start_new() -> void:
 				bridge.director.say("%s have fallen on %s." % [a.called(), b.called()], "info", "")
 
 
+## A party joins a fight on its own account (a side sworn to you, falling on those you fight).
+func join(band: Warband, foes: Warband) -> void:
+	_set_upon(band, foes)
+	bridge.director.say("%s come to your side against %s." % [Wording.sentence(band.called()), foes.called()], "good", band.faction)
+
+
 func _set_upon(band: Warband, foes: Warband) -> void:
 	fighting[band.id] = true
 	if not began.has(band.id):
 		began[band.id] = bridge.raid.elapsed
+	foe_of[band.id] = foes.faction
 	bridge.director.report_engaged(band.id, true)
 	var their := bridge.members(foes)
 	for r in bridge.members(band):
@@ -87,8 +97,9 @@ func _keep_going() -> void:
 				foes_left = true
 		if not foes_left:
 			fighting.erase(band_id)
-			bridge.fight_won(band, float(began.get(band_id, bridge.raid.elapsed)))
+			bridge.fight_won(band, float(began.get(band_id, bridge.raid.elapsed)), str(foe_of.get(band_id, "")))
 			began.erase(band_id)
+			foe_of.erase(band_id)
 
 
 func _nearest_foe(r: Raider, band: Warband) -> Raider:

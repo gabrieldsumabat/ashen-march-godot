@@ -202,6 +202,24 @@ him, gives him momentum and slows his breath, as your own load does (`Burden`): 
 knights. **Hearing**: your footfalls (`Senses.step_heard`) make men near by warier, and past a
 third they turn and come to look.
 
+**The church** (decided 2026-11-26): the Sultan's Mamluks (FactionDb "mamluks", yellow, turbans, sabres,
+lamellar) have chased the Order of the White Hart across half the world for a relic it carried off,
+the Gilded Casket. Wherever both are (the abbey from the start, Dunmere from day 8), they fight over
+the church (`ChurchWar`): one holds it when you come (`RaidDirector.church_holder`), and a party of
+the other comes in by a road partway through, gathers in sight of it and goes in
+(`AssaultObjective`; on its way it fights only the holders, `may_fall_out`). Once one side's party is
+beaten both pull back, the winners stripping what they can carry first, and the church stands empty.
+Between raids the power swings but stays even (over 200 campaigns the Order held it 53% of days,
+changing hands about four times in 20 days). The Order always fights as a line, its first man
+its captain, shoulder to shoulder (1.15 m), shields up as it walks in; the Sultan's light men
+harry (dart in, one committed blow, out and round), their heavy men break a line. **Standing**
+(`Standing`): -100..100 with each side, one at a time (a gain with one costs half as much with the
+other); hostile below -30, wary, friendly from 20 (they let you be unless struck), sworn from 60
+(they come to your side). Your kills, their errands (three of the other side's men), relics sent
+and the casket given through Brother Anselm move it; taking the casket from under the holders' eyes
+drops that side to -100 and turns them on you at once. Given to the Sultan's men the casket ends
+their errand and they go home; given back to the Order, the Sultan's men come on harder.
+
 **Spoils** (decided 2026-11-26): a party that wins a fight with another strips the dead of both sides
 before anything else (`StripObjective`, from `RaidDirector.after_fight`: a 3D brawl won
 (`Brawls`, `WarbandBridge.fight_won`) or a fight settled far off (`resolve_fight`)). Each man works a

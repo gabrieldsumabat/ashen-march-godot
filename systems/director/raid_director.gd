@@ -58,6 +58,12 @@ var gangs: Gangs = null               # the campaign's bandit gangs (Gangs)
 var _named := {}                      # bosses and lieutenants on the map this raid
 var _feuds_told := {}
 var _church_posts := 0
+var church_holder := ""           # who holds the church this raid ("order", "mamluks"); "" the old way (ChurchWar)
+var church_decided := false       # its clash is over for this raid: both sides have pulled back
+var _assault_at := -1.0           # when the other side comes against the church
+var lets_be: Array = []           # the sides that let you be this raid (Standing: friendly or sworn)
+var sworn: Array = []             # the sides that come to your side in a fight
+var hostile: Array = []           # the sides whose men set on you on sight
 var eaten := {}                        # bodies the wolves have fed on (FeedObjective)
 var _feeding_told := {}
 ## What happened that the campaign remembers (Gangs, CampaignDirector): who died and at whose
@@ -115,6 +121,8 @@ func populate() -> void:
 		else:
 			b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
 		_add(b)
+	if church_holder != "":
+		_hold_church()
 	if raid.event == "wolves":
 		for i in 2:
 			var pack := make_band("beasts")
@@ -158,6 +166,8 @@ func _roll_band(arriving := false) -> Warband:
 	for f in presence:
 		if arriving and f == "order":
 			continue
+		if f in FactionDb.CHURCH_SIDES and (church_holder != "" or f == "mamluks"):
+			continue   # they come to the church, and only there (_hold_church, _send_assault)
 		if float(presence[f]) > 0.0 and not _templates(f).is_empty():
 			factions.append(f)
 			weights.append(float(presence[f]))
@@ -169,7 +179,7 @@ func _roll_band(arriving := false) -> Warband:
 
 ## A party of a faction, from one of its templates for this tier; extra fodder for each extra
 ## player in the party. Bandits come from the gangs unless a template is asked for.
-func make_band(faction: String, template_id := "") -> Warband:
+func make_band(faction: String, template_id := "", assault := false) -> Warband:
 	if faction == "bandits" and template_id == "" and gangs and not gangs.list.is_empty():
 		return make_gang_band(_pick_gang())
 	var templates := _templates(faction)
@@ -199,7 +209,7 @@ func make_band(faction: String, template_id := "") -> Warband:
 		b.band_no = _next_band_no
 		_next_band_no += 1
 	b.want = _want_for(b)
-	if faction == "order" and not _keep_church(b):
+	if faction in FactionDb.CHURCH_SIDES and not assault and not _keep_church(b):
 		return null
 	return b
 
@@ -222,7 +232,7 @@ func _keep_church(b: Warband) -> bool:
 	if ground:
 		b.post = ground.nearest_walkable(b.post)   # never inside the church's walls
 	b.strategy = "hold_post"
-	b.tactic = "line"
+	b.tactic = "harry" if b.faction == "mamluks" else "line"
 	b.set_objective("guard")
 	b.morale = 0.0
 	return true
@@ -421,6 +431,7 @@ func tick(dt: float, player_positions: Array[Vector2]) -> void:
 func step() -> void:
 	_run_alarm()
 	_run_arrivals()
+	_run_church()
 	_run_dusk()
 	_update_held()
 	for b in bands:
@@ -627,6 +638,8 @@ func _run_infighting() -> void:
 			var b := bands[j]
 			if b.is_gone() or b.engaged or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
 				continue
+			if not may_fall_out(a, b):
+				continue
 			var feud := feuding(a, b)
 			if not feud and (_holds_hall(a) or _holds_hall(b)):
 				continue   # nobody storms the hall but a gang with a grudge against whoever holds it
@@ -643,7 +656,7 @@ func _run_infighting() -> void:
 ## where they fell (StripObjective), then leaves the map with what it carries, or goes back to the
 ## post it holds. at: where the dead lie; since: when the fight began; spread: how far apart the two
 ## sides fought (the field it strips). Beasts feed instead.
-func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0) -> void:
+func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
 	if winner == null or winner.is_gone() or winner.breaking or winner.faction == "beasts":
 		return
 	winner.strip_at = at
@@ -652,6 +665,8 @@ func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0) -> v
 	winner.after_strip = winner.objective_kind() if _holds_post(winner) else ""
 	winner.has_dest = false
 	winner.set_objective("strip")
+	if winner.faction in FactionDb.CHURCH_SIDES and foe_faction in FactionDb.CHURCH_SIDES and foe_faction != winner.faction:
+		_settle_church(winner)
 
 
 func _holds_post(b: Warband) -> bool:
@@ -685,7 +700,7 @@ func resolve_fight(a: Warband, b: Warband) -> Warband:
 			_note_death(winner, i, loser.who())
 			cost -= float(FactionDb.UNITS[winner.units[i]].strength)
 	say("Steel rings out in the distance: %s are fighting %s." % [a.called(), b.called()], "info", "")
-	after_fight(winner, loser.pos, raid.elapsed - 1.0, winner.pos.distance_to(loser.pos))
+	after_fight(winner, loser.pos, raid.elapsed - 1.0, winner.pos.distance_to(loser.pos), loser.faction)
 	return winner
 
 
@@ -851,3 +866,111 @@ func live_bands() -> Array[Warband]:
 		if not b.is_gone():
 			out.append(b)
 	return out
+
+
+# ------------------------------------------------------------------ the church
+# Where the Order of the White Hart and the Sultan's men both are (ChurchWar), one of them holds the
+# church when you come, and a party of the other comes against it partway through. Once one side's
+# party is beaten, both pull back off the map, the winners stripping what they can carry first; the
+# church stands empty for the rest of the raid.
+
+const ASSAULT_AT := Vector2(0.12, 0.4)   # how far into the raid the other side comes (share of it)
+
+
+## The holders at the church when you arrive: one party, two on a harder map.
+func _hold_church() -> void:
+	if church_pos() == Vector2.INF:
+		church_holder = ""
+		return
+	for i in (2 if raid.tier >= 2 else 1):
+		var b := make_band(church_holder)
+		if b:
+			b.pos = b.post
+			_add(b)
+	_assault_at = raid.duration * dice.range_f(ASSAULT_AT.x, ASSAULT_AT.y)
+
+
+func _run_church() -> void:
+	if church_holder == "" or church_decided or _assault_at < 0.0 or raid.elapsed < _assault_at:
+		return
+	_assault_at = -1.0
+	_send_assault()
+
+
+## The other side comes in by a road and makes for the church.
+func _send_assault() -> void:
+	var side := rival(church_holder)
+	var b := make_band(side, "", true)
+	var way := _quiet_way_in()
+	if b == null or way.is_empty():
+		return
+	b.strategy = "assault"
+	b.tactic = "harry" if side == "mamluks" else "line"
+	b.set_objective("assault")
+	b.aggression = maxi(b.aggression, 1)
+	b.pos = way.pos
+	_add(b)
+	new_bands.append(b)
+	if side == "mamluks":
+		say("Yellow banners near %s: the Sultan's men are coming for the church." % Wording.mid(way.name), "threat", side)
+	else:
+		say("White surcoats near %s: the Order of the White Hart is coming to take back its church." % Wording.mid(way.name), "threat", side)
+
+
+static func rival(side: String) -> String:
+	return "mamluks" if side == "order" else "order"
+
+
+## The middle of the map's church, or Vector2.INF if it has none.
+func church_pos() -> Vector2:
+	for z in raid.map.get("zones", []):
+		if z.id == "church":
+			return z.pos
+	return Vector2.INF
+
+
+## The nearest party of the other side still holding the church, or null.
+func church_defender(attacker: Warband) -> Warband:
+	var best: Warband = null
+	for b in bands:
+		if b.is_gone() or b.breaking or b.faction != rival(attacker.faction) or b.objective_kind() != "guard":
+			continue
+		if best == null or b.pos.distance_to(attacker.pos) < best.pos.distance_to(attacker.pos):
+			best = b
+	return best
+
+
+## They came to an empty church: nothing to fight; they look it over and go, their errand there done.
+func church_empty(b: Warband) -> void:
+	church_decided = true
+	b.set_objective("leave")
+
+
+## Whether two hostile parties that meet come to blows: a party going against the church fights only
+## the church's holders on its way (it is not to be drawn off by everyone it passes).
+func may_fall_out(a: Warband, b: Warband) -> bool:
+	for pair: Array in [[a, b], [b, a]]:
+		var x: Warband = pair[0]
+		var y: Warband = pair[1]
+		if x.objective_kind() == "assault" and y.faction != rival(x.faction):
+			return false
+	return true
+
+## One side's party is beaten at the church: both pull back, their objective there done (the winners
+## strip what they can carry first). The power between them moves (ChurchWar, from the chronicle).
+func _settle_church(winner: Warband) -> void:
+	if church_decided:
+		return
+	church_decided = true
+	chronicle.append({"kind": "clash", "winner": winner.faction})
+	for b in bands:
+		if b.is_gone() or not (b.faction in FactionDb.CHURCH_SIDES):
+			continue
+		if b == winner:
+			b.after_strip = ""
+		elif b.faction == winner.faction:
+			if not b.engaged:
+				b.set_objective("leave")
+		else:
+			b.breaking = true
+	say("%s have beaten %s at the church. Both sides are pulling back." % [Wording.sentence(FactionDb.called(winner.faction)), FactionDb.called(rival(winner.faction))], "info", "")

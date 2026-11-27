@@ -29,6 +29,7 @@ var hungry_days := 0
 var trade := TradeBook.new()
 var quests := QuestLog.new()
 var world := CampaignDirector.new()
+var standing := Standing.new()     # with the Order of the White Hart and the Sultan's men
 var journey := Journey.new()
 var works := CampWorks.new()
 var flags := {"rescued": {}, "bosses": {}}
@@ -315,10 +316,75 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 				survivors.append({"name": f.name, "joined": day})
 				lines.append("%s joins the survivors. Another mouth, another pair of hands." % f.name)
 		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
+	lines.append_array(_church_deeds(result))
 	lines.append_array(quests.apply_raid(result, self))
 	lines.append_array(world.on_raid(result, result.searched, Dice.new(hash([day, result.map_id, "gangs"]))))
 	return lines
 
+
+## What the raid did to your standing with the two sides at the church: the men of each you killed,
+## the casket lifted from under their eyes, a fall to one of them (Standing).
+func _church_deeds(result: RaidResult) -> Array[String]:
+	var lines: Array[String] = []
+	for side in Standing.SIDES:
+		var n := result.kills.filter(func(k: Dictionary) -> bool: return k.faction == side).size()
+		lines.append_array(standing.killed(side, n))
+	for e: Dictionary in result.chronicle:
+		if e.kind == "casket":
+			standing.lifted_under_guard(str(e.from))
+			lines.append("%s saw you take the casket. There is no making that good." % Wording.sentence(Standing.name_of(str(e.from))))
+	if result.outcome == "died" and result.killed_by in Standing.SIDES:
+		standing.deed(result.killed_by, Standing.FELL)
+	return lines
+
+
+## Whether the Gilded Casket can be found in a church on this map: only while the two sides fight
+## over it there, and only until you hold it or Brother Anselm has seen it to one of them.
+func casket_in_play(map_id: String) -> bool:
+	return world.church_holder(map_id) != "" and world.church.casket_with == "" and owned("gilded_casket") == 0
+
+
+## How many of an item you have: the stash, what you wear and carry, what waits for room.
+func owned(item_id: String) -> int:
+	var n := 0
+	for it in stash.items() + loadout.all_items() + overflow:
+		if it.id == item_id:
+			n += it.count
+	return n
+
+
+## Brother Anselm sends a relic of yours to one side: it is gone, and they think better of you.
+func send_relic(item: Item, side: String) -> bool:
+	var worth := int(item.def().get("relic", 0))
+	if worth <= 0 or not _give_up(item):
+		return false
+	standing.deed(side, worth)
+	note("Sent %s to %s by Brother Anselm's hand." % [item.display_name(), Standing.name_of(side)])
+	return true
+
+
+## Brother Anselm sees the casket to one side: they owe you much, the other turns on you; the
+## Sultan's men, their errand done, go home; the Order, the Sultan's men come on harder (ChurchWar).
+func give_casket(side: String) -> bool:
+	for it in stash.items() + loadout.all_items():
+		if it.id == "gilded_casket" and _give_up(it):
+			standing.casket_given(side)
+			world.church.casket_with = side
+			note("The casket went to %s. Brother Anselm took it there himself." % Standing.name_of(side))
+			return true
+	return false
+
+
+## Takes an item out of the stash or your kit for good. False if it is in neither.
+func _give_up(item: Item) -> bool:
+	if stash.items().has(item):
+		stash.remove(item)
+		return true
+	for g in loadout.all_grids():
+		if g.items().has(item):
+			g.remove(item)
+			return true
+	return false
 
 ## Taken by the Order of the White Hart: they keep the silver you carry and a third of the purse at
 ## home as your ransom, and leave you your kit. Returns what they took from the purse.
@@ -461,7 +527,7 @@ func to_dict() -> Dictionary:
 		over.append(it.to_dict())
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "medicine": medicine, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
-		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
+		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
 		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate()}
 
 
@@ -490,6 +556,7 @@ static func from_dict(d: Dictionary) -> Campaign:
 	c.trade.load_from(d.get("trade", {}))
 	c.quests.load_from(d.get("quests", {}))
 	c.world.load_from(d.get("world", {}))
+	c.standing.load_from(d.get("standing", {}))
 	if not (d.get("world", {}) as Dictionary).has("gangs") and (d.get("flags", {}) as Dictionary).get("bosses", {}).get("black_tom", false):
 		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))   # a save from before the gangs
 	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())

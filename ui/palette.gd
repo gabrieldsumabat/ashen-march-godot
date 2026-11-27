@@ -32,6 +32,7 @@ const FACTIONS := {
 	"host": Color("c0392b"),
 	"bandits": Color("d07a2a"),
 	"order": Color("dce6f0"),
+	"mamluks": Color("d9b23a"),
 	"beasts": Color("8a8f96"),
 }
 

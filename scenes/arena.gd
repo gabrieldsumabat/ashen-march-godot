@@ -38,6 +38,15 @@ var faction := ""       # --faction=host: the waves are dressed and armed as tha
 var wolves := false     # --wolves: each wave is a pack of three wolves (or one, with --duel)
 var boss := false       # --boss: each wave is a gang boss and three men holding a line before him
 var foe_shield := ""
+## --versus=<faction> with --faction=<faction>: a party of each fights the other while you stand off;
+## each round prints who won (VERSUS lines), then the next, --rounds=N of them, then a summary.
+var versus := ""
+var rounds := 10
+var _round := 0
+var _round_t := 0.0
+var _wins := {}
+var _sides := {}   # faction -> Array[Raider]
+var _versus_t := 0.0
 var _formation_t := 0.0
 var _report_t := 0.0
 var _wave_began := 0.0
@@ -89,6 +98,12 @@ func _ready() -> void:
 			style = "deserters" if style == "" else style
 		elif a.begins_with("--foe-shield="):
 			foe_shield = a.substr(13)
+		elif a.begins_with("--versus="):
+			versus = a.substr(9)
+			bot = true
+			passive = true
+		elif a.begins_with("--rounds="):
+			rounds = int(a.substr(9))
 	rng.seed = 7
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
@@ -123,7 +138,10 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud.player = player
 	layer.add_child(hud)
-	if drill == "":
+	if versus != "":
+		player.global_position = ground(fight_at.x, fight_at.z + 16.0) + Vector3(0, 0.1, 0)
+		_spawn_versus()
+	elif drill == "":
 		_spawn_wave()
 
 
@@ -181,6 +199,8 @@ func _spawn_wave() -> void:
 		GangLooks.mark(r, style)
 		if faction == "order":
 			GangLooks.surcoat(r)
+		if faction == "mamluks":
+			GangLooks.turban(r)
 		# they come out of the trees in a loose arc ahead of you
 		var a := -PI * 0.5 + randf_range(-1.1, 1.1)
 		var d := 3.5 if duel else randf_range(7.0, 10.0)
@@ -224,6 +244,9 @@ func _on_enemy_died(w: Fighter) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if versus != "":
+		_versus_tick(dt)
+		return
 	if bot:
 		_bot()
 	if boss:
@@ -316,3 +339,89 @@ func _drill() -> void:
 		var slow := maxf(Engine.time_scale, 0.01)
 		bot_release = t + (0.75 if drill == "heavy" else 0.05) / slow
 		bot_next = t + 0.35 / slow
+
+# ------------------------------------------------------------------ two sides at each other
+
+func _spawn_versus() -> void:
+	_round += 1
+	_round_t = 0.0
+	_sides = {}
+	var side_x := {faction: -7.0, versus: 7.0}
+	for f: String in [faction, versus]:
+		var templates: Array = FactionDb.FACTIONS[f].templates.filter(func(t: Dictionary) -> bool: return int(t.tiers[0]) <= 1)
+		var t: Dictionary = templates[randi() % templates.size()]
+		var men: Array = []
+		for i in (t.units as Array).size():
+			var r := Raider.new()
+			r.kind = t.units[i]
+			r.kit = UnitKits.roll(r.kind, Dice.new(randi()), UnitKits.faction_kit(f, r.kind))
+			r.shirt = Color(str(FactionDb.FACTIONS[f].get("livery", "808080")))
+			r.shield_paint = Color("e4e7ea") if f == "order" else r.shirt
+			r.shield_mark = str(WarbandBridge.SHIELD_MARKS.get(f, ""))
+			add_child(r)
+			if f == "order":
+				GangLooks.surcoat(r)
+			elif f == "mamluks":
+				GangLooks.turban(r)
+			r.team = f
+			r.display_name = "%s %s" % [f, r.kind]
+			var at := fight_at + Vector3(float(side_x[f]), 0, (i - (t.units as Array).size() * 0.5) * 1.6)
+			r.global_position = ground(at.x, at.z) + Vector3(0, 0.1, 0)
+			men.append(r)
+		_sides[f] = {"men": men, "units": t.units, "template": t.id}
+	for f: String in _sides:
+		var foes: Array = _sides[versus if f == faction else faction].men
+		for r: Raider in _sides[f].men:
+			r.target = foes[0]
+			r.engage()
+	print("VERSUS round %d: %s %s against %s %s" % [_round, faction, _sides[faction].template, versus, _sides[versus].template])
+
+
+func _versus_tick(dt: float) -> void:
+	_round_t += dt
+	_versus_t += dt
+	if _versus_t < 0.5 or _sides.is_empty():
+		return
+	_versus_t = 0.0
+	var standing := {}
+	for f: String in _sides:
+		standing[f] = (_sides[f].men as Array).filter(func(r: Variant) -> bool: return is_instance_valid(r) and not (r as Raider).dead and (r as Raider).state != "flee")
+	for f: String in _sides:
+		var foes: Array = standing[versus if f == faction else faction]
+		var mine: Array = standing[f]
+		for r: Raider in mine:
+			if foes.is_empty():
+				break
+			if r.target == null or not is_instance_valid(r.target) or r.target.dead or r.target == player:
+				foes.sort_custom(func(a: Raider, b: Raider) -> bool: return a.global_position.distance_to(r.global_position) < b.global_position.distance_to(r.global_position))
+				r.retarget(foes[0])
+				r.engage()
+		var units: Array = _sides[f].units
+		var men: Array = _sides[f].men
+		var order := []
+		for i in men.size():
+			if mine.has(men[i]):
+				order.append(i)
+		var tactic := "line" if f == "order" else ("harry" if f == "mamluks" else "press")
+		var captain := 0 if f == "order" and order.has(0) and units.size() > 1 else -1
+		var roles := StrategyBook.roles_in_order(tactic, units, order, captain)
+		for i in order:
+			(men[i] as Raider).role = roles[i]
+		Formation.deal(order.map(func(i: int) -> Raider: return men[i]), float(WarbandBridge.LINE_SPACINGS.get(f, Raider.LINE_SPACING)))
+	for f: String in _sides:
+		var other := versus if f == faction else faction
+		if (standing[other] as Array).is_empty() or _round_t > 120.0:
+			var winner := f if (standing[other] as Array).is_empty() else "nobody"
+			_wins[winner] = int(_wins.get(winner, 0)) + 1
+			print("VERSUS round %d: %s won in %.0f s, %d of %d standing" % [_round, winner, _round_t, (standing[f] as Array).size(), (_sides[f].men as Array).size()])
+			for g: String in _sides:
+				for r: Variant in _sides[g].men:
+					if is_instance_valid(r):
+						(r as Node).queue_free()
+			_sides = {}
+			if _round >= rounds:
+				print("VERSUS SUMMARY %s" % str(_wins))
+				get_tree().quit()
+			else:
+				_spawn_versus()
+			return

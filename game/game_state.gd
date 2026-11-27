@@ -68,10 +68,16 @@ func begin_raid(map_id: String, start_id: String) -> void:
 		"spent": campaign.quests.spent_items()}
 	if raid_minutes > 0.0:
 		opts.minutes = raid_minutes
+	if not campaign.casket_in_play(map_id):
+		opts.spent["gilded_casket"] = true   # the casket lies in the church only while they fight over it
 	raid = RaidSetup.create(opts)
 	party.start_raid(map_id, start_id)
 	director = RaidDirector.new(raid, campaign.world.presence_for_raid(map_id, campaign.day), Dice.new(raid_seed).fork("director"), party.size(), BUILT_UNITS)
 	director.gangs = campaign.world.gangs
+	director.church_holder = campaign.world.church_holder(map_id)
+	director.lets_be = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.lets_be(s))
+	director.sworn = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "sworn")
+	director.hostile = Standing.SIDES.filter(func(s: String) -> bool: return campaign.standing.band(s) == "hostile")
 	director.populate()
 	get_tree().change_scene_to_file(RAID_SCENE)
 

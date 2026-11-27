@@ -45,14 +45,24 @@ const FACTIONS := {
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
-			{"id": "brothers", "units": ["halberdier", "marauder", "marauder"], "tiers": [1, 3], "weight": 2.0},
+			{"id": "brothers", "units": ["halberdier", "raider", "marauder"], "tiers": [1, 3], "weight": 2.0},
+		]},
+	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": 1, "answers_alarm": false, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
+		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
+		"templates": [
+			{"id": "harriers", "units": ["raider", "thrall", "thrall"], "tiers": [1, 3], "weight": 2.0},
+			{"id": "skirmishers", "units": ["raider", "raider", "thrall"], "tiers": [1, 3], "weight": 1.5},
+			{"id": "emirs_guard", "units": ["marauder", "raider", "raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
+			{"id": "spears", "units": ["halberdier", "raider", "thrall"], "tiers": [2, 3], "weight": 1.0},
 		]},
 	"beasts": {"name": "Wolves", "called": "the wolves", "aggression": 2, "answers_alarm": false, "infights": false, "wants": [],
 		"blurb": "They follow every war. They circle closer as the light goes.",
 		"templates": [{"id": "pack", "units": ["wolf", "wolf", "wolf"], "tiers": [1, 3], "weight": 1.0}]},
 }
 
-const ORDER := ["host", "bandits", "order", "beasts"]
+const ORDER := ["host", "bandits", "order", "mamluks", "beasts"]
+## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
+const CHURCH_SIDES := ["order", "mamluks"]
 
 ## What a looting band takes, by what it came for.
 const WANTS := {

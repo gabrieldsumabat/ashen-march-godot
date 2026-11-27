@@ -50,6 +50,7 @@ var _test_still := false
 var _trace := false
 var _test_open := ""   # --open=<container id>: open it at once (Tab's kit view for "kit")
 var _test_smite := false   # --smite: every 4 s the nearest enemy falls to an unblockable blow (checks kills and bodies)
+var _test_church := ""     # --church=order|mamluks: that side holds the church, the other comes against it
 var _test_hurt := false    # --hurt: start with a bleed, a heavy bleed and a broken leg (checks the body)
 var _test_map := false     # --map: open the map at once
 var _test_free := false    # --free: cut the nearest captive loose at once (checks them running)
@@ -152,6 +153,9 @@ func _ready() -> void:
 
 
 func _roll_own_raid() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--church="):
+			_test_church = a.substr(9)   # read here: the raid is rolled before the other test options
 	var minutes := Game.raid_minutes
 	Game.raid = RaidSetup.create({"map_id": "dunmere", "seed": 7, "day": camp.day, "start_id": "south_ford",
 		"minutes": minutes if minutes > 0.0 else 18.0, "rescued": camp.flags.rescued, "spent": camp.quests.spent_items()})
@@ -159,6 +163,7 @@ func _roll_own_raid() -> void:
 	Game.party.start_raid("dunmere", "south_ford")
 	Game.director = RaidDirector.new(Game.raid, camp.world.presence_for_raid("dunmere", camp.day), Dice.new(7), 1, Game.BUILT_UNITS)
 	Game.director.gangs = camp.world.gangs
+	Game.director.church_holder = _test_church if _test_church != "" else camp.world.church_holder("dunmere")
 	Game.director.populate()
 
 
@@ -506,6 +511,8 @@ func _open_window(c: RaidContainer) -> void:
 
 func _on_loot_closed(c: RaidContainer) -> void:
 	_refresh_gear()
+	if c and c.kind != "body" and c.grid.count("gilded_casket") == 0 and camp.loadout.all_items().any(func(it: Item) -> bool: return it.id == "gilded_casket"):
+		bridge.casket_lifted(Vector2(player.global_position.x, player.global_position.z))
 	if c:
 		raid.release_container(c.id, 0)
 		if props.has(c.id):

@@ -7,7 +7,8 @@ extends RefCounted
 ##   - bandits drift toward the map with the most left to take (their incentive)
 ##   - the Host starts strong and grows every day; every man it loses on a map (to anyone) drains
 ##     it there, and half of what it loses goes to the gangs and the Order on that map
-##   - the Order of the White Hart reaches Dunmere on day ORDER_ARRIVES
+##   - the Order of the White Hart reaches Dunmere on day ORDER_ARRIVES, the Sultan's men hard on
+##     its heels; wherever both are, they fight over the church (ChurchWar)
 ##   - the bandit gangs rise, feud, swallow each other and are replaced (Gangs)
 
 const KILL_DENT := 0.04
@@ -25,6 +26,7 @@ const HOST_LOSS := 0.012          # what each man it loses costs it on that map
 var influence := {}   # map id -> faction id -> 0..1
 var abundance := {}   # map id -> how much is left (1 = as found)
 var gangs := Gangs.new()
+var church := ChurchWar.new()
 
 
 func setup(dice: Dice = null) -> void:
@@ -32,6 +34,9 @@ func setup(dice: Dice = null) -> void:
 		influence[map_id] = (MapDb.get_map(map_id).presence as Dictionary).duplicate()
 		abundance[map_id] = 1.0
 	gangs.setup(dice if dice else Dice.new(1))
+	for map_id in MapDb.ORDER:
+		if has_church(map_id) and strength(map_id, "order") > 0.0 and strength(map_id, "mamluks") > 0.0:
+			church.contest(map_id)
 
 
 func strength(map_id: String, faction_id: String) -> float:
@@ -68,7 +73,7 @@ func _host_losses(m: Dictionary, chronicle: Array) -> void:
 	if loss <= 0.0:
 		return
 	m.host = float(m.host) - loss
-	var others := ["bandits", "order"].filter(func(f: String) -> bool: return m.has(f) and float(m[f]) > 0.0)
+	var others := ["bandits", "order", "mamluks"].filter(func(f: String) -> bool: return m.has(f) and float(m[f]) > 0.0)
 	for f in others:
 		m[f] = minf(1.0, float(m[f]) + loss * 0.5 / others.size())
 
@@ -96,6 +101,7 @@ func on_raid(result: RaidResult, containers_searched: int, dice: Dice = null) ->
 		if m.has(k.faction) and k.faction != "host":
 			m[k.faction] = maxf(0.05, float(m[k.faction]) - KILL_DENT)
 	_host_losses(m, result.chronicle)
+	church.apply(result.map_id, result.chronicle)
 	abundance[result.map_id] = maxf(MIN_ABUNDANCE, abundance_of(result.map_id) - SEARCH_DENT * containers_searched)
 	return gangs.apply(result.chronicle, dice if dice else Dice.new(1))
 
@@ -121,9 +127,46 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 	if day == ORDER_ARRIVES:
 		influence.dunmere.order = 0.3
 		news.append("White surcoats on the north road. The Order of the White Hart has come to Dunmere.")
+		if church.casket_with != "mamluks":
+			news.append("Yellow banners a mile behind them: the Sultan's men, who have chased the Order across half the world.")
 	if day >= ORDER_ARRIVES:
 		influence.dunmere.order = maxf(strength("dunmere", "order"), 0.3)
+		if church.casket_with != "mamluks":
+			if day > ORDER_ARRIVES and strength("dunmere", "mamluks") <= 0.0:
+				news.append("Yellow banners on the north road: the Sultan's men have run the Order of the White Hart to ground at Dunmere.")
+			influence.dunmere.mamluks = maxf(strength("dunmere", "mamluks"), 0.3)
+	if church.casket_with == "mamluks":
+		for map_id in MapDb.ORDER:
+			influence[map_id].mamluks = maxf(0.0, strength(map_id, "mamluks") - ChurchWar.LEAVING)
+	for map_id in MapDb.ORDER:
+		if has_church(map_id) and strength(map_id, "order") > 0.0 and strength(map_id, "mamluks") > 0.0:
+			church.contest(map_id)
+		else:
+			church.end(map_id)
+	news.append_array(church.advance_day(dice if dice else Dice.new(day), func(map_id: String) -> String: return _church_name(map_id)))
 	return news
+
+
+## Who holds the church on this map in the next raid ("order", "mamluks"), or "" if they are not
+## both there.
+func church_holder(map_id: String) -> String:
+	return church.holder(map_id)
+
+
+static func has_church(map_id: String) -> bool:
+	return not _church_zone(map_id).is_empty()
+
+
+static func _church_zone(map_id: String) -> Dictionary:
+	for z: Dictionary in MapDb.get_map(map_id).get("zones", []):
+		if z.id == "church":
+			return z
+	return {}
+
+
+static func _church_name(map_id: String) -> String:
+	var z := _church_zone(map_id)
+	return Wording.mid(str(z.get("name", "the church"))) + ("" if map_id == "abbey" else " at " + str(MapDb.get_map(map_id).name))
 
 
 func _richest_map() -> String:
@@ -137,7 +180,7 @@ func _richest_map() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"influence": influence.duplicate(true), "abundance": abundance.duplicate(), "gangs": gangs.to_dict()}
+	return {"influence": influence.duplicate(true), "abundance": abundance.duplicate(), "gangs": gangs.to_dict(), "church": church.to_dict()}
 
 
 func load_from(d: Dictionary) -> void:
@@ -149,3 +192,4 @@ func load_from(d: Dictionary) -> void:
 				influence[map_id][f] = clampf(float(raw_inf[f]), 0.0, 1.0)
 		abundance[map_id] = clampf(float(d.get("abundance", {}).get(map_id, 1.0)), MIN_ABUNDANCE, MAX_ABUNDANCE)
 	gangs.load_from(d.get("gangs", {}), Dice.new(1))
+	church.load_from(d.get("church", {}))

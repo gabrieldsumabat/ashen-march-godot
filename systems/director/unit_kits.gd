@@ -36,7 +36,18 @@ const FACTION_KITS := {
 			"legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["pouch_belt", 1.0]]},
 		"halberdier": {"weapon": [["halberd", 0.5], ["poleaxe", 0.3], ["billhook", 0.2]]},
 	},
+	"mamluks": {
+		"raider": {"weapon": [["sabre", 0.8], ["flanged_mace", 0.2]], "shield": [["buckler", 0.5], ["round_shield", 0.3], ["", 0.2]], "body": [["gambeson", 0.7], ["lamellar_coat", 0.3]],
+			"head": [["turban_helm", 0.7], ["coif", 0.3]], "legs": [["padded_chausses", 0.5], ["", 0.5]], "belt": [["leather_belt", 1.0]]},
+		"thrall": {"weapon": [["sabre", 0.6], ["flanged_mace", 0.2], ["seax", 0.2]], "shield": [["buckler", 0.5], ["", 0.5]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
+			"head": [["turban_helm", 0.5], ["", 0.5]], "belt": [["rope_belt", 1.0]]},
+		"marauder": {"weapon": [["flanged_mace", 0.6], ["war_hammer", 0.4]], "shield": [["round_shield", 0.8], ["", 0.2]], "body": [["lamellar_coat", 1.0]],
+			"head": [["turban_helm", 1.0]], "legs": [["mail_chausses", 0.5], ["padded_chausses", 0.5]], "belt": [["leather_belt", 1.0]]},
+		"halberdier": {"weapon": [["halberd", 1.0]], "body": [["lamellar_coat", 1.0]], "head": [["turban_helm", 1.0]]},
+	},
 	"order": {
+		"raider": {"weapon": [["arming_sword", 0.6], ["flanged_mace", 0.4]], "shield": [["kite_shield", 0.9], ["", 0.1]], "body": [["mail_hauberk", 0.8], ["brigandine", 0.2]],
+			"head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]], "legs": [["mail_chausses", 0.5], ["padded_chausses", 0.5]], "belt": [["leather_belt", 1.0]]},
 		"marauder": {"weapon": [["flanged_mace", 0.7], ["bearded_axe", 0.3]], "shield": [["kite_shield", 0.85], ["", 0.15]], "body": [["mail_hauberk", 0.7], ["gambeson", 0.3]], "head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]],
 			"legs": [["padded_chausses", 1.0]], "belt": [["leather_belt", 1.0]]},
 	},

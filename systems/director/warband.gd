@@ -106,8 +106,10 @@ func roles() -> Array[String]:
 	return StrategyBook.roles_for(tactic, units, alive, captain())
 
 
+## A party's leader who stays behind its line: a named leader, or the Order's first man (a knight
+## or a sergeant), whose brothers always fight as a line before him. -1 for none.
 func captain() -> int:
-	return 0 if title != "" and not alive.is_empty() and alive[0] else -1
+	return 0 if (title != "" or faction == "order") and units.size() > 1 and not alive.is_empty() and alive[0] else -1
 
 
 func engage_range() -> float:

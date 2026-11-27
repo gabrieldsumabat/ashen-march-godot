@@ -32,3 +32,13 @@ static func surcoat(r: Raider) -> void:
 	Blocky._block(r.skel, "spine_03", Vector3(0.05, 0.14, 0.02), dark, Vector3(0, 0.1, 0.205), front)
 	for x in [-0.06, 0.06]:
 		Blocky._block(r.skel, "spine_03", Vector3(0.04, 0.1, 0.02), dark, Vector3(x * 1.6, 0.17, 0.205), front)
+
+
+## The Sultan's men: a white turban wound over a bare head (a turban helm has its own wrap).
+static func turban(r: Raider) -> void:
+	if r.T.has("gear") or Armour.helmed(r.kit):
+		return
+	var cloth := Mats.flat(Color("e7e1d2"))
+	var front := Blocky._front(r.skel)
+	Blocky._block(r.skel, "Head", Vector3(0.32, 0.12, 0.32), cloth, Vector3(0, 0.25, -0.01), front)
+	Blocky._block(r.skel, "Head", Vector3(0.24, 0.06, 0.24), cloth, Vector3(0, 0.33, -0.01), front)

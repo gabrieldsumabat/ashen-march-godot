@@ -15,6 +15,8 @@ extends RefCounted
 ##   wait   hangs back until a part falls to it (past four men, but for a rush)
 ##   line   stands shoulder to shoulder with the others, walking in together (a line's men)
 ##   captain  a line's leader: stays behind it, and comes in when you are near, busy, or it falls
+##   harry  dart in, strike once, fall back out of reach and round to the other side, come again
+##   break  a heavy man who drives straight in to break a line, and does not back off
 
 const STRATEGIES := {
 	"patrol_line": {"objective": "patrol", "tactic": "line", "label": "on patrol"},
@@ -27,6 +29,8 @@ const STRATEGIES := {
 	"manhunt": {"objective": "hunt", "tactic": "flank", "label": "hunting"},
 	"prowl": {"objective": "prowl", "tactic": "flank", "label": "prowling"},
 	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
+	"range_harry": {"objective": "patrol", "tactic": "harry", "label": "ranging the roads"},
+	"assault": {"objective": "assault", "tactic": "harry", "label": "coming against the church"},
 }
 
 ## attackers: how many may swing at once (a savage party one more). crowd: how near you may come
@@ -37,6 +41,7 @@ const TACTICS := {
 	"rush": {"label": "rushes", "attackers": 3, "crowd": 8.0, "break_chance": 0.25},
 	"flank": {"label": "flanks", "attackers": 2, "crowd": 7.0, "break_chance": 0.5},
 	"skirmish": {"label": "skirmishes", "attackers": 2, "crowd": 4.5, "break_chance": 0.8},
+	"harry": {"label": "harries", "attackers": 3, "crowd": 6.0, "break_chance": 0.5},
 }
 
 const BOOK := {
@@ -52,11 +57,17 @@ const BOOK := {
 		"lone_elite": [["ambush", 2.0], ["scavenge", 1.0]],
 		"lone": [["scavenge", 1.0]],
 	},
-	"order": {
-		"elite_led": [["hold_post", 3.0], ["patrol_line", 3.0], ["sweep_flank", 1.0]],
-		"fodder_pack": [["patrol_line", 2.0], ["sweep_flank", 2.0]],
+	"order": {   # Templars: a tight line, every party, never a flanking sweep
+		"elite_led": [["hold_post", 3.0], ["patrol_line", 3.0]],
+		"fodder_pack": [["patrol_line", 2.0]],
 		"lone_elite": [["hold_post", 1.0]],
 		"lone": [["patrol_line", 1.0]],
+	},
+	"mamluks": {   # light men who strike and fall back, heavy men to break a line
+		"elite_led": [["range_harry", 3.0], ["hold_post", 1.0]],
+		"fodder_pack": [["range_harry", 1.0]],
+		"lone_elite": [["range_harry", 1.0]],
+		"lone": [["range_harry", 1.0]],
 	},
 	"beasts": {
 		"beasts": [["prowl", 1.0]],
@@ -128,6 +139,8 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 				roles[i] = "press" if n == 0 else ("flank" if n <= 2 else "hold")
 			"skirmish":
 				roles[i] = "hold" if n == 0 else "flank"
+			"harry":
+				roles[i] = "break" if units[i] in HEAVY else ("flank" if n % 3 == 2 else "harry")
 			_:
 				roles[i] = "press" if n == 0 else "hold"
 		if n >= MOST_IN_A_FIGHT and tactic != "rush":
@@ -135,6 +148,9 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 		n += 1
 	return roles
 
+
+## In a harrying party, the men heavy enough to break a line.
+const HEAVY := ["marauder", "halberdier", "knight"]
 
 ## Past this many in a fight the rest wait their turn (all but a rush).
 const MOST_IN_A_FIGHT := 4

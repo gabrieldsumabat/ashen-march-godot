@@ -5,8 +5,8 @@ extends RefCounted
 ## behind the middle of it. Dealt out once a second, so the line turns as the foe moves round it.
 
 
-## members: the party's living men in the fight.
-static func deal(members: Array) -> void:
+## members: the party's living men in the fight. spacing: metres between men (the Order stands closer).
+static func deal(members: Array, spacing := Raider.LINE_SPACING) -> void:
 	var line: Array = members.filter(func(r: Raider) -> bool: return r.role == "line")
 	var captain: Raider = null
 	for r: Raider in members:
@@ -33,6 +33,7 @@ static func deal(members: Array) -> void:
 		var r: Raider = line[k]
 		r.line_dir = dir
 		r.line_slot = k - (line.size() - 1) * 0.5
+		r.line_spacing = spacing
 	if captain:
 		captain.line_dir = dir
 		captain.line_guards = line.size()

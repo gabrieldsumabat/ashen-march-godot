@@ -172,6 +172,8 @@ func retarget(t: Fighter) -> void:
 signal noticed(who: Raider)
 ## A man of a wary or timid party who has been crowded, outstayed or struck: his party sets on you.
 signal provoked(who: Raider)
+
+var friendly := false   # his side lets you be (Standing): he watches you but does not set on you unless struck
 var engaged := true
 var order_pos := Vector3.ZERO
 var has_order := false
@@ -290,7 +292,9 @@ func _sense(dt: float) -> void:
 		var crouched := _crouched(target)
 		var sight_m := Senses.sight(view, dusk, crouched, false, raid_time)
 		awareness += Senses.gain(global_position.distance_to(target.global_position), sight_m, crouched, band == "edge") * SENSE_EVERY
-		if awareness >= Senses.SURE:
+		if awareness >= Senses.SURE and friendly and target is Player:
+			awareness = Senses.SURE - 0.05   # he knows you, and lets you be
+		elif awareness >= Senses.SURE:
 			engage()
 		elif awareness > Senses.SUSPECT and not looking:
 			come_to_look(target.global_position, awareness)
@@ -718,6 +722,8 @@ func resists_stagger(power: float) -> bool:
 
 
 func on_hurt(heavy: bool, zone: String) -> void:
+	if friendly and last_attacker is Player:
+		friendly = false   # struck: whatever his side thinks of you, he does not let that be
 	engage()
 	if standoff > 0:
 		provoked.emit(self)
@@ -1222,7 +1228,13 @@ func _physics_process(dt: float) -> void:
 	elif role == "wait":
 		move = _keep_at(WAIT_AT, dist, fwd, right)
 	elif role == "line":
-		move = _hold_line(fwd)
+		move = _hold_line(fwd).limit_length(LINE_PACE)   # a steady walk in, never a run
+		if shield_model and state == "idle":
+			raise_guard(dist > reach + 0.5)   # behind the shield until he is in reach
+	elif role == "harry":
+		move = _harry(dist, fwd, right)
+	elif role == "break":
+		move = _press(dist, fwd, right) * BREAK_PACE
 	elif role == "captain" and line_guards > 0 and dist > reach + 0.6:
 		move = _behind_the_line(fwd)
 	else:
@@ -1265,9 +1277,14 @@ func _physics_process(dt: float) -> void:
 			allowed = dist <= reach + 0.5 or line_guards == 0 or alone
 		"flank":
 			allowed = flanked or busy or alone
+		"harry":
+			allowed = now() >= harry_until
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
 	if allowed and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
-		atk_heavy = randf() < heavy_chance and not (T.heavy as Array).is_empty()   # a levy has no heavy
+		atk_heavy = randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()   # a levy has no heavy
+		if role == "harry":
+			harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
+			circle_dir = -circle_dir
 		spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))   # his swing costs him breath too
 		atk_feint = randf() < float(T.get("feint", 0.0))
 		# the held beat at the top: a little longer for heavies, never quite the same twice
@@ -1335,6 +1352,14 @@ const CAPTAIN_BEHIND := 2.4   # a captain stands this far behind his line
 var push := HOLD_FROM          # a holding man's distance, closing
 var line_dir := Vector3.ZERO   # the way his line faces (Formation)
 var line_slot := 0.0           # his place along it, in men from the middle
+var line_spacing := LINE_SPACING   # metres between him and the next man (the Order stands closer)
+var harry_until := 0.0          # a harrier falling back after his blow, until then
+const LINE_PACE := 0.7          # a line walks in at this share of a run
+const HARRY_OFF_FOR := Vector2(1.4, 2.6)   # seconds a harrier falls back and circles after a blow
+const HARRY_OUT := 2.5          # metres beyond his reach he falls back to
+const HARRY_PACE := 1.15        # and comes in this much quicker
+const BREAK_PACE := 1.1         # a man breaking a line comes on hard
+const ROLE_HEAVY := {"break": 0.25, "harry": 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
 var line_guards := 0           # a captain: how many still stand in his line
 var _role_was := ""
 
@@ -1382,9 +1407,16 @@ func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vect
 func _hold_line(fwd: Vector3) -> Vector3:
 	var d := line_dir if line_dir != Vector3.ZERO else fwd
 	var side := Vector3.UP.cross(d)
-	var spot := target.global_position - d * (float(T.reach) + LINE_GAP) + side * line_slot * LINE_SPACING
+	var spot := target.global_position - d * (float(T.reach) + LINE_GAP) + side * line_slot * line_spacing
 	return _walk_to(spot)
 
+
+## A harrier: in quick for one blow, then out of reach and round to the other side, and in again.
+func _harry(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
+	if now() < harry_until:
+		var out := -fwd if dist < float(T.reach) + HARRY_OUT else Vector3.ZERO
+		return (out + right * circle_dir).limit_length(1.3)
+	return _press(dist, fwd, right) * HARRY_PACE
 
 ## A captain: behind the middle of his line, until you come near him, or the line falls.
 func _behind_the_line(fwd: Vector3) -> Vector3:

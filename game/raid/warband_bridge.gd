@@ -39,6 +39,7 @@ var brawls: Brawls
 var _brawl_t := 0.0
 const BRAWL_EVERY := 0.5
 const ORDER_GUARD := 0.2       # how much better the Order's men are at guarding and parrying
+const LINE_SPACINGS := {"order": 1.15}   # the Order stands shoulder to shoulder, shields overlapping
 const SHIELD_MARKS := {"order": "cross", "host": "fess"}   # a device on a side's shields (ShieldModel)
 const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
 	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
@@ -47,6 +48,9 @@ var _roles_t := 0.0
 const ROLES_EVERY := 1.0
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
+var _casket_taken := false
+const CASKET_SEEN := 40.0     # metres off the church's holders see you take the casket
+const SWORN_HELP := 30.0      # a party sworn to you this near a fight of yours comes to your side
 var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
 var _fallen_t := 0.0
 const FALLEN_EVERY := 0.5
@@ -89,6 +93,7 @@ func spawn(b: Warband) -> void:
 		r.engaged = false
 		r.role = roles[i]
 		r.kit = UnitKits.roll(r.kind, _dice, kit_overrides(b, r.kind, i))
+		r.friendly = b.faction in director.lets_be
 		if b.style != "":
 			r.shirt = GangStyles.colour(b.style)
 		elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):
@@ -147,6 +152,8 @@ func _dress(r: Raider, b: Warband, i: int) -> void:
 	GangLooks.mark(r, b.style)
 	if b.faction == "order":
 		GangLooks.surcoat(r)
+	if b.faction == "mamluks":
+		GangLooks.turban(r)
 	if b.faction == "order":   # defensive: quick to raise a guard, good at turning a blow
 		r.skill = minf(0.95, r.skill + ORDER_GUARD)
 		r.parry_skill = minf(0.9, r.parry_skill + ORDER_GUARD)
@@ -178,6 +185,7 @@ func _physics_process(dt: float) -> void:
 	var deal := _roles_t >= ROLES_EVERY
 	if deal:
 		_roles_t = 0.0
+		_sworn_help()
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
 		if list.is_empty():
@@ -222,7 +230,7 @@ func _deal_roles(b: Warband, list: Array) -> void:
 	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain())
 	for i in order:
 		(list[i] as Raider).role = roles[i]
-	Formation.deal(order.map(func(i: int) -> Raider: return list[i]))
+	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), float(LINE_SPACINGS.get(b.faction, Raider.LINE_SPACING)))
 
 
 ## A man who breaks and runs frees himself once he is out of sight; nothing may touch him after.
@@ -269,7 +277,7 @@ func _walk(b: Warband, list: Array) -> void:
 
 ## A brawl it won is over: its men let go of the fight (unless you are at their throats) and it
 ## strips the dead before anything else (RaidDirector.after_fight). since: when the brawl began.
-func fight_won(b: Warband, since: float) -> void:
+func fight_won(b: Warband, since: float, foe_faction := "") -> void:
 	var list := members(b)
 	if list.is_empty():
 		return
@@ -283,7 +291,7 @@ func fight_won(b: Warband, since: float) -> void:
 		r.retarget(player)
 		r.disengage()
 	director.report_engaged(b.id, false)
-	director.after_fight(b, Vector2(centre.x, centre.z), since)
+	director.after_fight(b, Vector2(centre.x, centre.z), since, 0.0, foe_faction)
 
 
 ## Stripping the dead: each man goes to a body of the fight and works at it (StripObjective takes
@@ -387,10 +395,48 @@ const PLEAS := ["No quarrel. No quarrel.", "We are going. Leave it.", "Easy. Eas
 
 ## 0 fights; 1 warns you off (wary); 2 gives ground (timid). Given cause, any party fights.
 func _stance(b: Warband) -> int:
-	if _provoked.get(b.id, false) or b.aggression >= 2:
+	if _provoked.get(b.id, false) or b.aggression >= 2 or b.faction in director.hostile:
 		return 0
 	return 1 if b.aggression == 1 else 2
 
+
+## A side sworn to you that sees you fighting comes to your side: a party of it near by falls on the
+## party you are fighting (Brawls.join).
+func _sworn_help() -> void:
+	if director.sworn.is_empty():
+		return
+	for ally: Warband in director.bands:
+		if ally.is_gone() or ally.engaged or ally.breaking or not (ally.faction in director.sworn) or brawls.is_brawling(ally.id):
+			continue
+		for foe: Warband in director.bands:
+			if foe == ally or foe.is_gone() or not foe.engaged or brawls.is_brawling(foe.id) or not FactionDb.are_hostile(ally.faction, foe.faction, ally.band_no, foe.band_no):
+				continue
+			if foe.pos.distance_to(ally.pos) <= SWORN_HELP:
+				brawls.join(ally, foe)
+				break
+
+## You lifted the casket: whoever holds the church and is there to see it sets on you, friendly or
+## not, and will never forget it (Standing.lifted_under_guard, from the chronicle). Once only.
+func casket_lifted(at: Vector2) -> void:
+	if _casket_taken:
+		return
+	_casket_taken = true
+	var holder := director.church_holder
+	if holder == "":
+		return
+	var seen := false
+	for b: Warband in director.bands:
+		if b.is_gone() or b.faction != holder or b.pos.distance_to(at) > CASKET_SEEN:
+			continue
+		seen = true
+		_provoked[b.id] = true
+		for r in members(b):
+			r.friendly = false
+			r.standoff = 0
+			r.engage()
+	if seen:
+		director.chronicle.append({"kind": "casket", "from": holder})
+		director.say("%s saw you take the casket. They are coming for it." % Wording.sentence(FactionDb.called(holder)), "threat", holder)
 
 ## A wary or timid party has had enough of you: every man of it sets on you.
 func _on_provoked(who: Raider, band_id: int) -> void:
@@ -400,6 +446,7 @@ func _on_provoked(who: Raider, band_id: int) -> void:
 	_provoked[band_id] = true
 	who.voice("alert", 4.0)
 	for r in members(b):
+		r.friendly = false
 		r.standoff = 0
 		r.engage()
 	director.say("%s have had enough of you." % b.called(), "threat", b.faction)

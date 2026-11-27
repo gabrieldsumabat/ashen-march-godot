@@ -20,6 +20,9 @@ func _init(s: CampScreen) -> void:
 	add_child(_map_card(map_id))
 	add_child(_go_column())
 	add_child(_gangs())
+	var church := _churches()
+	if church:
+		add_child(church)
 
 
 func _places() -> Control:
@@ -119,6 +122,25 @@ func _go_column() -> Control:
 
 ## The four gangs: each in its colour, with its boss and lieutenants, its strength, what it comes
 ## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
+## Who holds each church the Order of the White Hart and the Sultan's men fight over (ChurchWar),
+## and where you stand with each (Standing; Brother Anselm speaks for you). null if none is fought over.
+func _churches() -> Control:
+	var held: Array[String] = []
+	for map_id in MapDb.ORDER:
+		if camp.world.church_holder(map_id) != "":
+			held.append(map_id)
+	if held.is_empty():
+		return null
+	var v := UiKit.vbox(4)
+	v.add_child(UiKit.label("The churches", 19, Palette.EMBER))
+	for map_id in held:
+		var holder := camp.world.church_holder(map_id)
+		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(RaidDirector.rival(holder))], 13, Palette.faction(holder), true))
+	for side in Standing.SIDES:
+		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, TradersTab.STANDING_SAYS[camp.standing.band(side)]], 12, Palette.TEXT_DIM))
+	return v
+
+
 func _gangs() -> Control:
 	var v := UiKit.vbox(6)
 	v.add_child(UiKit.label("The gangs", 19, Palette.EMBER))

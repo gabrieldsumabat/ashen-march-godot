@@ -1,0 +1,183 @@
+extends TestCase
+
+const NOBODY: Array[Vector2] = [Vector2(69, 69)]
+
+
+func _name(map_id: String) -> String:
+	return map_id
+
+
+func when_both_sides_are_on_a_map_with_a_church_then_they_fight_over_it() -> void:
+	var w := CampaignDirector.new()
+	w.setup(Dice.new(1))
+	expect_ne(w.church_holder("abbey"), "", "the abbey is fought over from the start")
+	expect_eq(w.church_holder("dunmere"), "", "Dunmere has no Order yet")
+	expect_eq(w.church_holder("hold"), "", "the hold has no church")
+
+
+func when_the_order_reaches_dunmere_then_the_sultans_men_come_with_it() -> void:
+	var w := CampaignDirector.new()
+	w.setup(Dice.new(1))
+	for day in range(2, CampaignDirector.ORDER_ARRIVES + 1):
+		w.advance_day(day, Dice.new(day))
+	expect(w.strength("dunmere", "mamluks") > 0.0)
+	expect_ne(w.church_holder("dunmere"), "")
+
+
+func when_a_clash_in_a_raid_is_won_then_the_power_moves_to_the_winner() -> void:
+	var c := ChurchWar.new()
+	c.contest("dunmere")
+	var before := float(c.power.dunmere)
+	c.apply("dunmere", [{"kind": "clash", "winner": "mamluks"}])
+	expect(float(c.power.dunmere) < before - 0.2)
+	c.apply("dunmere", [{"kind": "death", "faction": "mamluks"}, {"kind": "death", "faction": "mamluks"}])
+	expect(float(c.power.dunmere) > before - 0.25, "their dead count against them")
+
+
+func when_the_power_turns_then_the_other_side_holds_the_church() -> void:
+	var c := ChurchWar.new()
+	c.contest("dunmere")
+	expect_eq(c.holder("dunmere"), "order")
+	c.apply("dunmere", [{"kind": "clash", "winner": "mamluks"}])
+	expect_eq(c.holder("dunmere"), "mamluks")
+
+
+## As you asked: it swings, but both sides stand on equal footing over a campaign.
+func when_many_campaigns_run_then_each_side_holds_the_church_about_half_the_days() -> void:
+	var held := {"order": 0, "mamluks": 0}
+	var turned := 0
+	var seeds := 30
+	for s in seeds:
+		var c := ChurchWar.new()
+		c.contest("abbey")
+		var first := c.holder("abbey")
+		var changed := false
+		for day in 20:
+			c.advance_day(Dice.new(hash([s, day])), _name)
+			held[c.holder("abbey")] += 1
+			changed = changed or c.holder("abbey") != first
+		if changed:
+			turned += 1
+	var share := float(held.order) / float(held.order + held.mamluks)
+	expect(share > 0.35 and share < 0.65, "the Order held it %d%% of the days" % roundi(share * 100.0))
+	expect(turned >= int(seeds * 0.8), "it changed hands in %d of %d campaigns" % [turned, seeds])
+
+
+func when_the_casket_goes_to_the_sultans_men_then_they_leave_the_march() -> void:
+	var w := CampaignDirector.new()
+	w.setup(Dice.new(1))
+	w.church.casket_with = "mamluks"
+	for day in range(2, 12):
+		w.advance_day(day, Dice.new(day))
+	expect_eq(w.strength("abbey", "mamluks"), 0.0)
+	expect_eq(w.church_holder("abbey"), "", "nobody left to fight over it")
+
+
+func when_the_casket_goes_back_to_the_order_then_the_sultans_men_win_more_often() -> void:
+	var wins := {"": 0, "order": 0}
+	for with in ["", "order"]:
+		for s in 200:
+			var c := ChurchWar.new()
+			c.contest("abbey")
+			c.power.abbey = 0.0
+			c.casket_with = with
+			c.advance_day(Dice.new(s), _name)
+			if c.holder("abbey") == "mamluks":
+				wins[with] += 1
+	expect(wins.order > wins[""], "%d against %d" % [wins.order, wins[""]])
+
+
+func when_the_war_is_saved_then_it_loads_the_same() -> void:
+	var c := ChurchWar.new()
+	c.contest("dunmere")
+	c.apply("dunmere", [{"kind": "clash", "winner": "mamluks"}])
+	c.casket_with = "order"
+	var back := ChurchWar.new()
+	back.load_from(JSON.parse_string(JSON.stringify(c.to_dict())))
+	expect_eq(back.holder("dunmere"), "mamluks")
+	expect_eq(back.casket_with, "order")
+
+
+# ------------------------------------------------------------------ in the raid
+
+func _raid(holder := "order") -> RaidDirector:
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
+	var d := RaidDirector.new(raid, {"bandits": 0.0, "order": 0.3, "mamluks": 0.3}, Dice.new(21))
+	d.church_holder = holder
+	d.populate()
+	return d
+
+
+func _run(d: RaidDirector, seconds: int) -> void:
+	for i in seconds:
+		d.tick(1.0, NOBODY)
+		d.raid.advance(1.0)
+
+
+func when_the_order_holds_the_church_then_its_men_guard_it_and_no_sultans_men_are_about_yet() -> void:
+	var d := _raid()
+	var holders := d.bands.filter(func(b: Warband) -> bool: return b.faction == "order")
+	expect(not holders.is_empty())
+	for b: Warband in holders:
+		expect_eq(b.objective_kind(), "guard")
+		expect(b.pos.distance_to(d.church_pos()) < 10.0)
+	expect(d.bands.filter(func(b: Warband) -> bool: return b.faction == "mamluks").is_empty())
+
+
+func when_the_sultans_men_hold_it_then_the_order_comes_against_them() -> void:
+	var d := _raid("mamluks")
+	d._assault_at = 1.0
+	_run(d, 3)
+	var orders := d.bands.filter(func(b: Warband) -> bool: return b.faction == "order")
+	expect_eq(orders.size(), 1)
+	expect_eq((orders[0] as Warband).objective_kind(), "assault")
+
+
+func when_the_assault_comes_to_blows_far_from_you_then_both_sides_pull_back() -> void:
+	var d := _raid()
+	d._assault_at = 1.0
+	_run(d, 400)
+	expect(d.church_decided, "the church was settled")
+	var clash := d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "clash")
+	expect_eq(clash.size(), 1)
+	for b: Warband in d.bands:
+		if b.faction in FactionDb.CHURCH_SIDES and not b.is_gone():
+			expect(b.objective_kind() in ["strip", "leave"] or b.breaking, "%s %s" % [b.faction, b.objective_kind()])
+
+
+func when_parties_are_rolled_then_the_church_sides_only_come_to_the_church() -> void:
+	var d := _raid()
+	for i in 40:
+		var b := d._roll_band(true)
+		if b:
+			expect_lacks(FactionDb.CHURCH_SIDES, b.faction)
+
+
+# ------------------------------------------------------------------ how they fight
+
+func when_the_order_fights_then_its_first_man_captains_a_line() -> void:
+	var b := Warband.new()
+	b.faction = "order"
+	b.units = ["halberdier", "raider", "marauder"]
+	b.alive = [true, true, true]
+	b.tactic = "line"
+	expect_eq(b.roles(), ["captain", "line", "line"] as Array[String])
+
+
+func when_the_sultans_men_fight_then_the_heavy_break_and_the_light_harry() -> void:
+	var roles := StrategyBook.roles_for("harry", ["marauder", "raider", "thrall", "thrall"], [true, true, true, true])
+	expect_eq(roles[0], "break")
+	expect(roles.count("harry") >= 2, str(roles))
+
+
+func when_the_order_picks_a_way_to_fight_then_it_is_always_a_line() -> void:
+	for s in 20:
+		var strategy := StrategyBook.choose("order", ["halberdier", "marauder"], Dice.new(s))
+		expect_eq(StrategyBook.tactic_of(strategy), "line")
+
+
+func when_any_kit_of_the_sultans_men_is_rolled_then_it_fits_his_hands() -> void:
+	for unit in UnitKits.FACTION_KITS.mamluks:
+		var kit := UnitKits.roll(unit, Dice.new(3), UnitKits.faction_kit("mamluks", unit))
+		expect(kit.has("weapon"), unit)
+		expect_eq(bool((kit.weapon as Item).def().get("two_hand", false)), str(Raider.TYPES[unit].weapon) in Raider.TWO_HANDED, unit)

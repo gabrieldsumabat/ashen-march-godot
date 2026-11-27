@@ -7,7 +7,7 @@ extends Node3D
 
 const BLADE_LEN := 0.82
 const KINDS := ["sword", "axe", "spear", "halberd", "greatsword", "longsword", "knife", "seax", "rondel", "cudgel", "mace",
-	"hammer", "staff", "fork", "bill", "poleaxe", "estoc"]
+	"hammer", "staff", "fork", "bill", "poleaxe", "estoc", "sabre"]
 var kind := "sword"
 
 
@@ -142,6 +142,18 @@ func _init(k := "sword") -> void:
 			_part(_cyl(0.018, 0.02, 0.38, 6), leather, Vector3(0, 0.04, 0))
 			_part(_sphere(0.032), iron, Vector3(0, -0.17, 0))
 			_markers(Vector3(0, 0.32, 0), Vector3(0, 1.39, 0))
+		"sabre":
+			_part(_cyl(0.016, 0.018, 0.14, 6), leather, Vector3(0, 0.0, 0))
+			_part(_box(0.13, 0.02, 0.03), iron, Vector3(0, 0.08, 0))
+			_part(_sphere(0.024), iron, Vector3(0, -0.08, 0))
+			var at := Vector2(0, 0.09)
+			for n in 4:   # the blade curves back from the edge toward its point
+				var a := 0.09 * n
+				var d := Vector2(-sin(a), cos(a))
+				var seg := _part(_box(0.038 - n * 0.004, 0.2, 0.007), steel, Vector3(at.x + d.x * 0.1, at.y + d.y * 0.1, 0))
+				seg.rotation.z = a
+				at += d * 0.2
+			_markers(Vector3(0, 0.12, 0), Vector3(at.x, at.y, 0))
 		"longsword":
 			_part(_box(0.05, 0.92, 0.009), steel, Vector3(0, 0.25 + 0.46, 0))
 			var lt := PrismMesh.new()

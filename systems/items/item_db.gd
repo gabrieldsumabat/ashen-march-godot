@@ -13,6 +13,7 @@ extends RefCounted
 ##   use       seconds it takes to use in a raid    key   its quick-use number (1-9)
 ##   energy / water  restored when eaten or drunk
 ##   quest     cannot be sold                   raw       cannot be eaten (only stored)
+##   relic     standing it earns sent to the Order or the Sultan's men through Brother Anselm (Standing)
 ## Player ranged weapons are not in the game (decided 2026-11-26).
 
 const CATEGORIES := ["weapon", "shield", "head", "body", "legs", "pack", "belt", "case", "med", "food", "mat", "tool", "valuable", "key", "quest"]
@@ -59,6 +60,8 @@ const ITEMS := {
 		"desc": "Two-handed. Made to kill men in plate."},
 	"estoc": {"name": "Estoc", "cat": "weapon", "dmg": 30, "type": "pierce", "reach": 2.4, "blow": 0.8, "stam": 13, "guard": 0.8, "two_hand": true, "pen": 0.5, "w": 1, "h": 4, "value": 300, "weight": 1.5, "cond": true, "rig": "estoc", "model": "estoc",
 		"desc": "Two-handed. An edgeless steel needle for killing men in plate."},
+	"sabre": {"name": "Sabre", "cat": "weapon", "dmg": 26, "type": "cut", "reach": 1.85, "blow": 0.62, "stam": 10, "guard": 0.8, "w": 1, "h": 3, "value": 160, "weight": 1.1, "cond": true, "rig": "sword", "model": "sabre",
+		"desc": "A curved blade from the East. Quick, and it draws as it cuts."},
 	# ---------------------------------------------------------------- shields (GuardRules: block = what a
 	# blocked blow costs, parry = seconds added to the parry window, flank = covers the left side too)
 	"buckler": {"name": "Buckler", "cat": "shield", "block": 0.6, "parry": 0.15, "shape": "buckler", "col": "70757a", "w": 2, "h": 2, "value": 45, "weight": 1.2, "cond": true,
@@ -75,10 +78,12 @@ const ITEMS := {
 	"kettle_helm": {"name": "Kettle Helm", "cat": "head", "cls": 3, "prot": {"cut": 0.75, "pierce": 0.6, "blunt": 0.45}, "w": 2, "h": 2, "value": 110, "weight": 1.6, "cond": true, "desc": "A broad-brimmed iron hat."},
 	"bascinet": {"name": "Bascinet", "cat": "head", "cls": 4, "prot": {"cut": 0.9, "pierce": 0.8, "blunt": 0.55}, "closed": true, "w": 2, "h": 2, "value": 290, "weight": 2.4, "cond": true, "desc": "Close steel. You hear your own breath."},
 	"great_helm": {"name": "Great Helm", "cat": "head", "cls": 5, "prot": {"cut": 0.95, "pierce": 0.9, "blunt": 0.62}, "closed": true, "w": 2, "h": 2, "value": 420, "weight": 3.2, "cond": true, "desc": "A steel bucket with a slit."},
+	"turban_helm": {"name": "Turban Helm", "cat": "head", "cls": 3, "prot": {"cut": 0.72, "pierce": 0.58, "blunt": 0.45}, "w": 2, "h": 2, "value": 120, "weight": 1.4, "cond": true, "desc": "A spiked iron helm with a cloth wound round it."},
 	"leather_jack": {"name": "Leather Jack", "cat": "body", "cls": 1, "prot": {"cut": 0.35, "pierce": 0.25, "blunt": 0.2}, "w": 2, "h": 2, "value": 30, "weight": 2.0, "cond": true, "armor": "none", "desc": "Boiled hide, cracked at the seams."},
 	"gambeson": {"name": "Gambeson", "cat": "body", "cls": 2, "prot": {"cut": 0.45, "pierce": 0.3, "blunt": 0.35}, "arms": true, "w": 2, "h": 3, "value": 75, "weight": 3.0, "cond": true, "armor": "none", "desc": "Thirty layers of linen. Turns a lazy cut."},
 	"mail_hauberk": {"name": "Mail Hauberk", "cat": "body", "cls": 3, "prot": {"cut": 0.85, "pierce": 0.6, "blunt": 0.25}, "arms": true, "w": 2, "h": 3, "value": 280, "weight": 10.0, "cond": true, "armor": "armored", "heavy": true, "desc": "Riveted rings. Proof against edges."},
 	"brigandine": {"name": "Brigandine", "cat": "body", "cls": 4, "prot": {"cut": 0.8, "pierce": 0.72, "blunt": 0.45}, "w": 2, "h": 3, "value": 360, "weight": 8.0, "cond": true, "armor": "armored", "desc": "Steel plates riveted inside canvas."},
+	"lamellar_coat": {"name": "Lamellar Coat", "cat": "body", "cls": 3, "prot": {"cut": 0.8, "pierce": 0.6, "blunt": 0.4}, "w": 2, "h": 3, "value": 260, "weight": 7.0, "cond": true, "armor": "armored", "desc": "Hundreds of little iron plates laced together. Light for what it stops."},
 	"plate_harness": {"name": "Plate Harness", "cat": "body", "cls": 6, "prot": {"cut": 0.95, "pierce": 0.87, "blunt": 0.55}, "arms": true, "w": 2, "h": 3, "value": 900, "weight": 15.0, "cond": true, "armor": "super", "heavy": true, "desc": "White harness. A fortune, and a slow way to walk."},
 	"padded_chausses": {"name": "Padded Chausses", "cat": "legs", "cls": 1, "prot": {"cut": 0.4, "pierce": 0.25, "blunt": 0.3}, "w": 2, "h": 2, "value": 35, "weight": 1.5, "cond": true, "desc": "Quilted leggings."},
 	"mail_chausses": {"name": "Mail Chausses", "cat": "legs", "cls": 3, "prot": {"cut": 0.8, "pierce": 0.55, "blunt": 0.25}, "w": 2, "h": 2, "value": 160, "weight": 5.0, "cond": true, "desc": "Ring-mail leggings."},
@@ -145,10 +150,10 @@ const ITEMS := {
 	"saffron": {"name": "Saffron", "cat": "valuable", "w": 1, "h": 1, "value": 160, "weight": 0.05, "desc": "A fistful."},
 	"silk": {"name": "Bolt of Silk", "cat": "valuable", "w": 2, "h": 1, "value": 130, "weight": 0.6, "desc": "Come a long way to end up here."},
 	"wolf_pelt": {"name": "Wolf Pelt", "cat": "valuable", "w": 2, "h": 2, "value": 70, "weight": 1.5, "desc": "Stinks. Sells."},
-	"reliquary": {"name": "Reliquary", "cat": "valuable", "w": 2, "h": 1, "value": 240, "weight": 1.0, "desc": "A saint's finger bone in gilt."},
-	"psalter": {"name": "Illuminated Psalter", "cat": "valuable", "w": 1, "h": 2, "value": 260, "weight": 0.8, "desc": "A year of a monk's life in blue and gold."},
-	"chalice": {"name": "Gold Chalice", "cat": "valuable", "w": 1, "h": 2, "value": 340, "weight": 0.9, "desc": "Mass was said with this."},
-	"gold_cross": {"name": "Altar Cross", "cat": "valuable", "w": 1, "h": 2, "value": 380, "weight": 1.2, "desc": "Gilt, with garnets."},
+	"reliquary": {"name": "Reliquary", "cat": "valuable", "relic": 15, "w": 2, "h": 1, "value": 240, "weight": 1.0, "desc": "A saint's finger bone in gilt."},
+	"psalter": {"name": "Illuminated Psalter", "cat": "valuable", "relic": 6, "w": 1, "h": 2, "value": 260, "weight": 0.8, "desc": "A year of a monk's life in blue and gold."},
+	"chalice": {"name": "Gold Chalice", "cat": "valuable", "relic": 8, "w": 1, "h": 2, "value": 340, "weight": 0.9, "desc": "Mass was said with this."},
+	"gold_cross": {"name": "Altar Cross", "cat": "valuable", "relic": 10, "w": 1, "h": 2, "value": 380, "weight": 1.2, "desc": "Gilt, with garnets."},
 	"silver_dish": {"name": "Silver Dish", "cat": "valuable", "w": 2, "h": 2, "value": 240, "weight": 1.5, "desc": "A lord's table service."},
 	"tapestry": {"name": "Tapestry", "cat": "valuable", "w": 2, "h": 3, "value": 300, "weight": 3.0, "desc": "A hunt in wool and silk."},
 	"dispatch": {"name": "Host Dispatch", "cat": "valuable", "w": 1, "h": 1, "value": 45, "weight": 0.02, "desc": "Orders, counts, a list of villages."},
@@ -156,6 +161,7 @@ const ITEMS := {
 	# ---------------------------------------------------------------- quest items
 	"tithe_ledger": {"name": "Tithe Ledger", "cat": "quest", "w": 1, "h": 2, "value": 150, "weight": 0.6, "quest": true, "desc": "Who owed what in Dunmere. Proof of whose land this is."},
 	"company_colours": {"name": "Grey Company Colours", "cat": "quest", "w": 2, "h": 1, "value": 80, "weight": 0.8, "quest": true, "desc": "Your company's banner, taken as a trophy."},
+	"gilded_casket": {"name": "The Gilded Casket", "cat": "quest", "w": 2, "h": 1, "value": 0, "weight": 2.0, "quest": true, "desc": "Gilt and enamel, sealed with the White Hart. The Sultan's men crossed half the world for what is in it. Brother Anselm can see it to either side."},
 	"tom_seal": {"name": "Black Tom's Seal", "cat": "quest", "w": 1, "h": 1, "value": 200, "weight": 0.1, "quest": true, "desc": "Proof the bandit captain is dead."},
 	"route_map": {"name": "Drover's Route Map", "cat": "quest", "w": 1, "h": 1, "value": 120, "weight": 0.05, "quest": true, "desc": "The old drove roads south, past the Host's pickets."},
 	# ---------------------------------------------------------------- keys
