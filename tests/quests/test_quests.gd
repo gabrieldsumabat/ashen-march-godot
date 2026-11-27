@@ -1,8 +1,11 @@
 extends TestCase
 
 
+## A new game past its first step: you have been up and got out.
 func _camp() -> Campaign:
-	return Campaign.new_game(1)
+	var c := Campaign.new_game(1)
+	c.quests.done["m_first_light"] = true
+	return c
 
 
 func _result(outcome := "extracted") -> RaidResult:
@@ -121,8 +124,10 @@ func when_black_tom_dies_then_his_quest_completes_and_brand_can_be_freed() -> vo
 func when_the_drove_roads_quest_is_claimed_then_the_route_is_known() -> void:
 	var c := _camp()
 	c.day = 3
+	c.quests.done["y_tallies"] = true
+	c.quests.done["y_fair_deal"] = true
 	c.stash.add(Item.found("route_map"))
-	c.quests.claim("y_route", c)
+	expect(c.quests.claim("y_route", c))
 	expect(c.flags.get("route_known", false))
 
 

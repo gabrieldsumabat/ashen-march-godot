@@ -42,7 +42,7 @@ const TRADERS := {
 			{"item": "honey", "n": 1, "level": 3, "per_day": 2, "for": {"grain": 2}},
 			{"item": "rucksack", "n": 1, "level": 3, "per_day": 1, "for": {"leather": 4, "rope": 2, "cloth": 4}},
 			{"item": "pouch_belt", "n": 1, "level": 3, "per_day": 1, "for": {"leather": 3, "rope": 1}},
-			{"item": "pack_frame", "n": 1, "level": 2, "per_day": 1, "for": {"timber": 6, "leather": 4, "rope": 3}, "quest": "m_ten_dawns"},
+			{"item": "pack_frame", "n": 1, "level": 2, "per_day": 1, "for": {"timber": 6, "leather": 4, "rope": 3}, "quest": "m_mouths"},
 		],
 	},
 	"ysolde": {

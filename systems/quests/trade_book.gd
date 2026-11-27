@@ -103,6 +103,7 @@ func buy(trader_id: String, index: int, camp: Campaign) -> bool:
 	camp.receive(Item.make(e.item, int(e.n)))
 	var key := "%s:%d" % [trader_id, index]
 	bought[key] = int(bought.get(key, 0)) + 1
+	camp.quests.count_at_camp("barter", camp)
 	return true
 
 

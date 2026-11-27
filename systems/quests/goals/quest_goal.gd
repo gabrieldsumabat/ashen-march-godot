@@ -12,7 +12,8 @@ static var _kinds := {}
 static func of(kind: String) -> QuestGoal:
 	if _kinds.is_empty():
 		for g: QuestGoal in [KillGoal.new(), BossGoal.new(), HandGoal.new(), VisitGoal.new(), ExtractGoal.new(),
-				RescueGoal.new(), RansomGoal.new(), LarderGoal.new(), DayGoal.new(), CartGoal.new()]:
+				RescueGoal.new(), RansomGoal.new(), LarderGoal.new(), DayGoal.new(), CartGoal.new(), WorkGoal.new(), BarterGoal.new(),
+				TalentGoal.new(), MedicineGoal.new(), RoadGoal.new()]:
 			_kinds[g.kind()] = g
 	return _kinds.get(kind, null)
 

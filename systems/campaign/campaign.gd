@@ -605,6 +605,7 @@ static func from_dict(d: Dictionary) -> Campaign:
 		c.journal.append(str(line).left(400))
 	c.departed = bool(d.get("departed", false))
 	c.chronicle.load_from(d.get("chronicle", []))
+	c.quests.catch_up(c)
 	var raw_wounds: Variant = d.get("wounds", {})
 	if raw_wounds is Dictionary:
 		c.take_wounds(raw_wounds, false)

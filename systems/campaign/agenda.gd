@@ -12,6 +12,23 @@ extends RefCounted
 const NEARLY := 2   # this many things short, or fewer: nearly ready
 
 
+## The guided path's current step: the first of QuestDb.PATH not done and open to you, or, if every
+## step left is locked, the first of them and why: {"quest", "state", "why"}. Empty when the path is
+## walked to its end.
+static func next_step(camp: Campaign) -> Dictionary:
+	var waiting := {}
+	for id: String in QuestDb.PATH:
+		var q := QuestDb.find(id)
+		var state := camp.quests.state(q, camp)
+		if state == "done":
+			continue
+		if state != "locked":
+			return {"quest": q, "state": state, "why": ""}
+		if waiting.is_empty():
+			waiting = {"quest": q, "state": state, "why": camp.quests.lock_reason(q, camp)}
+	return waiting
+
+
 ## What you can do right now, each a single act: quests to claim first.
 static func ready_now(camp: Campaign) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

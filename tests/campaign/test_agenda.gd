@@ -1,8 +1,11 @@
 extends TestCase
 
 
+## A new game past its first step: you have been up and got out.
 func _camp() -> Campaign:
-	return Campaign.new_game(1)
+	var c := Campaign.new_game(1)
+	c.quests.done["m_first_light"] = true
+	return c
 
 
 func _kinds(list: Array) -> Array:

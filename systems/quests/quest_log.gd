@@ -54,9 +54,9 @@ func state(q: Dictionary, camp: Campaign) -> String:
 
 func lock_reason(q: Dictionary, camp: Campaign) -> String:
 	if not camp.trade.is_unlocked(q.by, camp):
-		return "%s is not with you yet" % TraderDb.get_trader(q.by).name
+		return TradeBook.arrival(q.by)
 	if q.has("after") and not done.has(q.after):
-		return "After “%s”" % QuestDb.find(q.after).get("name", q.after)
+		return "Finish the quest %s first" % QuestDb.find(q.after).get("name", q.after)
 	return ""
 
 
@@ -92,6 +92,12 @@ func apply_raid(result: RaidResult, camp: Campaign) -> Array[String]:
 		for f in result.freed:
 			_count(camp, "rescue", {"captive": f.id}, lines)
 	return lines
+
+
+## Something done at camp that a counted kind tallies (a barter at the Market: BarterGoal).
+func count_at_camp(kind: String, camp: Campaign) -> void:
+	var lines: Array[String] = []
+	_count(camp, kind, {}, lines)
 
 
 func _count(camp: Campaign, kind: String, event: Dictionary, lines: Array[String]) -> void:
@@ -175,6 +181,17 @@ func claim(quest_id: String, camp: Campaign) -> bool:
 	for line in camp.progress.add_xp(Progress.QUEST_XP):
 		camp.note(line)
 	return true
+
+
+## A save made before some of the path's steps existed counts the steps it is already past as done
+## (QuestDb.ADDED_STEPS): any later step of the path done, or, for First Light, a raid got out of.
+func catch_up(camp: Campaign) -> void:
+	for id: String in QuestDb.ADDED_STEPS:
+		if done.has(id):
+			continue
+		var later: Array = QuestDb.PATH.slice(QuestDb.PATH.find(id) + 1)
+		if later.any(func(l: String) -> bool: return done.has(l)) or (id == "m_first_light" and int(camp.stats.extracted) > 0):
+			done[id] = true
 
 
 ## Two small contracts each morning: a hunt and an errand, from whoever is here.
