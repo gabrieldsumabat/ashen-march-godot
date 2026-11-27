@@ -9,6 +9,9 @@ const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
 ## The units the 3D raid can give bodies to (wolves have none yet).
 const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "wolf", "hound"]
+## For testing the weapons: every new game starts with one of each in the stash. Turn off for a
+## real start.
+const ALL_WEAPONS_AT_START := true
 
 var campaign: Campaign
 var party: Party
@@ -34,6 +37,8 @@ func _ready() -> void:
 
 func new_game() -> void:
 	campaign = Campaign.new_game(fixed_seed if fixed_seed >= 0 else int(Time.get_unix_time_from_system()))
+	if ALL_WEAPONS_AT_START:
+		campaign.give_every_weapon()
 	summary = {}
 	save()
 
