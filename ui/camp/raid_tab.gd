@@ -182,7 +182,7 @@ func _churches() -> Control:
 		var holder := camp.world.church_holder(map_id)
 		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(RaidDirector.rival(holder))], 13, Palette.faction(holder), true))
 	for side in Standing.SIDES:
-		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, TradersTab.STANDING_SAYS[camp.standing.band(side)]], 12, Palette.TEXT_DIM))
+		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, Standing.SAYS[camp.standing.band(side)]], 12, Palette.TEXT_DIM))
 	return v
 
 

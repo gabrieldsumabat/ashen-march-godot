@@ -20,6 +20,8 @@ const ERRAND := 20             # their errand done: ERRAND_KILLS of the other si
 const ERRAND_KILLS := 3
 const CASKET := 50
 const TURNED := -60            # the other side, when the casket goes to its rival
+## What each standing means for you, in a few words (the camp says it).
+const SAYS := {"hostile": "their men set on you on sight", "wary": "they warn you off", "friendly": "they let you be", "sworn": "they will fight at your side"}
 
 var score := {"order": START, "mamluks": START}
 var errand_kills := {"order": 0, "mamluks": 0}   # toward each side's errand

@@ -65,3 +65,24 @@ func when_a_raid_summary_is_waiting_then_the_camp_shows_it_once() -> void:
 	expect(Game.summary.is_empty())
 	s.free()
 	Game.campaign = saved
+
+
+func when_each_trader_is_chosen_then_their_page_builds_with_their_services() -> void:
+	var c := Campaign.new_game(4)
+	c.day = 12
+	for q in ["m_free_osric", "m_ransom_anselm", "m_black_tom"]:
+		c.quests.done[q] = true
+	c.works.levels["bench"] = Mending.BENCH_LEVEL
+	c.progress.level = 3
+	c.progress.take("deep_lungs")
+	c.stash.add(Item.make("gilded_casket"))
+	var saved: Campaign = Game.campaign
+	var was: String = TradersTab.chosen
+	for tid in TraderDb.ORDER:
+		TradersTab.chosen = tid
+		var s := _show(c, "traders")
+		var panels := s.find_children("*", "TraderService", true, false)
+		expect_eq(panels.size(), TraderDb.services(tid).size(), tid)
+		s.free()
+	TradersTab.chosen = was
+	Game.campaign = saved

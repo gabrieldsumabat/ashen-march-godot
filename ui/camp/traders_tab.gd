@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The traders, beside your stash as in the browser version: a row of them across the top (locked
 ## ones say how they come to you), then the chosen one: their level of trade (their work in the
 ## cellar), what they want, the basic goods they sell for silver, and their barters, each costing
-## goods shown as pictures (open ones first). Osric mends armour; Brother Anselm tends wounds. Drag
+## goods shown as pictures (open ones first), with what else they do for you (TraderService). Drag
 ## anything from your stash or kit onto the trader to sell it for silver, or right-click it for
 ## the best offer. The search at the top finds a thing among every trader's barters and goods.
 
@@ -37,13 +37,8 @@ func _fill() -> void:
 			_body.add_child(c)
 		return
 	_body.add_child(_trader())
-	if chosen == "anselm":
-		_body.add_child(_tending())
-		_body.add_child(_church())
-	if chosen == "osric":
-		_body.add_child(_mending())
-	if chosen == "brand":
-		_body.add_child(_retraining())
+	for service in TraderDb.services(chosen):
+		_body.add_child(TraderService.make(service, screen))
 	_body.add_child(SellZone.new(self))
 	_body.add_child(_sell_valuables())
 	if not TradeBook.silver_goods(chosen).is_empty():
@@ -184,100 +179,6 @@ func _stock_entries() -> Array[Control]:
 	return open + closed
 
 
-## Brother Anselm tends your wounds, as in the browser version: all of them, for silver by the
-## health he mends.
-func _tending() -> Control:
-	var cost := camp.tending_cost()
-	var b := UiKit.button("Have your wounds tended (%d silver)" % cost if cost > 0 else "You are whole", Palette.GOOD if cost > 0 and camp.coin >= cost else Palette.TEXT_FAINT, 14)
-	b.disabled = cost <= 0 or camp.coin < cost
-	b.pressed.connect(func() -> void:
-		if camp.tend_all():
-			screen.toast("He works in silence. It hurts, and then it does not.", Palette.GOOD)
-			Game.save()
-			screen.refresh())
-	return b
-
-
-## Sergeant Brand drills the habits out of you, for silver by your level: every talent point back.
-func _retraining() -> Control:
-	var p := camp.progress
-	var cost := p.retrain_cost()
-	var b := UiKit.button("Be drilled out of your habits (%d silver): every talent point back to spend again" % cost if p.spent() > 0 else "You have no habits for him to drill out yet", Palette.GOLD if p.spent() > 0 and camp.coin >= cost else Palette.BORDER, 13)
-	b.disabled = p.spent() == 0 or camp.coin < cost
-	b.tooltip_text = "Old habits die hard: the price is %d silver a level." % Progress.RETRAIN_PER_LEVEL
-	b.pressed.connect(func() -> void:
-		if camp.coin >= cost and p.spent() > 0:
-			camp.coin -= cost
-			p.retrain()
-			screen.toast("A week of drill in a day. Your talents are yours to choose again.", Palette.GOOD)
-			Game.save()
-		screen.refresh())
-	return b
-
-## Brother Anselm has the ear of both sides at the church: where you stand with each and what each
-## wants of you, the relics he can carry to either, and the casket (Standing).
-func _church() -> Control:
-	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("The church", 17, Palette.trader("anselm")))
-	v.add_child(UiKit.label("The Order of the White Hart and the Sultan's men both hear him out. He will carry word, and relics, to either.", 12, Palette.TEXT_DIM, true))
-	for map_id in MapDb.ORDER:
-		var holder := camp.world.church_holder(map_id)
-		if holder != "":
-			v.add_child(UiKit.label("%s holds the church at %s." % [Wording.sentence(FactionDb.called(holder)), MapDb.get_map(map_id).name], 12, Palette.faction(holder)))
-	for side in Standing.SIDES:
-		var band := camp.standing.band(side)
-		var col := Palette.BAD if band == "hostile" else (Palette.GOOD if band in ["friendly", "sworn"] else Palette.WARN)
-		v.add_child(UiKit.label("%s: %s (%d)" % [FactionDb.FACTIONS[side].name, STANDING_SAYS[band], int(camp.standing.score[side])], 14, col))
-		v.add_child(UiKit.label(camp.standing.errand_text(side), 12, Palette.TEXT_DIM, true))
-	if camp.owned("gilded_casket") > 0:
-		v.add_child(_casket_row())
-	for it in camp.stash.items() + camp.loadout.all_items():
-		if int(it.def().get("relic", 0)) > 0:
-			v.add_child(_relic_row(it))
-	return v
-
-
-const STANDING_SAYS := {"hostile": "their men set on you on sight", "wary": "they warn you off", "friendly": "they let you be", "sworn": "they will fight at your side"}
-
-
-func _relic_row(it: Item) -> Control:
-	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var h := UiKit.hbox(10)
-	row.add_child(h)
-	h.add_child(ItemTile.new(it))
-	var label := UiKit.label("%s: worth %d with whichever side has it, and half that against the other." % [it.display_name(), int(it.def().relic)], 13, Palette.TEXT, true)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(label)
-	for side in Standing.SIDES:
-		var b := UiKit.button("To %s" % Standing.name_of(side), Palette.faction(side), 13)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.pressed.connect(func() -> void:
-			if camp.send_relic(it, side):
-				screen.toast("Brother Anselm takes the %s to %s." % [it.display_name().to_lower(), Standing.name_of(side)], Palette.GOOD)
-				Game.save()
-			screen.refresh())
-		h.add_child(b)
-	return row
-
-
-func _casket_row() -> Control:
-	var row := UiKit.panel(Palette.PANEL, Palette.GOLD)
-	var v := UiKit.vbox(6)
-	row.add_child(v)
-	v.add_child(UiKit.label("The Gilded Casket. Whoever has it owes you a great deal, and the other side will not forgive you. Given to the Sultan's men, their errand is done and they go home; given back to the Order, the Sultan's men come on harder.", 13, Palette.TEXT, true))
-	var h := UiKit.hbox(10)
-	v.add_child(h)
-	for side in Standing.SIDES:
-		var b := UiKit.button("Give it to %s" % Standing.name_of(side), Palette.faction(side), 14)
-		b.pressed.connect(func() -> void:
-			if camp.give_casket(side):
-				screen.toast("Brother Anselm takes the casket to %s himself." % Standing.name_of(side), Palette.GOLD)
-				Game.save()
-			screen.refresh())
-		h.add_child(b)
-	return row
-
-
 ## The basic goods this trader sells for silver, each a picture with its price and a Buy button.
 func _for_silver() -> Control:
 	var v := UiKit.vbox(6)
@@ -318,54 +219,6 @@ func _silver_good(tid: String, i: int, e: Dictionary) -> Control:
 		screen.refresh())
 	h.add_child(b)
 	return card
-
-
-## Osric mends armour at his bench (Mending): each worn piece you have, with the materials it takes.
-func _mending() -> Control:
-	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("Mending", 17, Palette.trader("osric")))
-	var bench: String = CampWorks.MODULES.bench.name
-	if camp.works.level("bench") < Mending.BENCH_LEVEL:
-		v.add_child(UiKit.label("Build %s in the cellar and he will mend your armour, for materials." % bench, 12, Palette.WARN, true))
-		return v
-	var worn := Mending.worn(camp)
-	if worn.is_empty():
-		v.add_child(UiKit.label("Your armour is sound.", 12, Palette.TEXT_DIM))
-		return v
-	for it in worn:
-		v.add_child(_mend_row(it))
-	return v
-
-
-func _mend_row(it: Item) -> Control:
-	var why := Mending.why_not(it, camp)
-	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var h := UiKit.hbox(10)
-	row.add_child(h)
-	h.add_child(ItemTile.new(it))
-	var v := UiKit.vbox(3)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name_row := UiKit.hbox(8)
-	name_row.add_child(UiKit.label(it.display_name(), 15, Palette.TEXT))
-	name_row.add_child(UiKit.label("%d%%" % roundi(it.condition * 100.0), 12, Palette.meter(it.condition)))
-	v.add_child(name_row)
-	var cost := UiKit.hbox(6)
-	cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
-	cost.add_child(NeedsView.of_needs(Mending.cost(it), camp.stash.count))
-	v.add_child(cost)
-	h.add_child(v)
-	var b := UiKit.button("Mend", Palette.GOOD if why == "" else Palette.BORDER, 13)
-	b.disabled = why != ""
-	b.tooltip_text = why
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(func() -> void:
-		if Mending.mend(it, camp):
-			Sounds.flat(screen, "metal_ring", -10.0)
-			screen.toast("Osric mends your %s." % it.display_name().to_lower(), Palette.GOOD)
-			Game.save()
-		screen.refresh())
-	h.add_child(b)
-	return row
 
 
 ## The browser version's "Sell all valuables, each to whoever pays most": never food, tools,
@@ -436,21 +289,6 @@ func _stock_row(tid: String, i: int, e: Dictionary) -> Control:
 	return row
 
 
-## A single item drawn as a tile, for lists.
-class ItemTile:
-	extends Control
-	var item: Item
-
-	func _init(it: Item) -> void:
-		item = it
-		custom_minimum_size = Vector2(48, 48)
-		tooltip_text = " "
-
-	func _draw() -> void:
-		ItemArt.draw_item(self, item, Rect2(Vector2.ZERO, size), false, false, true)
-
-	func _make_custom_tooltip(_t: String) -> Object:
-		return ItemArt.tooltip(item)
 
 
 ## Where you drop things to sell them to the trader (the browser version's "Drag things here").

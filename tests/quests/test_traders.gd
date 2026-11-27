@@ -285,3 +285,16 @@ func when_you_search_the_traders_then_every_barter_and_good_by_that_name_is_foun
 func when_the_search_is_empty_or_matches_nothing_then_nothing_is_found() -> void:
 	expect(TradeBook.find("  ").is_empty())
 	expect(TradeBook.find("unicorn").is_empty())
+
+
+func when_traders_are_asked_what_else_they_do_then_their_entries_say() -> void:
+	expect_eq(TraderDb.services("anselm"), ["tending", "church"])
+	expect_eq(TraderDb.services("osric"), ["mending"])
+	expect_eq(TraderDb.services("brand"), ["retraining"])
+	expect(TraderDb.services("maud").is_empty())
+
+
+func when_a_trader_who_comes_by_time_arrives_then_the_morning_says_so() -> void:
+	var arriving := TraderDb.arriving_on(int(TraderDb.get_trader("ysolde").unlock.day))
+	expect(arriving.size() == 1 and arriving[0].contains("Ysolde"), str(arriving))
+	expect(TraderDb.arriving_on(5).is_empty())

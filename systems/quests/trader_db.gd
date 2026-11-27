@@ -13,6 +13,10 @@ extends RefCounted
 ## stock entry: {"item", "n" (how many you get), "level" (trade level it opens at), "per_day",
 ##   "for": {good: n} (what it costs at that level), "quest" (opened by finishing that quest)}
 ## silver entry: {"item", "n", "per_day"}, priced by TradeBook.silver_price.
+## services: what else they do for you, each a panel on their page (TradersTab): "tending" (wounds,
+##   for silver), "church" (word and relics to the two sides), "mending" (armour, for materials),
+##   "retraining" (your talents back, for silver).
+## arrives_says: the morning news the day a trader who comes by time arrives.
 
 const TRADERS := {
 	"maud": {
@@ -43,6 +47,7 @@ const TRADERS := {
 	},
 	"ysolde": {
 		"name": "Ysolde", "title": "pedlar", "unlock": {"kind": "time", "day": 3}, "works": "shelves",
+		"arrives_says": "A pedlar, Ysolde, has found the cellar. She can get things, and get rid of things.",
 		"blurb": "She walked the March with a pack before the war. She deals in trinkets and keys, and takes tallies.",
 		"wants": ["tally", "rosary", "comb", "silver_ring", "candlestick", "amber", "dispatch"],
 		"buys": ["weapon", "shield", "head", "body", "legs", "mat", "tool", "food", "med", "pack", "belt", "valuable", "key", "case"],
@@ -68,7 +73,7 @@ const TRADERS := {
 		],
 	},
 	"osric": {
-		"name": "Osric", "title": "the smith", "unlock": {"kind": "rescue", "quest": "m_free_osric"}, "works": "bench",
+		"name": "Osric", "title": "the smith", "unlock": {"kind": "rescue", "quest": "m_free_osric"}, "works": "bench", "services": ["mending"],
 		"blurb": "Dunmere's smith. The Host kept him roped in his own smithy to mend their kit.",
 		"wants": ["iron_ingot", "charcoal", "timber", "leather", "nails"],
 		"buys": ["weapon", "shield", "head", "body", "legs", "mat", "tool"], "rate": 0.45,
@@ -108,7 +113,7 @@ const TRADERS := {
 		],
 	},
 	"anselm": {
-		"name": "Brother Anselm", "title": "infirmarer", "unlock": {"kind": "ransom", "quest": "m_ransom_anselm"}, "works": "garden",
+		"name": "Brother Anselm", "title": "infirmarer", "unlock": {"kind": "ransom", "quest": "m_ransom_anselm"}, "works": "garden", "services": ["tending", "church"],
 		"blurb": "The Order of the White Hart held him for ransom. He tends anyone for silver, and the dead for nothing.",
 		"wants": ["herbs", "cloth", "honey", "tallow", "leather"],
 		"buys": ["valuable", "med", "key"], "rate": 0.5,
@@ -126,7 +131,7 @@ const TRADERS := {
 		],
 	},
 	"brand": {
-		"name": "Sergeant Brand", "title": "your old quartermaster", "unlock": {"kind": "boss", "quest": "m_black_tom"}, "works": "door",
+		"name": "Sergeant Brand", "title": "your old quartermaster", "unlock": {"kind": "boss", "quest": "m_black_tom"}, "works": "door", "services": ["retraining"],
 		"blurb": "The last of the Grey Company's sergeants. Black Tom kept him in chains to sell back to the Host.",
 		"wants": ["tally", "iron_ingot", "leather", "dispatch", "writ"],
 		"buys": ["weapon", "shield", "head", "body", "legs", "valuable"], "rate": 0.4,
@@ -159,6 +164,20 @@ static func get_trader(trader_id: String) -> Dictionary:
 
 static func stock(trader_id: String) -> Array:
 	return get_trader(trader_id).get("stock", [])
+
+
+static func services(trader_id: String) -> Array:
+	return get_trader(trader_id).get("services", [])
+
+
+## The news of traders who come by time and arrive on this day.
+static func arriving_on(day: int) -> Array[String]:
+	var out: Array[String] = []
+	for tid in ORDER:
+		var t := get_trader(tid)
+		if t.unlock.kind == "time" and int(t.unlock.day) == day and t.has("arrives_says"):
+			out.append(str(t.arrives_says))
+	return out
 
 
 ## The barters a quest opens: [[trader id, stock index], ...].

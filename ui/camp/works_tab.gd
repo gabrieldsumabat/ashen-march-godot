@@ -93,7 +93,7 @@ func _recipe(r: Dictionary) -> Control:
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var h := UiKit.hbox(10)
 	row.add_child(h)
-	h.add_child(TradersTab.ItemTile.new(Item.make(r.out, int(r.n))))
+	h.add_child(ItemTile.new(Item.make(r.out, int(r.n))))
 	var v := UiKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UiKit.label(ItemDb.display_name(r.out) + (" ×%d" % int(r.n) if int(r.n) > 1 else ""), 15, Palette.TEXT))
