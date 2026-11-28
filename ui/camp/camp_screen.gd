@@ -23,6 +23,7 @@ var _overlay: Control
 
 
 func _ready() -> void:
+	Game.ensure_campaign()
 	camp = Game.campaign
 	PortraitStudio.attach(self)   # the traders' faces live and die with the camp: none render in a raid
 	_cellar_sound()
@@ -132,9 +133,10 @@ func _build_bar() -> void:
 	wait.pressed.connect(func() -> void:
 		show_report("The day passes in the cellar", Game.wait_a_day(), Palette.TEXT))
 	_bar.add_child(wait)
-	var fresh := UiKit.button("New game", Palette.BAD, 13)
-	fresh.pressed.connect(_confirm_new_game)
-	_bar.add_child(fresh)
+	var menu := UiKit.button("Menu", Palette.TEXT_DIM, 13)
+	menu.tooltip_text = "The main menu: settings, a new game, quitting. The campaign is saved."
+	menu.pressed.connect(Game.to_menu)
+	_bar.add_child(menu)
 
 
 ## How the larder works and how it is built up: Maud's Pot in the cellar.
@@ -276,27 +278,6 @@ func _fact(icon: String, text: String, col: Color) -> Control:
 	h.add_child(Icons.Glyph.new(icon, col, 20))
 	h.add_child(UiKit.label(text, 16, col))
 	return h
-
-
-func _confirm_new_game() -> void:
-	var v := _open_overlay("Start a new campaign?", Palette.BAD)
-	v.add_child(UiKit.label("Everything in this campaign will be lost.", 15, Palette.TEXT))
-	var h := UiKit.hbox(10)
-	var yes := UiKit.button("Start over", Palette.BAD)
-	yes.pressed.connect(func() -> void:
-		Game.new_game()
-		camp = Game.campaign
-		_overlay.queue_free()
-		_overlay = null
-		refresh()
-		show_intro())
-	h.add_child(yes)
-	var no := UiKit.button("Keep playing", Palette.GOOD)
-	no.pressed.connect(func() -> void:
-		_overlay.queue_free()
-		_overlay = null)
-	h.add_child(no)
-	v.add_child(h)
 
 
 # ------------------------------------------------------------------ item actions (right-click)

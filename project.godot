@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Ashen March"
 config/description="First-person medieval extraction survival."
-run/main_scene="res://scenes/camp.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

@@ -11,7 +11,7 @@ villagers alive until there is enough to lead them south to safer lands.
 
 ## Where it stands
 
-**A playable demo of the whole loop.** The game opens at the camp. Kit up, choose where to come
+**A playable demo of the whole loop.** The game opens on a main menu (Continue, New game, Quit), then the camp. Kit up, choose where to come
 in, go up into Dunmere, search, fight, free Osric the smith, get out by an open exit (or fall and lose
 your gear), and the night passes. Trade, claim quests, store food, build the cart,
 and set out when the journey's three needs are met.
@@ -175,7 +175,7 @@ the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_
 
 ## Running and testing
 
-**Play** (opens at the camp; the save is `user://ashen_march.json`):
+**Play** (opens on the main menu; the save is `user://ashen_march.json`):
 
 ```powershell
 & "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path .

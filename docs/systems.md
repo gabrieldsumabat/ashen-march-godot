@@ -453,6 +453,7 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 
 | File | What it does |
 |---|---|
+| `menu/main_menu.gd` | Where the game opens (`scenes/menu.tscn`): Continue when a campaign is saved, New game (asking first over one), Quit; the cellar's embers and sound behind it |
 | `palette.gd` | Every colour, by meaning |
 | `icons.gd` | Vector icons drawn in code, for icon-led quests and prompts |
 | `ui_kit.gd` | Panels, labels, buttons, meters and pips |

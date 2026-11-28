@@ -1,10 +1,12 @@
 extends Node
-## Autoload "Game": the campaign and the co-op party between scenes. Starts a raid (rolls it,
-## sets up its director), finishes it (applies the result, passes the night) and saves.
+## Autoload "Game": the campaign and the co-op party between scenes. Loads the save, if there is
+## one, for the main menu to continue; starts a raid (rolls it, sets up its director), finishes it
+## (applies the result, passes the night) and saves.
 ## Options after --: --new-game  --raid-minutes=N (shorter raids for testing)  --seed=N  --no-save
 ##   --all-weapons (one of every weapon in the stash, once, for testing them)
 
 const SAVE_PATH := "user://ashen_march.json"
+const MENU_SCENE := "res://scenes/menu.tscn"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
 ## The units the 3D raid can give bodies to (wolves have none yet).
@@ -13,7 +15,7 @@ const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "kni
 ## real start.
 const ALL_WEAPONS_AT_START := true
 
-var campaign: Campaign
+var campaign: Campaign     # null until a save is loaded or a new game begun
 var party: Party
 var raid: RaidState
 var director: RaidDirector
@@ -28,11 +30,35 @@ func _ready() -> void:
 	raid_minutes = Args.number("--raid-minutes")
 	fixed_seed = Args.whole("--seed")
 	saving = not Args.has("--no-save")
-	if Args.has("--new-game") or not load_save():
+	if Args.has("--new-game"):
 		new_game()
-	if Args.has("--all-weapons") and campaign.give_every_weapon() > 0:
+	else:
+		load_save()
+	if Args.has("--all-weapons") and campaign and campaign.give_every_weapon() > 0:
 		save()
 	party = Party.solo("You")
+
+
+## The camp or the raid run on its own (captures, checks) with no save to go on: a new campaign.
+func ensure_campaign() -> void:
+	if campaign == null:
+		new_game()
+
+
+## From the main menu: a fresh campaign, and into the cellar.
+func start_new_game() -> void:
+	new_game()
+	get_tree().change_scene_to_file(CAMP_SCENE)
+
+
+## From the main menu: back to the cellar of the campaign loaded.
+func continue_campaign() -> void:
+	get_tree().change_scene_to_file(CAMP_SCENE)
+
+
+func to_menu() -> void:
+	save()
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 func new_game() -> void:
@@ -44,7 +70,7 @@ func new_game() -> void:
 
 
 func save() -> void:
-	if not saving:
+	if not saving or campaign == null:
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:

@@ -66,6 +66,7 @@ func _read_test_args() -> void:
 
 
 func _ready() -> void:
+	Game.ensure_campaign()
 	camp = Game.campaign
 	if Game.raid == null:
 		_roll_own_raid()
