@@ -432,7 +432,7 @@ func _print_trace() -> void:
 func _smite_nearest() -> void:
 	var best: Fighter = null
 	for f in get_tree().get_nodes_in_group("fighters"):
-		if f != player and not f.dead and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+		if f != player and not f.dead and not f.is_player_side() and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
 			best = f
 	if best:
 		var blow := Blow.new(player, 9999.0, "head")

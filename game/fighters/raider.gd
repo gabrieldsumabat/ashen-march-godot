@@ -229,6 +229,11 @@ var avatar_of := -1            # a player's body: that party member (whose swing
 var _net := {}                 # the last pose (PartyWire.POSE) or player state (PartyWire.PLAYER)
 var _net_t := 0.0              # when it came, in game time
 var _net_swing := 0            # the player's last swing begun here
+var rag_sim: PhysicalBoneSimulator3D   # his ragdoll, once he falls
+var corpse_from_wire := false  # a guest's puppet: his body falls as the host's did (corpse_pose), not by its own physics
+var _corpse_told := false
+var _corpse_skel := Transform3D()
+var _corpse_to := {}           # bone index -> where the host's body has that bone (skeleton space), in RAG order
 ## A blow or a shove that reaches a puppet goes to wherever his mind is (RaidSync):
 ## (puppet, blow) and (puppet, by, dir).
 static var puppet_struck := Callable()
@@ -923,13 +928,19 @@ func on_death(killer: Fighter) -> void:
 		if is_instance_valid(self):
 			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
 	await get_tree().create_timer(0.22).timeout
-	if is_instance_valid(self):
-		_ragdoll((global_position - killer.global_position).normalized() if killer else -facing())
+	if not is_instance_valid(self) or _corpse_told:
+		return
+	if corpse_from_wire:
+		await get_tree().create_timer(0.8).timeout   # the host's body is on its way; only if it is lost does he fall here
+		if not is_instance_valid(self) or _corpse_told:
+			return
+	_ragdoll((global_position - killer.global_position).normalized() if killer and is_instance_valid(killer) else -facing())
 
 
 func _ragdoll(push: Vector3) -> void:
 	ap.speed_scale = 0.0
 	var sim := PhysicalBoneSimulator3D.new()
+	rag_sim = sim
 	skel.add_child(sim)
 	for r in RAG:
 		var bi := skel.find_bone(r[0])
@@ -1615,7 +1626,11 @@ func swing_seen() -> Dictionary:
 
 func _puppet_step(dt: float) -> void:
 	state_t += dt
-	if dead or _net.is_empty():
+	if dead:
+		if not _corpse_to.is_empty():
+			_lie_toward(1.0 - exp(-18.0 * dt))
+		return
+	if _net.is_empty():
 		return
 	var at := Vector3(float(_net.x), float(_net.y), float(_net.z))
 	if avatar_of >= 0:
@@ -1691,3 +1706,79 @@ func _avatar_pose(dt: float) -> void:
 			_play(guard, 0.12)
 		return
 	_locomotion()
+
+
+# ------------------------------------------------------------------ a fallen body, the same everywhere (co-op)
+# The host's ragdoll is the one that counts: the host sends where its bones are while it falls and
+# once it lies still (RaidSync), and a guest's puppet lies the same way.
+
+## Where his fallen body lies, bone by bone: the skeleton's place in the world (12 numbers), then
+## each ragdoll bone (RAG) in the skeleton's space as a position and a turn (7 each).
+func corpse_pose() -> Array:
+	if skel == null:
+		return []
+	var t := skel.global_transform
+	var out: Array = [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z,
+		t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]
+	var inv := t.affine_inverse()
+	for r in RAG:
+		var bi := skel.find_bone(r[0])
+		var pb: PhysicalBone3D = rag_sim.get_node_or_null("PB_" + str(r[0])) if rag_sim else null
+		var bone := Transform3D()
+		if pb:
+			bone = inv * (pb.global_transform * pb.body_offset.affine_inverse())
+		elif bi >= 0:
+			bone = skel.get_bone_global_pose(bi)
+		var q := bone.basis.get_rotation_quaternion()
+		out.append_array([bone.origin.x, bone.origin.y, bone.origin.z, q.x, q.y, q.z, q.w])
+	return out
+
+
+## The host's fallen body (corpse_pose): this puppet's lies the same way, eased there as it falls,
+## or at once (snap) for a body that lay there before you came.
+func take_corpse(pose: Array, snap := false) -> void:
+	if skel == null or pose.size() < 12 + RAG.size() * 7:
+		return
+	if not dead:
+		_die(null)   # the body can be heard of before the death itself
+	_corpse_told = true
+	if rag_sim:
+		rag_sim.physical_bones_stop_simulation()
+		rag_sim.queue_free()
+		rag_sim = null
+	if ap:
+		ap.active = false
+	for c in skel.get_children():
+		if c is SkeletonModifier3D:
+			(c as SkeletonModifier3D).active = false   # a dead man's hands let go of his weapon
+	_corpse_skel = Transform3D(Basis(Vector3(pose[0], pose[1], pose[2]), Vector3(pose[3], pose[4], pose[5]), Vector3(pose[6], pose[7], pose[8])),
+		Vector3(pose[9], pose[10], pose[11]))
+	for i in RAG.size():
+		var bi := skel.find_bone(RAG[i][0])
+		if bi < 0:
+			continue
+		var k := 12 + i * 7
+		var q := Quaternion(float(pose[k + 3]), float(pose[k + 4]), float(pose[k + 5]), float(pose[k + 6]))
+		_corpse_to[bi] = Transform3D(Basis(q.normalized() if q.length() > 0.001 else Quaternion.IDENTITY), Vector3(pose[k], pose[k + 1], pose[k + 2]))
+	if snap:
+		_lie_toward(1.0)
+
+
+## A body that lay there before you came (a guest dropping in): it lies as it fell, quietly.
+func lie_as(pose: Array) -> void:
+	dead = true
+	health = 0.0
+	guard_up = false
+	collision_layer = 0
+	collision_mask = LAYER_WORLD
+	_set_state("dead")
+	_corpse_told = true
+	take_corpse(pose, true)
+
+
+## Moves the body this share of the way to where the host's lies (1: all the way). Bones go in RAG
+## order, each after the bone it hangs from.
+func _lie_toward(w: float) -> void:
+	skel.global_transform = skel.global_transform.interpolate_with(_corpse_skel, w)
+	for bi in _corpse_to:
+		skel.set_bone_global_pose(bi, skel.get_bone_global_pose(bi).interpolate_with(_corpse_to[bi], w))

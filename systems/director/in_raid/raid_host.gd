@@ -63,7 +63,7 @@ func closing(exit_id: String, outcome: String) -> void:
 		for i in mini(b.saw_you.size(), b.alive.size()):
 			if b.saw_you[i] and b.alive[i]:
 				n += 1
-	n = roundi(n * witness_share)
+	n = roundi(n * witness_share / float(d.party_size))   # a bigger party is seen by bigger parties: each counts its share
 	if n > 0:
 		d.chronicle.append({"kind": "witnesses", "faction": "host", "n": n})
 	if outcome == "extracted" and str(d.raid.held_exits.get(exit_id, "")) == "host":

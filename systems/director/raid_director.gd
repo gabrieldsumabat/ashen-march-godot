@@ -50,12 +50,13 @@ var wolves := RaidWolves.new(self)
 ## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
 ## died and at whose hand, which parties got away, and what each part adds.
 ##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
-##     "by" (Warband.who(), or "player", or "")}
+##     "by" (Warband.who(), or "player", or ""), "share" (how much it weighs for the campaign: PartyScale)}
 ##   {"kind": "left", "faction", "who", "haul", "breaking"}
 var chronicle: Array[Dictionary] = []
 var _parts: Array[RaidPart] = [church, bandits, host, wolves]
 var _acc := 0.0
 var _next_arrival := 0.0
+var _reinforce_at := -1.0           # a guest dropped in: when their reinforcements come (raid seconds)
 var _alarm := {}
 var _dusk_told := false
 var _notable_at := -1.0
@@ -84,7 +85,7 @@ func populate() -> void:
 	for p in _parts:
 		p.begin()
 	var free_posts := dice.shuffled(post_points())
-	var count := 3 + raid.tier + (party_size - 1)
+	var count := 3 + raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
 	if raid.event == "muster":
 		count += 1
 	for i in count:
@@ -146,9 +147,9 @@ func _roll_band(arriving := false) -> Warband:
 	return make_band(str(faction))
 
 
-## A party of a faction, from one of its templates for this tier; extra fodder for each extra
-## player in the party. Bandits come from the gangs unless a template is asked for. A church side
-## keeps the church (RaidChurch.keep) unless it comes against it (assault).
+## A party of a faction, from one of its templates for this tier (it grows for a co-op party as it is
+## added). Bandits come from the gangs unless a template is asked for. A church side keeps the church
+## (RaidChurch.keep) unless it comes against it (assault).
 func make_band(faction: String, template_id := "", assault := false) -> Warband:
 	if faction == "bandits" and template_id == "" and bandits.has_gangs():
 		return bandits.make_band()
@@ -163,9 +164,6 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 		t = dice.pick_weighted(templates, templates.map(func(x: Dictionary) -> float: return x.weight))
 	var b := Warband.of(faction, t.units)
 	b.template = t.id
-	var extra_unit := fodder_of(t.units)
-	for i in party_size - 1:
-		b.add_man(extra_unit)
 	b.aggression = int(FactionDb.FACTIONS[faction].aggression)
 	var strategy := StrategyBook.choose(faction, b.units, dice)
 	b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
@@ -178,10 +176,22 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 	return b
 
 
+## A party comes onto the map, whoever sent it: for a co-op party it takes its whole make-up again
+## for each extra player (PartyScale).
 func add(b: Warband) -> void:
 	b.id = _next_id
 	_next_id += 1
+	for u in PartyScale.extra_men(b.units, party_size):
+		b.add_man(u)
 	bands.append(b)
+
+
+## A guest drops into the raid: parties that come from now on are sized for the bigger party, and a
+## party of reinforcements comes in by a road shortly (PartyScale).
+func party_joined() -> void:
+	party_size += 1
+	if raid.time_left() > ARRIVALS_STOP:
+		_reinforce_at = raid.elapsed + dice.range_f(PartyScale.REINFORCE_AFTER.x, PartyScale.REINFORCE_AFTER.y)
 
 
 func _templates(faction: String) -> Array:
@@ -277,6 +287,11 @@ func _run_alarm() -> void:
 func _run_arrivals() -> void:
 	if raid.time_left() < ARRIVALS_STOP:
 		return
+	if _reinforce_at >= 0.0 and raid.elapsed >= _reinforce_at:
+		_reinforce_at = -1.0
+		var more := _roll_band(true)
+		if more:
+			_arrive(more, "")
 	_next_arrival -= STEP
 	if _next_arrival <= 0.0:
 		var progress := raid.elapsed / maxf(1.0, raid.duration)
@@ -482,8 +497,9 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 
 
 func _note_death(b: Warband, index: int, by: String) -> void:
+	var named := b.rank_of(index) != "" or (index == 0 and b.title != "")
 	chronicle.append({"kind": "death", "faction": b.faction, "who": b.who(), "unit": b.units[index], "rank": b.rank_of(index),
-		"name": b.title if b.rank_of(index) != "" else "", "by": by})
+		"name": b.title if b.rank_of(index) != "" else "", "by": by, "share": PartyScale.death_share("named" if named else "", party_size)})
 
 
 ## A party walked off the map (LeaveObjective), with what it took.

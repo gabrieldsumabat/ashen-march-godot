@@ -131,3 +131,13 @@ func when_a_hello_comes_from_another_version_then_it_is_refused() -> void:
 	var other := PartyWire.decode(PartyWire.encode("hello", {"protocol": PartyWire.PROTOCOL + 1, "name": "Wat"}))
 	expect_false(other.ok)
 	expect(str(other.error).contains("version"), str(other.error))
+
+
+func when_a_fallen_body_is_sent_then_every_bone_comes_back() -> void:
+	var pose := []
+	for i in 12 + 12 * 7:
+		pose.append(float(i) * 0.01)
+	var res := PartyWire.decode(PartyWire.encode("corpse", {"id": 33, "pose": pose, "still": true}))
+	expect(res.ok)
+	expect_eq(res.payload.pose.size(), pose.size())
+	expect_near(res.payload.pose[50], 0.5, 0.0001)

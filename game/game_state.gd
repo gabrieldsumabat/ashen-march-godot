@@ -28,6 +28,7 @@ var summary := {}          # what the camp shows after a raid: {"outcome", "line
 var saving := true         # --no-save: captures and checks never touch the real save
 var save_path := SAVE_PATH
 var guest_men: Array = []  # a guest going up: the host's men already standing (PartyWire.MAN)
+var guest_fallen: Array = []   # and the bodies already lying there ({"man", "pose"})
 
 
 func _ready() -> void:
@@ -164,6 +165,7 @@ func join_raid(p: Dictionary) -> bool:
 	director = null
 	raid_seed = raid.seed_value
 	guest_men = p.men
+	guest_fallen = p.fallen
 	campaign.loadout.arm_if_bare()
 	campaign.going_up()
 	save()
@@ -186,6 +188,7 @@ func finish_guest_raid(member: int, outcome: String, exit_id := "", wounds := {}
 		"morning": [] if over else ["No night passes for you: the day was %s's." % Net.name_of(0)], "fallen": over}
 	raid = null
 	guest_men = []
+	guest_fallen = []
 	save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file(MENU_SCENE if over else CAMP_SCENE)

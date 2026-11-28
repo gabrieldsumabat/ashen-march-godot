@@ -122,12 +122,13 @@ func power_bonus() -> float:
 func after_raid(kills: Array, witnesses: int, broke_through: bool, died: bool, hunted: bool, captain_fell: bool) -> Array[String]:
 	var before := stage_index()
 	for k: Dictionary in kills:
+		var share := float(k.get("share", 1.0))   # a co-op party's kills weigh their share (PartyScale)
 		if str(k.get("rank", "")) == "captain":
 			level += KILL_CAPTAIN
 		elif FactionDb.is_elite(str(k.get("unit", ""))):
-			level += KILL_ELITE
+			level += KILL_ELITE * share
 		else:
-			level += KILL
+			level += KILL * share
 	level += WITNESS * witnesses
 	var lines: Array[String] = []
 	if broke_through:

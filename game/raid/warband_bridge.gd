@@ -20,7 +20,8 @@ signal killed(band: Warband, index: int)
 signal spawned(band: Warband)
 signal kill_made(member: int, kill: Dictionary)   # a player's kill: which party member, {"unit", "faction", "boss"}
 
-const FORMATION := [Vector2(0, 0), Vector2(-1.6, 1.8), Vector2(1.6, 1.8), Vector2(0, 3.4), Vector2(-1.8, 4.2), Vector2(1.8, 4.2), Vector2(0, 5.4)]
+const FORMATION := [Vector2(0, 0), Vector2(-1.6, 1.8), Vector2(1.6, 1.8), Vector2(0, 3.4), Vector2(-1.8, 4.2), Vector2(1.8, 4.2), Vector2(0, 5.4),
+	Vector2(-3.4, 3.0), Vector2(3.4, 3.0), Vector2(-1.8, 6.4), Vector2(1.8, 6.4), Vector2(0, 7.4)]   # room for a co-op party's (PartyScale.MOST_MEN)
 const DISENGAGE_DISTANCE := 32.0
 const DISENGAGE_AFTER := 6.0
 const PIP_RANGE := 40.0
@@ -194,7 +195,7 @@ func _deal_roles(b: Warband, list: Array) -> void:
 		order.append(i)
 		score[i] = s
 	order.sort_custom(func(x: int, y: int) -> bool: return score[x] < score[y])
-	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain())
+	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain(), PartyScale.most_in_a_fight(live_players().size()))
 	for i in order:
 		(list[i] as Raider).role = roles[i]
 	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), FactionDb.line_spacing(b.faction, Raider.LINE_SPACING))

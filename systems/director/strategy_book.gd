@@ -121,7 +121,7 @@ static func roles_for(tactic: String, units: Array, alive: Array, captain := -1)
 ## The roles dealt out down a line of members (indices into units), the first the one best placed
 ## to take the front: as the browser version did each second, so that when the man in front falls,
 ## tires or is beaten back, the parts move up.
-static func roles_in_order(tactic: String, units: Array, order: Array, captain := -1) -> Array[String]:
+static func roles_in_order(tactic: String, units: Array, order: Array, captain := -1, most := MOST_IN_A_FIGHT) -> Array[String]:
 	var roles: Array[String] = []
 	roles.resize(units.size())
 	roles.fill("")
@@ -143,8 +143,8 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 				roles[i] = "break" if units[i] in HEAVY else ("flank" if n % 3 == 2 else "harry")
 			_:
 				roles[i] = "press" if n == 0 else "hold"
-		if n >= MOST_IN_A_FIGHT and tactic != "rush":
-			roles[i] = "wait"   # more than four: the rest wait their turn
+		if n >= most and tactic != "rush":
+			roles[i] = "wait"   # more than four (four a player, in co-op): the rest wait their turn
 		n += 1
 	return roles
 

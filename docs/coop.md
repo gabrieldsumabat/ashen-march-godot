@@ -74,10 +74,21 @@ written (`game/net/`, `systems/party/`); what it left out is listed below.
 9. **Leaving.** A guest who drops is "left": they keep what they carried. If the host goes, every
    guest goes home keeping what they carry.
 
+## How hard (decided 2026-11-28)
+
+Each extra player is a full share: a party of two meets twice a solo raid's men and elites, four
+four times. All of it comes as bigger parties drawn from their own make-up (a leader's place in the
+copy is a plain man of his kind), up to 12 men a party; never more parties, never tougher men.
+Four of a party may be in the fight for each player up. A guest who drops in brings a party of
+reinforcements by a road, and what comes after is sized for the bigger party. The campaign keeps a
+solo pace: unnamed deaths weigh their share in the gangs' renown and the Host's notice.
+`PartyScale` (`systems/director/party_scale.gd`), applied in `RaidDirector.add`.
+
 ## Left out of the first version
 
-- Each machine's ragdolls fall their own way; enemies' footfalls on a guest's machine come from
-  their movement there.
+- Enemies' footfalls on a guest's machine come from their movement there. (Ragdolls were each
+  machine's own at first; since 2026-11-28 the host's is sent and every machine's body lies as it
+  does, except the host's own body, which only guests have and each lets fall.)
 - Fights between parties are played in 3D near any player (today: near you); far away they are
   settled on paper, as now.
 - Esc does not pause a raid with a party in it.

@@ -62,8 +62,10 @@ and set out when the journey's three needs are met.
   machines (a sash in their colour, their kit, their swings), and the enemy hunts whichever player is
   nearest, reading their wind-ups. A guest's blow goes to the host's man; a man's blow on a guest
   goes to that guest's own guard. Containers have one searcher at a time; captives, bodies, the
-  director's news and the clock are shared. Each keeps their own kit and campaign; no night passes
-  for a guest, and a host out first waits for the party.
+  director's news and the clock are shared, and fallen bodies lie as the host's ragdolls lie. Each
+  keeps their own kit and campaign; no night passes for a guest, and a host out first waits for the
+  party. The enemy grows with the party: each extra player is a full share, a solo raid's men and
+  elites again, as bigger parties (`PartyScale`); a guest who drops in brings reinforcements.
 - **UI:** colour drives every interaction: green you can, amber at a cost, red you can't, gold
   the story wants it, blue locked. Faction and trader colours on sashes, cards and messages. The
   camp keeps yourself and the stash always in view, with tabs named for what you do: Today (the
@@ -84,7 +86,7 @@ and set out when the journey's three needs are met.
 
 ### Tests
 
-757 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+771 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
@@ -172,9 +174,10 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
   - Hits to the head from behind are brutal (a Host halberdier took 94 health): the arena's
     tuning, not yet checked against raid pacing.
   - No sound for the new UI and props.
-  - Co-op: each machine's ragdolls fall their own way; a host out first watches from where they
-    left, not from a guest's eyes; fights between parties play in 3D only near a player; tested
-    with two copies on one machine, not yet across a network.
+  - Co-op: a host out first watches from where they left, not from a guest's eyes; the host's own
+    body falls its own way on each guest's machine (every other body lies as the host's does);
+    fights between parties play in 3D only near a player; tested with two copies on one machine,
+    not yet across a network.
   - The HUD's hints name the keys as they were made, not as rebound.
 - **Swings:** the sword's `diag_r`, `right` and `right_heavy`, and most other weapons' cuts,
   still use the older pattern, where the blade turns a lot through the cut. The fist turns up to

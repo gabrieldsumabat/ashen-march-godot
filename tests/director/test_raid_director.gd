@@ -35,19 +35,6 @@ func when_a_faction_has_no_presence_then_none_of_its_parties_appear() -> void:
 			expect_eq(b.faction, "host")
 
 
-func when_more_players_join_then_there_are_more_and_bigger_parties() -> void:
-	var solo := _director(5, 1)
-	var trio := _director(5, 3)
-	expect(trio.bands.size() > solo.bands.size())
-	var solo_units := 0
-	var trio_units := 0
-	for b in solo.bands:
-		solo_units += b.units.size()
-	for b in trio.bands:
-		trio_units += b.units.size()
-	expect(trio_units > solo_units + 2)
-
-
 func when_the_scene_cannot_build_a_unit_then_no_party_uses_it() -> void:
 	var raid := _raid()
 	var d := RaidDirector.new(raid, {"beasts": 1.0, "host": 0.5}, Dice.new(1), 1, ["levy", "marauder", "raider", "halberdier", "knight", "thrall"])

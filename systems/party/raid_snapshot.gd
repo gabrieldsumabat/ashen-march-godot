@@ -6,7 +6,7 @@ extends RefCounted
 ## ledger; the host's stays the one that counts.
 
 
-## The raid for a guest (PartyWire "raid", without "men": the game adds them).
+## The raid for a guest (PartyWire "raid", without "men" and "fallen": the game adds them).
 static func of(raid: RaidState, member_id: int) -> Dictionary:
 	var boxes := []
 	for c: RaidContainer in raid.containers.values():
@@ -16,7 +16,7 @@ static func of(raid: RaidState, member_id: int) -> Dictionary:
 		captives.append({"key": str(c.key), "id": str(c.id), "name": str(c.name), "x": float(c.pos.x), "z": float(c.pos.y), "by": int(c.freed_by)})
 	return {"member": member_id, "map": raid.map_id, "start": raid.start_id, "seed": raid.seed_value, "day": raid.day,
 		"duration": raid.duration, "elapsed": raid.elapsed, "road": raid.road_open, "turned": raid.turned.keys(),
-		"boxes": boxes, "captives": captives, "held": held(raid), "men": []}
+		"boxes": boxes, "captives": captives, "held": held(raid), "men": [], "fallen": []}
 
 
 ## A guest's RaidState from what the host sent (a decoded "raid").

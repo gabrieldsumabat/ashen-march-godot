@@ -46,10 +46,12 @@ const KINDS := {
 	"gone": {"member": "int"},
 	# a raid, from the host
 	"raid": {"member": "int", "map": "id", "start": "id", "seed": "int", "day": "int", "duration": "float",
-		"elapsed": "float", "road": "id", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "held": [HELD], "men": [MAN]},
+		"elapsed": "float", "road": "id", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "held": [HELD], "men": [MAN],
+		"fallen": [{"man": MAN, "pose": "floats"}]},
 	"band": {"faction": "id", "x": "float", "z": "float", "men": [MAN]},
 	"men": {"poses": [POSE]},
 	"died": {"id": "int", "x": "float", "z": "float"},
+	"corpse": {"id": "int", "pose": "floats", "still": "bool"},
 	"voice": {"id": "int", "line": "id"},
 	"blow": {"id": "int", "result": "id", "x": "float", "y": "float", "z": "float"},
 	"say": {"text": "text", "sev": "id", "faction": "id"},

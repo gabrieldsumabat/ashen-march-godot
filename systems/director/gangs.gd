@@ -77,11 +77,11 @@ func apply(chronicle: Array, dice: Dice) -> Array[String]:
 	var lost := {}
 	for e: Dictionary in chronicle:
 		if e.kind == "death":
-			lost[e.who] = int(lost.get(e.who, 0)) + 1
+			lost[e.who] = float(lost.get(e.who, 0.0)) + float(e.get("share", 1.0))   # a co-op party's kills weigh their share
 	for who in lost:
 		var g := by_who(str(who))
 		if g:
-			g.renown = maxi(0, g.renown - int(lost[who] / MEN_PER_RENOWN))
+			g.renown = maxi(0, g.renown - int(float(lost[who]) / MEN_PER_RENOWN + 0.0001))
 	for e: Dictionary in chronicle:
 		if e.kind != "death" or str(e.get("rank", "")) == "":
 			continue

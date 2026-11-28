@@ -434,7 +434,17 @@ Single player, with optional drop-in co-op on the host's session (decided 2026-1
 **Who owns what** (decided 2026-11-28, `docs/coop.md`): the host's machine owns the raid (map,
 loot, director, every enemy's mind); each player owns their own body, swing, guard and kit, and
 keeps what they carry; the campaign that moves on is the host's, and no night passes for a guest.
-The director adds a party and extra fodder for each guest.
+
+**The enemy grows with the party** (decided 2026-11-28, `systems/director/party_scale.gd`,
+`PartyScale`): each extra player is a full share, a solo raid's men and elites again, and it all
+comes as bigger parties, never more of them. Every party the director adds, whoever sends it, takes
+its whole make-up again for each extra player, up to 12 men (a titled leader stays the only one of
+his name: his place in the copy is a plain man of his kind). Four may fight at once for each player
+up (`StrategyBook.roles_in_order`'s `most`). A guest who drops in raises the party's size, and a
+party of reinforcements comes in by a road 15 to 30 s later. The campaign keeps a solo pace: an
+unnamed death weighs 1/players (`"share"` in the chronicle) in the gangs' renown and the Host's
+notice, and the Host's witnesses count their share. Over 40 raids in Dunmere on day 4, each player
+meets 12.4 men (1.5 elite) at the start and 17 arriving, whatever the party's size.
 
 **The network** (`game/net/`): `net.gd` (autoload Net) is ENet, host or join by address and port
 (24565), every message `PartyWire` JSON, compressed: one RPC for what must arrive, one for the
@@ -446,9 +456,12 @@ men are puppets (`Raider.puppet`: moved and posed from the wire, with no mind he
 one goes to the host's man (`hit`), a man's blow on a guest's avatar to that guest (`struck`), who
 answers with how their guard took it. Containers have one searcher at a time; a guest asks the host
 and sends back what is left. The bridge hunts every player (`WarbandBridge.players`, the nearest
-minded), and credits each kill to whoever struck it. A host out first waits for the party.
+minded), and credits each kill to whoever struck it. A host out first waits for the party. Fallen
+bodies lie the same everywhere: the host's ragdoll is the one that counts, its bones sent while it
+falls and once when it lies still (`Raider.corpse_pose`, `take_corpse`); a guest who drops in finds
+the bodies already lying where they fell (`"fallen"` in the raid).
 
-**Next steps:** a guest's own trader sales from a raid; ragdolls the same on every machine; the
+**Next steps:** a guest's own trader sales from a raid; the
 host following a guest's view while waiting; the director's parties that arrive near a guest.
 
 ## 5. Player UI System: `ui/`

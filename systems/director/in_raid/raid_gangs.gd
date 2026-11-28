@@ -87,9 +87,6 @@ func make_gang_band(g: Gang) -> Warband:
 	var b := Warband.of("bandits", g.scout_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
 	if b.units.is_empty():
 		return null
-	var extra := d.fodder_of(b.units)
-	for i in d.party_size - 1:
-		b.add_man(extra)
 	_join(b, g)
 	b.aggression = int(s.aggression)
 	var strategies: Array = s.strategies

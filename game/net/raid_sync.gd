@@ -13,6 +13,7 @@ extends Node
 const POSE_EVERY := 1.0 / 15.0
 const PLAYER_EVERY := 1.0 / 20.0
 const LOST_AFTER := 2.0        # seconds: a man the host no longer poses has gone (fled, walked off)
+const CORPSE_FOR := 5.0        # seconds a fallen body's bones are sent as it falls, before it is taken as lying still
 const PIP_HEIGHT := 2.45
 const SILENT_FOR := 30.0     # seconds: a guest the host has not heard from this long is not waited for
 
@@ -31,6 +32,8 @@ var _last_phase := 0
 var _my_look := ""
 var asked := ""          # guest: the container asked of the host, waiting for its answer
 var _last_heard := {}    # host: member -> game time their state last came
+var _corpses := {}       # host: wire id -> {"r", "t", "man"}: bodies still falling
+var _fallen := {}        # host: wire id -> {"man", "pose"}: bodies lying still, for a guest who drops in
 
 
 ## The sync for a raid scene, when Net is on.
@@ -59,13 +62,15 @@ func _ready() -> void:
 		scene.bridge.killed.connect(_on_killed)
 		scene.bridge.kill_made.connect(_on_kill_made)
 		scene.bridge.body_dropped.connect(_on_body_dropped)
-		Net.joined.connect(_send_raid)
+		Net.joined.connect(_on_dropped_in)
 		for b: Warband in scene.director.bands:
 			_index(b)
 		for m in Net.guests():
 			_send_raid(m)
 	else:
 		Net.lost_host.connect(_on_lost_host)
+		for f in Game.guest_fallen:
+			_make_fallen(f)
 		for d in Game.guest_men:
 			_make_puppet(d)
 		Net.catch_up()
@@ -179,11 +184,12 @@ func _send_look() -> void:
 
 ## Another player's body, made (or made again in new kit) from their look.
 func _avatar(member: int) -> Raider:
-	var r: Raider = avatars.get(member)
+	var r: Raider = _living(avatars.get(member))
 	if r and is_instance_valid(r):
 		return r
 	var look: Dictionary = looks.get(member, {})
 	r = Muster.avatar(member, PartyWire.gear_in(look.get("slots", []), look.get("kit", [])))
+	r.corpse_from_wire = not host and member != 0   # the host's ragdoll of a guest is the one that counts (the host has no body of its own)
 	scene.add_child(r)
 	Muster.dress_avatar(r, Net.name_of(member))
 	avatars[member] = r
@@ -193,7 +199,7 @@ func _avatar(member: int) -> Raider:
 
 
 func _drop_avatar(member: int) -> void:
-	var r: Raider = avatars.get(member)
+	var r: Raider = _living(avatars.get(member))
 	avatars.erase(member)
 	if r and is_instance_valid(r):
 		if host:
@@ -218,7 +224,7 @@ func _on_look(member: int, p: Dictionary) -> void:
 	if member == Net.me:
 		return
 	looks[member] = p
-	var r: Raider = avatars.get(member)
+	var r: Raider = _living(avatars.get(member))
 	if r and is_instance_valid(r) and not r.dead:
 		var at := r.global_position
 		_drop_avatar(member)
@@ -247,11 +253,19 @@ func _describe(b: Warband) -> Array:
 	return out
 
 
+## A guest drops into the raid under way: the director sizes what comes for the bigger party and
+## sends reinforcements (PartyScale), and the guest gets the raid.
+func _on_dropped_in(member: int) -> void:
+	scene.director.party_joined()
+	_send_raid(member)
+
+
 ## The raid for a guest who goes up (or drops in): the map and clock, every container, every man.
 func _send_raid(member: int) -> void:
 	var p := RaidSnapshot.of(scene.raid, member)
 	for b: Warband in scene.director.bands:
 		p.men.append_array(_describe(b))
+	p.fallen = _fallen.values()
 	Net.send(member, "raid", p)
 	Net.send(member, "look", _look())
 	for m in looks:
@@ -266,9 +280,34 @@ func _on_spawned(b: Warband) -> void:
 
 func _on_killed(b: Warband, index: int) -> void:
 	var id := man_id(b.id, index)
-	var r: Raider = men.get(id)
+	var r: Raider = _living(men.get(id))
 	var at: Vector3 = r.global_position if r and is_instance_valid(r) else Vector3.ZERO
 	Net.to_guests("died", {"id": id, "x": at.x, "z": at.z})
+	if r and is_instance_valid(r):
+		_corpses[id] = {"r": r, "t": r.now(), "man": Muster.describe(r, b, index, id)}
+
+
+## Fallen bodies as the host's ragdolls lie (host): where each one's bones are while it falls, and
+## once more, surely, when it has lain still a while; kept for guests who drop in later.
+func _send_corpses() -> void:
+	for id in _corpses.keys():
+		var c: Dictionary = _corpses[id]
+		var r: Raider = _living(c.r)
+		if not is_instance_valid(r):
+			_corpses.erase(id)
+			continue
+		if r.rag_sim == null:
+			continue   # still in his last stagger
+		var pose := r.corpse_pose()
+		if r.now() - float(c.t) < CORPSE_FOR:
+			Net.to_guests("corpse", {"id": id, "pose": pose, "still": false}, false)
+			continue
+		Net.to_guests("corpse", {"id": id, "pose": pose, "still": true})
+		if Net.trace:
+			print("CORPSE %d lies with its pelvis at %s" % [id, str(_pelvis_at(pose))])
+		if c.has("man"):
+			_fallen[id] = {"man": c.man, "pose": pose}
+		_corpses.erase(id)
 
 
 func _on_kill_made(member: int, kill: Dictionary) -> void:
@@ -286,7 +325,7 @@ func _on_body_dropped(container_id: String) -> void:
 func _send_poses() -> void:
 	var poses := []
 	for id in men.keys():
-		var r: Raider = men[id]
+		var r: Raider = _living(men[id])
 		if r == null or not is_instance_valid(r):
 			men.erase(id)
 			continue
@@ -299,6 +338,7 @@ func _send_poses() -> void:
 			"hp": r.health / maxf(r.max_health, 1.0)})
 	if not poses.is_empty():
 		Net.to_guests("men", {"poses": poses}, false)
+	_send_corpses()
 
 
 ## What a man's pip shows to anyone: running, fighting one of the players, fighting another, wary.
@@ -317,6 +357,7 @@ func _make_puppet(d: Dictionary) -> void:
 	if men.has(id) and is_instance_valid(men[id]):
 		return
 	var r := Muster.puppet(d)
+	r.corpse_from_wire = true
 	scene.add_child(r)
 	r.global_position = scene.ground(float(d.x), float(d.z)) + Vector3(0, 0.05, 0)
 	r.rotation.y = float(d.yaw)
@@ -326,9 +367,22 @@ func _make_puppet(d: Dictionary) -> void:
 	_pips[r] = Mats.pip(r, 1.3 if r is Wolf else (PIP_HEIGHT if r.kind != "knight" else 2.7), Palette.AWARENESS.unaware)
 
 
+## A body that lay there before you came: the man as he was, lying as the host's lies.
+func _make_fallen(f: Dictionary) -> void:
+	var d: Dictionary = f.man
+	var r := Muster.puppet(d)
+	r.corpse_from_wire = true
+	scene.add_child(r)
+	r.global_position = scene.ground(float(d.x), float(d.z))
+	r.rotation.y = float(d.yaw)
+	Muster.dress_puppet(r, d)
+	r.lie_as(f.pose)
+	men[int(d.id)] = r
+
+
 func _on_poses(poses: Array) -> void:
 	for pose in poses:
-		var r: Raider = men.get(int(pose.id))
+		var r: Raider = _living(men.get(int(pose.id)))
 		if r == null or not is_instance_valid(r):
 			continue
 		r.take_pose(pose)
@@ -341,7 +395,7 @@ func _on_poses(poses: Array) -> void:
 ## A man the host no longer poses has fled or walked off: he goes here too.
 func _forget_lost() -> void:
 	for id in men.keys():
-		var r: Raider = men[id]
+		var r: Raider = _living(men[id])
 		if r == null or not is_instance_valid(r):
 			men.erase(id)
 			continue
@@ -401,8 +455,8 @@ static func _blow(from: Fighter, p: Dictionary) -> Blow:
 
 ## Host: a guest's blade crossed one of the men; he takes it as he would yours.
 func _on_hit(member: int, p: Dictionary) -> void:
-	var r: Raider = men.get(int(p.man))
-	var by: Raider = avatars.get(member)
+	var r: Raider = _living(men.get(int(p.man)))
+	var by: Raider = _living(avatars.get(member))
 	if r == null or not is_instance_valid(r) or r.dead or by == null or not is_instance_valid(by):
 		return
 	if r.global_position.distance_to(by.global_position) > 6.0:
@@ -412,7 +466,7 @@ func _on_hit(member: int, p: Dictionary) -> void:
 
 ## Guest: a man's blow reached you on the host's machine; your own guard answers it.
 func _on_struck(p: Dictionary) -> void:
-	var from: Raider = men.get(int(p.man))
+	var from: Raider = _living(men.get(int(p.man)))
 	if from == null or not is_instance_valid(from) or scene.player.dead:
 		return
 	var result := scene.player.receive_blow(_blow(from, p))
@@ -421,7 +475,7 @@ func _on_struck(p: Dictionary) -> void:
 
 ## Host: how a guest's guard took a man's blow: parried, he reels.
 func _on_struck_back(p: Dictionary) -> void:
-	var r: Raider = men.get(int(p.man))
+	var r: Raider = _living(men.get(int(p.man)))
 	if r == null or not is_instance_valid(r) or r.dead:
 		return
 	if str(p.result) == "parry":
@@ -432,12 +486,12 @@ func _on_struck_back(p: Dictionary) -> void:
 func _on_shoved(member: int, p: Dictionary) -> void:
 	var dir := Vector3(float(p.x), 0.0, float(p.z)).normalized()
 	if host:
-		var r: Raider = men.get(int(p.man))
-		var by: Raider = avatars.get(member)
+		var r: Raider = _living(men.get(int(p.man)))
+		var by: Raider = _living(avatars.get(member))
 		if r and is_instance_valid(r) and by and is_instance_valid(by) and r.global_position.distance_to(by.global_position) < 4.0:
 			r.take_shove(by, dir)
 	else:
-		var from: Raider = men.get(int(p.man))
+		var from: Raider = _living(men.get(int(p.man)))
 		if from and is_instance_valid(from):
 			scene.player.take_shove(from, dir)
 
@@ -602,6 +656,15 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 			var f := _fighter(int(p.id))
 			if f is Raider:
 				(f as Raider).puppet_dies()
+		"corpse":
+			var body := _fighter(int(p.id))
+			if body is Raider:
+				(body as Raider).take_corpse(p.pose)
+				if Net.trace and bool(p.still):
+					var r := body as Raider
+					get_tree().create_timer(1.0).timeout.connect(func() -> void:
+						if is_instance_valid(r):
+							print("CORPSE %d lies here with its pelvis at %s" % [int(p.id), str(r.skel.global_transform * r.skel.get_bone_global_pose(r.skel.find_bone("pelvis")).origin)]))
 		"voice":
 			var f := _fighter(int(p.id))
 			if f and f != scene.player:
@@ -629,11 +692,12 @@ func _on_out(member: int, p: Dictionary) -> void:
 	if not host:
 		return
 	Game.party.mark_out(member, str(p.outcome))
-	var r: Raider = avatars.get(member)
+	var r: Raider = _living(avatars.get(member))
 	if str(p.outcome) == "died" and r and is_instance_valid(r):
 		r.puppet_dies()
 		scene.bridge.remove_player(r)
 		Net.to_guests("died", {"id": -(member + 1), "x": r.global_position.x, "z": r.global_position.z}, true, member)
+		_corpses[-(member + 1)] = {"r": r, "t": r.now()}
 	else:
 		_drop_avatar(member)
 		Net.to_guests("gone", {"member": member}, true, member)
@@ -653,3 +717,16 @@ func tell_out(outcome: String, exit_id: String) -> void:
 
 func _on_lost_host() -> void:
 	scene.host_gone()
+
+
+## A man (or a player's body) looked up by id, or null if he is gone from the scene: one who fled or
+## walked off is freed, and a freed body must not be touched.
+static func _living(v: Variant) -> Raider:
+	return v as Raider if is_instance_valid(v) else null
+
+
+## Where a corpse pose (Raider.corpse_pose) puts the pelvis, in the world (--net-trace).
+static func _pelvis_at(pose: Array) -> Vector3:
+	var skel := Transform3D(Basis(Vector3(pose[0], pose[1], pose[2]), Vector3(pose[3], pose[4], pose[5]), Vector3(pose[6], pose[7], pose[8])),
+		Vector3(pose[9], pose[10], pose[11]))
+	return skel * Vector3(pose[12], pose[13], pose[14])
