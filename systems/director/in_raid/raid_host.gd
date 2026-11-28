@@ -70,9 +70,9 @@ func closing(exit_id: String, outcome: String) -> void:
 		d.chronicle.append({"kind": "broke_through", "exit": exit_id})
 
 
-## Armed and past (HostNotice), its men go in their heavier kit.
-func sends_heavier() -> bool:
-	return notice != null and notice.at_least("armed")
+## How well it knows you, for its men's kit (UnitKits.host_kit): HostNotice.stage_index, 0 not at all.
+func kit_stage() -> int:
+	return notice.stage_index() if notice else 0
 
 
 ## Whether it sends a party of this kind (FactionDb "templates"): each waits on how well it knows

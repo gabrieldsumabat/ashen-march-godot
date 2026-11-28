@@ -322,7 +322,7 @@ func _spawn_versus() -> void:
 		var b := Warband.of(f, t.units)   # dressed as a raid dresses its parties (Muster)
 		var men: Array = []
 		for i in (t.units as Array).size():
-			var r := Muster.man(b, i, Dice.new(randi()), false)
+			var r := Muster.man(b, i, Dice.new(randi()))
 			add_child(r)
 			Muster.dress(r, b, i, null)
 			r.display_name = "%s %s" % [f, r.kind]

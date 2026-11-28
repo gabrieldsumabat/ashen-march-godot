@@ -5,10 +5,12 @@ extends RefCounted
 ## and is counted. Each quiet day takes a little off, all the way back to nothing; each time you fall,
 ## half of it goes. The Host's power is measured by it (CampaignDirector.presence_for_raid), and it
 ## escalates in stages, each adding to the last:
-##   armed     its parties go better armed
-##   watched   it holds ways out against you (gates_held)
-##   hunted    once you have broken through, a hunting party comes in after you (hunt_units), stronger
-##             for every break and every raid you get away from it
+##   armed     its squads come out, and its levies in jacks and coifs
+##   watched   its patrols and hounds; its levies in padded coats and helms; it holds ways out against
+##             you (gates_held)
+##   hunted    its knights, and its men-at-arms in mail and helms (UnitKits.host_kit); once you have
+##             broken through, a hunting party comes in after you (hunt_units), stronger for every
+##             break and every raid you get away from it
 ##   captains  a named captain comes for you with his party (captain_units), harder each raid he fails
 
 const KILL := 2.0

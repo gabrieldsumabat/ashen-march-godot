@@ -51,9 +51,9 @@ func when_a_host_squad_meets_a_bandit_party_off_the_map_then_it_wins_more_often_
 	expect(wins > fights * 0.55, "the Host won %d of %d" % [wins, fights])
 
 
-func when_a_host_man_is_armed_then_he_wears_mail_or_plates_and_a_helm() -> void:
+func when_the_host_hunts_you_then_its_men_at_arms_wear_mail_and_a_helm() -> void:
 	for i in 10:
-		var kit := UnitKits.roll("raider", Dice.new(i), UnitKits.faction_kit("host", "raider"))
+		var kit := UnitKits.roll("raider", Dice.new(i), UnitKits.faction_kit("host", "raider", 3))   # hunting you: its men-at-arms in mail
 		expect((kit.body as Item).id in ["mail_hauberk", "brigandine"], (kit.body as Item).id)
 		expect(kit.has("head"))
 

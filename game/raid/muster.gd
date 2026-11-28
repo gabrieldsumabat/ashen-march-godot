@@ -6,12 +6,12 @@ extends RefCounted
 ## and its sash. The raid adds what only it needs: where he stands, his pip, his signals.
 
 
-## A man of the party, ready to add to the scene. host_armed: the Host knows what you are and comes
-## in its heavier kit (RaidHost.sends_heavier).
-static func man(b: Warband, i: int, dice: Dice, host_armed: bool) -> Raider:
+## A man of the party, ready to add to the scene. host_stage: how well the Host knows you, which its
+## men's kit follows (RaidHost.kit_stage, UnitKits.host_kit).
+static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
 	var r: Raider = Wolf.new() if FactionDb.is_beast(b.units[i]) else Raider.new()
 	r.kind = b.units[i]
-	r.kit = UnitKits.roll(r.kind, dice, UnitKits.overrides(b, r.kind, i, host_armed))
+	r.kit = UnitKits.roll(r.kind, dice, UnitKits.overrides(b, r.kind, i, host_stage))
 	if b.style != "":
 		r.shirt = GangStyles.colour(b.style)
 	elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):

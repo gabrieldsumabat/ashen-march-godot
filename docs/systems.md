@@ -193,9 +193,15 @@ Traders put a price on the boss of a gang that grows strong (renown 6; `systems/
 trader it hurts most posts a quest to kill whoever leads it when you find him, paid in silver and
 goods; it is withdrawn if the gang is swallowed or scatters. The Raid tab lists the gangs.
 
-**The Duke's Host** (decided 2026-11-26): small squads of two or three, no levies (a man-at-arms
-and an axeman, a halberdier and an axeman, two men-at-arms and an axeman; a knight and a halberdier
-from tier 2), the best armed in the ruins (`UnitKits.FACTION_KITS`: mail and helms) in red livery.
+**The Duke's Host** (decided 2026-11-26, rescaled 2026-11-27): what it sends, and how its men are
+kitted, follow how well it knows you (`HostNotice`, mostly the men of it you kill). At first a levy
+or two roaming, in their own rags and hatchets; armed, its squads (a man-at-arms and an axeman, a
+halberdier and an axeman), its levies in jacks and coifs; watched, three-man patrols and hounds,
+levies in padded coats and nasal helms; hunting you, its knights, and its men-at-arms in mail, helms,
+maces and big shields. Each class has its own kit (`UnitKits.HOST_SETS`, graded by that notice):
+levies light troops and scouts (a hatchet, seax or cudgel, a jack at most, never mail); men-at-arms
+a sword and a shield, padded then mail; axemen a bearded axe; halberdiers a polearm and a helm,
+padded then mail; knights heavy plate and a two-handed sword. Red livery.
 They hold a post, hold a gate (`HoldGateObjective`: a way out they stand on shows amber, "held by
 the Duke's Host", and stays open; never the road you came in by) or walk between posts. Drilled
 (`FactionDb.drill`), they beat a bandit party off the map more often than not (58 to 75% against
@@ -278,9 +284,10 @@ measures its power on a map (`presence_for_raid`: its usual weight plus up to 0.
 growing by the calendar and bleeding by its losses. Each of its men you kill adds 2 (an elite 4, a
 named captain 10), each witness 4 (one of its men whose party saw you and who lives when the raid
 ends), each way out it held that you left by 6; every quiet day takes 4 off, all the way; each fall
-halves it. Stages: armed (15: mail, helms, maces and its heavier parties), watched (35: squads hold
+halves it. Stages: armed (15: its squads; levies in jacks and coifs), watched (35: patrols and hounds; squads hold
 ways out, one more for every 15 points, never all but two), hunted (55, once you have broken
-through: a hunting party comes after you), captains (80: a named captain with his party). In a
+through: a hunting party comes after you; its knights, and its men in mail), captains (80: a named
+captain with his party). In a
 raid it shares what it learns by horns and runners: half a minute after a party's first man falls
 (decided 2026-11-27), whoever of it still stands blows its horn (kill them all first and no horn
 sounds); a party that finds one of its dead blows it no sooner than that; every Host party within
