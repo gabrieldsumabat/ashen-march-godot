@@ -100,8 +100,22 @@ func _body_block() -> Control:
 	v.add_child(top)
 	v.add_child(BodyPanel.new(Body.from_fractions(camp.wounds)))
 	if camp.is_hurt():
-		v.add_child(UiKit.label("Brother Anselm tends it all for %d silver." % camp.tending_cost(), 13, Palette.TEXT_DIM, true))
+		v.add_child(_tend_button())
 	return v
+
+
+## Have your wounds tended: Maud until Brother Anselm is home (Campaign.tender), greyed with why not
+## while you are short of silver.
+func _tend_button() -> Control:
+	var cost := camp.tending_cost()
+	var who := str(TraderDb.get_trader(camp.tender()).name)
+	var b := UiKit.act("Have %s tend your wounds (%d silver)" % [who, cost], "" if camp.coin >= cost else "You have %d silver." % camp.coin)
+	b.pressed.connect(func() -> void:
+		if camp.tend_all():
+			screen.toast("%s tends your wounds. It hurts, and then it does not." % who, Palette.GOOD)
+			Game.save()
+		_changed())
+	return b
 
 
 func _stash_column() -> Control:

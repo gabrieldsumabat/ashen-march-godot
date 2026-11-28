@@ -177,6 +177,17 @@ func when_anselm_tends_you_then_it_costs_silver_by_the_health_mended() -> void:
 	expect_false(c.is_hurt())
 
 
+func when_brother_anselm_is_not_home_then_maud_tends_you_and_he_charges_less_once_he_is() -> void:
+	var c := Campaign.new_game(3)
+	c.take_wounds({"chest": 0.5, "left_leg": 0.6}, false)
+	expect_eq(c.tender(), "maud", "from the first day")
+	var maud := c.tending_cost()
+	expect(maud > 0 and maud <= ceili(c.hurt_points() * 0.6), "cheaper than before: %d silver for %d health" % [maud, c.hurt_points()])
+	c.quests.done["m_ransom_anselm"] = true   # ransomed: he is home
+	expect_eq(c.tender(), "anselm")
+	expect(c.tending_cost() < maud, "Brother Anselm for less")
+
+
 func when_wounds_are_saved_then_they_load_back() -> void:
 	var c := _camp()
 	c.take_wounds({"belly": 0.4}, false)

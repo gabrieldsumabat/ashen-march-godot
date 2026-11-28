@@ -14,7 +14,7 @@ const STARTING_SURVIVORS := 4   # besides Maud
 const CAMP_RAID_CHANCE := 0.1
 const HEAL_PER_NIGHT := 0.35        # of each part's health, on a full belly
 const HEAL_HUNGRY := 0.4            # how much of that heals on an empty one
-const TENDING_PER_POINT := 1.1      # Brother Anselm's silver for each point of health he mends
+const TENDING_PER_POINT := {"maud": 0.6, "anselm": 0.4}   # silver for each point of health mended at camp, by who tends you
 const RANSOM_SHARE := 1.0 / 3.0     # of the purse, when the Order of the White Hart takes you
 
 var day := 1
@@ -486,11 +486,17 @@ func hurt_points() -> int:
 	return roundi(n)
 
 
+## Who tends your wounds in the cellar: Brother Anselm once he is home, and until then Maud, who
+## binds what she can and charges more for the linen.
+func tender() -> String:
+	return "anselm" if trade.is_unlocked("anselm", self) else "maud"
+
+
 func tending_cost() -> int:
-	return ceili(hurt_points() * TENDING_PER_POINT)
+	return ceili(hurt_points() * float(TENDING_PER_POINT[tender()]))
 
 
-## Brother Anselm mends everything, for silver.
+## Whoever tends you (tender) mends everything, for silver.
 func tend_all() -> bool:
 	var cost := tending_cost()
 	if cost <= 0 or coin < cost:

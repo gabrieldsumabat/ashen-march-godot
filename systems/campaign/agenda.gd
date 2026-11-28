@@ -43,8 +43,8 @@ static func ready_now(camp: Campaign) -> Array[Dictionary]:
 	var points := camp.progress.points_free()
 	if points > 0:
 		out.append({"kind": "talent", "id": "", "text": "Spend a talent point" if points == 1 else "Spend %d talent points" % points})
-	if camp.is_hurt() and camp.trade.is_unlocked("anselm", camp) and camp.coin >= camp.tending_cost():
-		out.append({"kind": "tend", "id": "", "text": "Have your wounds tended for %d silver" % camp.tending_cost()})
+	if camp.is_hurt() and camp.coin >= camp.tending_cost():
+		out.append({"kind": "tend", "id": "", "text": "Have %s tend your wounds for %d silver" % [TraderDb.get_trader(camp.tender()).name, camp.tending_cost()]})
 	return out
 
 
