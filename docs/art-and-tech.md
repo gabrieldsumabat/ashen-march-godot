@@ -36,7 +36,9 @@
 
 ## Assets (decided)
 
-- **Free and CC0 only:** keep `assets/CREDITS.md` current.
+- **Free, not only CC0** (decided 2026-11-28): any asset that costs nothing and whose licence lets
+  it ship in a game that is sold (CC0, CC BY with credit, free-to-use terms such as Mixamo's). Keep
+  `assets/CREDITS.md` current, with each asset's licence and any credit it asks for.
 - **Nothing executable:** "Just dont download anything executable. Assets only."
 - **Ask first:** every download needs the user's approval, stating the file, the source and the
   size.
