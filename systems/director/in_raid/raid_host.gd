@@ -2,7 +2,8 @@ class_name RaidHost
 extends RaidPart
 ## The Duke's Host in a raid, by how well it knows you (HostNotice):
 ##   - watched, it holds ways out against you
-##   - it shares what it learns of you by horns and runners
+##   - it shares what it learns of you by horns and runners: a party blows its horn half a minute after
+##     its first man falls (if any of it still stands), and one that finds its dead no sooner
 ##   - hunted (once you have broken through a way out it held), a hunting party comes in after you
 ##     partway through each raid, stronger every time you get away from it; at the last stage, a
 ##     named captain with his party too. Both track you (TrackObjective): to the last place it knew
@@ -10,7 +11,8 @@ extends RaidPart
 ##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way
 ##     out it held that you left by as a break-through
 
-const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man seeing you to his horn (Throat adds to it)
+const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man finding one of its dead to his horn, at the soonest
+const HORN_AFTER_FALL := 30.0     # seconds after a party's first man falls that its horn sounds (Throat adds to it)
 const HORN_AGAIN := 30.0          # seconds before a party blows its horn again
 const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
 const RUNNER_AFTER := 40.0        # seconds before a runner takes word to all of them

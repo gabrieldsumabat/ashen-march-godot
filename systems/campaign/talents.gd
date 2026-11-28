@@ -32,7 +32,7 @@ const PATHS := {
 		{"id": "low_profile", "name": "Low Profile", "tier": 2, "ranks": 2, "mod": "seen_crouched", "per": 0.15, "text": "Crouched, you are seen from %d%% closer."},
 		{"id": "fleet", "name": "Fleet", "tier": 2, "ranks": 2, "mod": "run", "per": 0.04, "text": "You run %d%% faster."},
 		{"id": "backstab", "name": "Backstab", "tier": 3, "ranks": 2, "mod": "backstab", "per": 0.4, "text": "%d%% more harm to a man who has not seen you."},
-		{"id": "throat", "name": "Throat", "tier": 3, "ranks": 1, "mod": "horn_delay", "per": 1.0, "text": "A man of the Host who sees you takes a second longer to blow his horn."},
+		{"id": "throat", "name": "Throat", "tier": 3, "ranks": 1, "mod": "horn_delay", "per": 10.0, "text": "A party of the Host takes ten seconds longer to blow its horn after you drop one of its men."},
 		{"id": "ghost", "name": "Ghost", "tier": 4, "ranks": 1, "mod": "ghost", "per": 1.0, "text": "Men who saw you count for half as witnesses with the Host."},
 	]},
 }

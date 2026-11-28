@@ -281,9 +281,10 @@ ends), each way out it held that you left by 6; every quiet day takes 4 off, all
 halves it. Stages: armed (15: mail, helms, maces and its heavier parties), watched (35: squads hold
 ways out, one more for every 15 points, never all but two), hunted (55, once you have broken
 through: a hunting party comes after you), captains (80: a named captain with his party). In a
-raid it shares what it learns by horns and runners: a man of it who sees you, or finds one of its
-dead, blows a horn 1.5 to 3 s later unless he is dead first; every Host party within 70 m hurries to
-where you were, and 40 s later a runner takes word to all of them if any of the horn-blower's party
+raid it shares what it learns by horns and runners: half a minute after a party's first man falls
+(decided 2026-11-27), whoever of it still stands blows its horn (kill them all first and no horn
+sounds); a party that finds one of its dead blows it no sooner than that; every Host party within
+70 m hurries to where you were, and 40 s later a runner takes word to all of them if any of the horn-blower's party
 lives. A kill nobody sees brings nobody. Hunted, a hunting party comes in by a road partway through
 each raid (`TrackObjective`): to where the Host last knew you were, then its hounds along your trail
 (your last 60 s, 120 s while you bleed), freshest first; it starts at a raider and two hounds and

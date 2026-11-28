@@ -47,6 +47,7 @@ var _provoked := {}           # band id -> true once a wary or timid party has b
 var _casket_taken := false
 var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
 var _horn_after := {}              # band id -> raid seconds before it may blow again
+var _fallen_first := {}           # band id -> true once a man of that party of the Host has fallen
 var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
 var _chatter_t := {}          # Raider -> seconds to his next small sound
 var _brawl_t := 0.0
@@ -319,7 +320,6 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	var stance := b.stance(_provoked.get(b.id, false), director.hostile)
 	if b.faction == "host":
 		director.host.saw_you(b)
-		_raise_horn(who, band_id, player.map_pos())
 	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", 4.0)
 	var roles := b.roles()
 	var list: Array = bodies.get(band_id, [])
@@ -348,14 +348,15 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	_alert_kin(b, who)
 
 
-## A man of the Host who saw you (or found one of its dead) raises his horn, and blows it a moment
-## later unless he is dead by then; a staggered man blows it when he finds his feet. One horn a party at
-## a time (RaidHost.HORN_AGAIN). at: where he would tell them you were.
-func _raise_horn(who: Raider, band_id: int, at: Vector2) -> void:
+## A party of the Host will blow its horn in a while (wait, seconds; Throat adds to it): who, or
+## whoever of his party still stands then (none: silenced before they could); a staggered man blows
+## it when he finds his feet. One horn a party at a time (RaidHost.HORN_AGAIN). at: where they would
+## tell the rest you were.
+func _raise_horn(who: Raider, band_id: int, at: Vector2, wait: float) -> void:
 	if raid.elapsed < float(_horn_after.get(band_id, -1.0)):
 		return
-	_horn_after[band_id] = raid.elapsed + RaidHost.HORN_AGAIN
-	_horns.append({"who": who, "band": band_id, "at": at, "t": _dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y) + float(player.mods.get("horn_delay", 0.0))})
+	_horn_after[band_id] = raid.elapsed + wait + RaidHost.HORN_AGAIN
+	_horns.append({"who": who, "band": band_id, "at": at, "t": wait + float(player.mods.get("horn_delay", 0.0))})
 
 
 func _blow_horns(dt: float) -> void:
@@ -363,11 +364,10 @@ func _blow_horns(dt: float) -> void:
 		h.t = float(h.t) - dt
 		if float(h.t) > 0.0:
 			continue
-		var who: Variant = h.who
-		if not is_instance_valid(who) or (who as Raider).dead:
-			_horns.erase(h)   # silenced before he could blow
+		var r := _horn_blower(h)
+		if r == null:
+			_horns.erase(h)   # silenced before they could blow it
 			continue
-		var r := who as Raider
 		if r.stagger_t > 0.0:
 			h.t = 0.4
 			continue
@@ -375,6 +375,20 @@ func _blow_horns(dt: float) -> void:
 		var at: Vector2 = player.map_pos() if r.sees_target else h.at
 		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
 		director.host.horn(int(h.band), at)
+
+
+## Who blows a raised horn: the man who raised it, or whoever of his party still stands.
+func _horn_blower(h: Dictionary) -> Raider:
+	var who: Variant = h.who
+	if who != null and is_instance_valid(who) and not (who as Raider).dead:
+		return who as Raider
+	var b := director.band(int(h.band))
+	if b == null:
+		return null
+	for r in members(b):
+		if r and is_instance_valid(r) and not r.dead:
+			return r
+	return null
 
 
 ## A side sworn to you that sees you fighting comes to your side: a party of it near by falls on the
@@ -453,8 +467,9 @@ func _find_the_fallen() -> void:
 				fallen.seen[r] = true
 				r.last_seen = at   # he searches round the body
 				r.come_to_look(at, Senses.BODY_ALARM, "call", Senses.BODY_SEARCH)
-				if b.faction == "host":
-					_raise_horn(r, b.id, Vector2(at.x, at.z))
+				if b.faction == "host":   # no sooner than the dead man's own party would have
+					var wait := maxf(_dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y), float(fallen.t) + RaidHost.HORN_AFTER_FALL - raid.elapsed)
+					_raise_horn(r, b.id, Vector2(at.x, at.z), wait)
 
 
 ## The shout carries: men of the same side near by who are not fighting come to look.
@@ -475,6 +490,10 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	var by_player := who.last_attacker == player
 	var unit := b.units[index]
 	director.report_death(band_id, index, by_player, at, band_of(who.last_attacker))
+	if b.faction == "host" and not _fallen_first.has(band_id):
+		# the first of a party of the Host down: whoever of it still stands blows the horn in a while
+		_fallen_first[band_id] = true
+		_raise_horn(null, band_id, at, RaidHost.HORN_AFTER_FALL)
 	if by_player:
 		raid.record_kill(0, unit, b.faction, b.boss_id if index == 0 else "", b.who() if index == 0 and b.leader_rank == "boss" else "")
 	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
