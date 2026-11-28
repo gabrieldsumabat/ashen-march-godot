@@ -20,6 +20,7 @@ var _page: ScrollContainer
 var _page_tab := ""
 var _toast: Label
 var _overlay: Control
+var _pause: PauseMenu
 
 
 func _ready() -> void:
@@ -106,6 +107,14 @@ func refresh() -> void:
 			page = RaidTab.new(self)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page.add_child(page)
+
+
+## Esc with nothing else open: the pause menu (carry on, settings, the main menu, quit).
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel") and _overlay == null and _pause == null:
+		get_viewport().set_input_as_handled()
+		_pause = PauseMenu.open(self, false, false)
+		_pause.resumed.connect(func() -> void: _pause = null)
 
 
 func toast(text: String, col := Palette.TEXT_DIM) -> void:

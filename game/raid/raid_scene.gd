@@ -18,6 +18,8 @@ var bridge: WarbandBridge
 var world: TileWorld
 var hud: RaidHud
 var loot: InventoryScreen
+var ui_layer: CanvasLayer
+var _pause: PauseMenu
 var vitals := Vitals.new()
 var using := {}            # an item being used: {"item", "grid", "t", "dur", "health"}
 var props := {}            # container id -> ContainerProp
@@ -44,13 +46,14 @@ var _test_smite := false
 var _test_hurt := false
 var _test_map := false
 var _test_free := false
+var _test_pause := false
 
 
 ## For captures and checks: --at=x,z puts you somewhere, --face=degrees turns you,
 ## --open=<id>|kit|body opens a container (or your kit, or a knight's body dropped beside you), --hurt
 ## wounds you, --still keeps the player out of the input loop (the camera holds still for the shot),
 ## --trace prints every party every five seconds, --smite fells the nearest enemy every 4 s, --map
-## opens the map, --free cuts the nearest captive loose.
+## opens the map, --free cuts the nearest captive loose, --pause opens the Esc menu.
 func _read_test_args() -> void:
 	_test_at = Args.vec2("--at")
 	_test_face = Args.number("--face", 0.0)
@@ -63,6 +66,7 @@ func _read_test_args() -> void:
 	_test_hurt = Args.has("--hurt")
 	_test_map = Args.has("--map")
 	_test_free = Args.has("--free")
+	_test_pause = Args.has("--pause")
 
 
 func _ready() -> void:
@@ -85,13 +89,13 @@ func _ready() -> void:
 	add_child(bridge)
 	bridge.setup(self, director, raid, player)
 	bridge.body_dropped.connect(_on_body_dropped)
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	ui_layer = CanvasLayer.new()
+	add_child(ui_layer)
 	hud = RaidHud.new()
-	layer.add_child(hud)
+	ui_layer.add_child(hud)
 	hud.setup(self)
 	loot = InventoryScreen.new()
-	layer.add_child(loot)
+	ui_layer.add_child(loot)
 	loot.closed.connect(_on_loot_closed)
 	loot.used.connect(_on_item_used)
 	_opening_lines()
@@ -107,6 +111,8 @@ func _apply_test_args() -> void:
 		for k in captive_props:
 			var cp: Node3D = captive_props[k]
 			print("CAPTIVE %s at (%.0f, %.0f)" % [k, cp.global_position.x, cp.global_position.z])
+	if _test_pause:
+		_pause_menu.call_deferred()
 	if _test_free and not captive_props.is_empty():
 		var near: String = captive_props.keys()[0]
 		for k in captive_props:
@@ -410,8 +416,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			loot.close()
 		elif not player.dead:
 			_open_window(null)
-	elif e.is_action_pressed("release_mouse") and loot.visible:
-		loot.close()
+	elif e.is_action_pressed("release_mouse"):
+		if loot.visible:
+			loot.close()
+		elif hud.show_map:
+			hud.show_map = false
+		else:
+			_pause_menu()
 	elif loot.visible or player.dead:
 		return
 	elif e.is_action_pressed("treat"):
@@ -425,6 +436,21 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.is_action_pressed("quick_%d" % (i + 1)):
 				_begin_use(ItemUse.quick(i + 1, camp.loadout.carry_grids(), player.body, camp.loadout.item_in("weapon")))
 				break
+
+
+## Esc: the pause menu. Alone, the raid stops while it is open; with a party it runs on, and you
+## stand still meanwhile.
+func _pause_menu() -> void:
+	if _pause:
+		return
+	player.frozen = true
+	player.raise_guard(false)
+	_pause = PauseMenu.open(ui_layer, true, Game.party.size() <= 1)
+	_pause.resumed.connect(func() -> void:
+		_pause = null
+		if ending == "" and not loot.visible:
+			player.frozen = false
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
 
 
 func _interact() -> void:
@@ -644,7 +670,7 @@ func _finish(outcome: String) -> void:
 	if ending != "":
 		return
 	ending = outcome
-	Sounds.flat(self, "sting_out" if outcome == "extracted" else "sting_dead", -4.0)
+	Sounds.music(self, "sting_out" if outcome == "extracted" else "sting_dead", -4.0)
 	_end_t = 0.0
 	player.frozen = true
 	if loot.visible:
@@ -677,7 +703,7 @@ func _start_sound() -> void:
 		ambience.fire_spots.append(f[0])
 	add_child(ambience)
 	player.wounded.connect(func(_part: String, _what: String) -> void: _hit_t = raid.elapsed)
-	Sounds.flat(self, "sting_begin", -6.0)
+	Sounds.music(self, "sting_begin", -6.0)
 
 
 ## What the place sounds like from where you stand, for the ambience.

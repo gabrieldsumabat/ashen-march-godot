@@ -45,7 +45,7 @@ func _ready() -> void:
 		drone.loop_end = int(8.1 * Synth.RATE)
 	_drone = AudioStreamPlayer.new()
 	_drone.stream = drone
-	_drone.bus = Sounds.AMBIENCE
+	_drone.bus = Sounds.MUSIC
 	_drone.volume_db = -80.0
 	add_child(_drone)
 	_drone.play()
@@ -176,10 +176,10 @@ func _one_shots(sh: float, raid: float, ten: float) -> void:
 		_beat += 1
 		_timers.beat = 0.27
 		if k > 0.0:
-			Sounds.flat(self, "tabor", linear_to_db(k * (ten - 0.15) * 0.45))
+			Sounds.music(self, "tabor", linear_to_db(k * (ten - 0.15) * 0.45))
 	if float(_c.hollow) > 0.5 and _timers.lute <= 0.0:
 		_timers.lute = randf_range(26.0, 60.0)
-		Sounds.flat(self, "lute", -10.0)
+		Sounds.music(self, "lute", -10.0)
 
 
 func _around(near: float, far: float, up: float) -> Vector3:

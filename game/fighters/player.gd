@@ -225,7 +225,8 @@ func _ready() -> void:
 	head.position.y = EYE
 	add_child(head)
 	cam = Camera3D.new()
-	cam.fov = 80.0
+	cam.fov = Options.fov()
+	Options.changed.connect(func() -> void: cam.fov = Options.fov())
 	cam.near = 0.03
 	head.add_child(cam)
 	cam.make_current()
@@ -443,8 +444,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# in a swing the blow carries you: you can turn only so far each frame (GuardRules.turn_rate)
-		var turn := clampf(-e.relative.x * MOUSE_SENS, -_turn_left, _turn_left)
-		var tilt := clampf(-e.relative.y * MOUSE_SENS, -_tilt_left, _tilt_left)
+		var sens := MOUSE_SENS * Options.look()
+		var turn := clampf(-e.relative.x * sens, -_turn_left, _turn_left)
+		var tilt := clampf(-e.relative.y * sens * (-1.0 if Options.invert_mouse() else 1.0), -_tilt_left, _tilt_left)
 		_turn_left -= absf(turn)
 		_tilt_left -= absf(tilt)
 		yaw += turn

@@ -21,6 +21,12 @@ func _initialize() -> void:
 		quit(1)
 		return
 	game.set("saving", false)
+	var options := root.get_node_or_null("Options")
+	if options == null:
+		printerr("The Options autoload is missing: refusing to run tests that could write the settings.")
+		quit(1)
+		return
+	options.set("saving", false)
 	var filter := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--filter="):

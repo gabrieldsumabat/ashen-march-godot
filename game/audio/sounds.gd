@@ -11,11 +11,15 @@ const DIR := "res://assets/sounds/%s_%d.wav"
 const WORLD := "World"
 const UI := "Interface"
 const AMBIENCE := "Ambience"
+## The cellar's lute, the fight's drone and tabor, and the stings: what the settings call music.
+const MUSIC := "Music"
 ## Footfalls have a bus of their own, dry (no echo: the place's reverb on every step read as a
 ## slapback), and a low-pass takes the click and hiss off the recordings, so a step is a soft
 ## weight on the ground rather than a crack.
 const STEPS := "Steps"
 const STEP_SOFTEN_HZ := 2600.0
+## Every bus the settings call effects (the muffled buses feed these).
+const EFFECTS := [WORLD, UI, AMBIENCE, STEPS]
 ## How far off a man's footfalls carry, in metres: you hear him coming before you see him.
 const STEP_REACH := 45.0
 ## How loud footfalls are: yours quietly, under you, and quieter still crouched; another man's
@@ -56,7 +60,7 @@ static func setup() -> void:
 	if _ready:
 		return
 	_ready = true
-	for bus in [WORLD, UI, AMBIENCE]:
+	for bus in [WORLD, UI, AMBIENCE, MUSIC]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
@@ -168,6 +172,11 @@ static func at(parent: Node, name: String, pos: Vector3, volume_db := 0.0, reach
 ## A sound in your own head or hands: the interface, your own breath.
 static func flat(parent: Node, name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	_unplaced(parent, name, UI, volume_db, pitch)
+
+
+## Music: the lute, the tabor, a sting; on its own bus, for its own volume.
+static func music(parent: Node, name: String, volume_db := 0.0) -> void:
+	_unplaced(parent, name, MUSIC, volume_db, 1.0)
 
 
 ## A sound you make yourself, close by: your own footfalls. It takes the place's echo.

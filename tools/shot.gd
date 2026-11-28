@@ -15,6 +15,7 @@ var hover := Vector2(-1, -1)
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # a paused game (the Esc menu) is captured too
 	paths = Args.list("--shot")
 	wait = Args.whole("--wait", wait)
 	every = Args.whole("--every", every)

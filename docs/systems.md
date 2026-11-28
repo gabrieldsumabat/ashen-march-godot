@@ -8,12 +8,12 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 
 | Folder | What is in it |
 |---|---|
-| `systems/<raid, quests, director, campaign, items, party, common>/` | The rules, pure logic, tested headless |
-| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd`, audio |
+| `systems/<raid, quests, director, campaign, items, party, settings, common>/` | The rules, pure logic, tested headless |
+| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd` (the keys), audio |
 | `game/fighters/` | Fighter, Player, Raider, Wolf, a `Blow` between them, their block bodies and armour, the authored moves |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`), the models, the first-person arms and shield |
 | `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
-| `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
+| `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
 | `tests/` | One folder per system, mirroring `systems/` |
 
@@ -454,6 +454,7 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 | File | What it does |
 |---|---|
 | `menu/main_menu.gd` | Where the game opens (`scenes/menu.tscn`): Continue when a campaign is saved, New game (asking first over one), Quit; the cellar's embers and sound behind it |
+| `menu/pause_menu.gd`, `menu/settings_screen.gd` | Esc in the camp and a raid (a raid alone stops meanwhile); the settings in four pages (sound, mouse and view, keys, display), in effect at once and saved on closing. The rules are `systems/settings/game_settings.gd` (`GameSettings`: defaults, ranges, every value read back checked, binding a key that another action had swaps them); `game/options.gd` puts them into effect: the Music bus (lute, drum, stings), the effects buses, the window, the keys (`Controls.use_keys`) |
 | `palette.gd` | Every colour, by meaning |
 | `icons.gd` | Vector icons drawn in code, for icon-led quests and prompts |
 | `ui_kit.gd` | Panels, labels, buttons, meters and pips |
@@ -472,7 +473,7 @@ In the world: container pips (amber unsearched, dim searched, blue locked, gold 
 red for a body, dark when empty), exit lanterns and rings (green, amber, red), and a pip over
 every enemy (white unaware, amber watching you, red fighting you, green running).
 
-**Next steps:** a settings screen; tooltips that compare gear; sounds tied to the colours'
+**Next steps:** tooltips that compare gear; prompts that name the keys as bound; sounds tied to the colours'
 meanings (a chime for gold, a horn for red).
 
 ## Sound: `game/audio/`

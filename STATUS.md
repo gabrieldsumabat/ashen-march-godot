@@ -64,10 +64,15 @@ and set out when the journey's three needs are met.
   cart, whose stages open the deeper maps, and the works), Chronicle (rumours, and how things
   stand), You and Go up. A serif
   face (Georgia) throughout, and the whole UI scales with the window.
+- **Settings** (from the main menu, and Esc in the camp and in a raid): the volume of everything,
+  music and effects; mouse sensitivity and inverting it; field of view; the window (windowed,
+  borderless or fullscreen), its size, the 3D resolution and vertical sync; and every key, rebound
+  by pressing it. Kept in `user://settings.json`, never in the campaign's save. Esc in a raid
+  played alone pauses it.
 
 ### Tests
 
-668 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+722 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
@@ -210,7 +215,7 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | H | Treat your worst hurt with whatever you carry |
 | 1–9 | 1 bandage, 2 ligature, 3 salve or poultice, 4 splint, 5 surgeon's roll, 6 willow or poppy, 7 drink, 8 eat, 9 whetstone |
 | M, O | Map; show or hide the ways out |
-| Esc | Free the mouse, close a window |
+| Esc | Close a window or the map; otherwise the Esc menu (carry on, settings; in the camp the main menu and quitting) |
 | Q, F1–F4, F9 | Arena only: last weapon, pick a weapon, restart |
 
 **Game options** (after `--`):

@@ -2,6 +2,7 @@ class_name MainMenu
 extends Control
 ## Where the game opens, before the camp: the name over the cellar's embers, and Continue (when
 ## there is a campaign to go back to), New game, Settings and Quit.
+## For captures: --settings=<page> opens the settings on that page (sound, view, keys, display).
 
 const BUTTON_SIZE := Vector2(340, 54)
 
@@ -42,8 +43,19 @@ func _ready() -> void:
 		where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		buttons.add_child(where)
 	_button(buttons, "New game", Palette.EMBER, _ask_new_game)
-	_button(buttons, "Quit", Palette.BORDER, _quit)
+	_button(buttons, "Settings", Palette.TEXT_DIM, open_settings)
+	_button(buttons, "Quit", Palette.TEXT_FAINT, _quit)
 	_focus(buttons.get_child(0))
+	if Args.given("--settings"):
+		open_settings()
+		(_overlay as SettingsScreen)._show(Args.text("--settings"))
+
+
+func open_settings() -> void:
+	_close_overlay()
+	_overlay = SettingsScreen.new()
+	(_overlay as SettingsScreen).closed.connect(func() -> void: _overlay = null)
+	add_child(_overlay)
 
 
 ## What the campaign waiting for you is: its day, its silver, its mouths.
@@ -113,7 +125,7 @@ func _close_overlay() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel") and _overlay:
+	if e.is_action_pressed("ui_cancel") and _overlay and not _overlay is SettingsScreen:
 		_close_overlay()
 		get_viewport().set_input_as_handled()
 
