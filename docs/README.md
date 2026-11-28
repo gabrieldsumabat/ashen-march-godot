@@ -11,6 +11,7 @@ exists today.
 | [raids-and-survival.md](raids-and-survival.md) | The camp–raid–extract loop, maps, extraction, survival needs |
 | [story-and-progression.md](story-and-progression.md) | The premise, quests, a changing world, camp upgrades |
 | [art-and-tech.md](art-and-tech.md) | The art style, the engine, asset rules, and how the game is tested |
+| [graphics-overhaul-investigation.md](graphics-overhaul-investigation.md) | The graphics overhaul: what was tried, the chosen look (D10), findings, performance, open questions, a plan |
 | [roadmap.md](roadmap.md) | The order to build it in |
 | [systems.md](systems.md) | How the code is organised, system by system, and how it is tested |
 | [browser-parity.md](browser-parity.md) | What the browser version has that this one does not yet, system by system |
