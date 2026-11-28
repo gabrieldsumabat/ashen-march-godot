@@ -14,7 +14,6 @@ const LIGHT_BLEED_PER_SECOND := 0.3
 const HEAVY_BLEED_PER_SECOND := 1.05
 const MAX_LIGHT_BLEEDS := 2
 const SURGERY_KEEPS := 0.85
-const DOWNED_CAP := 0.45      # brought home after falling: no part better than this
 
 var hp := {}
 var max_hp := {}

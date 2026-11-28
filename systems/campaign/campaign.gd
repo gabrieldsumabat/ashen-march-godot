@@ -451,13 +451,14 @@ func _hear_the_world() -> void:
 
 # ------------------------------------------------------------------ wounds
 
-## What the raid left you with. Carried home after falling, no part is better than DOWNED_CAP.
+## What the raid left you with. Falling costs you your kit, not your health: you wake in the cellar
+## whole. Get out alive and you bring your wounds home, to mend by the nights or pay Brother Anselm.
 func take_wounds(fractions: Dictionary, fell: bool) -> void:
 	wounds = {}
+	if fell:
+		return
 	for p in Body.PARTS:
 		var f := clampf(float(fractions.get(p, 1.0)), 0.0, 1.0)
-		if fell:
-			f = minf(f, Body.DOWNED_CAP)
 		if f < 0.995:
 			wounds[p] = f
 

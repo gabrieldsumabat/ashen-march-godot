@@ -135,11 +135,18 @@ func when_a_save_has_absurd_numbers_then_they_are_clamped() -> void:
 	expect_eq(c.journey.cart_stage, Journey.CART_STAGES.size())
 
 
-func when_you_fall_in_a_raid_then_no_part_comes_home_better_than_the_cap() -> void:
+func when_you_fall_in_a_raid_then_you_wake_whole_and_owe_no_tending() -> void:
 	var c := _camp()
-	c.take_wounds({"chest": 0.9}, true)
-	expect_near(float(c.wounds.chest), Body.DOWNED_CAP, 0.001)
-	expect_near(float(c.wounds.head), Body.DOWNED_CAP, 0.001, "even an unhurt head")
+	c.take_wounds({"chest": 0.2, "left_leg": 0.0}, true)
+	expect_false(c.is_hurt())
+	expect_eq(c.tending_cost(), 0)
+
+
+func when_you_get_out_alive_hurt_then_your_wounds_come_home_to_be_paid_for() -> void:
+	var c := _camp()
+	c.take_wounds({"chest": 0.5}, false)
+	expect(c.is_hurt())
+	expect(c.tending_cost() > 0)
 
 
 func when_a_hurt_night_passes_fed_then_each_wound_mends_a_third() -> void:
