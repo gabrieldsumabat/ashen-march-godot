@@ -427,15 +427,29 @@ Single player, with optional drop-in co-op on the host's session (decided 2026-1
 |---|---|
 | `party.gd` | The session: the host and up to three guests, joining at camp or dropping in mid-raid at the host's way in, leaving, who is still up, how much harder the raid gets |
 | `party_member.gd` | One player in the session |
-| `party_wire.gd` | The messages between machines, as JSON, with every field checked and clamped; anything unknown is refused |
+| `party_wire.gd` | The messages between machines, as JSON, with every field checked and clamped (objects and lists of them too, items and grids as this game knows them); anything unknown is refused |
+| `coop_lobby.gd` | The host's side of the session apart from the network: hello, welcome or refused, the roster, a guest gone (each handler returns what to send) |
+| `raid_snapshot.gd` | A raid as the host sends it to a guest (map, way in, clock, every container and what it holds, captives, roads, held ways out), and the guest's RaidState built from it |
 
-**Who owns what:** the host's machine owns the raid (map, loot, director); each guest brings their
-own kit and keeps what they carry; the campaign that moves on is the host's. The director adds a
-party and extra fodder for each guest.
+**Who owns what** (decided 2026-11-28, `docs/coop.md`): the host's machine owns the raid (map,
+loot, director, every enemy's mind); each player owns their own body, swing, guard and kit, and
+keeps what they carry; the campaign that moves on is the host's, and no night passes for a guest.
+The director adds a party and extra fodder for each guest.
 
-**Next steps:** the network transport (Godot's ENet multiplayer) carrying `PartyWire` messages;
-guests' own saves; remote players as bodies in the raid. Today the demo runs a party of one
-through the same code.
+**The network** (`game/net/`): `net.gd` (autoload Net) is ENet, host or join by address and port
+(24565), every message `PartyWire` JSON, compressed: one RPC for what must arrive, one for the
+streams. A guest's messages for a raid still being built wait for it (`Net.catch_up`).
+`raid_sync.gd` (`RaidSync`) keeps a raid in step: on the host it sends the raid, every man's pose
+15 times a second, deaths, cries, blows, the director's news, the clock and the containers, and
+gives each guest a body (an avatar) that the enemy hunts, reads and strikes; on a guest the host's
+men are puppets (`Raider.puppet`: moved and posed from the wire, with no mind here), and a blow on
+one goes to the host's man (`hit`), a man's blow on a guest's avatar to that guest (`struck`), who
+answers with how their guard took it. Containers have one searcher at a time; a guest asks the host
+and sends back what is left. The bridge hunts every player (`WarbandBridge.players`, the nearest
+minded), and credits each kill to whoever struck it. A host out first waits for the party.
+
+**Next steps:** a guest's own trader sales from a raid; ragdolls the same on every machine; the
+host following a guest's view while waiting; the director's parties that arrive near a guest.
 
 ## 5. Player UI System: `ui/`
 

@@ -1,10 +1,20 @@
 extends TestCase
 
 
+func _pl(x := 1.5) -> Dictionary:
+	return {"member": 1, "x": x, "y": 0.0, "z": -3.0, "yaw": 0.7, "pitch": 0.0, "vx": 0.0, "vz": 0.0, "crouch": false,
+		"guard": false, "held": 0.0, "swing": 0, "phase": 0, "windup": 0.0, "pt": 0.0, "cut": "", "heavy": false, "reach": 2.2, "dead": false}
+
+
+func _box(grid: Dictionary) -> Dictionary:
+	return {"id": "smithy_toolbox", "kind": "toolbox", "x": 3.0, "z": 4.0, "lock": "", "where": "at the Smithy", "place": "smithy",
+		"label": "a tool chest", "searched": false, "unlocked": false, "rifled": false, "born": 0.0, "grid": grid, "slots": [], "gear": []}
+
+
 func when_a_message_is_encoded_and_decoded_then_it_comes_back_the_same() -> void:
-	var res := PartyWire.decode(PartyWire.encode("pos", {"x": 1.5, "y": 0.0, "z": -3.0, "yaw": 0.7}))
+	var res := PartyWire.decode(PartyWire.encode("pl", _pl()))
 	expect(res.ok)
-	expect_eq(res.kind, "pos")
+	expect_eq(res.kind, "pl")
 	expect_near(res.payload.z, -3.0, 0.0001)
 
 
@@ -19,25 +29,77 @@ func when_a_field_is_missing_then_it_is_refused() -> void:
 
 
 func when_a_number_is_out_of_range_then_it_is_clamped() -> void:
-	var res := PartyWire.decode(JSON.stringify({"k": "pos", "p": {"x": 1e30, "y": 0, "z": 0, "yaw": 0}}))
+	var res := PartyWire.decode(JSON.stringify({"k": "pl", "p": _pl(1e30)}))
 	expect(res.ok)
 	expect_near(res.payload.x, PartyWire.COORD_LIMIT, 0.001)
 
 
 func when_an_id_has_strange_characters_then_it_is_refused() -> void:
-	expect_false(PartyWire.decode(JSON.stringify({"k": "open", "p": {"container": "../../save"}})).ok)
+	expect_false(PartyWire.decode(JSON.stringify({"k": "open", "p": {"container": "../../save", "keys": []}})).ok)
+
+
+func when_a_clip_name_has_a_slash_then_it_is_kept_but_an_id_may_not() -> void:
+	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "mx/walk_f", "t": 0.2, "sp": 1.0, "g": false, "pip": "wary", "hp": 1.0}
+	var res := PartyWire.decode(PartyWire.encode("men", {"poses": [pose]}))
+	expect(res.ok)
+	expect_eq(res.payload.poses[0].clip, "mx/walk_f")
+	pose.pip = "a/b"
+	expect_false(PartyWire.decode(PartyWire.encode("men", {"poses": [pose]})).ok)
+
+
+func when_one_entry_of_a_list_is_bad_then_the_whole_message_is_refused() -> void:
+	var good := {"exit": "north_road", "by": "host"}
+	expect(PartyWire.decode(PartyWire.encode("clock", {"t": 3.0, "held": [good]})).ok)
+	expect_false(PartyWire.decode(PartyWire.encode("clock", {"t": 3.0, "held": [good, {"exit": "north_road"}]})).ok)
+
+
+func when_a_list_is_too_long_then_it_is_refused() -> void:
+	var ids := []
+	for i in PartyWire.MAX_LIST + 1:
+		ids.append("k%d" % i)
+	expect_false(PartyWire.decode(PartyWire.encode("open", {"container": "c1", "keys": ids})).ok)
 
 
 func when_items_name_something_unknown_then_the_message_is_refused() -> void:
-	var bad := JSON.stringify({"k": "put", "p": {"container": "c2_sack", "items": [{"id": "dragon_egg"}]}})
+	var bad := JSON.stringify({"k": "look", "p": {"member": 1, "name": "Wat", "rig": "sword", "slots": ["weapon"], "kit": [{"id": "dragon_egg"}]}})
 	expect_false(PartyWire.decode(bad).ok)
 
 
 func when_items_are_real_then_they_arrive_clean() -> void:
-	var good := JSON.stringify({"k": "put", "p": {"container": "c2_sack", "items": [{"id": "bandage", "n": 99}]}})
+	var good := JSON.stringify({"k": "look", "p": {"member": 1, "name": "Wat", "rig": "sword", "slots": ["pack"], "kit": [{"id": "bandage", "n": 99}]}})
 	var res := PartyWire.decode(good)
 	expect(res.ok)
-	expect_eq(res.payload.items[0].n, 3, "stack count clamped to the stack size")
+	expect_eq(res.payload.kit[0].n, 3, "stack count clamped to the stack size")
+
+
+func when_a_container_is_sent_then_its_grid_comes_back_whole() -> void:
+	var g := ItemGrid.new(4, 3)
+	g.add(Item.make("bandage", 2))
+	g.add(Item.make("arming_sword"))
+	var res := PartyWire.decode(PartyWire.encode("box", _box(g.to_dict())))
+	expect(res.ok)
+	var back := ItemGrid.new(4, 3)
+	back.load_from(res.payload.grid)
+	expect_eq(back.count("bandage"), 2)
+	expect_eq(back.count("arming_sword"), 1)
+
+
+func when_a_grid_holds_something_unknown_then_the_container_is_refused() -> void:
+	var grid := {"w": 4, "h": 3, "only": "", "entries": [{"item": {"id": "dragon_egg"}, "x": 0, "y": 0}]}
+	expect_false(PartyWire.decode(PartyWire.encode("box", _box(grid))).ok)
+
+
+func when_gear_goes_out_and_back_then_each_slot_keeps_its_item() -> void:
+	var out := PartyWire.gear_out({"weapon": Item.make("arming_sword"), "head": Item.make("coif")})
+	var back := PartyWire.gear_in(out.slots, out.kit)
+	expect_eq((back.weapon as Item).id, "arming_sword")
+	expect_eq((back.head as Item).id, "coif")
+
+
+func when_text_has_control_characters_then_they_are_dropped() -> void:
+	var res := PartyWire.decode(PartyWire.encode("say", {"text": "A horn\u0007 sounds", "sev": "threat", "faction": "host"}))
+	expect(res.ok)
+	expect_eq(res.payload.text, "A horn sounds")
 
 
 func when_the_text_is_not_json_then_it_is_refused() -> void:
@@ -50,8 +112,18 @@ func when_a_message_is_huge_then_it_is_refused() -> void:
 
 func when_every_kind_is_listed_then_each_field_has_a_known_type() -> void:
 	for kind in PartyWire.KINDS:
-		for field in PartyWire.KINDS[kind]:
-			expect_has(["name", "id", "int", "float", "items"], PartyWire.KINDS[kind][field], "%s.%s" % [kind, field])
+		_known_types(PartyWire.KINDS[kind], kind)
+
+
+func _known_types(schema: Variant, where: String) -> void:
+	if schema is Dictionary:
+		for field in schema:
+			_known_types(schema[field], where + "." + field)
+	elif schema is Array:
+		expect_eq((schema as Array).size(), 1, where + " lists one type")
+		_known_types(schema[0], where + "[]")
+	else:
+		expect_has(PartyWire.WORDS, schema, where)
 
 
 func when_a_hello_comes_from_another_version_then_it_is_refused() -> void:

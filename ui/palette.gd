@@ -55,6 +55,9 @@ const CATEGORY_TINT := {
 ## The border shows what an item is worth: grey, green, blue, purple, gold.
 const VALUE_TIERS := [[20.0, Color("6b6258")], [60.0, Color("6f9a5a")], [150.0, Color("5a86b0")], [350.0, Color("9a6ab8")], [INF, Color("e0b850")]]
 
+## Each player's colour in co-op (their sash, their name), by party member.
+const PLAYERS := [Color("5b8fd0"), Color("d0a24a"), Color("8fc06a"), Color("c070b0")]
+
 const EXIT_STATE := {"open": GOOD, "conditional": WARN, "closed": BAD}
 const QUEST_STATE := {"locked": TEXT_FAINT, "active": WARN, "ready": GOOD, "done": Color("5a5248")}
 const SEVERITY := {"threat": BAD, "info": WARN, "good": GOOD, "quest": GOLD}
@@ -93,3 +96,7 @@ static func meter(frac: float) -> Color:
 	if frac >= 0.34:
 		return WARN
 	return BAD
+
+
+static func player(member: int) -> Color:
+	return PLAYERS[posmod(member, PLAYERS.size())]

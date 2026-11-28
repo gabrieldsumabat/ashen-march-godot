@@ -15,6 +15,7 @@ Shot="*res://tools/shot.gd"
 Controls="*res://game/controls.gd"
 Options="*res://game/options.gd"
 Game="*res://game/game_state.gd"
+Net="*res://game/net/net.gd"
 
 [audio]
 

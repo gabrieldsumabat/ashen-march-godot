@@ -222,6 +222,18 @@ var _path: Array[Vector2] = []
 var _path_goal := Vector2.INF
 var _path_t := 0.0
 
+# co-op (RaidSync): a man whose mind is on another machine
+var puppet := false            # moved and posed from the wire, with no mind of his own here
+var net_id := 0
+var avatar_of := -1            # a player's body: that party member (whose swings are read as yours)
+var _net := {}                 # the last pose (PartyWire.POSE) or player state (PartyWire.PLAYER)
+var _net_t := 0.0              # when it came, in game time
+var _net_swing := 0            # the player's last swing begun here
+## A blow or a shove that reaches a puppet goes to wherever his mind is (RaidSync):
+## (puppet, blow) and (puppet, by, dir).
+static var puppet_struck := Callable()
+static var puppet_shoved := Callable()
+
 
 ## Tokens are counted per target, so two factions fighting each other near you don't take turns
 ## with the blades aimed at you. (In the arena everyone's target is you, as before.)
@@ -337,7 +349,7 @@ func _sense(dt: float) -> void:
 		var crouched := _crouched(target)
 		var sight_m := Senses.sight(view, dusk, crouched, false, raid_time) * target.seen_mult()
 		awareness += Senses.gain(global_position.distance_to(target.global_position), sight_m, crouched, band == "edge") * SENSE_EVERY
-		if awareness >= Senses.SURE and friendly and target is Player:
+		if awareness >= Senses.SURE and friendly and target.is_player_side():
 			awareness = Senses.SURE - 0.05   # he knows you, and lets you be
 		elif awareness >= Senses.SURE:
 			engage()
@@ -372,7 +384,7 @@ func sees_point(p: Vector3) -> bool:
 
 
 static func _crouched(t: Fighter) -> bool:
-	return t is Player and (t as Player).crouching
+	return t != null and t.is_crouched()
 
 
 ## Standing at his ease he looks about now and then (Senses.GLANCE_*): round over his shoulder for a
@@ -735,7 +747,7 @@ func resists_stagger(power: float) -> bool:
 
 
 func on_hurt(heavy: bool, zone: String) -> void:
-	if friendly and last_attacker is Player:
+	if friendly and last_attacker != null and last_attacker.is_player_side():
 		friendly = false   # struck: whatever his side thinks of you, he does not let that be
 	engage()
 	if standoff > 0:
@@ -873,7 +885,7 @@ func shield_item() -> Item:
 
 ## A man whose side lets you be: his blows pass through you, as yours through him.
 func spares(other: Fighter) -> bool:
-	return super(other) or (friendly and other is Player)
+	return super(other) or (friendly and other.is_player_side())
 
 
 func on_shield_split() -> void:
@@ -954,6 +966,9 @@ func _ragdoll(push: Vector3) -> void:
 # ------------------------------------------------------------------ brain
 
 func _physics_process(dt: float) -> void:
+	if puppet:
+		_puppet_step(dt)
+		return
 	tick_fighter(dt)
 	leg_hurt_t = maxf(0.0, leg_hurt_t - dt)
 	arm_hurt_t = maxf(0.0, arm_hurt_t - dt)
@@ -1010,10 +1025,10 @@ func _physics_process(dt: float) -> void:
 		"guard":
 			_guard_step(fwd, dt)
 			return
-	if standoff > 0 and target is Player:
+	if standoff > 0 and target.is_player_side():
 		_stand_off(dist, fwd, right, dt)
 		return
-	if target is Player and _read_your_swing(target as Player, dist, fwd):
+	if target.is_player_side() and _read_your_swing(target, dist, fwd):
 		return
 	if block_at > 0.0 and now() >= block_at:
 		block_at = -1.0
@@ -1181,19 +1196,18 @@ func _authored_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps it
 ## up if he can; otherwise it comes down when its time is out.
 func _guard_step(fwd: Vector3, dt: float) -> void:
-	if target is Player and (target as Player).feint_at > guard_since:
+	if target.is_player_side() and target.feint_at > guard_since:
 		say("Baited")
 		raise_guard(false)
 		no_block_until = now() + 1.0
 		_set_state("idle")
 		_play(idle_anim, 0.15)
 		return
-	if target is Player:
-		var q := target as Player
-		if q.phase == Player.Phase.WINDUP and read_swing != q.swing.hash():
-			read_swing = q.swing.hash()
-			if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
-				block_until = maxf(block_until, now() + float(q.swing.windup) + 0.35)
+	var coming := target.swing_seen() if target.is_player_side() else {}
+	if not coming.is_empty() and read_swing != float(coming.id):
+		read_swing = float(coming.id)
+		if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
+			block_until = maxf(block_until, now() + float(coming.left) + 0.35)
 	if now() >= block_until:
 		raise_guard(false)
 		_set_state("idle")
@@ -1206,12 +1220,12 @@ func _guard_step(fwd: Vector3, dt: float) -> void:
 ## has time to answer, from as far as your weapon reaches (a spear's thrust is quick and comes in
 ## chains: it often starts while he is still busy with his own swing). A long-held guard he may
 ## shove. True if the shove took his turn.
-func _read_your_swing(p: Player, dist: float, fwd: Vector3) -> bool:
-	var left: float = float(p.swing.get("windup", 0.0)) - p.phase_t
-	if p.phase == Player.Phase.WINDUP and left > REACT and dist < float(p.wdef.get("view_reach", 2.2)) + 1.0 and read_swing != p.swing.hash():
-		read_swing = p.swing.hash()
+func _read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
+	var coming := p.swing_seen()
+	if not coming.is_empty() and float(coming.left) > REACT and dist < float(coming.reach) + 1.0 and read_swing != float(coming.id):
+		read_swing = float(coming.id)
 		if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
-			var lead: float = p.swing.windup - p.phase_t
+			var lead := float(coming.left)
 			block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05)
 		elif randf() < GuardRules.step_back_chance(skill, _hurt()):
 			_step_back(fwd)
@@ -1290,7 +1304,7 @@ func _role_move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded
 ## come round again. Any of them when you are busy with someone else, or he is the last of them.
 func _may_strike(dist: float, flanked: bool) -> bool:
 	var reach := float(T.reach)
-	var busy := target is Player and (target as Player).phase != Player.Phase.READY
+	var busy := target.in_a_swing()
 	var alone := get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
 	match role:
 		"wait":
@@ -1535,3 +1549,145 @@ func _locomotion() -> void:
 		_play(want, 0.22)
 	if ap.speed_scale > 0.0:
 		ap.speed_scale = clampf(spd / clip_speed, 0.6, 1.6) if want != idle_anim else 1.0
+
+
+# ------------------------------------------------------------------ a puppet (co-op)
+# On a guest's machine every enemy is a puppet of the host's man; on every machine another
+# player's body is a puppet of that player (avatar_of). A puppet moves and plays what the wire says
+# (RaidSync); a blow or a shove on it goes to where its mind is.
+
+## A man's pose from the wire (PartyWire.POSE).
+func take_pose(p: Dictionary) -> void:
+	_net = p
+	_net_t = now()
+	health = float(p.get("hp", 1.0)) * max_health
+	var knows := str(p.get("pip", "unaware"))   # what the host's man knows: a blow on him unawares is a backstab here too
+	engaged = knows != "unaware"
+	awareness = 0.0 if knows == "unaware" else Senses.SURE
+
+
+## A player's state from the wire (PartyWire.PLAYER), for that player's body.
+func take_player(p: Dictionary) -> void:
+	_net = p
+	_net_t = now()
+	if bool(p.guard) != guard_up:
+		raise_guard(bool(p.guard))
+	guard_since = now() - float(p.held)
+
+
+## A puppet falls when its mind's body falls, wherever that is.
+func puppet_dies() -> void:
+	if not dead:
+		_die(null)
+
+
+func receive_blow(blow: Blow) -> String:
+	if not puppet:
+		return super(blow)
+	if dead:
+		return "miss"
+	if puppet_struck.is_valid():
+		puppet_struck.call(self, blow)
+	return "block" if guard_up and not blow.unblockable else "hit"
+
+
+func take_shove(from: Fighter, dir: Vector3) -> String:
+	if not puppet:
+		return super(from, dir)
+	if puppet_shoved.is_valid() and not dead:
+		puppet_shoved.call(self, from, dir)
+	return "staggered"
+
+
+func is_crouched() -> bool:
+	return avatar_of >= 0 and bool(_net.get("crouch", false))
+
+
+func in_a_swing() -> bool:
+	return avatar_of >= 0 and int(_net.get("phase", 0)) != 0
+
+
+func swing_seen() -> Dictionary:
+	if avatar_of < 0 or int(_net.get("phase", 0)) != 1:
+		return {}
+	return {"id": avatar_of * 1000000 + int(_net.swing), "left": float(_net.windup) - float(_net.pt) - (now() - _net_t), "reach": float(_net.reach)}
+
+
+func _puppet_step(dt: float) -> void:
+	state_t += dt
+	if dead or _net.is_empty():
+		return
+	var at := Vector3(float(_net.x), float(_net.y), float(_net.z))
+	if avatar_of >= 0:
+		at += Vector3(float(_net.vx), 0.0, float(_net.vz)) * minf(now() - _net_t, 0.2)   # where they will be by now
+	var before := global_position
+	global_position = at if before.distance_to(at) > 4.0 else before.lerp(at, 1.0 - exp(-14.0 * dt))
+	rotation.y = lerp_angle(rotation.y, float(_net.yaw), 1.0 - exp(-14.0 * dt))
+	velocity = (global_position - before) / maxf(dt, 0.001)
+	if avatar_of >= 0:
+		velocity = Vector3(float(_net.vx), 0.0, float(_net.vz))
+		_avatar_pose(dt)
+	else:
+		_man_pose()
+	_puppet_steps(dt)
+
+
+## Footfalls by how fast the puppet goes (it never stands on the floor of its own accord).
+func _puppet_steps(dt: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length()
+	if v < 0.6:
+		_stride = 0.6
+		return
+	_stride += (STEP_CADENCE + STEP_CADENCE_PACE * v) * dt
+	if _stride >= 1.0:
+		_stride -= 1.0
+		footfall(v)
+
+
+## The clip the host's man plays, as far through it as he is; a beast's state ("w/<state>").
+func _man_pose() -> void:
+	var clip := str(_net.clip)
+	guard_up = bool(_net.g)
+	if ap == null:
+		state = clip.trim_prefix("w/")
+		return
+	if clip == "" or not ap.has_animation(clip):
+		return
+	var sp := float(_net.sp)
+	var anim := ap.get_animation(clip)
+	var want := float(_net.t) + (now() - _net_t) * sp
+	want = fposmod(want, maxf(anim.length, 0.01)) if anim.loop_mode != Animation.LOOP_NONE else minf(want, anim.length)
+	if String(ap.current_animation) != clip:
+		ap.play(clip, 0.15)
+		ap.seek(want, true)
+	elif absf(ap.current_animation_position - want) > 0.25:
+		ap.seek(want, true)
+	ap.speed_scale = sp
+
+
+## A player's body: walking, running and side-stepping by how they move, their guard up, and a
+## swing of their kind's own when they swing (the moves the enemy's men use).
+func _avatar_pose(dt: float) -> void:
+	if model:
+		model.position.y = lerpf(model.position.y, -0.3 if is_crouched() else 0.0, 1.0 - exp(-10.0 * dt))
+	var phase := int(_net.phase)
+	if int(_net.swing) != _net_swing and phase >= 1:
+		_net_swing = int(_net.swing)
+		var pool: Array = T.heavy if bool(_net.heavy) and not (T.heavy as Array).is_empty() else T.light
+		if not pool.is_empty():
+			_set_state("attack")
+			_play(str(pool[0]), 0.12, 1.3)
+			loco_anim = ""
+			return
+	if state == "attack":
+		if _move_playing().is_empty() or _move_done() >= 0.92 or (phase == 0 and state_t > 0.4):
+			_set_state("idle")
+		else:
+			return
+	if guard_up:
+		var guard := _guard_anim()
+		if loco_anim != guard:
+			loco_anim = guard
+			_play(guard, 0.12)
+		return
+	_locomotion()

@@ -13,6 +13,8 @@ const CARD_SIZE := Vector2(300, 160)
 
 var _overlay: Control
 var _mode := RunMode.SOFTCORE    # the run a new game would be
+var _join_note: Label
+var _gone := false               # on the way to the camp
 
 
 func _ready() -> void:
@@ -53,9 +55,16 @@ func _ready() -> void:
 		where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		buttons.add_child(where)
 	_button(buttons, "New game", Palette.EMBER, _ask_new_game)
+	buttons.add_child(_coop_row())
 	_button(buttons, "Settings", Palette.TEXT_DIM, open_settings)
 	_button(buttons, "Quit", Palette.TEXT_FAINT, _quit)
 	_focus(buttons.get_child(0))
+	Net.changed.connect(_on_net_changed)
+	if Args.has("--host") or Args.given("--host"):
+		_host.call_deferred(Args.text("--name", "Host"), Args.whole("--host", Net.PORT))
+	elif Args.given("--join"):
+		var at := Args.text("--join").split(":")
+		_join.call_deferred(Args.text("--name", "Guest"), at[0], int(at[1]) if at.size() > 1 else Net.PORT)
 	if Args.given("--settings"):
 		open_settings()
 		(_overlay as SettingsScreen)._show(Args.text("--settings"))
@@ -64,6 +73,106 @@ func _ready() -> void:
 		Game.summary = {}
 	if Args.text("--show") == "new":
 		_ask_new_game()
+
+
+# ------------------------------------------------------------------ co-op (Net)
+
+## Host co-op and Join co-op, side by side; each needs a campaign of your own to bring your kit from.
+func _coop_row() -> Control:
+	var row := UiKit.hbox(10)
+	var why := _why_no_coop()
+	for pair in [["Host co-op", _ask_host], ["Join co-op", _ask_join]]:
+		var b := UiKit.act(str(pair[0]), why, Palette.COLD, 18)
+		b.custom_minimum_size = Vector2((BUTTON_SIZE.x - 10.0) / 2.0, BUTTON_SIZE.y)
+		b.pressed.connect(pair[1])
+		row.add_child(b)
+	return row
+
+
+static func _why_no_coop() -> String:
+	if Game.campaign == null:
+		return "Begin a campaign first (New game): you bring your own kit from it."
+	if Game.campaign.is_over():
+		return "Your last march has ended. Begin a new one first."
+	return ""
+
+
+func _ask_host() -> void:
+	var v := _open_overlay("Host co-op", Palette.COLD)
+	v.add_child(UiKit.label("Your friends join your raids, bringing their own kit. The days, quests and factions that move on are yours.", 14, Palette.TEXT_DIM, true))
+	var who := _field_row(v, "Your name", UiKit.field(Net.my_name if Net.my_name != "You" else "", "A name the others see"))
+	var port := _field_row(v, "Port", UiKit.field(str(Net.PORT)))
+	var note := UiKit.label("", 14, Palette.BAD, true)
+	v.add_child(note)
+	var row := UiKit.hbox(10)
+	var go := UiKit.button("Host", Palette.GOOD, 16)
+	go.pressed.connect(func() -> void: note.text = _host(who.text, int(port.text) if port.text.is_valid_int() else Net.PORT))
+	row.add_child(go)
+	var back := UiKit.button("Back", Palette.BORDER, 16)
+	back.pressed.connect(_close_overlay)
+	row.add_child(back)
+	v.add_child(row)
+
+
+func _ask_join() -> void:
+	var v := _open_overlay("Join co-op", Palette.COLD)
+	v.add_child(UiKit.label("You join your host's raids with your own kit, and keep what you carry out. No night passes for you: the days are your host's.", 14, Palette.TEXT_DIM, true))
+	var who := _field_row(v, "Your name", UiKit.field(Net.my_name if Net.my_name != "You" else "", "A name the others see"))
+	var where := _field_row(v, "Host's address", UiKit.field("127.0.0.1", "An address on your network, or the internet"))
+	var port := _field_row(v, "Port", UiKit.field(str(Net.PORT)))
+	_join_note = UiKit.label(Net.note if Net.guesting() else "", 14, Palette.TEXT_DIM, true)
+	v.add_child(_join_note)
+	var row := UiKit.hbox(10)
+	var go := UiKit.button("Join", Palette.GOOD, 16)
+	go.pressed.connect(func() -> void:
+		var why := _join(who.text, where.text.strip_edges(), int(port.text) if port.text.is_valid_int() else Net.PORT)
+		if why != "":
+			_join_note.text = why)
+	row.add_child(go)
+	var back := UiKit.button("Back", Palette.BORDER, 16)
+	back.pressed.connect(func() -> void:
+		if Net.guesting():
+			Net.leave()
+		_close_overlay())
+	row.add_child(back)
+	v.add_child(row)
+
+
+
+func _field_row(v: VBoxContainer, label_text: String, f: LineEdit) -> LineEdit:
+	var row := UiKit.hbox(10)
+	var l := UiKit.label(label_text, 15, Palette.TEXT)
+	l.custom_minimum_size.x = 150
+	row.add_child(l)
+	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(f)
+	v.add_child(row)
+	return f
+
+
+## Hosts, and goes down to the cellar to wait for the others there. Returns why not, or "".
+func _host(player_name: String, port: int) -> String:
+	if _why_no_coop() != "":
+		return _why_no_coop()
+	var why := Net.host(clampi(port, 1024, 65535), player_name)
+	if why == "":
+		Game.continue_campaign()
+	return why
+
+
+## Reaches the host; once welcomed, down to your own cellar (_on_net_changed). Returns why not, or "".
+func _join(player_name: String, address: String, port: int) -> String:
+	if _why_no_coop() != "":
+		return _why_no_coop()
+	return Net.join(address if address != "" else "127.0.0.1", clampi(port, 1024, 65535), player_name)
+
+
+func _on_net_changed() -> void:
+	if _join_note and is_instance_valid(_join_note):
+		_join_note.text = Net.note
+	if Net.guesting() and Net.me >= 0 and is_inside_tree() and not _gone:
+		_gone = true
+		Game.continue_campaign()
 
 
 ## --show=end (with --no-save): a hardcore run fallen to the Host in Dunmere on day 7, in memory.

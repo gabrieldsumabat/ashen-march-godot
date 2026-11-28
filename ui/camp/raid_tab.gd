@@ -116,6 +116,11 @@ func _go_column() -> Control:
 	col.add_child(UiKit.label("At risk: %d silver of kit" % int(camp.loadout.total_value() - camp.loadout.pouch.total_value()), 13, Palette.WARN))
 	if camp.departed:
 		col.add_child(UiKit.label("You have already set out. Start a new game to play again.", 13, Palette.GOOD, true))
+	if Net.guesting():
+		col.add_child(UiKit.label("You are in %s's party: when they go up, you go with them, to the way in they choose." % Net.name_of(0), 14, Palette.COLD, true))
+		return col
+	if Net.hosting():
+		col.add_child(UiKit.label("Your party goes up with you: %s." % (", ".join(Net.lobby.guest_names()) if not Net.lobby.guest_names().is_empty() else "nobody has joined yet"), 13, Palette.COLD, true))
 	var go := UiKit.button("Go up", Palette.EMBER, 20)
 	go.custom_minimum_size.y = 56
 	go.disabled = camp.departed

@@ -306,7 +306,10 @@ func _draw_enemy(font: Font, p: Player) -> void:
 			best = f
 	if best == null:
 		return
-	var faction: String = scene.bridge.faction_of(best)
+	if best is Raider and (best as Raider).avatar_of >= 0:
+		_txt(font, Vector2(size.x * 0.5 - 180, 96), best.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.player((best as Raider).avatar_of))
+		return   # one of your party
+	var faction: String = scene.bridge.faction_of(best) if scene.bridge else str(best.get_meta("faction", ""))
 	var col := Palette.faction(faction)
 	var x := size.x * 0.5 - 180
 	_txt(font, Vector2(x, 96), "%s  ·  %s" % [best.display_name, FactionDb.faction_name(faction)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)

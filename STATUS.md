@@ -55,8 +55,15 @@ and set out when the journey's three needs are met.
   has its picture, drawn as the browser version drew it.
 - **Camp works:** five works to build in the cellar (food goes further, fewer night raids, more
   stash, a herb bed, a workbench) and seven things to make.
-- **Party (co-op):** the session rules for drop-in co-op on the host's session and a validated
-  message format. No network transport yet; the demo runs a party of one through it.
+- **Co-op** (`docs/coop.md`): Host co-op and Join co-op on the main menu, over ENet by address and
+  port (24565). Up to four go up together from the host's camp, or a guest drops in mid-raid at the
+  host's way in. The host's machine runs the raid and every enemy's mind; on a guest's the enemies
+  are puppets moved and posed from the host's stream. Each player is a body on the others'
+  machines (a sash in their colour, their kit, their swings), and the enemy hunts whichever player is
+  nearest, reading their wind-ups. A guest's blow goes to the host's man; a man's blow on a guest
+  goes to that guest's own guard. Containers have one searcher at a time; captives, bodies, the
+  director's news and the clock are shared. Each keeps their own kit and campaign; no night passes
+  for a guest, and a host out first waits for the party.
 - **UI:** colour drives every interaction: green you can, amber at a cost, red you can't, gold
   the story wants it, blue locked. Faction and trader colours on sashes, cards and messages. The
   camp keeps yourself and the stash always in view, with tabs named for what you do: Today (the
@@ -77,7 +84,7 @@ and set out when the journey's three needs are met.
 
 ### Tests
 
-722 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+757 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
@@ -165,7 +172,10 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
   - Hits to the head from behind are brutal (a Host halberdier took 94 health): the arena's
     tuning, not yet checked against raid pacing.
   - No sound for the new UI and props.
-  - Co-op has no network transport yet.
+  - Co-op: each machine's ragdolls fall their own way; a host out first watches from where they
+    left, not from a guest's eyes; fights between parties play in 3D only near a player; tested
+    with two copies on one machine, not yet across a network.
+  - The HUD's hints name the keys as they were made, not as rebound.
 - **Swings:** the sword's `diag_r`, `right` and `right_heavy`, and most other weapons' cuts,
   still use the older pattern, where the blade turns a lot through the cut. The fist turns up to
   39° a frame after the impact on the rebuilt swings. Some wind-ups put a large forearm near the
@@ -190,6 +200,19 @@ the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_
 ```powershell
 & "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path .
 ```
+
+**Co-op on one machine** (two copies; the second keeps its own save, `user://ashen_march_guest.json`):
+
+```powershell
+& "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path . -- --host --name=Hal
+```
+
+```powershell
+& "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path . -- --save=guest --join=127.0.0.1 --name=Wat
+```
+
+Or Host co-op and Join co-op on the main menu. A guest needs a campaign of their own (New game
+first, with `--save=guest`); `--go-up` makes the host go up as soon as someone joins.
 
 **The combat arena** (the old test scene):
 
@@ -234,7 +257,7 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |
 | `--search=<text>` | The traders tab opens searching every trader for that |
 | `--no-save` | Never write the save (captures and checks) |
-| `--settings=<page>`, `--show=new|end` | The main menu opens the settings on a page, the new game's choice, or a hardcore run just fallen (made up, with `--no-save`) |
+| `--settings=<page>`, `--show=new\|end` | The main menu opens the settings on a page, the new game's choice, or a hardcore run just fallen (made up, with `--no-save`) |
 
 **Raid test options** (with `res://scenes/raid.tscn`, which rolls its own raid when run directly,
 as the camp would: RaidLaunch, on your save's campaign):

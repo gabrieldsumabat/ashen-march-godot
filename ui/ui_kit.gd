@@ -61,6 +61,21 @@ static func act(text: String, why: String, accent := Palette.GOOD, px := 13) -> 
 	return b
 
 
+## A line to type in, in the panels' look.
+static func field(text: String, hint := "", px := 15) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.placeholder_text = hint
+	e.add_theme_font_size_override("font_size", px)
+	e.add_theme_color_override("font_color", Palette.TEXT)
+	e.add_theme_color_override("font_placeholder_color", Palette.TEXT_FAINT)
+	e.add_theme_color_override("caret_color", Palette.EMBER)
+	e.add_theme_stylebox_override("normal", panel_style(Palette.BG, Palette.BORDER))
+	e.add_theme_stylebox_override("focus", panel_style(Palette.BG, Palette.EMBER))
+	e.custom_minimum_size = Vector2(220, 36)
+	return e
+
+
 static func hbox(gap := 8) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", gap)

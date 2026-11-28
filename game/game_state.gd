@@ -4,8 +4,10 @@ extends Node
 ## (applies the result, passes the night) and saves.
 ## Options after --: --new-game  --raid-minutes=N (shorter raids for testing)  --seed=N  --no-save
 ##   --all-weapons (one of every weapon in the stash, once, for testing them)
+##   --save=<name> (a save of that name: a second copy of the game on one machine, for co-op)
 
 const SAVE_PATH := "user://ashen_march.json"
+const NAMED_SAVE := "user://ashen_march_%s.json"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
@@ -24,12 +26,17 @@ var raid_minutes := -1.0
 var fixed_seed := -1
 var summary := {}          # what the camp shows after a raid: {"outcome", "lines", "morning"}
 var saving := true         # --no-save: captures and checks never touch the real save
+var save_path := SAVE_PATH
+var guest_men: Array = []  # a guest going up: the host's men already standing (PartyWire.MAN)
 
 
 func _ready() -> void:
 	raid_minutes = Args.number("--raid-minutes")
 	fixed_seed = Args.whole("--seed")
 	saving = not Args.has("--no-save")
+	var named: Variant = PartyWire._clean_id(Args.text("--save"), false)
+	if named != null and str(named) != "":
+		save_path = NAMED_SAVE % named
 	if Args.has("--new-game"):
 		new_game()
 	else:
@@ -56,8 +63,11 @@ func continue_campaign() -> void:
 	get_tree().change_scene_to_file(CAMP_SCENE)
 
 
+## Back to the main menu (out of the party, if you were in one).
 func to_menu() -> void:
 	save()
+	if Net.is_on():
+		Net.leave()
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
@@ -72,15 +82,15 @@ func new_game(mode := RunMode.SOFTCORE) -> void:
 func save() -> void:
 	if not saving or campaign == null:
 		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(campaign.to_dict()))
 
 
 func load_save() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(save_path):
 		return false
-	var text := FileAccess.get_file_as_string(SAVE_PATH)
+	var text := FileAccess.get_file_as_string(save_path)
 	var json := JSON.new()
 	if json.parse(text) != OK or not json.data is Dictionary:
 		return false
@@ -138,6 +148,44 @@ func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") 
 		"fallen": over}
 	raid = null
 	director = null
+	save()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file(MENU_SCENE if over else CAMP_SCENE)
+
+
+## A guest going up with the host's party (Net, RaidSync): the raid as the host sent it (a decoded
+## PartyWire "raid"), with no director here; the host's men come as puppets. Saved as in the ruins
+## first, as going up alone is.
+func join_raid(p: Dictionary) -> bool:
+	ensure_campaign()
+	if campaign.is_over():
+		return false
+	raid = RaidSnapshot.build(p)
+	director = null
+	raid_seed = raid.seed_value
+	guest_men = p.men
+	campaign.loadout.arm_if_bare()
+	campaign.going_up()
+	save()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	get_tree().change_scene_to_file(RAID_SCENE)
+	return true
+
+
+## A guest out of the host's raid: their own campaign takes it (what they carry, their kills and
+## quests, their wounds), but no night passes for them: the day was their host's. Back to their camp,
+## still in the party; a hardcore run that fell goes to the main menu.
+func finish_guest_raid(member: int, outcome: String, exit_id := "", wounds := {}, killed_by := "") -> void:
+	var result := raid.result_for(member, outcome, exit_id)
+	result.killed_by = killed_by if outcome == "died" else ""
+	var lines := campaign.apply_raid_result(result)
+	campaign.take_wounds(wounds, outcome == "died")
+	var over := campaign.is_over()
+	summary = {"outcome": outcome, "map": raid.map.name, "exit": MapDb.exit_def(raid.map_id, exit_id).get("name", "your host's way"),
+		"minutes": result.minutes, "kills": result.kills.size(), "freed": result.freed.size(), "lines": lines,
+		"morning": [] if over else ["No night passes for you: the day was %s's." % Net.name_of(0)], "fallen": over}
+	raid = null
+	guest_men = []
 	save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file(MENU_SCENE if over else CAMP_SCENE)

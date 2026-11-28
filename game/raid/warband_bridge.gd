@@ -12,9 +12,13 @@ extends Node
 ##   - the dead become searchable bodies with what they carried
 ## Above each enemy a pip shows what they know: white unaware, amber watching, red fighting,
 ## green running.
+## In co-op every player is someone to hunt (players: you, and the other players' bodies on the
+## host): a man watches and fights whoever of them is nearest, and a kill counts for whoever struck it.
 
 signal body_dropped(container_id: String)
 signal killed(band: Warband, index: int)
+signal spawned(band: Warband)
+signal kill_made(member: int, kill: Dictionary)   # a player's kill: which party member, {"unit", "faction", "boss"}
 
 const FORMATION := [Vector2(0, 0), Vector2(-1.6, 1.8), Vector2(1.6, 1.8), Vector2(0, 3.4), Vector2(-1.8, 4.2), Vector2(1.8, 4.2), Vector2(0, 5.4)]
 const DISENGAGE_DISTANCE := 32.0
@@ -37,6 +41,8 @@ var scene: RaidScene
 var director: RaidDirector
 var raid: RaidState
 var player: Player
+var players: Array[Fighter] = []   # everyone the enemy hunts: you first, then the other players' bodies (co-op)
+var member_of := Callable()   # (Fighter) -> a player's party member (RaidSync sets it; you alone are 0)
 var brawls: Brawls
 var bodies := {}     # band id -> Array (Raider or null), by member index
 var _dice: Dice
@@ -60,6 +66,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	director = dir
 	raid = raid_state
 	player = you
+	players = [you]
 	_dice = Dice.new(raid.seed_value).fork("bodies")
 	brawls = Brawls.new(self)
 	Raider.tokens.clear()
@@ -87,7 +94,7 @@ func spawn(b: Warband) -> void:
 		if Raider.layout:
 			at = Raider.layout.nearest_walkable(at)   # nobody starts inside a wall
 		var r := Muster.man(b, i, _dice, director.host.kit_stage())
-		r.target = player
+		r.target = nearest_player(_ground(at))
 		r.engaged = false
 		r.role = roles[i]
 		r.friendly = b.faction in director.lets_be
@@ -101,6 +108,7 @@ func spawn(b: Warband) -> void:
 		r.provoked.connect(_on_provoked.bind(b.id))
 		list.append(r)
 	bodies[b.id] = list
+	spawned.emit(b)
 
 
 func _physics_process(dt: float) -> void:
@@ -122,6 +130,8 @@ func _physics_process(dt: float) -> void:
 	if deal:
 		_roles_t = 0.0
 		_sworn_help()
+		if players.size() > 1:
+			_mind_the_nearest()
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
 		if list.is_empty():
@@ -174,7 +184,7 @@ func _deal_roles(b: Warband, list: Array) -> void:
 		var r: Raider = list[i]
 		if r == null or r.dead or not r.engaged:
 			continue
-		var s := r.global_position.distance_to(r.target.global_position if r.target and is_instance_valid(r.target) else player.global_position)
+		var s := r.global_position.distance_to(r.target.global_position if r.target and is_instance_valid(r.target) else nearest_player(r.global_position).global_position)
 		if r.role == "press":
 			s -= 2.5
 		if r.boss_voice:
@@ -240,12 +250,12 @@ func fight_won(b: Warband, since: float, foe_faction := "") -> void:
 		return
 	var centre := Vector3.ZERO
 	for r in list:
-		if r.last_attacker == player and r.global_position.distance_to(player.global_position) < Brawls.PROVOKED_RANGE:
+		if is_player(r.last_attacker) and r.global_position.distance_to(r.last_attacker.global_position) < Brawls.PROVOKED_RANGE:
 			return   # you are in it: they deal with you first
 		centre += r.global_position
 	centre /= list.size()
 	for r in list:
-		r.retarget(player)
+		r.retarget(nearest_player(r.global_position))
 		r.disengage()
 	director.report_engaged(b.id, false)
 	director.after_fight(b, Vector2(centre.x, centre.z), since, 0.0, foe_faction)
@@ -295,11 +305,11 @@ func _watch_for_disengage(b: Warband, list: Array, dt: float) -> void:
 	for r in list:
 		if r and not r.dead:
 			fighting = fighting or r.engaged
-			if r.global_position.distance_to(player.global_position) < DISENGAGE_DISTANCE:
+			if near_a_player(r.global_position, DISENGAGE_DISTANCE):
 				near = true
 	if not fighting:
 		_lost[b.id] = DISENGAGE_AFTER
-	elif near and not player.dead:
+	elif near:
 		_lost[b.id] = 0.0
 		return
 	_lost[b.id] = float(_lost.get(b.id, 0.0)) + dt
@@ -372,7 +382,7 @@ func _blow_horns(dt: float) -> void:
 			h.t = 0.4
 			continue
 		_horns.erase(h)
-		var at: Vector2 = player.map_pos() if r.sees_target else h.at
+		var at: Vector2 = r.target.map_pos() if r.sees_target and is_instance_valid(r.target) else h.at
 		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
 		director.host.horn(int(h.band), at)
 
@@ -479,7 +489,7 @@ func _alert_kin(b: Warband, who: Raider) -> void:
 			continue
 		for r in members(other):
 			if r.global_position.distance_to(who.global_position) < KIN_HEAR:
-				r.come_to_look(player.global_position, 0.8, "huh")
+				r.come_to_look(who.target.global_position if who.target and is_instance_valid(who.target) else nearest_player(who.global_position).global_position, 0.8, "huh")
 
 
 func _on_died(who: Fighter, band_id: int, index: int) -> void:
@@ -487,7 +497,7 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	if b == null:
 		return
 	var at := who.map_pos()
-	var by_player := who.last_attacker == player
+	var by_player := is_player(who.last_attacker)
 	var unit := b.units[index]
 	director.report_death(band_id, index, by_player, at, band_of(who.last_attacker))
 	if b.faction == "host" and not _fallen_first.has(band_id):
@@ -495,7 +505,10 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 		_fallen_first[band_id] = true
 		_raise_horn(null, band_id, at, RaidHost.HORN_AFTER_FALL)
 	if by_player:
-		raid.record_kill(0, unit, b.faction, b.boss_id if index == 0 else "", b.who() if index == 0 and b.leader_rank == "boss" else "")
+		var member: int = member_of.call(who.last_attacker) if member_of.is_valid() else 0
+		var boss := b.boss_id if index == 0 else ""
+		raid.record_kill(member, unit, b.faction, boss, b.who() if index == 0 and b.leader_rank == "boss" else "")
+		kill_made.emit(member, {"unit": unit, "faction": b.faction, "boss": boss})
 	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
 	if not FactionDb.is_beast(unit):
 		_fallen.append({"at": who.global_position, "faction": b.faction, "t": raid.elapsed, "seen": {}})
@@ -546,7 +559,7 @@ func _drop_offstage_dead(b: Warband, list: Array) -> void:
 func _leave(b: Warband, list: Array) -> void:
 	for i in list.size():
 		var r: Raider = list[i]
-		if r and not r.dead and r.global_position.distance_to(player.global_position) > LEAVE_UNSEEN:
+		if r and not r.dead and not near_a_player(r.global_position, LEAVE_UNSEEN):
 			_remove(r)
 			list[i] = null
 
@@ -571,11 +584,72 @@ func _update_pips(b: Warband, list: Array) -> void:
 			state = "breaking"
 		elif r.engaged:
 			# fighting you: red; fighting someone else: amber, an opening
-			state = "hostile" if r.target == player else "wary"
+			state = "hostile" if is_player(r.target) else "wary"
 		elif d < maxf(r.notice_range, 4.0) * 1.8:
 			state = "wary"
 		pip.material_override = Mats.glow(Palette.AWARENESS[state])
 		pip.rotation.y += 0.05
+
+
+# ------------------------------------------------------------------ the players (co-op)
+
+## Whether a fighter is one of the players the enemy hunts (you, or another player's body).
+func is_player(f: Variant) -> bool:
+	return is_instance_valid(f) and f in players
+
+
+## The players still up in the ruins.
+func live_players() -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	for p in players:
+		if is_instance_valid(p) and not p.dead and p.is_inside_tree() and p.visible:
+			out.append(p)
+	return out
+
+
+## The player nearest a place (you, if none is up).
+func nearest_player(at: Vector3) -> Fighter:
+	var best: Fighter = null
+	for p in live_players():
+		if best == null or p.global_position.distance_to(at) < best.global_position.distance_to(at):
+			best = p
+	return best if best else player
+
+
+func near_a_player(at: Vector3, within: float) -> bool:
+	return live_players().any(func(p: Fighter) -> bool: return p.global_position.distance_to(at) < within)
+
+
+## Another player's body joins the hunt (or leaves it): men fighting it turn to whoever is nearest.
+func add_player(f: Fighter) -> void:
+	if not f in players:
+		players.append(f)
+
+
+func remove_player(f: Fighter) -> void:
+	players.erase(f)
+	for list in bodies.values():
+		for r in list:
+			if r and is_instance_valid(r) and r.target == f:
+				r.retarget(nearest_player(r.global_position))
+
+
+## With several players, each man minds whoever of them is nearest: one at his ease watches that
+## one; one fighting turns to another only if the first is gone or the other is much nearer and he
+## is not in the middle of a blow.
+func _mind_the_nearest() -> void:
+	for list in bodies.values():
+		for r in list:
+			if r == null or not is_instance_valid(r) or r.dead:
+				continue
+			var near := nearest_player(r.global_position)
+			if r.target == near or (r.target and is_instance_valid(r.target) and not is_player(r.target)):
+				continue
+			var gone: bool = r.target == null or not is_instance_valid(r.target) or r.target.dead or not r.target.visible
+			if not r.engaged or gone:
+				r.retarget(near)
+			elif r.state != "attack" and near.global_position.distance_to(r.global_position) < 0.6 * r.target.global_position.distance_to(r.global_position):
+				r.retarget(near)
 
 
 ## A party's living bodies.
@@ -610,7 +684,7 @@ func band_of(f: Fighter) -> int:
 
 ## Who struck a man down, as the chronicle names it (Warband.who(), or "player", or "").
 func killer_of(f: Fighter) -> String:
-	if f == player:
+	if is_player(f):
 		return "player"
 	var b := director.band(band_of(f))
 	return b.who() if b else ""
@@ -628,7 +702,7 @@ func _remove(r: Raider) -> void:
 	for list in bodies.values():
 		for other in list:
 			if other and is_instance_valid(other) and other != r and other.target == r:
-				other.retarget(player)
+				other.retarget(nearest_player(other.global_position))
 	_pips.erase(r)
 	r.queue_free()
 
@@ -650,7 +724,7 @@ func _chatter(dt: float) -> void:
 				_chatter_t[r] = left
 				continue
 			_chatter_t[r] = _dice.range_f(CHATTER_EVERY.x, CHATTER_EVERY.y)
-			if r.global_position.distance_to(player.global_position) > 45.0:
+			if not near_a_player(r.global_position, 45.0):
 				continue
 			var mate := _nearest_mate(r, list)
 			if mate and _dice.chance(0.5):

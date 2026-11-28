@@ -33,7 +33,12 @@ const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
 @export var poise := 0.0
 var last_hit_power := 0.0
 var last_attacker: Fighter   # who the last blow came from (for reactions)
+var feint_at := -100.0       # when he last broke off a swing to bait a guard (your feints)
 static var trace := false     # print every event (the arena, and a raid run with --trace)
+## Co-op (RaidSync): told of every blow that lands on anyone here, (fighter, blow, result), so the
+## other machines see it; and of every cry, (fighter, kind).
+static var blow_heard := Callable()
+static var voiced := Callable()
 
 @export var max_health := 100.0
 @export var max_stamina := GuardRules.BREATH   # shallow, so every swing, block and shove bites
@@ -138,6 +143,13 @@ func facing() -> Vector3:
 ## "hit". A crushing blow (an enemy's flared heavy), blocked, breaks the guard; landed, it knocks
 ## the wind out of you. Either way: no breath, staggering back.
 func receive_blow(blow: Blow) -> String:
+	var result := _receive(blow)
+	if blow_heard.is_valid() and result != "miss":
+		blow_heard.call(self, blow, result)
+	return result
+
+
+func _receive(blow: Blow) -> String:
 	if dead or iframes > 0.0:
 		return "miss"
 	last_attacker = blow.from
@@ -268,6 +280,8 @@ func _through_armour(part: String, amount: float, kind: String, quiet: bool, pen
 ## A cry, a grunt, a shout (SoundBook.voice_line), in this man's own voice.
 func voice(kind: String, volume_db := 0.0) -> void:
 	Sounds.voice(get_parent(), speaker, kind, global_position + Vector3.UP * 1.6, boss_voice, volume_db)
+	if voiced.is_valid():
+		voiced.call(self, kind)
 
 
 ## Footfalls on whatever is underfoot, quicker and longer the faster he goes.
@@ -402,6 +416,27 @@ func seen_mult() -> float:
 ## Whether his blows pass through another, as through his own side: no friendly fire.
 func spares(other: Fighter) -> bool:
 	return other == self or other.team == team
+
+
+## Whether he stands with the players (you, and in co-op the others): whom the enemy hunts, lets be
+## or reads the swings of.
+func is_player_side() -> bool:
+	return team == "player"
+
+
+func is_crouched() -> bool:
+	return false
+
+
+## A swing of his that another man can see coming, while it winds up: {"id": which swing, "left":
+## seconds until it falls, "reach": how far it reaches as he holds it}; {} when there is none.
+func swing_seen() -> Dictionary:
+	return {}
+
+
+## Whether he is anywhere in a swing (winding up, striking, recovering): busy, and open.
+func in_a_swing() -> bool:
+	return false
 
 
 ## The shield on his arm, if his weapon leaves a hand free for it (Loadout.shield_with).

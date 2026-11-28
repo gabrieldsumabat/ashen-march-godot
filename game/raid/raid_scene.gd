@@ -20,6 +20,10 @@ var hud: RaidHud
 var loot: InventoryScreen
 var ui_layer: CanvasLayer
 var _pause: PauseMenu
+var sync: RaidSync         # co-op (Net on): the raid kept in step with the other machines
+var waiting := false       # the host is out and their party is not: the raid runs on until it is
+var me := 0                # your party member id (0 alone or hosting)
+var _searched_here := {}   # a guest: containers you have gone through yourself (your eye for them)
 var vitals := Vitals.new()
 var using := {}            # an item being used: {"item", "grid", "t", "dur", "health"}
 var props := {}            # container id -> ContainerProp
@@ -47,13 +51,17 @@ var _test_hurt := false
 var _test_map := false
 var _test_free := false
 var _test_pause := false
+var _test_swing := false
+var _test_watch := false
+var _swing_t := 0.0
 
 
 ## For captures and checks: --at=x,z puts you somewhere, --face=degrees turns you,
 ## --open=<id>|kit|body opens a container (or your kit, or a knight's body dropped beside you), --hurt
 ## wounds you, --still keeps the player out of the input loop (the camera holds still for the shot),
 ## --trace prints every party every five seconds, --smite fells the nearest enemy every 4 s, --map
-## opens the map, --free cuts the nearest captive loose, --pause opens the Esc menu.
+## opens the map, --free cuts the nearest captive loose, --pause opens the Esc menu; in co-op --watch
+## turns you to the nearest other player and --swing strikes every second and a half (with --still).
 func _read_test_args() -> void:
 	_test_at = Args.vec2("--at")
 	_test_face = Args.number("--face", 0.0)
@@ -67,11 +75,14 @@ func _read_test_args() -> void:
 	_test_map = Args.has("--map")
 	_test_free = Args.has("--free")
 	_test_pause = Args.has("--pause")
+	_test_swing = Args.has("--swing")
+	_test_watch = Args.has("--watch")
 
 
 func _ready() -> void:
 	Game.ensure_campaign()
 	camp = Game.campaign
+	me = Net.me if Net.is_on() else 0
 	if Game.raid == null:
 		_roll_own_raid()
 	raid = Game.raid
@@ -85,10 +96,11 @@ func _ready() -> void:
 	_place_exits()
 	_place_captives()
 	_spawn_player()
-	bridge = WarbandBridge.new()
-	add_child(bridge)
-	bridge.setup(self, director, raid, player)
-	bridge.body_dropped.connect(_on_body_dropped)
+	if director:
+		bridge = WarbandBridge.new()
+		add_child(bridge)
+		bridge.setup(self, director, raid, player)
+		bridge.body_dropped.connect(_on_body_dropped)
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
 	hud = RaidHud.new()
@@ -102,6 +114,8 @@ func _ready() -> void:
 	_start_sound()
 	_apply_sky()
 	_apply_test_args()
+	if Net.is_on():
+		sync = RaidSync.attach(self)
 
 
 ## What the test options ask for once the raid stands (_read_test_args).
@@ -211,6 +225,8 @@ func _spawn_player() -> void:
 	player.global_position = ground(at.x, at.y) + Vector3(0, 0.2, 0)
 	var hub: Vector2 = raid.map.anchors.hub
 	player.yaw = atan2(-(hub.x - at.x), -(hub.y - at.y))
+	if me > 0:   # a party comes in side by side, not in one spot
+		player.global_position += Basis(Vector3.UP, player.yaw) * Vector3(1.4 * me, 0, 0)
 	var rig := camp.loadout.weapon_rig()
 	player.equip(rig if rig != "" else "axe", camp.loadout.weapon_model())
 	player.armor = "none"   # a body takes blows part by part, through what is worn on each (Fighter.worn)
@@ -246,22 +262,18 @@ func _opening_lines() -> void:
 func _physics_process(dt: float) -> void:
 	if ending != "":
 		_end_t += dt
-		if _end_t >= END_DELAY:
-			var outcome := ending
-			ending = "done"
-			Game.finish_raid(outcome, extract_exit, player.body.fractions(), bridge.killer_of(player.last_attacker) if outcome == "died" else "")
+		if waiting:
+			if sync.guests_up():
+				_advance_world(dt)
+			else:
+				_end_raid()
+		elif _end_t >= END_DELAY and ending != "done":
+			if sync and sync.host and sync.guests_up():
+				_wait_for_party()
+			else:
+				_end_raid()
 		return
-	raid.advance(dt)
-	var me: Array[Vector2] = [player.map_pos()]
-	director.host.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
-	director.tick(dt, me)
-	for e in director.drain_events():
-		hud.say(e.text, e.severity, e.faction)
-		if _trace:
-			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
-	for b in director.drain_new_bands():
-		bridge.spawn(b)
-		_herald(b)
+	_advance_world(dt)
 	vitals.tick(dt * (2.0 if player.sprinting else 1.0), player.body.ruined("belly"))
 	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.recovery(player.load_kg)
 	player.max_stamina = player.full_breath * vitals.breath_cap_mult()   # starving: half your breath
@@ -277,6 +289,8 @@ func _physics_process(dt: float) -> void:
 		_each_second()
 	_update_target()
 	_update_extraction(dt)
+	if _test_swing or _test_watch:
+		_test_party(dt)
 	if player.dead:
 		_finish("died")
 	elif raid.is_over():
@@ -284,6 +298,83 @@ func _physics_process(dt: float) -> void:
 		player.dead = true
 		player.on_death(null)
 		_finish("died")
+
+
+## --watch and --swing (co-op captures): look at the nearest other player; strike now and then.
+func _test_party(dt: float) -> void:
+	if _test_watch and sync:
+		var near: Raider = null
+		for r: Raider in sync.avatars.values():
+			if is_instance_valid(r) and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
+				near = r
+		if near:
+			player.bot_look_at = near.global_position + Vector3.UP * 1.3
+			player.bot_has_look = true
+	if _test_swing:
+		_swing_t += dt
+		if _swing_t >= 1.5:
+			_swing_t = 0.0
+			player.press_attack()
+			get_tree().create_timer(0.08).timeout.connect(player.release_attack)
+
+
+## The clock, and the director and its parties (on the host, or alone; a guest's men are the host's).
+func _advance_world(dt: float) -> void:
+	raid.advance(dt)
+	if director == null:
+		return
+	director.host.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
+	var spots: Array[Vector2] = [player.map_pos()]
+	if sync:
+		spots = sync.player_spots()
+	director.tick(dt, spots)
+	for e in director.drain_events():
+		hud.say(e.text, e.severity, e.faction)
+		if sync:
+			Net.to_guests("say", {"text": str(e.text), "sev": str(e.severity), "faction": str(e.faction)})
+		if _trace:
+			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
+	for b in director.drain_new_bands():
+		bridge.spawn(b)
+		_herald(b)
+
+
+## The raid is over for you: home to the camp (or, a guest, to your own camp).
+func _end_raid() -> void:
+	var outcome := ending
+	ending = "done"
+	waiting = false
+	var killer := _killer_of_you() if outcome == "died" else ""
+	if sync and not sync.host:
+		Game.finish_guest_raid(me, outcome, extract_exit, player.body.fractions(), killer)
+	else:
+		Game.finish_raid(outcome, extract_exit, player.body.fractions(), killer)
+
+
+## Who killed you, as the chronicle names them (on a guest, the side of the host's man).
+func _killer_of_you() -> String:
+	if bridge:
+		return bridge.killer_of(player.last_attacker)
+	if player.last_attacker and is_instance_valid(player.last_attacker):
+		return str(player.last_attacker.get_meta("faction", ""))
+	return ""
+
+
+## The host is out but their party is not: the raid runs on, unseen by the enemy, until they are.
+func _wait_for_party() -> void:
+	waiting = true
+	if bridge:
+		bridge.remove_player(player)
+	player.visible = false
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	hud.say("You are out, but your party is still in the ruins. The raid runs on until they are out.", "info", "")
+
+
+## A guest whose host has gone: you make your way home with what you carry.
+func host_gone() -> void:
+	if ending == "":
+		hud.say("Your host is gone. You make your way home with what you carry.", "threat", "")
+		_finish("left")
 
 
 func _each_second() -> void:
@@ -302,7 +393,7 @@ func _each_second() -> void:
 	if here != zone:
 		zone = here
 		if here != "":
-			var first := raid.record_visit(0, here)
+			var first := raid.record_visit(me, here)
 			var name := MapDb.zone_name(raid.map_id, here)
 			if visit_targets.has(here) and first:
 				hud.say("You stand in %s. A quest wanted you here." % name, "quest", "")
@@ -321,6 +412,8 @@ func _tell_vitals() -> void:
 
 ## --trace: one line per party every five seconds, for checking the director from the console.
 func _print_trace() -> void:
+	if director == null:
+		return
 	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
 	for b in director.bands:
 		if b.is_gone():
@@ -447,7 +540,7 @@ func _pause_menu() -> void:
 		return
 	player.frozen = true
 	player.raise_guard(false)
-	_pause = PauseMenu.open(ui_layer, true, Game.party.size() <= 1)
+	_pause = PauseMenu.open(ui_layer, true, not Net.is_on())
 	_pause.resumed.connect(func() -> void:
 		_pause = null
 		if ending == "" and not loot.visible:
@@ -456,6 +549,12 @@ func _pause_menu() -> void:
 
 
 func _interact() -> void:
+	if sync and not sync.host:
+		if target.kind == "captive":
+			sync.ask_free(target.id)
+		else:
+			sync.ask_open(target.id)   # the host's raid says whether it is yours to search (opened_by_host)
+		return
 	if target.kind == "captive":
 		_free_captive(target.id)
 		return
@@ -507,10 +606,12 @@ func _open_window(c: RaidContainer) -> void:
 
 func _on_loot_closed(c: RaidContainer) -> void:
 	_refresh_gear()
-	if c and c.kind != "body" and c.grid.count("gilded_casket") == 0 and camp.loadout.all_items().any(func(it: Item) -> bool: return it.id == "gilded_casket"):
+	if bridge and c and c.kind != "body" and c.grid.count("gilded_casket") == 0 and camp.loadout.all_items().any(func(it: Item) -> bool: return it.id == "gilded_casket"):
 		bridge.casket_lifted(player.map_pos())
+	if c and sync and not sync.host:
+		sync.closed(c)
 	if c:
-		raid.release_container(c.id, 0)
+		raid.release_container(c.id, me)
 		if props.has(c.id):
 			(props[c.id] as ContainerProp).refresh(c, wanted)
 	player.frozen = false
@@ -594,8 +695,29 @@ func _on_wounded(part: String, what: String) -> void:
 
 
 func _free_captive(key: String) -> void:
+	if free_captive_for(key, me) and sync:
+		Net.to_guests("freed", {"captive": key, "by": me})
+
+
+## A captive cut loose by a party member (you, or on the host a guest): he runs for the nearest way
+## out. Returns true if he was still held.
+func free_captive_for(key: String, member: int) -> bool:
 	var c: Dictionary = raid.captives.get(key, {})
-	if c.is_empty() or not raid.free_captive(key, 0):
+	if c.is_empty() or not raid.free_captive(key, member):
+		return false
+	_runs_for_it(key, member)
+	return true
+
+
+## A guest hears that a captive was cut loose (by them, or by another).
+func captive_freed(key: String, by: int) -> void:
+	if raid.captives.has(key) and raid.free_captive(key, by):
+		_runs_for_it(key, by)
+
+
+func _runs_for_it(key: String, by: int) -> void:
+	var c: Dictionary = raid.captives.get(key, {})
+	if not captive_props.has(key) or not is_instance_valid(captive_props[key]):
 		return
 	var cp: CaptiveProp = captive_props[key]
 	var exit := _nearest_exit_pos(cp.global_position)
@@ -603,7 +725,10 @@ func _free_captive(key: String) -> void:
 	for p in MapDb.layout(raid.map_id).path(Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):
 		route.append(ground(p.x, p.y))
 	cp.free_and_run(route)
-	hud.say("%s is free and running for the way out. Get out alive yourself to bring them home." % c.name, "quest", "")
+	if by == me:
+		hud.say("%s is free and running for the way out. Get out alive yourself to bring them home." % c.name, "quest", "")
+	else:
+		hud.say("%s cut %s loose." % [Net.name_of(by), c.name], "quest", "")
 
 
 ## A party coming in by a road is heard from that road, so you know which way trouble is coming:
@@ -612,16 +737,20 @@ const HERALD_REACH := 220.0
 
 
 func _herald(b: Warband) -> void:
-	var at := ground(b.pos.x, b.pos.y) + Vector3.UP * 1.6
-	match b.faction:
+	herald_at(b.faction, b.pos, b.id)
+
+
+func herald_at(faction: String, pos: Vector2, voice_id: int) -> void:
+	var at := ground(pos.x, pos.y) + Vector3.UP * 1.6
+	match faction:
 		"host", "order":
 			Sounds.at(self, "horn", at, 2.0, HERALD_REACH)
 		"beasts":
 			Sounds.at(self, "howl", at, 0.0, HERALD_REACH)
 		_:
-			Sounds.voice(self, b.id, "call", at, false, 4.0, HERALD_REACH)
+			Sounds.voice(self, voice_id, "call", at, false, 4.0, HERALD_REACH)
 			get_tree().create_timer(1.1).timeout.connect(func() -> void:
-				Sounds.voice(self, b.id + 1, "laugh", at + Vector3(1.5, 0, 0), false, 2.0, HERALD_REACH))
+				Sounds.voice(self, voice_id + 1, "laugh", at + Vector3(1.5, 0, 0), false, 2.0, HERALD_REACH))
 
 
 func _nearest_exit_pos(from: Vector3) -> Vector3:
@@ -639,6 +768,36 @@ func _on_body_dropped(container_id: String) -> void:
 	var c := raid.container(container_id)
 	if c:
 		_add_prop(c, false)
+
+
+# ------------------------------------------------------------------ co-op (RaidSync)
+
+## A container changed elsewhere (a guest searched it, or the host told a guest of it).
+func refresh_prop(container_id: String) -> void:
+	var c := raid.container(container_id)
+	if c and props.has(container_id):
+		(props[container_id] as ContainerProp).refresh(c, wanted)
+
+
+## A body the host dropped, on a guest's machine.
+func add_body_prop(c: RaidContainer) -> void:
+	if not props.has(c.id):
+		_add_prop(c, false)
+
+
+## A guest: the host has given you the container to search (with a key turned in its lock).
+func opened_by_host(container_id: String, used_key: String) -> void:
+	var c := raid.container(container_id)
+	if c == null or ending != "" or player.dead:
+		return
+	if used_key != "" and camp.loadout.use_key(used_key):
+		hud.say("The %s turns, and stays in the lock." % ItemDb.display_name(used_key), "info", "")
+		Sounds.flat(self, "lock", -4.0)
+	c.claimed_by = me
+	if not _searched_here.has(container_id):
+		_searched_here[container_id] = true
+		_search_first(c)
+	_search(c)
 
 
 # ------------------------------------------------------------------ getting out
@@ -672,6 +831,8 @@ func _finish(outcome: String) -> void:
 	if ending != "":
 		return
 	ending = outcome
+	if sync:
+		sync.tell_out(outcome, extract_exit)
 	Sounds.music(self, "sting_out" if outcome == "extracted" else "sting_dead", -4.0)
 	_end_t = 0.0
 	player.frozen = true

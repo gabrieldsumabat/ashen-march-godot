@@ -158,6 +158,10 @@ func _animate(dt: float) -> void:
 # ------------------------------------------------------------------ the brain
 
 func _physics_process(dt: float) -> void:
+	if puppet:
+		_puppet_step(dt)
+		_animate(dt)
+		return
 	if dead:
 		return
 	tick_fighter(dt)
@@ -255,7 +259,7 @@ func _close_in(dir: Vector3, dist: float, dt: float) -> void:
 static func _busy(t: Fighter) -> bool:
 	if t.stagger_t > 0.0 or t.stumble_t > 0.0:
 		return true
-	return t is Player and (t as Player).phase != Player.Phase.READY
+	return t != null and t.in_a_swing()
 
 
 func _bite() -> void:
@@ -279,9 +283,9 @@ func _run_off(dt: float) -> void:
 ## Its nose: a man bleeding is smelt from further than he can be seen.
 func _sense(dt: float) -> void:
 	super._sense(dt)
-	if engaged or target == null or not is_instance_valid(target) or not (target is Player):
+	if engaged or target == null or not is_instance_valid(target) or not target.is_player_side():
 		return
-	var body := (target as Player).body
+	var body := target.body
 	if body == null or (body.light.is_empty() and body.heavy.is_empty()):
 		return
 	if global_position.distance_to(target.global_position) <= SCENT_RANGE:
@@ -384,3 +388,5 @@ func voice(kind: String, volume_db := 0.0) -> void:
 	var cry := str(CRIES.get(kind, ""))
 	if cry != "":
 		Sounds.at(get_parent(), cry, global_position + Vector3.UP * 0.6, volume_db - 2.0, 45.0)
+	if voiced.is_valid():
+		voiced.call(self, kind)

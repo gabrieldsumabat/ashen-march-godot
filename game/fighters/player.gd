@@ -191,7 +191,6 @@ var attack_held := false
 var released_early := false
 var buffer_t := 0.0
 var hits_this_swing := 0
-var feint_at := -100.0
 var ready_pose := {"pos": Vector3(0.27, -0.3, -0.42), "dir": Vector3(-0.25, 0.85, -0.35)}
 var guard_pose := {"pos": Vector3(0.02, -0.12, -0.42), "dir": Vector3(-0.97, 0.22, -0.1)}
 var pose_from := {}
@@ -348,6 +347,24 @@ func cheats_death() -> bool:
 
 func seen_mult() -> float:
 	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0)
+
+
+func is_crouched() -> bool:
+	return crouching
+
+
+func is_player_side() -> bool:
+	return true
+
+
+func in_a_swing() -> bool:
+	return phase != Phase.READY
+
+
+func swing_seen() -> Dictionary:
+	if phase != Phase.WINDUP:
+		return {}
+	return {"id": swing.hash(), "left": float(swing.get("windup", 0.0)) - phase_t, "reach": float(wdef.get("view_reach", 2.2))}
 
 
 ## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing

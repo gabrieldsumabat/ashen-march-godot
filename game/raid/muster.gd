@@ -49,19 +49,94 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 		r.T["feint"] = float(s.feint)
 		r.parry_skill = minf(0.9, r.parry_skill + float(s.parry))
 		r.pace *= float(s.pace)
-	GangLooks.mark(r, b.style)
-	if b.faction == "order":
-		GangLooks.surcoat(r)
-	if b.faction == "mamluks":
-		GangLooks.turban(r)
 	var guard_bonus := float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0))
 	if guard_bonus > 0.0:
 		r.skill = minf(0.95, r.skill + guard_bonus)
 		r.parry_skill = minf(0.9, r.parry_skill + guard_bonus)
+	look(r, b.faction, b.style)
+
+
+## What marks a man as his side's: his gang's mark, the Order's surcoat, a Mamluk's turban, a war
+## hound's collar, and the sash of his side (his gang's colour for bandits).
+static func look(r: Raider, faction: String, style: String) -> void:
+	GangLooks.mark(r, style)
+	if faction == "order":
+		GangLooks.surcoat(r)
+	if faction == "mamluks":
+		GangLooks.turban(r)
 	if r is Wolf:
-		if b.faction != "beasts":
-			(r as Wolf).collar(Palette.faction(b.faction))   # a war hound wears its side's collar
+		if faction != "beasts":
+			(r as Wolf).collar(Palette.faction(faction))   # a war hound wears its side's collar
 		return
-	var sash := Mats.flat(GangStyles.colour(b.style) if b.style != "" else Palette.faction(b.faction))
-	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), sash, Vector3(0, -0.02, 0), Blocky._front(r.skel))
-	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), sash, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
+	sash(r, GangStyles.colour(style) if style != "" else Palette.faction(faction))
+
+
+static func sash(r: Raider, colour: Color) -> void:
+	var cloth := Mats.flat(colour)
+	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), cloth, Vector3(0, -0.02, 0), Blocky._front(r.skel))
+	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), cloth, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
+
+
+# ------------------------------------------------------------------ co-op (RaidSync)
+
+## A man as the wire carries him (PartyWire.MAN): enough to give him the same body on a guest's
+## machine. net_id: the band's id times 16 and his place in it (RaidSync.man_id).
+static func describe(r: Raider, b: Warband, i: int, net_id: int) -> Dictionary:
+	var g := PartyWire.gear_out(r.kit)
+	return {"id": net_id, "kind": r.kind, "slots": g.slots, "kit": g.kit, "shirt": _rgba(r.shirt), "paint": _rgba(r.shield_paint),
+		"mark": r.shield_mark, "team": r.team, "name": r.display_name, "style": b.style, "faction": b.faction,
+		"rank": b.leader_rank if i == 0 else "", "x": r.global_position.x, "z": r.global_position.z, "yaw": r.rotation.y}
+
+
+## The host's man on a guest's machine: the same kind, kit and colours, with no mind of his own.
+## Add him to the scene, then dress_puppet.
+static func puppet(d: Dictionary) -> Raider:
+	var r: Raider = Wolf.new() if FactionDb.is_beast(str(d.kind)) else Raider.new()
+	r.kind = str(d.kind)
+	r.kit = PartyWire.gear_in(d.slots, d.kit)
+	r.shirt = _colour(d.shirt)
+	r.shield_paint = _colour(d.paint)
+	r.shield_mark = str(d.mark)
+	r.team = str(d.team)
+	r.puppet = true
+	r.net_id = int(d.id)
+	r.engaged = false
+	return r
+
+
+## A puppet in the scene: his name, the voice the host gave him, his side's looks.
+static func dress_puppet(r: Raider, d: Dictionary) -> void:
+	if str(d.name) != "":
+		r.display_name = str(d.name)
+	r.speaker = hash([int(d.id) / 16, int(d.id) % 16])
+	r.boss_voice = str(d.rank) == "boss"
+	r.set_meta("faction", str(d.faction))
+	look(r, str(d.faction), str(d.style))
+
+
+## Another player's body: a man in their kit (Loadout slot -> Item), with a sash in their colour.
+## Add it to the scene, then dress_avatar.
+static func avatar(member: int, kit: Dictionary) -> Raider:
+	var r := Raider.new()
+	r.kind = "raider"
+	r.kit = kit
+	r.team = "player"
+	r.puppet = true
+	r.avatar_of = member
+	r.net_id = -(member + 1)
+	r.engaged = false
+	return r
+
+
+static func dress_avatar(r: Raider, player_name: String) -> void:
+	r.display_name = player_name
+	r.speaker = 3 + r.avatar_of
+	sash(r, Palette.player(r.avatar_of))
+
+
+static func _rgba(c: Color) -> Array:
+	return [c.r, c.g, c.b, c.a]
+
+
+static func _colour(v: Array) -> Color:
+	return Color(float(v[0]), float(v[1]), float(v[2]), float(v[3])) if v.size() >= 4 else Color(0, 0, 0, 0)

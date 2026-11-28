@@ -65,6 +65,12 @@ func _ready() -> void:
 	_toast = UiKit.label("", 15, Palette.TEXT_DIM)
 	root.add_child(_toast)
 	refresh()
+	Net.changed.connect(func() -> void:
+		if is_inside_tree():
+			refresh())
+	if Args.has("--go-up") and Net.hosting():
+		Net.joined.connect(func(_m: int) -> void:
+			get_tree().create_timer(1.5).timeout.connect(func() -> void: Game.begin_raid(RaidTab.map_id if RaidTab.map_id != "" else MapDb.built()[0], RaidTab.start_id if RaidTab.start_id != "" else str(MapDb.get_map(MapDb.built()[0]).starts[0].id))))
 	if not Game.summary.is_empty():
 		show_summary(Game.summary)
 		Game.summary = {}
@@ -141,6 +147,8 @@ func _build_bar() -> void:
 			ready += 1
 	_stat("wheel", "Journey %d/%d" % [ready, r.size()], Palette.meter(ready / float(r.size())), "What the road south still needs: see Today.")
 	_bar.add_child(UiKit.spacer())
+	if Net.is_on():
+		_party_bar()
 	var wait := UiKit.button("Wait a day", Palette.TEXT_DIM, 13)
 	wait.tooltip_text = "Stay in the cellar. Everyone still eats."
 	wait.pressed.connect(func() -> void:
@@ -150,6 +158,25 @@ func _build_bar() -> void:
 	menu.tooltip_text = "The main menu: settings, a new game, quitting. The campaign is saved."
 	menu.pressed.connect(Game.to_menu)
 	_bar.add_child(menu)
+
+
+## Co-op: who is in the party (each in their colour), and leaving it.
+func _party_bar() -> void:
+	var names := PackedStringArray()
+	for m in Net.roster:
+		names.append(str(m.name))
+	var text := ("Hosting · " if Net.hosting() else "Party · ") + (" · ".join(names) if not names.is_empty() else Net.note)
+	if Net.hosting() and Net.lobby.guest_names().is_empty():
+		text = "Hosting · waiting for the others (%s)" % Net.note.trim_suffix(".").to_lower()
+	var l := UiKit.label(text, 14, Palette.COLD)
+	l.tooltip_text = "Co-op: your party goes up together. The host's days, quests and factions move on; each keeps their own kit."
+	l.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bar.add_child(l)
+	var leave := UiKit.button("Leave the party", Palette.TEXT_DIM, 13)
+	leave.pressed.connect(func() -> void:
+		Net.leave()
+		refresh())
+	_bar.add_child(leave)
 
 
 ## How the larder works and how it is built up: Maud's Pot in the cellar.
@@ -251,8 +278,13 @@ func _close_button(v: VBoxContainer, text := "Carry on") -> void:
 
 
 func show_summary(s: Dictionary) -> void:
-	var lived: bool = s.outcome == "extracted"
-	var v := _open_overlay("You got out by %s" % s.exit if lived else "You fell in %s" % s.map, Palette.GOOD if lived else Palette.BAD)
+	var lived: bool = s.outcome != "died"
+	var title := "You fell in %s" % s.map
+	if s.outcome == "extracted":
+		title = "You got out by %s" % s.exit
+	elif s.outcome == "left":
+		title = "You made your way home from %s" % s.map
+	var v := _open_overlay(title, Palette.GOOD if lived else Palette.BAD)
 	var facts := UiKit.hbox(20)
 	facts.add_child(_fact("hourglass", "%.0f min" % s.minutes, Palette.TEXT))
 	facts.add_child(_fact("skull", "%d felled" % s.kills, Palette.TEXT))

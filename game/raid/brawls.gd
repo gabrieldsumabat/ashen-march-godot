@@ -83,14 +83,14 @@ func _keep_going() -> void:
 			continue
 		var foes_left := false
 		for r in bridge.members(band):
-			if r.last_attacker == bridge.player and r.target != bridge.player and r.global_position.distance_to(bridge.player.global_position) < PROVOKED_RANGE:
-				r.retarget(bridge.player)
+			if bridge.is_player(r.last_attacker) and r.target != r.last_attacker and r.global_position.distance_to(r.last_attacker.global_position) < PROVOKED_RANGE:
+				r.retarget(r.last_attacker)
 				continue
-			if r.target == bridge.player:
+			if bridge.is_player(r.target):
 				continue
 			if r.target == null or not is_instance_valid(r.target) or r.target.dead:
 				var foe := _nearest_foe(r, band)
-				r.retarget(foe if foe else bridge.player)
+				r.retarget(foe if foe else bridge.nearest_player(r.global_position))
 				if foe:
 					foes_left = true
 			else:
@@ -129,6 +129,6 @@ func _closest(a: Warband, b: Warband) -> float:
 
 func _near_player(band: Warband) -> bool:
 	for r in bridge.members(band):
-		if r.global_position.distance_to(bridge.player.global_position) < NEAR_PLAYER:
+		if bridge.near_a_player(r.global_position, NEAR_PLAYER):
 			return true
 	return false
