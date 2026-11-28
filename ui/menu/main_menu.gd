@@ -1,15 +1,23 @@
 class_name MainMenu
 extends Control
 ## Where the game opens, before the camp: the name over the cellar's embers, and Continue (when
-## there is a campaign to go back to), New game, Settings and Quit.
-## For captures: --settings=<page> opens the settings on that page (sound, view, keys, display).
+## there is a campaign to go back to), New game (softcore or hardcore, RunMode), Settings and Quit.
+## A hardcore run that has fallen is remembered here instead of continued, and the menu tells how
+## it ended when it has just fallen.
+## For captures: --settings=<page> opens the settings on that page (sound, view, keys, display);
+## --show=new opens the new game's choice; --show=end shows a hardcore run just fallen (made up, in
+## memory only).
 
 const BUTTON_SIZE := Vector2(340, 54)
+const CARD_SIZE := Vector2(300, 160)
 
 var _overlay: Control
+var _mode := RunMode.SOFTCORE    # the run a new game would be
 
 
 func _ready() -> void:
+	if Args.text("--show") == "end" and not Game.saving:
+		_fall_for_the_capture()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -36,7 +44,9 @@ func _ready() -> void:
 	var buttons := UiKit.vbox(10)
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
-	if Game.campaign:
+	if Game.campaign and Game.campaign.is_over():
+		buttons.add_child(_memorial(Game.campaign))
+	elif Game.campaign:
 		var go_on := _button(buttons, "Continue", Palette.GOOD, Game.continue_campaign)
 		go_on.tooltip_text = "Back to the cellar."
 		var where := UiKit.label(_campaign_line(Game.campaign), 14, Palette.TEXT_DIM)
@@ -49,6 +59,52 @@ func _ready() -> void:
 	if Args.given("--settings"):
 		open_settings()
 		(_overlay as SettingsScreen)._show(Args.text("--settings"))
+	if Game.summary.get("fallen", false):
+		show_the_end(Game.summary)
+		Game.summary = {}
+	if Args.text("--show") == "new":
+		_ask_new_game()
+
+
+## --show=end (with --no-save): a hardcore run fallen to the Host in Dunmere on day 7, in memory.
+func _fall_for_the_capture() -> void:
+	var c := Campaign.new_game(5, RunMode.HARDCORE)
+	c.day = 7
+	var r := RaidResult.new()
+	r.map_id = "dunmere"
+	r.outcome = "died"
+	r.killed_by = "host"
+	Game.campaign = c
+	Game.summary = {"fallen": true, "lines": c.apply_raid_result(r)}
+
+
+## A hardcore run that fell: where, when and to whom, and what it came to.
+static func _memorial(c: Campaign) -> Control:
+	var p := UiKit.panel(Palette.PANEL, Palette.BAD.darkened(0.3))
+	p.custom_minimum_size.x = BUTTON_SIZE.x
+	var v := UiKit.vbox(4)
+	p.add_child(v)
+	var head := UiKit.hbox(6)
+	head.add_child(Icons.Glyph.new("skull", Palette.BAD, 18))
+	head.add_child(UiKit.label("Your last march (hardcore)", 15, Palette.BAD))
+	v.add_child(head)
+	var l := UiKit.label(RunMode.epitaph(c), 14, Palette.TEXT_DIM, true)
+	l.custom_minimum_size.x = BUTTON_SIZE.x - 20.0
+	v.add_child(l)
+	return p
+
+
+## How the march ended, just after a hardcore run falls.
+func show_the_end(s: Dictionary) -> void:
+	var v := _open_overlay("Your march ends", Palette.BAD)
+	v.add_child(UiKit.label(RunMode.epitaph(Game.campaign), 16, Palette.TEXT, true))
+	for line in s.get("lines", []):
+		v.add_child(UiKit.label(str(line), 14, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label("Maud and the others wait in the cellar a few days more. Then they take what is left and go south without you.", 15, Palette.TEXT_DIM, true))
+	var done := UiKit.button("So it ends", Palette.BAD, 16)
+	done.pressed.connect(_close_overlay)
+	v.add_child(done)
+	_focus(done)
 
 
 func open_settings() -> void:
@@ -58,9 +114,9 @@ func open_settings() -> void:
 	add_child(_overlay)
 
 
-## What the campaign waiting for you is: its day, its silver, its mouths.
+## What the campaign waiting for you is: its day, its silver, its mouths, how hard it is.
 static func _campaign_line(c: Campaign) -> String:
-	return "Day %d · %d silver · %d mouths" % [c.day, c.coin, c.mouths()]
+	return "Day %d · %d silver · %d mouths · %s" % [c.day, c.coin, c.mouths(), RunMode.NAMES[c.mode]]
 
 
 ## Keys and pads start on this button (once the menu stands in the scene).
@@ -82,22 +138,55 @@ func _button(parent: Control, text: String, accent: Color, on_press: Callable) -
 	return b
 
 
-## A new campaign at once, or, with one already under way, after saying what is lost.
+## A new campaign: softcore or hardcore (RunMode), and what is lost if one is under way.
 func _ask_new_game() -> void:
-	if Game.campaign == null:
-		Game.start_new_game()
-		return
-	var v := _open_overlay("Start a new campaign?", Palette.BAD)
-	v.add_child(UiKit.label("The campaign you have now (%s) will be lost." % _campaign_line(Game.campaign), 15, Palette.TEXT, true))
+	var v := _open_overlay("A new campaign", Palette.EMBER)
+	v.add_child(UiKit.label("How hard is the march?", 16, Palette.TEXT))
+	var cards := UiKit.hbox(10)
+	for m in RunMode.MODES:
+		cards.add_child(_mode_card(m))
+	v.add_child(cards)
+	var going := Game.campaign != null and not Game.campaign.is_over()
+	if going:
+		v.add_child(UiKit.label("The campaign you have now (%s) will be lost." % _campaign_line(Game.campaign), 15, Palette.BAD, true))
+	elif Game.campaign != null:
+		v.add_child(UiKit.label("The memorial of your last march will be cleared.", 15, Palette.TEXT_DIM, true))
 	var row := UiKit.hbox(10)
-	var yes := UiKit.button("Start over", Palette.BAD, 16)
-	yes.pressed.connect(Game.start_new_game)
+	var yes := UiKit.button("Start over" if going else "Begin", Palette.BAD if going else Palette.GOOD, 16)
+	yes.pressed.connect(func() -> void: Game.start_new_game(_mode))
 	row.add_child(yes)
-	var no := UiKit.button("Keep it", Palette.GOOD, 16)
+	var no := UiKit.button("Back", Palette.BORDER, 16)
 	no.pressed.connect(_close_overlay)
 	row.add_child(no)
 	v.add_child(row)
-	_focus(no)
+	_focus(no if going else yes)
+
+
+## One way to play, as a card to pick: its name and its rules, lit when chosen.
+func _mode_card(m: String) -> Button:
+	var chosen := m == _mode
+	var accent: Color = (Palette.BAD if m == RunMode.HARDCORE else Palette.GOOD) if chosen else Palette.BORDER
+	var b := UiKit.button("", accent, 15)
+	b.custom_minimum_size = CARD_SIZE
+	var inner := MarginContainer.new()
+	inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		inner.add_theme_constant_override("margin_" + side, 12)
+	var v := UiKit.vbox(6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(v)
+	var name_label := UiKit.label(str(RunMode.BADGES[m]), 19, accent if chosen else Palette.TEXT)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(name_label)
+	var rules := UiKit.label(str(RunMode.RULES[m]), 13, Palette.TEXT if chosen else Palette.TEXT_DIM, true)
+	rules.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(rules)
+	b.add_child(inner)
+	b.pressed.connect(func() -> void:
+		_mode = m
+		_ask_new_game())
+	return b
 
 
 func _open_overlay(title: String, title_col: Color) -> VBoxContainer:

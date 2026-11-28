@@ -125,6 +125,10 @@ func toast(text: String, col := Palette.TEXT_DIM) -> void:
 func _build_bar() -> void:
 	UiKit.clear(_bar)
 	_bar.add_child(UiKit.label("ASHEN MARCH", 20, Palette.EMBER))
+	var badge := UiKit.label(str(RunMode.BADGES[camp.mode]), 14, Palette.BAD if camp.mode == RunMode.HARDCORE else Palette.TEXT_DIM)
+	badge.tooltip_text = str(RunMode.RULES[camp.mode])
+	badge.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bar.add_child(badge)
 	_stat("sun", "Day %d" % camp.day, Palette.TEXT)
 	_stat("coin", "%d silver" % camp.coin, Palette.GOLD, "Silver comes from selling to the traders. It pays Brother Anselm's tending, ransoms, the ferry, and the basic goods each trader sells.")
 	_stat("hand", "%d mouths" % camp.mouths(), Palette.TEXT, "Everyone in the cellar, you too, eats a portion from the larder each night.")

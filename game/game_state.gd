@@ -45,9 +45,9 @@ func ensure_campaign() -> void:
 		new_game()
 
 
-## From the main menu: a fresh campaign, and into the cellar.
-func start_new_game() -> void:
-	new_game()
+## From the main menu: a fresh campaign (softcore or hardcore, RunMode), and into the cellar.
+func start_new_game(mode := RunMode.SOFTCORE) -> void:
+	new_game(mode)
 	get_tree().change_scene_to_file(CAMP_SCENE)
 
 
@@ -61,8 +61,8 @@ func to_menu() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
-func new_game() -> void:
-	campaign = Campaign.new_game(fixed_seed if fixed_seed >= 0 else int(Time.get_unix_time_from_system()))
+func new_game(mode := RunMode.SOFTCORE) -> void:
+	campaign = Campaign.new_game(fixed_seed if fixed_seed >= 0 else int(Time.get_unix_time_from_system()), mode)
 	if ALL_WEAPONS_AT_START:
 		campaign.give_every_weapon()
 	summary = {}
@@ -85,12 +85,21 @@ func load_save() -> bool:
 	if json.parse(text) != OK or not json.data is Dictionary:
 		return false
 	campaign = Campaign.from_dict(json.data)
+	if campaign.in_raid:
+		campaign.left_in_the_ruins()   # the game was closed mid-raid: a hardcore run fell there
+		save()
 	return true
 
 
+## Going up from the camp. The campaign is saved as in the ruins first, so closing the game
+## mid-raid is known when it is next loaded (RunMode).
 func begin_raid(map_id: String, start_id: String) -> void:
+	if campaign.is_over():
+		return
 	raid_seed = fixed_seed if fixed_seed >= 0 else hash([campaign.day, map_id, Time.get_ticks_usec()])
 	launch(map_id, start_id)
+	campaign.going_up()
+	save()
 	get_tree().change_scene_to_file(RAID_SCENE)
 
 
@@ -108,7 +117,8 @@ func launch(map_id: String, start_id: String, options := {}) -> void:
 	party.start_raid(map_id, start_id)
 
 
-## outcome: "extracted" or "died". Applies the raid, passes the night, saves, goes home.
+## outcome: "extracted" or "died". Applies the raid, passes the night, saves, goes home; a hardcore
+## run that fell goes to the main menu instead, which tells how the march ended.
 ## wounds: the body as you left the raid (Body.fractions). killed_by: who killed you (Warband.who()).
 func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") -> void:
 	var host_id := party.host().id
@@ -121,14 +131,16 @@ func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") 
 	campaign.take_wounds(wounds, outcome == "died")
 	party.mark_out(host_id, outcome)
 	party.end_raid()
-	var morning := campaign.end_day(Dice.new(raid_seed).fork("night"))
+	var over := campaign.is_over()
+	var morning := [] if over else campaign.end_day(Dice.new(raid_seed).fork("night"))
 	summary = {"outcome": outcome, "map": raid.map.name, "exit": MapDb.exit_def(raid.map_id, exit_id).get("name", ""),
-		"minutes": result.minutes, "kills": result.kills.size(), "freed": result.freed.size(), "lines": lines, "morning": morning}
+		"minutes": result.minutes, "kills": result.kills.size(), "freed": result.freed.size(), "lines": lines, "morning": morning,
+		"fallen": over}
 	raid = null
 	director = null
 	save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(CAMP_SCENE)
+	get_tree().change_scene_to_file(MENU_SCENE if over else CAMP_SCENE)
 
 
 ## Spend a day at camp without going up: everyone still eats.

@@ -32,11 +32,52 @@ func when_a_campaign_is_loaded_then_continue_comes_first() -> void:
 	m.free()
 
 
-func when_a_campaign_is_waiting_then_the_menu_says_its_day_silver_and_mouths() -> void:
-	var c := Campaign.new_game(3)
+func when_a_campaign_is_waiting_then_the_menu_says_its_day_silver_mouths_and_mode() -> void:
+	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	c.day = 6
 	c.coin = 42
-	expect_eq(MainMenu._campaign_line(c), "Day 6 · 42 silver · %d mouths" % c.mouths())
+	expect_eq(MainMenu._campaign_line(c), "Day 6 · 42 silver · %d mouths · Hardcore" % c.mouths())
+
+
+func when_a_hardcore_run_has_fallen_then_it_is_remembered_not_continued() -> void:
+	var c := Campaign.new_game(3, RunMode.HARDCORE)
+	var r := RaidResult.new()
+	r.map_id = "dunmere"
+	r.outcome = "died"
+	c.apply_raid_result(r)
+	var m := _menu_with(c)
+	expect_lacks(_buttons(m), "Continue")
+	var texts: Array[String] = []
+	for l in m.find_children("*", "Label", true, false):
+		texts.append((l as Label).text)
+	expect_has(texts, RunMode.epitaph(c))
+	m.free()
+
+
+func when_a_new_game_is_asked_then_both_ways_to_play_are_offered_and_softcore_is_first_chosen() -> void:
+	var m := _menu_with(null)
+	m._ask_new_game()
+	var cards := m._overlay.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.custom_minimum_size == MainMenu.CARD_SIZE)
+	expect_eq(cards.size(), 2)
+	expect_eq(m._mode, RunMode.SOFTCORE)
+	(cards[1] as Button).pressed.emit()
+	expect_eq(m._mode, RunMode.HARDCORE)
+	m.free()
+
+
+func when_a_hardcore_run_has_just_fallen_then_the_menu_tells_how_it_ended() -> void:
+	var c := Campaign.new_game(3, RunMode.HARDCORE)
+	var r := RaidResult.new()
+	r.outcome = "died"
+	c.apply_raid_result(r)
+	var saved: Campaign = Game.campaign
+	Game.campaign = c
+	var m := MainMenu.new()
+	m._ready()
+	m.show_the_end({"lines": ["You fell in the ruins."]})
+	expect(m._overlay != null)
+	Game.campaign = saved
+	m.free()
 
 
 func when_new_game_is_asked_over_a_campaign_then_it_asks_first() -> void:

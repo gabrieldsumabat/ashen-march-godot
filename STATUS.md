@@ -64,6 +64,11 @@ and set out when the journey's three needs are met.
   cart, whose stages open the deeper maps, and the works), Chronicle (rumours, and how things
   stand), You and Go up. A serif
   face (Georgia) throughout, and the whole UI scales with the window.
+- **Softcore or hardcore** (`RunMode`, chosen at New game, saved with the campaign, shown in the
+  camp's top bar, on the menu and as a raid begins): softcore is the rules as they were (fall and
+  lose your kit, wake whole); hardcore is one life: fall and the march ends, and the menu keeps it as
+  a memorial instead of Continue. Taken by the Order you are ransomed and go on; closing the game in
+  the ruins counts as falling there (the campaign is saved as in the ruins when you go up).
 - **Settings** (from the main menu, and Esc in the camp and in a raid): the volume of everything,
   music and effects; mouse sensitivity and inverting it; field of view; the window (windowed,
   borderless or fullscreen), its size, the 3D resolution and vertical sync; and every key, rebound
@@ -229,6 +234,7 @@ The browser version's keys (decided 2026-11-26), except that a dodge is a direct
 | `--trader=<id>` | The traders tab shows that trader (maud, ysolde, osric, anselm, brand) |
 | `--search=<text>` | The traders tab opens searching every trader for that |
 | `--no-save` | Never write the save (captures and checks) |
+| `--settings=<page>`, `--show=new|end` | The main menu opens the settings on a page, the new game's choice, or a hardcore run just fallen (made up, with `--no-save`) |
 
 **Raid test options** (with `res://scenes/raid.tscn`, which rolls its own raid when run directly,
 as the camp would: RaidLaunch, on your save's campaign):
@@ -247,6 +253,7 @@ as the camp would: RaidLaunch, on your save's campaign):
 | `--church=order\|mamluks` | That side holds the map's church; the other comes against it |
 | `--free` | Cut the nearest captive loose at once |
 | `--notice=N`, `--breaks=N` | How well the Host knows you (0 to 100), and how often you have broken through |
+| `--pause` | Open the Esc menu at once (the raid stops) |
 
 **Arena options** (after `--`): `--time=day|dusk|night`, `--weapon=`, `--wave=N`, `--duel`,
 `--bot`, `--passive`, `--turtle`, `--heavy`, `--drill=light|heavy`, `--only=<cut>`,

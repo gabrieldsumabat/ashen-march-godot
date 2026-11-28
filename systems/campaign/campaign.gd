@@ -39,10 +39,14 @@ var chronicle := Chronicle.new()   # what the camp hears of the world, told by t
 var departed := false
 var wounds := {}                 # body part -> share of its health left (missing: whole)
 var last_outcome := ""          # how the last raid ended ("extracted", "died"): the traders remark on it
+var mode := RunMode.SOFTCORE    # chosen when the campaign begins (RunMode)
+var in_raid := false            # gone up and not yet back: saved so, so closing the game mid-raid is known
+var fallen := {}                # a hardcore run's end: {"day", "map", "by", "how": "fell" or "quit"}
 
 
-static func new_game(seed_value := 1) -> Campaign:
+static func new_game(seed_value := 1, run_mode := RunMode.SOFTCORE) -> Campaign:
 	var c := Campaign.new()
+	c.mode = RunMode.valid(run_mode)
 	var dice := Dice.new(seed_value)
 	c.world.setup(dice.fork("world"))
 	c.survivors.append({"name": "Maud", "joined": 1})
@@ -269,6 +273,9 @@ func store_all_food() -> float:
 ## brought home. Returns lines for the summary screen.
 func apply_raid_result(result: RaidResult) -> Array[String]:
 	var lines: Array[String] = []
+	in_raid = false
+	if RunMode.ends_run(mode, result):
+		fallen = {"day": day, "map": result.map_id, "by": result.killed_by, "how": "fell"}
 	stats.raids += 1
 	last_outcome = result.outcome
 	stats.kills += result.kills.size()
@@ -282,6 +289,10 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 		var ransom := ransomed()
 		lines.append("The Order of the White Hart took you for ransom. They kept the silver you carried and %d from the purse, and sent you home in your own kit." % ransom)
 		note("The White Hart sold me back to my own people.")
+	elif result.outcome == "died" and is_over():
+		stats.died += 1
+		loadout.lose_all_but_pouch()
+		lines.append("You fell in the ruins, and nobody carried you back. Your march ends here.")
 	elif result.outcome == "died":
 		stats.died += 1
 		loadout.lose_all_but_pouch()
@@ -535,6 +546,32 @@ func _night_event(dice: Dice, lines: Array[String]) -> void:
 		lines.append(str(dice.pick(QUIET_NIGHTS)))
 
 
+# ------------------------------------------------------------------ the run
+
+## A hardcore run that has fallen is over: no more raids or days, only its memorial.
+func is_over() -> bool:
+	return not fallen.is_empty()
+
+
+## Gone up into the ruins: saved so before the raid begins.
+func going_up() -> void:
+	in_raid = true
+
+
+## The game was closed with you still in the ruins (found on loading): a hardcore run fell there;
+## a softcore one loses nothing but that raid. Returns true if the run ended.
+func left_in_the_ruins() -> bool:
+	if not in_raid:
+		return false
+	in_raid = false
+	if mode != RunMode.HARDCORE or is_over():
+		return false
+	stats.raids += 1
+	stats.died += 1
+	fallen = {"day": day, "map": "", "by": "", "how": "quit"}
+	return true
+
+
 # ------------------------------------------------------------------ saving
 
 func to_dict() -> Dictionary:
@@ -544,7 +581,8 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "day": day, "coin": coin, "larder": larder, "hungry_days": hungry_days,
 		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
 		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "progress": progress.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
-		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list(), "last_outcome": last_outcome}
+		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list(), "last_outcome": last_outcome,
+		"mode": mode, "in_raid": in_raid, "fallen": fallen.duplicate()}
 
 
 ## Rebuilds a campaign from a save. Every value is checked: a save file is outside data.
@@ -603,4 +641,10 @@ static func from_dict(d: Dictionary) -> Campaign:
 	var raw_wounds: Variant = d.get("wounds", {})
 	if raw_wounds is Dictionary:
 		c.take_wounds(raw_wounds, false)
+	c.mode = RunMode.valid(d.get("mode", RunMode.SOFTCORE))
+	c.in_raid = d.get("in_raid", false) == true
+	var raw_fallen: Variant = d.get("fallen", {})
+	if c.mode == RunMode.HARDCORE and raw_fallen is Dictionary and not (raw_fallen as Dictionary).is_empty():
+		c.fallen = {"day": clampi(int(raw_fallen.get("day", c.day)), 1, 100000), "map": str(raw_fallen.get("map", "")).left(40),
+			"by": str(raw_fallen.get("by", "")).left(40), "how": "quit" if str(raw_fallen.get("how", "")) == "quit" else "fell"}
 	return c

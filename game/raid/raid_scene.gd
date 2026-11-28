@@ -231,6 +231,8 @@ func _spawn_player() -> void:
 func _opening_lines() -> void:
 	var start := MapDb.start_def(raid.map_id, raid.start_id)
 	hud.say("You come in by %s. Get out by a green light before dark." % start.name, "info", "")
+	if camp.mode == RunMode.HARDCORE:
+		hud.say("One life: if you fall here, your march ends.", "threat", "")
 	var wx: Dictionary = Weather.KINDS[raid.weather]
 	hud.say("%s. %s" % [wx.name, wx.text], "info", "")
 	if raid.event != "none":

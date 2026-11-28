@@ -516,6 +516,11 @@ has a line for every cry.
 
 `campaign.gd` holds everything between raids: the day, silver, the stash, your kit, the
 survivors, the larder, the traders, quests and factions, and saving.
+`run_mode.gd` (`RunMode`) is how hard the campaign is, chosen when it begins: softcore (fall and lose your
+kit, wake whole) or hardcore (one life; the Order's ransom is not a fall; closing the game in the ruins
+is: `Campaign.going_up` saves the campaign as in the ruins, and `left_in_the_ruins` finds it on
+loading). A fallen hardcore run (`Campaign.fallen`, `is_over`) is a memorial on the main menu
+(`RunMode.epitaph`).
 `journey.gd` is the goal: provisions for every mouth for ten days on the road, a cart built in
 three stages, and a route past the Host's pickets.
 `camp_works.gd` is the cellar's works and what can be made at them; `mending.gd` is Osric
