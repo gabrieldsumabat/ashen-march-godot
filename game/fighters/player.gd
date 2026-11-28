@@ -1430,7 +1430,7 @@ func _strike_roll() -> float:
 	var r := _roll_toward(Basis(_pose_q(k[1])), across.normalized())
 	# a sword leads with whichever edge is nearer, the smaller turn (a backhand's grip already
 	# turns the knuckles, and so the edge, into the cut)
-	if weapon_id != "axe" and absf(wrapf(r, -PI, PI)) > PI * 0.5:
+	if not _one_faced() and absf(wrapf(r, -PI, PI)) > PI * 0.5:
 		r = wrapf(r + PI, -PI, PI)
 	return r
 
@@ -1457,16 +1457,22 @@ func _lead_edge(b: Basis, d: Vector3) -> void:
 	sword.rotation = Vector3(0.0, 0.0 if _one_hand() else _roll, 0.0)
 
 
-## Where the weapon rests in the fist b (blade d): an axe's head faces away from you; a two-handed
-## sword settles into whichever of its two rests is nearer (it looks the same either way round); any
-## other one-handed weapon sits in its natural grip.
+## Where the weapon rests in the fist b (blade d): an axe's or a hammer's head faces away from you; a
+## two-handed sword settles into whichever of its two rests is nearer (it looks the same either way
+## round); any other one-handed weapon sits in its natural grip.
 func _rest_roll(b: Basis, d: Vector3) -> float:
-	if weapon_id == "axe":
+	if _one_faced():
 		var fwd := Vector3.FORWARD - d * Vector3.FORWARD.dot(d)
 		return _roll_toward(b, fwd.normalized()) if fwd.length() > 0.05 else 0.0
 	if not _one_hand() and absf(wrapf(_roll - PI, -PI, PI)) < PI * 0.5:
 		return PI
 	return 0.0
+
+
+## A head with one side to strike with (an axe's edge, a war hammer's face): it faces away from you at
+## rest and leads the blow, where a sword or a round mace head may come round either way.
+func _one_faced() -> bool:
+	return weapon_id == "axe" or model_id == "hammer"
 
 
 func _lerp_pose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
