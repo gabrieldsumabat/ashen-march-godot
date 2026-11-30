@@ -1,6 +1,8 @@
 extends Node3D
 ## The forged body on the game's skeleton, frozen at points in clips, for checking joints.
 ##   res://scenes/body_check.tscn -- --clips=A_TPose,mx/walk_f --at=0.3 [--turn=deg] [--zoom=1.5] [--height=1.0]
+##   --strip=fm/sword_cut_high: one clip as a strip, a figure at each key (or --frames=N evenly)
+##   --play [--speed=0.5]: the clips run, looping, instead of standing frozen
 ##   --weapon=sword|axe|halberd: held in the right hand
 ##   --pieces=a,b: also worn (files in assets/people)   --hide=torso,hips: body regions hidden (BodyRegions)
 
@@ -11,6 +13,19 @@ func _ready() -> void:
 	if Args.given("--clips"):
 		clips = Args.list("--clips")
 	var at := Args.number("--at", 0.3)
+	var times: Array[float] = []
+	if Args.given("--strip"):
+		clips = []
+		var strip := Args.text("--strip")
+		var frames := Args.whole("--frames", 0)
+		if frames == 0 and strip.begins_with("fm/"):   # a forged move: one figure at each of its keys
+			for key in MoveBook.full_keys(strip.trim_prefix("fm/")):
+				times.append(float(key.t) / MoveBook.length(strip.trim_prefix("fm/")))
+		else:
+			for f in maxi(frames, 2):
+				times.append(f / float(maxi(frames, 2) - 1))
+		for t in times:
+			clips.append(strip)
 	var turn := Args.number("--turn", 0.0)
 	var zoom := Args.number("--zoom", 1.0)
 	var height := Args.number("--height", 0.95)
@@ -27,11 +42,15 @@ func _ready() -> void:
 		for piece in Args.list("--pieces"):
 			WornMesh.on(built[1], piece)
 		if Args.given("--weapon"):
-			_arm(built[1], Args.text("--weapon"))
+			_arm(built[1], Args.text("--weapon"), clips[i].begins_with("fm/"))
 		if ap.has_animation(clips[i]):
 			ap.play(clips[i])
-			ap.seek(at * ap.get_animation(clips[i]).length, true)
-			ap.pause()
+			ap.seek((times[i] if not times.is_empty() else at) * ap.get_animation(clips[i]).length, true)
+			if Args.has("--play"):
+				ap.get_animation(clips[i]).loop_mode = Animation.LOOP_LINEAR
+				ap.speed_scale = Args.number("--speed", 1.0)
+			else:
+				ap.pause()
 		else:
 			print("no clip ", clips[i])
 	var cam := Camera3D.new()
@@ -43,13 +62,15 @@ func _ready() -> void:
 
 
 ## A weapon in the right hand, held as the game holds it (GripRig curls the fingers round it).
-func _arm(skel: Skeleton3D, kind: String) -> void:
+func _arm(skel: Skeleton3D, kind: String, forged: bool) -> void:
 	var grip := BoneAttachment3D.new()
 	grip.bone_name = "hand_r"
 	skel.add_child(grip)
 	var weapon := Sword.new(kind)
 	weapon.position = Vector3(0.0, 0.08, 0.02)
 	weapon.rotation_degrees = Vector3(0, 0, -90)
+	if forged:   # the moves made from scratch seat the weapon their own way (PoseRig)
+		weapon.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)
 	grip.add_child(weapon)
 	var rig := GripRig.new()
 	rig.weapon = weapon

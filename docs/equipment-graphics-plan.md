@@ -124,15 +124,37 @@ corpse screen shows his worn slots; taking a piece calls the dresser again and t
 
 ### 5. Animation
 
-Keep the shared skeleton. Its bone names are the Unreal mannequin's, which keeps the 100-odd
-library clips and all tooling (`author_anims.gd`, `GripRig`) usable. Rebuild the combat set on it,
-authored and baked offline as now:
+**Decided 2026-11-29: made from scratch.** The old clips (Mixamo, the authored `au/` moves built on
+a Mixamo stance) are not a base for anything new: their wrists and sword angles were wrong. The
+skeleton stays; the moves are new.
 
-- Locomotion, idles, deaths, hit reactions: library motion capture, re-checked on the new body.
-- Attacks and guards per weapon class (one-hand, two-hand, polearm, sword and shield), each as
-  ready, release, recover, so the legs can keep moving under the upper body.
-- Fingers: a proper grip pose per weapon class (the block men had mittens; real hands will show).
-- A checking scene plays every clip on the dressed man and flags clipping and blade direction.
+- **The weapon comes first** (`game/people/moves/pose_rig.gd`, `PoseRig`). A pose says where the
+  grip is and where the blade points; the right hand goes on the grip the one way a fist holds it
+  (the grip slantwise across the palm, the blade leaving by the thumb, the edge facing as the
+  knuckles do); the arm is solved back to the shoulder by two-bone IK, the forearm taking most of
+  the hand's roll. A wrist is held to what a wrist does, each way on its own (55 degrees toward the palm, 50
+  back, 18 to the thumb, 35 to the little finger): past that the hand gives and the blade turns
+  with it, so no baked frame has a broken wrist. The blade may also roll up to 60 degrees off
+  the edge asked for, settled once per key, where that is easier on the wrist. Feet are planted and the legs solved up to
+  the hips; hips, chest and head are turned by hand.
+- **Moves are keyed poses** (`move_book.gd`, `MoveBook`): a stance, then keys that name only what
+  changes, with how the body arrives at each (easing) and the seconds the blow can land.
+- **Baked offline** by `tools/forge_moves.gd` into `assets/anims/forged_lib.res`, played as
+  `fm/<name>`. The tool prints, for every key, how far the wrist bends and how far the blade
+  ended from what was asked. Tests hold every frame of every move to the wrist's limits.
+- **Seat:** forged moves need the weapon seated by `PoseRig.SEAT` and `SEAT_AT` in `hand_r`, not
+  the old Mixamo seat. `GripRig` still closes the fingers.
+
+So far: `fm/sword_guard` (the sword-and-shield stance, breathing) and `fm/sword_cut_high` (the
+falling cut from the right shoulder). To come, each as ready, release, recover: the other cuts and
+the thrust, guards and parries, the shield, two-handed and polearm sets, hit reactions, deaths,
+and walking and running (the hardest to make by hand; to be tried and judged).
+
+```
+godot --headless --script res://tools/forge_moves.gd
+godot res://scenes/body_check.tscn -- --no-save --clips=fm/sword_cut_high --play --speed=0.5 --weapon=sword --pieces=hair_short --turn=90 --zoom=1.5
+godot res://scenes/body_check.tscn -- --no-save --strip=fm/sword_cut_high --weapon=sword --turn=90 --zoom=1.5 --shot=shots/moves/cut.png
+```
 
 ## Sequence
 

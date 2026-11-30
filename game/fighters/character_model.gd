@@ -13,6 +13,8 @@ static var _lib: AnimationLibrary
 static var _mx: AnimationLibrary
 const AU_LIB := "res://assets/anims/authored_lib.res"
 static var _au: AnimationLibrary
+const FM_LIB := "res://assets/anims/forged_lib.res"
+static var _fm: AnimationLibrary
 static var _heads := {}
 
 
@@ -46,6 +48,10 @@ static func _player(root: Node3D, skel: Skeleton3D) -> AnimationPlayer:
 		_au = load(AU_LIB)
 	if _au:
 		ap.add_animation_library("au", _au)   # hand-authored moves (tools/author_anims.gd)
+	if _fm == null and ResourceLoader.exists(FM_LIB):
+		_fm = load(FM_LIB)
+	if _fm:
+		ap.add_animation_library("fm", _fm)   # moves made from scratch (MoveBook, tools/forge_moves.gd)
 	return ap
 
 
