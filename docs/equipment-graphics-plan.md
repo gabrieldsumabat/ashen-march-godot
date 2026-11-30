@@ -338,3 +338,40 @@ it, and up a haft it slides back toward the right hand where its arm cannot reac
 forged moves (`FORGED`, `FORGED_SET` in `game/fighters/raider.gd`); a kind whose old heavy blow
 could not be blocked keeps that, and the sweeps keep their wider arc. Still old: locomotion, and
 the spear, which fights with the one-handed set.
+
+### Going about (2026-11-30)
+
+Walking, running, stepping back and stepping to either side are made from each set's stance
+(`MoveBook.GAITS`, `_gait`), not keyed by hand: `<set>_walk`, `_run`, `_back`, `_strafe_l`,
+`_strafe_r` for `sword`, `long`, `pole`, and `ease` (unarmed: `ease_stand`, `ease_run` for freed
+captives). A man walks holding his weapon as he stands with it, so there is no pop between
+standing and going. Raiders pick the gait by how they are moving and play it at its own pace
+(`MoveBook.pace`). No raider plays an `mx/` or `au/` clip any more. Left as library clips:
+being knocked down and getting up (`Hit_Knockback`, `LayToIdle`), the traders' portrait idles,
+and the idle that keeps the player's first-person arms updating.
+
+## The world (begun 2026-11-30)
+
+Decided with the user: keep the raid maps' layouts but drop the tile grid (walls at any angle,
+winding roads, uneven ground); buildings and walls forged by our own Blender scripts, trees,
+rocks and small props downloaded; one house first, reviewed closely, before the rest follow it.
+
+`forge/house.py` makes a timber-framed cottage from sizes and a list of openings for each wall
+(`Cottage`): rubble plinth, timber frame with daub between, thatch, plank door, shuttered
+windows, stone chimney, all in the Poly Haven photographs already on disk. Run
+`blender --background --python forge/house.py -- assets/world`; look at it with
+`scenes/world_check.tscn -- --piece=cottage --turns=30,210 --shot=shots/world_cottage.png`.
+Not in the game yet. Known: the file is 20 MB because each house carries its own copy of every
+texture; they should be written once and shared before more houses are forged.
+
+### Dying, and three faults from review (2026-11-30)
+
+- *Dying:* a dead man no longer goes to a physics ragdoll (its joints had no limits and the body
+  flailed). He falls by a move made beforehand and lies as it ends: on his back when the blow came
+  from in front, on his face when it came from behind (`MoveBook.FALLS`, `<set>_fall_back`,
+  `_fall_front`; `Raider._fall`). In co-op the host still sends where the body's bones are.
+- *A blade spinning in the hand:* the edge a cut lands with is now kept through its follow-through,
+  and a thrust keeps its stance's edge throughout (`"keep_edge"`). A test holds every blow's blade
+  to under 45 degrees of roll in a frame.
+- *A grid on faces under a brim:* this was the check scenes' own wide, soft sun breaking a shadow
+  into dots. Their sun is narrower now. The game's light never had it.

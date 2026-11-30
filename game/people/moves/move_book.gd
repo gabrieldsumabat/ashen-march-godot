@@ -10,8 +10,12 @@ extends RefCounted
 ## control to the stance; "to": a stance to go to. "ends": the stance the move leaves him in, if
 ## not the one it began in. "strike": [start, end] seconds while the blow travels and can land.
 ## "lead": true on a key turns the true edge the way the blade is travelling at that moment, as
-## near as the wrist allows: a cut lands with its edge.
+## near as the wrist allows: a cut lands with its edge. "keep_edge": true on a move holds the edge
+## as the stance has it all the way through (a thrust).
 ## The fighter is right-handed and stands left foot forward, as a man with a shield does.
+## Going about (walking, running, stepping back and to either side) is not keyed by hand: each
+## set's gaits are made from its stance (GAITS, _gait), so a man walks holding his weapon as he
+## stands with it. They are "<set>_walk", "_run", "_back", "_strafe_l" and "_strafe_r".
 ## There are three sets: "sword_" (one hand, with or without a shield), "long_" (a sword in both
 ## hands) and "pole_" (a polearm, the left hand up the haft).
 
@@ -66,6 +70,35 @@ const STANCES := {
 		"hips_turn": Vector3(6, -34, 0), "chest_turn": Vector3(8, 8, 0), "head_turn": Vector3(-8, 26, 0),
 		"grip": Vector3(-0.26, 0.98, -0.02), "point": Vector3(0.5, 0.28, 0.82), "off_hand": 0.55,
 		"elbow_r": Vector3(-0.6, -0.4, -0.7), "elbow_l": Vector3(0.7, -0.7, 0.0),
+	},
+	# unarmed and at ease: upright, the arms hanging
+	"ease": {
+		"hips": Vector3(0.0, -0.02, 0.0), "hips_turn": Vector3(2, 0, 0), "chest_turn": Vector3(2, 0, 0),
+		"foot_l": Vector3(0.11, 0, 0.02), "toe_l": 10.0, "foot_r": Vector3(-0.11, 0, -0.02), "toe_r": 10.0,
+		"grip": Vector3(-0.27, 0.87, 0.02), "point": Vector3(0.1, -0.5, 0.9), "elbow_r": Vector3(-0.4, 0.0, -1.0),
+		"hand_l": Vector3(0.27, 0.87, 0.02), "roll_l": 80.0, "elbow_l": Vector3(0.4, 0.0, -1.0),
+	},
+	# running unarmed: the elbows bent, the fists up by the ribs
+	"ease_run": {
+		"from": "ease",
+		"grip": Vector3(-0.25, 1.08, 0.14), "point": Vector3(0.15, 0.5, 0.85), "elbow_r": Vector3(-0.3, -0.3, -1.0),
+		"hand_l": Vector3(0.25, 1.1, 0.16), "elbow_l": Vector3(0.3, -0.3, -1.0),
+	},
+	# dead on his back: one knee a little up, the arms flung out, the head rolled aside
+	"down_back": {
+		"from": "ease",
+		"hips": Vector3(0.0, -0.86, -0.56), "hips_turn": Vector3(-84, -6, 3), "chest_turn": Vector3(-4, 0, 6), "head_turn": Vector3(-6, 28, 4),
+		"foot_l": Vector3(0.2, 0.0, 0.52), "toe_l": 32.0, "heel_l": -62.0, "foot_r": Vector3(-0.22, 0.0, 0.2), "toe_r": 38.0, "heel_r": -40.0,
+		"grip": Vector3(-0.62, 0.09, -0.78), "point": Vector3(-0.5, 0.03, 0.75), "elbow_r": Vector3(-0.6, -0.1, 0.3),
+		"hand_l": Vector3(0.52, 0.07, -0.62), "roll_l": 10.0, "elbow_l": Vector3(0.6, -0.1, 0.4),
+	},
+	# dead on his face: the arms under and ahead of him, the head turned to one side
+	"down_front": {
+		"from": "ease",
+		"hips": Vector3(0.0, -0.85, 0.5), "hips_turn": Vector3(84, 6, -3), "chest_turn": Vector3(-6, 0, -6), "head_turn": Vector3(-10, 62, 0),
+		"foot_l": Vector3(0.18, 0.0, -0.38), "toe_l": 30.0, "heel_l": 78.0, "foot_r": Vector3(-0.2, 0.0, -0.5), "toe_r": 20.0, "heel_r": 80.0,
+		"grip": Vector3(-0.42, 0.08, 1.25), "point": Vector3(-0.3, 0.02, 0.9), "elbow_r": Vector3(-0.8, 0.2, 0.2),
+		"hand_l": Vector3(0.36, 0.07, 1.0), "roll_l": 0.0, "elbow_l": Vector3(0.8, 0.2, 0.2),
 	},
 	# the haft thrown up across the body to take a blow
 	"pole_parry": {
@@ -144,7 +177,7 @@ const MOVES := {
 				"hips": Vector3(-0.02, -0.1, 0.0), "hips_turn": Vector3(6, -24, 0), "chest_turn": Vector3(6, -2, 0), "head_turn": Vector3(-8, 26, 0),
 				"grip": Vector3(-0.44, 1.3, 0.3), "point": Vector3(-0.75, 0.25, 0.3),
 				"elbow_r": Vector3(-0.9, -0.1, -0.4)},
-			{"t": 0.54, "ease": "linear",
+			{"t": 0.46, "ease": "linear",
 				"hips": Vector3(0.0, -0.11, 0.09), "hips_turn": Vector3(8, -4, 0), "chest_turn": Vector3(10, 22, 0), "head_turn": Vector3(-10, -16, 0),
 				"heel_r": 25.0,
 				"grip": Vector3(-0.1, 1.3, 0.6), "point": Vector3(-0.2, 0.2, 0.96), "elbow_r": Vector3(-1.0, -0.05, -0.2),
@@ -171,7 +204,7 @@ const MOVES := {
 			{"t": 0.44, "ease": "linear",
 				"hips_turn": Vector3(6, -16, 0), "chest_turn": Vector3(8, 16, 0), "head_turn": Vector3(-8, 0, 0),
 				"grip": Vector3(0.04, 1.33, 0.5), "point": Vector3(0.75, 0.3, 0.55), "elbow_r": Vector3(0.6, -0.1, 0.5)},
-			{"t": 0.54, "ease": "linear",
+			{"t": 0.46, "ease": "linear",
 				"hips": Vector3(-0.01, -0.11, 0.08), "hips_turn": Vector3(6, -30, 0), "chest_turn": Vector3(8, -6, 0), "head_turn": Vector3(-8, 36, 0),
 				"heel_r": 15.0,
 				"grip": Vector3(-0.2, 1.3, 0.62), "point": Vector3(0.65, 0.25, 0.7),
@@ -369,7 +402,7 @@ const MOVES := {
 	},
 	# the thrust with both hands behind it
 	"long_thrust": {
-		"stance": "long", "length": 1.2, "strike": [0.38, 0.56], "thrust": true,
+		"stance": "long", "length": 1.2, "strike": [0.38, 0.56], "thrust": true, "keep_edge": true,
 		"keys": [
 			{"t": 0.0},
 			{"t": 0.3, "ease": "out",
@@ -447,7 +480,7 @@ const MOVES := {
 	# the thrust with the head: drawn back along the hip, then driven out with the whole body, the
 	# left hand letting the haft run through it
 	"pole_thrust": {
-		"stance": "pole", "length": 1.25, "strike": [0.4, 0.58], "thrust": true,
+		"stance": "pole", "length": 1.25, "strike": [0.4, 0.58], "thrust": true, "keep_edge": true,
 		"keys": [
 			{"t": 0.0},
 			{"t": 0.32, "ease": "out",
@@ -551,19 +584,134 @@ const MOVES := {
 	},
 }
 
+## How a man goes about. step: metres a foot travels on the ground each stride; time: seconds for
+## the two strides of a cycle; lift: how high the foot comes off the ground; way: where he is going
+## (x his left, y forward); square: how far the hips turn from the stance's side-on toward the way
+## he goes, 0 to 1; sink: the hips lowered; lean: degrees the body tips forward; swing: metres free
+## hands swing.
+const GAITS := {
+	"walk": {"step": 0.56, "time": 0.8, "lift": 0.07, "way": Vector2(0, 1), "square": 0.5, "sink": 0.0, "lean": 2.0, "swing": 0.1},
+	"run": {"step": 0.9, "time": 0.5, "lift": 0.15, "way": Vector2(0, 1), "square": 0.75, "sink": -0.04, "lean": 12.0, "swing": 0.2},
+	"back": {"step": 0.42, "time": 0.7, "lift": 0.05, "way": Vector2(0, -1), "square": 0.3, "sink": -0.01, "lean": 0.0, "swing": 0.05},
+	"strafe_l": {"step": 0.36, "time": 0.56, "lift": 0.05, "way": Vector2(1, 0), "square": 0.0, "sink": -0.01, "lean": 0.0, "swing": 0.0},
+	"strafe_r": {"step": 0.36, "time": 0.56, "lift": 0.05, "way": Vector2(-1, 0), "square": 0.0, "sink": -0.01, "lean": 0.0, "swing": 0.0},
+}
+## The stance each set goes about in, and the one it runs in where that differs.
+const GAIT_SETS := {"sword": {}, "long": {}, "pole": {}, "ease": {"run": "ease_run"}}
+
+## How a man dies, from any stance: the keys of his fall and the stance he is left lying in. The
+## game plays "<set>_fall_back" when the blow came from in front of him and "_fall_front" when it
+## came from behind, and leaves him as the move ends. Each key is reached faster than the last until he
+## hits the ground: a key he slowed into would hang him in the air.
+const FALLS := {
+	"fall_back": {"length": 0.85, "ends": "down_back", "keys": [
+		{"t": 0.0},
+		{"t": 0.26, "ease": "in", "off_hand": 0.0,
+			"hips": Vector3(-0.02, -0.2, -0.14), "hips_turn": Vector3(-14, -10, 0), "chest_turn": Vector3(-18, 0, 4), "head_turn": Vector3(-20, 10, 6),
+			"grip": Vector3(-0.42, 1.1, 0.1), "point": Vector3(-0.3, 0.6, 0.7), "hand_l": Vector3(0.42, 1.05, 0.15)},
+		{"t": 0.46, "ease": "linear",
+			"hips": Vector3(0.0, -0.54, -0.4), "hips_turn": Vector3(-52, -6, 0), "chest_turn": Vector3(-10, 0, 4), "head_turn": Vector3(10, 10, 0),
+			"foot_l": Vector3(0.16, 0.0, 0.34), "heel_l": -20.0, "foot_r": Vector3(-0.2, 0.0, 0.1), "heel_r": -15.0,
+			"grip": Vector3(-0.55, 0.5, -0.5), "point": Vector3(-0.5, 0.3, 0.7), "hand_l": Vector3(0.5, 0.45, -0.45)},
+		{"t": 0.55, "ease": "linear", "to": "down_back"},
+		{"t": 0.63, "ease": "out", "hips": Vector3(0.0, -0.83, -0.56), "head_turn": Vector3(-2, 22, 4)},
+		{"t": 0.85, "to": "down_back"},
+	]},
+	"fall_front": {"length": 0.85, "ends": "down_front", "keys": [
+		{"t": 0.0},
+		{"t": 0.26, "ease": "in", "off_hand": 0.0,
+			"hips": Vector3(0.0, -0.16, 0.1), "hips_turn": Vector3(16, 0, 0), "chest_turn": Vector3(22, 0, -4), "head_turn": Vector3(14, -10, 0),
+			"grip": Vector3(-0.3, 0.9, 0.5), "point": Vector3(0.1, -0.4, 0.9), "hand_l": Vector3(0.3, 0.9, 0.5)},
+		{"t": 0.46, "ease": "linear",
+			"hips": Vector3(0.0, -0.5, 0.36), "hips_turn": Vector3(40, 4, 0), "chest_turn": Vector3(20, 0, -4), "head_turn": Vector3(-10, 30, 0),
+			"foot_l": Vector3(0.14, 0.0, 0.1), "heel_l": 40.0, "foot_r": Vector3(-0.19, 0.0, -0.3), "heel_r": 60.0,
+			"grip": Vector3(-0.3, 0.4, 0.8), "point": Vector3(-0.1, -0.2, 0.9), "hand_l": Vector3(0.3, 0.4, 0.8)},
+		{"t": 0.55, "ease": "linear", "to": "down_front"},
+		{"t": 0.63, "ease": "out", "hips": Vector3(0.0, -0.82, 0.5)},
+		{"t": 0.85, "to": "down_front"},
+	]},
+}
+
 ## Controls that travel on a curve through their keys (the rest go straight from key to key).
 const CURVED := ["grip", "hand_l", "hips"]
 
 static var _solver: PoseRig
 static var _tracks := {}
+static var _made := {}
 
 
 static func names() -> Array:
-	return MOVES.keys()
+	return MOVES.keys() + _gaits().keys()
+
+
+## A move by name: one keyed by hand (MOVES) or a gait made from its set's stance.
+static func move_of(move: String) -> Dictionary:
+	return MOVES[move] if MOVES.has(move) else _gaits().get(move, {})
+
+
+static func _gaits() -> Dictionary:
+	if _made.is_empty():
+		for set_name: String in GAIT_SETS:
+			for gait: String in GAITS:
+				_made["%s_%s" % [set_name, gait]] = _gait(str(GAIT_SETS[set_name].get(gait, set_name)), GAITS[gait])
+			for fall: String in FALLS:
+				_made["%s_%s" % [set_name, fall]] = (FALLS[fall] as Dictionary).merged({"stance": set_name})
+		_made["ease_stand"] = {"stance": "ease", "length": 3.0, "loop": true, "keys": [
+			{"t": 0.0}, {"t": 1.5, "hips": Vector3(0.0, -0.026, 0.004), "chest_turn": Vector3(4, 0, 0)}, {"t": 3.0, "back": true}]}
+	return _made
+
+
+## A gait as a looping move in a stance: each foot is on the ground for half the cycle, carried
+## back under him as he goes, then lifted and swung through; the hips ride over the planted foot
+## and the chest turns a little against them. The arms keep the stance, weapon and all, unless the
+## hands are free to swing.
+static func _gait(stance_name: String, g: Dictionary) -> Dictionary:
+	var start := stance(stance_name)
+	var way := Vector3((g.way as Vector2).x, 0.0, (g.way as Vector2).y)
+	var ahead := way.z > 0.0
+	var sideways := absf(way.x) > 0.0
+	var feet := {"l": Vector3(0.19 if sideways else 0.12, 0.0, 0.06 if sideways else 0.03), "r": Vector3(-0.19 if sideways else -0.13, 0.0, -0.06 if sideways else 0.0)}
+	var hips_turn := (start.hips_turn as Vector3) * Vector3(1.0, 1.0 - float(g.square), 1.0)
+	var free := float(start.off_hand) == 0.0 and float(g.swing) > 0.0 and stance_name.begins_with("ease")
+	var keys: Array = []
+	for i in 9:
+		var p := (i % 8) / 8.0
+		var key := {"t": float(g.time) * i / 8.0, "ease": "linear"}
+		for side: String in ["l", "r"]:
+			var q := fposmod(p + (0.0 if side == "l" else 0.5), 1.0)
+			var along := 0.0
+			var up := 0.0
+			var heel := 0.0
+			if q < 0.5:   # planted, and carried back under him
+				var u := q / 0.5
+				along = float(g.step) * (0.5 - u)
+				heel = 20.0 * maxf(0.0, (u - 0.7) / 0.3) if ahead else 0.0
+			else:   # lifted and swung through
+				var u := (q - 0.5) / 0.5
+				along = float(g.step) * (u * u * (3.0 - 2.0 * u) - 0.5)
+				up = float(g.lift) * sin(PI * u)
+				heel = (20.0 * (1.0 - u) - 12.0 * u * u) if ahead else 6.0 * sin(PI * u)
+			key["foot_" + side] = (feet[side] as Vector3) + way * along + Vector3(0.0, up, 0.0)
+			key["heel_" + side] = heel
+			key["toe_" + side] = minf(float(start["toe_" + side]), 24.0 if sideways else 12.0)
+		var swing := sin(TAU * p)
+		key["hips"] = (start.hips as Vector3) + Vector3(0.012 * swing, float(g.sink) - 0.25 * float(g.lift) * (0.5 + 0.5 * cos(2.0 * TAU * p)), 0.0)
+		key["hips_turn"] = hips_turn + Vector3(float(g.lean) * 0.4, 4.0 * swing * way.z, 0.0)
+		key["chest_turn"] = (start.chest_turn as Vector3) + Vector3(float(g.lean) * 0.6, -5.0 * swing * way.z, 0.0)
+		if free:   # the right hand goes forward with the left foot
+			key["grip"] = (start.grip as Vector3) + Vector3(0.0, 0.03 * absf(swing), float(g.swing) * swing)
+			key["hand_l"] = (start.hand_l as Vector3) + Vector3(0.0, 0.03 * absf(swing), -float(g.swing) * swing)
+		keys.append(key)
+	return {"stance": stance_name, "length": float(g.time), "loop": true, "stride": 2.0 * float(g.step), "pace": 2.0 * float(g.step) / float(g.time), "keys": keys}
+
+
+## Metres a second a gait carries him when its clip plays at its own speed.
+static func pace(move: String) -> float:
+	return float(move_of(move).get("pace", 1.0))
 
 
 static func length(move: String) -> float:
-	return float(MOVES[move].length)
+	return float(move_of(move).length)
 
 
 ## A stance's controls, every one filled in.
@@ -578,7 +726,7 @@ static func stance(stance_name: String) -> Dictionary:
 ## The times of the move's keys.
 static func key_times(move: String) -> Array[float]:
 	var out: Array[float] = []
-	for key: Dictionary in MOVES[move]["keys"]:
+	for key: Dictionary in move_of(move)["keys"]:
 		out.append(float(key.t))
 	return out
 
@@ -606,7 +754,7 @@ static func controls_at(move: String, t: float) -> Dictionary:
 ## travelling while the move's blow can land: 0 is a clean cut, 90 strikes with the flat. A thrust
 ## travels along its blade and has no edge to lead, so it reports 0.
 static func edge_off(move: String) -> float:
-	var m: Dictionary = MOVES[move]
+	var m: Dictionary = move_of(move)
 	if not m.has("strike") or m.get("thrust", false):
 		return 0.0
 	var rig := _rig()
@@ -641,7 +789,7 @@ static func eased(u: float, how: String) -> float:
 static func _tracks_of(move: String) -> Dictionary:
 	if _tracks.has(move):
 		return _tracks[move]
-	var m: Dictionary = MOVES[move]
+	var m: Dictionary = move_of(move)
 	var start := stance(m.stance)
 	var tracks := {}
 	for control: String in PoseRig.DEFAULTS:
@@ -660,6 +808,8 @@ static func _tracks_of(move: String) -> Dictionary:
 			else:
 				tracks[control][0][1] = named[control]
 	var settled := []
+	var carried := Vector3.ZERO   # the edge a cut landed with, kept through its follow-through: the blade does not spin in the hand
+	var keeps := bool(m.get("keep_edge", false))   # a thrust: the edge stays as the stance holds it, from first to last
 	for t in key_times(move):
 		var pose := {}
 		for control: String in tracks:
@@ -669,11 +819,24 @@ static func _tracks_of(move: String) -> Dictionary:
 			if travel.length() > 0.001:
 				pose["edge"] = travel
 				pose["edge_free"] = PoseRig.EDGE_GIVE
-		settled.append([t, _rig().eased_edge(pose), "inout"])
+		elif carried != Vector3.ZERO and (keeps or not _returns(m, t)):
+			pose["edge"] = carried
+			pose["edge_free"] = PoseRig.EDGE_GIVE
+		var edge := _rig().eased_edge(pose)
+		carried = edge if (keeps or _leads(m, t) or (carried != Vector3.ZERO and not _returns(m, t))) else Vector3.ZERO
+		settled.append([t, edge, "inout"])
 	tracks["edge"] = settled
 	tracks.erase("edge_free")
 	_tracks[move] = tracks
 	return tracks
+
+
+## Whether the key at a time goes back to a stance.
+static func _returns(m: Dictionary, t: float) -> bool:
+	for key: Dictionary in m["keys"]:
+		if is_equal_approx(float(key.t), t):
+			return bool(key.get("back", false)) or key.has("to")
+	return false
 
 
 static func _leads(m: Dictionary, t: float) -> bool:

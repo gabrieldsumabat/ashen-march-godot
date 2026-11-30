@@ -8,7 +8,7 @@ extends Node3D
 
 const ROPE := Color(0.66, 0.56, 0.36)
 const RUN_SPEED := 3.4
-const RUN_CLIP_SPEED := 3.6     # the pace mx/run_f was recorded at
+const RUN := "fm/ease_run"      # running unarmed (MoveBook)
 const TURN_RATE := 8.0
 const LOOK := {"skin": Color(0.62, 0.47, 0.38), "shirt": Color(0.66, 0.6, 0.48), "sleeve": Color(0.6, 0.54, 0.43),
 	"pants": Color(0.3, 0.25, 0.19), "boots": Color(0.2, 0.15, 0.11), "hair": Color(0.32, 0.22, 0.14), "belt": Color(0.24, 0.18, 0.11)}
@@ -123,10 +123,9 @@ func _process(dt: float) -> void:
 
 
 func _run() -> void:
-	if _ap.has_animation("mx/run_f"):
-		_ap.get_animation("mx/run_f").loop_mode = Animation.LOOP_LINEAR
-		_ap.play("mx/run_f", 0.2)
-		_ap.speed_scale = RUN_SPEED / RUN_CLIP_SPEED
+	if _ap.has_animation(RUN):
+		_ap.play(RUN, 0.2)
+		_ap.speed_scale = RUN_SPEED / MoveBook.pace(RUN.trim_prefix("fm/"))
 
 
 ## Bound and kneeling, they call out to you now and then when you are near.

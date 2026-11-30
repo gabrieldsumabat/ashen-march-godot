@@ -118,7 +118,7 @@ func _stage() -> void:
 	sun.rotation_degrees = Vector3(-38, 32, 0)
 	sun.light_energy = 0.85
 	sun.light_color = Color(1.0, 0.96, 0.9)
-	sun.light_angular_distance = 4.0   # a soft-edged shadow
+	sun.light_angular_distance = 0.6   # a little softness: wider, and the shadow on a face under a brim breaks into dots
 	sun.shadow_enabled = true
 	add_child(sun)
 	var floor_mesh := MeshInstance3D.new()

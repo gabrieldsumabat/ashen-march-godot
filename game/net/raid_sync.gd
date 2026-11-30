@@ -296,7 +296,7 @@ func _send_corpses() -> void:
 		if not is_instance_valid(r):
 			_corpses.erase(id)
 			continue
-		if r.rag_sim == null:
+		if not r.fell:
 			continue   # still in his last stagger
 		var pose := r.corpse_pose()
 		if r.now() - float(c.t) < CORPSE_FOR:

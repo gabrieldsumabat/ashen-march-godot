@@ -160,6 +160,7 @@ var ap: AnimationPlayer
 var sword: Sword
 var forged := false            # he fights with the moves made from scratch (FORGED)
 var moves: Dictionary = FORGED.sword   # the set he fights with
+var gait := "fm/sword_"        # what his set's gaits are called: + "walk", "run", "back", "strafe_l", "strafe_r"
 var _heavy_unblockable := false   # his kind's heavy blow could not be blocked, so neither can the forged one
 var side := ""                 # whose man he is (FactionDb): his side's livery and clothes (WornDb)
 var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
@@ -251,7 +252,7 @@ var avatar_of := -1            # a player's body: that party member (whose swing
 var _net := {}                 # the last pose (PartyWire.POSE) or player state (PartyWire.PLAYER)
 var _net_t := 0.0              # when it came, in game time
 var _net_swing := 0            # the player's last swing begun here
-var rag_sim: PhysicalBoneSimulator3D   # his ragdoll, once he falls
+var fell := false              # dead, and past his last stagger: falling, or lying where he fell
 var corpse_from_wire := false  # a guest's puppet: his body falls as the host's did (corpse_pose), not by its own physics
 var _corpse_told := false
 var _corpse_skel := Transform3D()
@@ -627,6 +628,7 @@ func _weapon_model() -> String:
 func _take_forged_moves() -> void:
 	var weapon := _weapon_model()
 	forged = true
+	gait = "fm/%s_" % FORGED_SET.get(weapon, "sword")
 	moves = FORGED[FORGED_SET.get(weapon, "sword")]
 	for old: String in T.heavy:
 		_heavy_unblockable = _heavy_unblockable or UNBLOCKABLE.has(old)
@@ -1004,44 +1006,15 @@ func on_death(killer: Fighter) -> void:
 		await get_tree().create_timer(0.8).timeout   # the host's body is on its way; only if it is lost does he fall here
 		if not is_instance_valid(self) or _corpse_told:
 			return
-	_ragdoll((global_position - killer.global_position).normalized() if killer and is_instance_valid(killer) else -facing())
+	_fall((global_position - killer.global_position).normalized() if killer and is_instance_valid(killer) else -facing())
 
 
-func _ragdoll(push: Vector3) -> void:
-	ap.speed_scale = 0.0
-	var sim := PhysicalBoneSimulator3D.new()
-	rag_sim = sim
-	skel.add_child(sim)
-	for r in RAG:
-		var bi := skel.find_bone(r[0])
-		if bi < 0:
-			continue
-		var length := 0.22
-		if r[1] != "":
-			var ci := skel.find_bone(r[1])
-			if ci >= 0:
-				length = skel.get_bone_global_rest(ci).origin.distance_to(skel.get_bone_global_rest(bi).origin)
-		var pb := PhysicalBone3D.new()
-		pb.name = "PB_" + r[0]
-		pb.bone_name = r[0]
-		pb.joint_type = PhysicalBone3D.JOINT_TYPE_CONE
-		pb.mass = 4.0 if r[0].begins_with("spine") or r[0] == "pelvis" else 1.5
-		pb.collision_layer = 0
-		pb.collision_mask = LAYER_WORLD
-		pb.linear_damp = 0.4
-		pb.angular_damp = 2.0
-		# the body sits halfway along the bone; the joint stays at the bone's root
-		pb.body_offset = Transform3D(Basis(), Vector3(0, -length * 0.5, 0))
-		pb.joint_offset = Transform3D(Basis(), Vector3(0, length * 0.5, 0))
-		var cs := CollisionShape3D.new()
-		cs.shape = Shapes.capsule_shape(r[2], maxf(length, r[2] * 2.0 + 0.02))
-		pb.add_child(cs)
-		sim.add_child(pb)
-	sim.physical_bones_start_simulation()
-	await get_tree().physics_frame
-	for c in sim.get_children():
-		if c is PhysicalBone3D and (c.bone_name == "spine_03" or c.bone_name == "Head"):
-			(c as PhysicalBone3D).apply_central_impulse(push * 9.0 + Vector3.UP * 2.0)
+## He falls where he stands and lies as he fell: on his back when the blow came from in front of
+## him, on his face when it came from behind (MoveBook.FALLS). A fall made beforehand, like every
+## other move: a body left to physics flailed.
+func _fall(push: Vector3) -> void:
+	fell = true
+	_play(gait + ("fall_back" if push.dot(facing()) < 0.0 else "fall_front"), 0.12, 1.0)
 
 
 # ------------------------------------------------------------------ brain
@@ -1150,7 +1123,7 @@ func _face(dir: Vector3, dt: float, rate: float) -> void:
 func _move_playing() -> Dictionary:
 	var cur := String(ap.current_animation)
 	if cur.begins_with("fm/"):
-		return MoveBook.MOVES.get(cur.substr(3), {})
+		return MoveBook.move_of(cur.substr(3))
 	return AuthoredMoves.MOVES.get(cur.substr(3), {}) if cur.begins_with("au/") else {}
 
 
@@ -1618,15 +1591,10 @@ func _locomotion() -> void:
 		var fwd := -local.z
 		var side := local.x
 		if absf(fwd) >= absf(side):
-			if fwd > 0.0:
-				want = "mx/run_f" if spd > 3.2 else "mx/walk_f"
-				clip_speed = 3.6 if spd > 3.2 else 1.4
-			else:
-				want = "mx/walk_b"
-				clip_speed = 1.2
+			want = gait + (("run" if spd > 2.6 else "walk") if fwd > 0.0 else "back")
 		else:
-			want = "mx/strafe_r" if side > 0.0 else "mx/strafe_l"
-			clip_speed = 1.3
+			want = gait + ("strafe_r" if side > 0.0 else "strafe_l")
+		clip_speed = MoveBook.pace(want.trim_prefix("fm/"))
 	if want != loco_anim:
 		loco_anim = want
 		_play(want, 0.22)
@@ -1792,15 +1760,9 @@ func corpse_pose() -> Array:
 	var t := skel.global_transform
 	var out: Array = [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z,
 		t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]
-	var inv := t.affine_inverse()
 	for r in RAG:
 		var bi := skel.find_bone(r[0])
-		var pb: PhysicalBone3D = rag_sim.get_node_or_null("PB_" + str(r[0])) if rag_sim else null
-		var bone := Transform3D()
-		if pb:
-			bone = inv * (pb.global_transform * pb.body_offset.affine_inverse())
-		elif bi >= 0:
-			bone = skel.get_bone_global_pose(bi)
+		var bone := skel.get_bone_global_pose(bi) if bi >= 0 else Transform3D()
 		var q := bone.basis.get_rotation_quaternion()
 		out.append_array([bone.origin.x, bone.origin.y, bone.origin.z, q.x, q.y, q.z, q.w])
 	return out
@@ -1814,10 +1776,6 @@ func take_corpse(pose: Array, snap := false) -> void:
 	if not dead:
 		_die(null)   # the body can be heard of before the death itself
 	_corpse_told = true
-	if rag_sim:
-		rag_sim.physical_bones_stop_simulation()
-		rag_sim.queue_free()
-		rag_sim = null
 	if ap:
 		ap.active = false
 	for c in skel.get_children():
