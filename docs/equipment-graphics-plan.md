@@ -160,6 +160,30 @@ blender --background --python forge/check.py -- shots/forge/hello_body.glb
 Forge scripts enable MPFB themselves (`addon_utils.enable(..., default_set=True)`); it is not
 loaded by default in a background run.
 
+Phase 1 is **built, awaiting review** (2026-11-29):
+
+- `forge/body.py` makes a MakeHuman man with his skin, eyes, brows and lashes, reshapes him onto
+  the game's joints (`forge/lib/fit.py`: each bone turned and stretched along its length; the
+  torso stretched evenly and its weights re-spread to the game's spine joints), marks each face
+  with its body region (`BodyRegions`) and writes `assets/people/body.glb`. His hair is a piece of
+  its own (`hair_short.glb`) so a helm can replace it.
+- `WornMesh.on(skeleton, piece)` hangs a forged mesh on the game's skeleton, with bind poses made
+  from that skeleton; `WornMesh.hide_regions(body, [...])` drops the skin under what is worn.
+- `scenes/body_check.tscn` shows him in any clips, armed or not. He holds together in the T-pose,
+  idle, walk, run, kick, block, slide and the authored cuts, and the game's `GripRig` closes his
+  fingers round a sword.
+- MakeHuman's skins, eyes and hair come from its asset pack in `assets/makehuman_src/` (not in
+  git; see `assets/CREDITS.md`).
+
+Left for later phases: the ragdoll is only seen once he replaces the block men (phase 6); the mesh
+is 27k triangles against a 14k budget (measure in phase 6 before thinning it); one face and one
+head of hair so far (more, and beards, with the wardrobe in phase 5).
+
+```
+blender --background --python forge/body.py -- assets/people
+godot res://scenes/body_check.tscn -- --no-save --clips=mx/idle,mx/slash --weapon=sword --pieces=hair_short --hide=torso --at=0.5 --turn=25 --zoom=1.5
+```
+
 Phases 1 and 2 are the risk. If the man-at-arms is not good enough after two passes, stop and
 reconsider the source of the pieces before building a wardrobe on it.
 

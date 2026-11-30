@@ -1,0 +1,213 @@
+"""Makes the game's naked body: a MakeHuman man reshaped onto the game's joints, skinned to the
+game's bone names, with his skin, eyes, brows and lashes, each face marked with its body region.
+His hair is written as a piece of its own, so a helm can take its place.
+
+Run: blender --background --python forge/body.py -- <folder for body.glb and hair_*.glb>
+Reads MakeHuman's system assets from assets/makehuman_src/pack (see assets/CREDITS.md).
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+import addon_utils
+import bmesh
+import bpy
+import numpy as np
+
+from lib import fit
+from lib.rig import GameRig
+
+MPFB = "bl_ext.blender_org.mpfb"
+PACK = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "makehuman_src", "pack")
+
+# The man: MakeHuman's macro sliders, 0 to 1.
+MAN = {
+    "gender": 1.0, "age": 0.55, "muscle": 0.68, "weight": 0.5, "proportions": 0.6, "height": 0.5,
+    "cupsize": 0.5, "firmness": 0.5,
+    "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0},
+}
+HEAD_SCALE = 1.0
+SKIN = "skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png"
+# Parts of the head that belong to the body: (asset type, mhclo, texture, material name).
+# A material named *_cut is drawn with its texture's alpha cut out (WornMesh).
+FACE = [
+    ("Eyes", "eyes/low-poly/low-poly.mhclo", "eyes/materials/grey_eye.png", "eye"),
+    ("Eyebrows", "eyebrows/eyebrow001/eyebrow001.mhclo", "eyebrows/eyebrow001/eyebrow001.png", "brows_cut"),
+    ("Eyelashes", "eyelashes/eyelashes01/eyelashes01.mhclo", "eyelashes/eyelashes01/eyelashes01.png", "lashes_cut"),
+]
+HAIR = [("hair_short", "hair/short02/short02.mhclo", "hair/short02/short02_diffuse.png")]
+REGION_SLOTS = 16.0   # the body's second UV holds (region + 0.5) / REGION_SLOTS in u
+
+
+def make_human():
+    from bl_ext.blender_org.mpfb.services.humanservice import HumanService
+    body = HumanService.create_human(macro_detail_dict=MAN)
+    bpy.context.view_layer.objects.active = body
+    body.shape_key_add(name="mix", from_mix=True)
+    for key in list(body.data.shape_keys.key_blocks):
+        if key.name != "mix":
+            body.shape_key_remove(key)
+    body.shape_key_remove(body.data.shape_keys.key_blocks["mix"])
+    rig = HumanService.add_builtin_rig(body, "game_engine")
+    return body, rig
+
+
+def add_part(body, asset_type, mhclo):
+    from bl_ext.blender_org.mpfb.services.humanservice import HumanService
+    part = HumanService.add_mhclo_asset(os.path.join(PACK, mhclo), body, asset_type=asset_type, subdiv_levels=0,
+                                        material_type="MAKESKIN")
+    for m in list(part.modifiers):
+        part.modifiers.remove(m)
+    return part
+
+
+def textured(name, texture):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    shader = m.node_tree.nodes["Principled BSDF"]
+    image = m.node_tree.nodes.new("ShaderNodeTexImage")
+    image.image = bpy.data.images.load(os.path.join(PACK, texture))
+    m.node_tree.links.new(image.outputs["Color"], shader.inputs["Base Color"])
+    shader.inputs["Roughness"].default_value = 0.6
+    return m
+
+
+def read_weights(obj, bone_names):
+    """{bone: per-vertex weight}, each vertex's weights summing to 1 (unweighted ones go to the head)."""
+    index_to_name = {g.index: g.name for g in obj.vertex_groups if g.name in bone_names}
+    n = len(obj.data.vertices)
+    weights = {name: np.zeros(n) for name in bone_names}
+    for v in obj.data.vertices:
+        for g in v.groups:
+            name = index_to_name.get(g.group)
+            if name:
+                weights[name][v.index] = g.weight
+    total = sum(weights.values())
+    weights["head"][total < 1e-6] = 1.0
+    total = sum(weights.values())
+    return {name: w / total for name, w in weights.items()}
+
+
+def write_weights(obj, weights):
+    """Replaces the object's vertex groups with these weights, under the game's bone names."""
+    obj.vertex_groups.clear()
+    for bone, w in weights.items():
+        used = np.nonzero(w > 1e-4)[0]
+        if len(used) == 0:
+            continue
+        group = obj.vertex_groups.new(name=fit.game_name(bone))
+        for index in used:
+            group.add([int(index)], float(w[index]), "REPLACE")
+
+
+def refit(obj, bone_names, transforms):
+    """Moves a MakeHuman-fitted mesh onto the game's joints. Returns its weights and new points."""
+    weights = read_weights(obj, bone_names)
+    points = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+    moved = fit.skin(points, weights, transforms)
+    for v, p in zip(obj.data.vertices, moved):
+        v.co = p
+    obj.matrix_world.identity()
+    return weights, moved
+
+
+def helper_vertices(body):
+    groups = {g.name: g.index for g in body.vertex_groups}
+    helpers = {groups["HelperGeometry"], groups["JointCubes"]}
+    return [v.index for v in body.data.vertices if {g.group for g in v.groups} & helpers]
+
+
+def delete_vertices(obj, indices):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in indices], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def mark_regions(body, weights, game):
+    """Writes each face's region number into the second UV (the same for all its corners)."""
+    order = game.regions["order"]
+    region_of = {bone: order.index(region) for bone, region in game.regions["of_bone"].items()}
+    per_region = np.zeros((len(order), len(body.data.vertices)))
+    for bone, w in weights.items():
+        region = region_of.get(fit.game_name(bone))
+        if region is not None:
+            per_region[region] += w
+    layer = body.data.uv_layers.new(name="region", do_init=False)
+    for poly in body.data.polygons:
+        region = int(np.argmax(per_region[:, list(poly.vertices)].sum(axis=1)))
+        for loop in poly.loop_indices:
+            layer.data[loop].uv = ((region + 0.5) / REGION_SLOTS, 0.5)
+
+
+def skin_to_game(obj, armature):
+    obj.parent = armature
+    obj.modifiers.new("Armature", "ARMATURE").object = armature
+
+
+def export(objects, armature, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    armature.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                              export_animations=False, export_all_influences=False)
+    print("FORGE wrote", path)
+
+
+def main(out_dir):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable(MPFB, default_set=True)
+    game = GameRig()
+    body, mh_rig = make_human()
+    face = [(add_part(body, kind, mhclo), texture, name) for kind, mhclo, texture, name in FACE]
+    hair = [(add_part(body, "Hair", mhclo), texture, name) for name, mhclo, texture in HAIR]
+
+    mh_bones = [(b.name, b.parent.name if b.parent else None,
+                 mh_rig.matrix_world @ b.head_local, mh_rig.matrix_world @ b.tail_local) for b in mh_rig.data.bones]
+    bone_names = [b[0] for b in mh_bones]
+    transforms = fit.bone_transforms(mh_bones, game, HEAD_SCALE)
+
+    doomed = helper_vertices(body)
+    for m in list(body.modifiers):
+        body.modifiers.remove(m)
+    weights, moved = refit(body, bone_names, transforms)
+    fit.respread_torso(moved[:, 2], weights, game)
+    write_weights(body, weights)
+    body.data.materials.clear()
+    body.data.materials.append(textured("skin", SKIN))
+    mark_regions(body, weights, game)
+    delete_vertices(body, doomed)
+
+    for part, texture, name in face + hair:
+        part.parent = None
+        part_weights, _ = refit(part, bone_names, transforms)
+        write_weights(part, part_weights)
+        part.data.materials.clear()
+        part.data.materials.append(textured("hair_cut" if name.startswith("hair_") else name, texture))
+    bpy.data.objects.remove(mh_rig)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for part, _, _ in face:
+        part.select_set(True)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.join()
+    body.name = body.data.name = "Body"
+
+    armature = game.build_armature(bpy)
+    skin_to_game(body, armature)
+    low = min(v.co.z for v in body.data.vertices)
+    high = max(v.co.z for v in body.data.vertices)
+    print("FORGE body %d vertices, %d faces, feet at %.3f, crown at %.3f" % (len(body.data.vertices), len(body.data.polygons), low, high))
+    export([body], armature, os.path.join(out_dir, "body.glb"))
+    for part, _, name in hair:
+        part.name = part.data.name = name
+        skin_to_game(part, armature)
+        export([part], armature, os.path.join(out_dir, name + ".glb"))
+
+
+main(sys.argv[sys.argv.index("--") + 1])

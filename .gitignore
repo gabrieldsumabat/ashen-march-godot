@@ -23,3 +23,6 @@ assets/voices_src/
 
 # installers saved by mistake beside the reference pictures
 *.msi
+
+# MakeHuman system assets as downloaded (281 MB, CC0): only the forge reads them. See assets/CREDITS.md.
+assets/makehuman_src/
