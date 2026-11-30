@@ -732,7 +732,7 @@ func _runs_for_it(key: String, by: int) -> void:
 
 
 ## A party coming in by a road is heard from that road, so you know which way trouble is coming:
-## the Host and the Order blow a horn, bandits shout to each other and laugh, wolves howl.
+## the Host and the Order blow a horn, bandits shout to each other and laugh.
 const HERALD_REACH := 220.0
 
 
@@ -745,8 +745,6 @@ func herald_at(faction: String, pos: Vector2, voice_id: int) -> void:
 	match faction:
 		"host", "order":
 			Sounds.at(self, "horn", at, 2.0, HERALD_REACH)
-		"beasts":
-			Sounds.at(self, "howl", at, 0.0, HERALD_REACH)
 		_:
 			Sounds.voice(self, voice_id, "call", at, false, 4.0, HERALD_REACH)
 			get_tree().create_timer(1.1).timeout.connect(func() -> void:

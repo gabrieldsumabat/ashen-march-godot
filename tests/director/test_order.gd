@@ -3,7 +3,7 @@ extends TestCase
 
 func _director(seed_value := 3) -> RaidDirector:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 9, "start_id": "south_ford", "minutes": 18.0})
-	var d := RaidDirector.new(raid, {"host": 0.0, "bandits": 0.0, "order": 1.0, "beasts": 0.0}, Dice.new(seed_value))
+	var d := RaidDirector.new(raid, {"host": 0.0, "bandits": 0.0, "order": 1.0}, Dice.new(seed_value))
 	d.populate()
 	return d
 

@@ -18,14 +18,10 @@ static func make(objective_kind: String) -> Objective:
 			return HuntObjective.new()
 		"leave":
 			return LeaveObjective.new()
-		"prowl":
-			return ProwlObjective.new()
 		"feud":
 			return FeudObjective.new()
 		"gate":
 			return HoldGateObjective.new()
-		"feed":
-			return FeedObjective.new()
 		"strip":
 			return StripObjective.new()
 		"assault":

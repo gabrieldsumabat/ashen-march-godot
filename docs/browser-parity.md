@@ -37,7 +37,7 @@ the real thing").
 | Dropping things on the ground in heaps, picking them up again | Missing |
 | Locked doors that a key opens and that swing | Partial: the locks are on the containers |
 | Rain that comes, slackens and comes again through the raid | Missing: the day's weather holds |
-| Wolves come down on whoever is still up there at dusk | Missing (no wolves) |
+| Wolves come down on whoever is still up there at dusk | Dropped 2026-11-29: men only |
 | Yielding: a man whose nerve goes drops his weapon and begs; F sends him off, he leaves his kit and sometimes tells you where a chest is (`raid-combat.js` yielded / freeMan) | Missing |
 | Noise: footfalls, blows and shouts heard by men nearby; a thrown stone (G) lures them | Partial: your footfalls carry as in the browser (crouched 1.5 m, walking 6.5, running 15, further in armour or water, half through a wall) and blows 24 m; no stone yet |
 | Sight blocked by walls (line of sight); sight cones, dusk, crouching; awareness that builds; coming to look; searching where you were lost | Ported (2026-11-26: `Senses`) |
@@ -80,7 +80,7 @@ the real thing").
 |---|---|
 | Factions, playbooks, roles, alarms, looters, arrivals, dusk, infighting, notables, bosses | Ported |
 | Varied kit per man (bandits with cudgels, pitchforks, knives; sergeants with maces and poleaxes; shields) | Partial: one weapon per kind of man, from his 3D rig. Each kind weighs what its kit weighs, and is slowed by it as you are |
-| Beasts: wolves circling and closing in as the light goes, boar, deer to hunt for venison, war hounds that go for bandits | Missing |
+| Beasts: wolves circling and closing in as the light goes, boar, deer to hunt for venison, war hounds that go for bandits | Dropped 2026-11-29: men only |
 | Bowmen and crossbowmen | Missing (open: the player has no bows, but may enemies?) |
 | Wary groups warn you off before they fight; bandits back away from a raised guard | Ported (2026-11-26) |
 | Roles dealt afresh each second to whoever is best placed, each fought its own way (press face to face, flank from your back, hold closing a pace at a time, wait out of it); going round walls by the map in a fight; more than one man swinging at once | Ported (2026-11-26) |

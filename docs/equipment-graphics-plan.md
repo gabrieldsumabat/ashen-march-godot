@@ -1,0 +1,178 @@
+# Modular equipment graphics: the plan
+
+Status: **Proposed** (2026-11-29). **Decided** the same day: one piece per slot, no layering;
+Blender will be installed; the lab is dropped. Supersedes the low-poly direction in
+[graphics-overhaul-investigation.md](graphics-overhaul-investigation.md); that document stays as
+the record of what was tried.
+
+## Goal
+
+One realistic human body that wears equipment the way Mount & Blade: Warband does, looted the way
+Tarkov does: what a man wears is a list of items, every item is drawn on him, and taking an item
+off his corpse takes it off the model. Assets are generated and animated before the game runs; the
+game only receives instructions for putting them on the skeleton. Humans only: wolves are removed.
+
+Reference pictures per faction are in `docs/image_examples/` (bandits, raiders, Dukes Men, Order,
+mamaluke).
+
+## What the references and Warband tell us
+
+**The reference kit is a small vocabulary, reused.** Across all five folders the same pieces
+recur: tunic, gambeson, mail hauberk and coif, surcoat or tabard with arms, leather jerkin,
+fur mantle, lamellar, plate limbs, kettle hat, nasal and spangen helms, great helm, bascinet with
+aventail, gloves and gauntlets, belt with pouch and scabbard, trousers, leg wraps, boots.
+
+**The references are layered, but the items are not.** The man-at-arms wears coif under kettle
+hat, hauberk under tabard, belt over both. As in Warband, each such combination is one item with
+one mesh: "kettle hat with mail coif", "mail with studded leather". The layering is built into
+the piece by the forge; the game never combines layers.
+
+**How Warband does it** (read from `Modules/Native/skins.txt`, `item_kinds1.txt` and the
+`CommonRes/*.brf` list):
+
+- The naked body is separate meshes: `man_body`, `man_calf_l`, `m_handL`, `male_head`, plus hair
+  and beard meshes. Four worn slots: head, body, feet, hands.
+- A worn item *replaces* its body part (body armour replaces the torso, arms and thighs; boots
+  replace the calves), so skin never pokes through. Helmets are rigid on the head bone and carry
+  flags for hiding hair and beard.
+- Everything is skinned to one small skeleton; item data only names a mesh. Budgets are 2010
+  ones: a few thousand triangles per piece, one diffuse, normal and specular texture each.
+
+We keep this as it is: one skeleton, one piece per slot, a piece hides the body it covers, item
+data names a mesh.
+
+**Warband's files are reference only.** They are TaleWorlds' property and cannot ship in our game,
+even one shared free. They are useful for measuring: proportions, triangle budgets, how a hauberk
+hem is weighted, how texture space is spent.
+
+**What failed before, and why this differs.** Downloaded statues auto-rigged badly, and primitive
+shapes never read as anatomy or cloth. This plan makes every garment *from the body's own
+surface*, so it inherits the body's skin weights exactly, and gets its realism from a real human
+mesh and photographed materials, not from modelled detail.
+
+## Honest ceiling
+
+Generated assets can reach roughly Warband-with-modern-materials: correct anatomy, convincing
+cloth, leather, mail and steel, proper lighting. They will not reach the Bannerlord screenshot or
+the painted concepts: hand-sculpted folds, bespoke faces and ornament need an artist. Faces are
+the weakest part; helmets, coifs and hoods cover most of them, as in the references.
+
+## Architecture
+
+### 1. Offline forge (Blender, headless, scripted)
+
+A `forge/` folder of Python scripts, run from the command line, writes `.glb` files and textures
+into `assets/people/`. Nothing in it runs in the game. It needs Blender installed (free; not on
+this PC yet) with the MakeHuman add-on MPFB (CC0 bodies).
+
+| Stage | What it does |
+|---|---|
+| Body | MakeHuman male body, posed to our skeleton's rest pose, bound to the existing skeleton by bone name. Cut into regions (head, neck, torso, upper arms, forearms, hands, hips, thighs, calves, feet), each marked in a vertex channel. A few faces, hair and beards. |
+| Soft parts | Tunics, gambesons, mail, surcoats, trousers, hoods: body faces of the covered regions are copied, pushed out from the skin, given hems, slits, thickness and a little looseness, then weights are copied from the body. |
+| Assembly | A recipe file per item lists its parts in order from the skin out (hauberk, then tabard, then belt), each a little further from the body, and joins them into one mesh. Parts are reused between items; the hidden inner surfaces are deleted. |
+| Rigid parts | Helmets, plate limbs, pauldrons, shield bosses, buckles: lathed and bevelled forms with subdivision, bound to one bone each. Measured against real pieces (great helm about 22 x 25 x 35 cm). |
+| Materials | Photographed CC0 sets (Poly Haven, ambientCG) for linen, wool, leather, fur, steel; a generated tileable ring pattern for mail (normal + opacity at hems); quilting and lamellar as generated height patterns. Baked ambient occlusion, edge wear and a dirt gradient per piece. |
+| Export | One `.glb` per piece with its lower-detail versions, texture set, and a row in the manifest. |
+
+Skirts and cloaks get a few extra bones added to the shared skeleton (existing clips ignore them)
+and are split front and back as in the references, so wide stances do not tear them.
+
+### 2. The manifest (the instructions the game is given)
+
+`data/item_visuals.json`, written by the forge, one row per item id:
+
+```
+"mail_tabard": {
+  "mesh": "res://assets/people/body/mail_tabard.glb",
+  "slot": "body",
+  "hides": ["torso", "upper_arms", "forearms", "hands", "hips"],
+  "arms": true
+}
+"kettle_coif": { "mesh": "...", "slot": "head", "hides": ["neck"], "hides_hair": true, "hides_beard": false }
+```
+
+### 3. Runtime dresser (Godot)
+
+- `systems/items/`: the loadout keeps today's slots; pure logic decides what is visible
+  (`WornLook.of(loadout)` returns meshes to show, body regions to hide, hair and beard on or off).
+  Tested without the scene tree.
+- `game/people/dresser.gd`: the one entry point. `Dresser.dress(skeleton, look)` adds or removes
+  skinned meshes under the shared `Skeleton3D` and sets the body's hidden-region mask (a shader
+  discards hidden skin, so the body stays one draw).
+- One shader for worn pieces: tint, faction arms on a marked panel, and wear from the item's
+  existing `condition` value.
+- Used by every person: enemies, co-op avatars, traders, captives, portraits and first-person
+  arms (the same sleeve and glove meshes, so your arms show what you wear).
+- Ragdolls and hit zones are bone-based and do not change.
+
+Worn slots (**Decided**: one piece each, the loadout's slots unchanged):
+
+| Slot | The one piece covers | Examples |
+|---|---|---|
+| head | head and neck | hood; arming cap; kettle hat with mail coif; nasal helm; great helm over coif; bascinet with aventail; turban helm |
+| body | torso, arms, hands, hips, shoulders | ragged tunic; gambeson; leather jerkin over tunic; mail with studded leather; mail with tabard; lamellar coat with fur mantle; plate harness with surcoat |
+| legs | thighs, calves, feet | trousers and shoes; leg wraps and boots; mail chausses; plate greaves over mail |
+| belt, pack, weapon, shield | as now | drawn on the body: scabbard, pouch, shield on the back |
+
+With no slot filled the man wears a fixed undershirt and braies that are part of the body, so a
+stripped corpse is not naked. Gloves and boots belong to the body and legs pieces.
+
+### 4. Loot
+
+Every enemy gets a real loadout rolled from his kit table; the dresser draws exactly that. The
+corpse screen shows his worn slots; taking a piece calls the dresser again and the body loses it.
+
+### 5. Animation
+
+Keep the shared skeleton. Its bone names are the Unreal mannequin's, which keeps the 100-odd
+library clips and all tooling (`author_anims.gd`, `GripRig`) usable. Rebuild the combat set on it,
+authored and baked offline as now:
+
+- Locomotion, idles, deaths, hit reactions: library motion capture, re-checked on the new body.
+- Attacks and guards per weapon class (one-hand, two-hand, polearm, sword and shield), each as
+  ready, release, recover, so the legs can keep moving under the upper body.
+- Fingers: a proper grip pose per weapon class (the block men had mittens; real hands will show).
+- A checking scene plays every clip on the dressed man and flags clipping and blade direction.
+
+## Sequence
+
+Each phase ends with captures for review before the next starts.
+
+| # | Phase | Done when |
+|---|---|---|
+| 0 | Setup: install Blender and MPFB; remove wolves (fighter, director part, tests, faction rows); delete `lab/raider_look/` | The forge runs a hello-world export; tests pass without wolves |
+| 1 | The naked man: body on our skeleton, regions, one face, hands that grip | He plays idle, walk, run, the six authored attacks and a ragdoll death in a lab scene with no broken joints |
+| 2 | First full kit, the Duke's man-at-arms (`Dukes Men/menatarms.jpg`), three pieces: kettle hat with coif; mail with parted lion tabard, gloves and belt; striped trousers with wrapped boots | Front, side and moving captures stand beside the reference and are approved. This proves cloth, mail, leather, steel and heraldry |
+| 3 | Runtime: manifest, `WornLook`, `Dresser`, corpse stripping, first-person arms | Equipping in the lab changes the model; looting a body undresses it; tests named `when_x_then_y` cover the rules |
+| 4 | Animation rebuild on the dressed man | The clip checker passes for every weapon class |
+| 5 | The wardrobe, by faction: bandits, raiders, Duke's men, Order, Mamluks; weapons and shields to the same standard | Each roster kind has a kit table and a lineup capture approved against its folder |
+| 6 | Switch the game over: replace `Blocky`, `Armour`, `GangLooks`, `Muster` looks, portraits, captive props; measure a 60-man fight | The game runs with no block people; frame time is recorded |
+| 7 | World and lighting to match (separate plan) | — |
+
+Phase 0 is **done** (2026-11-29): wolves, war hounds and the lab are removed (the Host's hunting
+parties are all men and follow your trail themselves; a wolf still howls far off at dusk), and
+`forge/check.py` makes an MPFB body in Blender 5.3 and writes it as glTF:
+
+```
+blender --background --python forge/check.py -- shots/forge/hello_body.glb
+```
+
+Forge scripts enable MPFB themselves (`addon_utils.enable(..., default_set=True)`); it is not
+loaded by default in a background run.
+
+Phases 1 and 2 are the risk. If the man-at-arms is not good enough after two passes, stop and
+reconsider the source of the pieces before building a wardrobe on it.
+
+## Budgets (starting points, measured in phase 6)
+
+- Body about 14k triangles; head piece up to 5k, body piece up to 15k, legs piece up to 8k; a
+  fully dressed man under 40k at full detail, with automatic lower-detail versions for distance.
+- Textures 2k for the body and the body piece, 1k for head and legs pieces.
+- About six skinned meshes per man (body, three pieces, belt, pack), plus weapon and shield.
+
+## Decided
+
+1. **One piece per slot.** No layering in the game; a layered look is its own item.
+2. **Blender.** You install it and the MPFB add-on; everything after is scripted.
+3. **The lab** (`lab/raider_look/`) is deleted in phase 0. Its great helm measurements (about
+   22 x 25 x 35 cm) are the only thing carried over.

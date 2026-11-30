@@ -27,7 +27,6 @@ var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 ## health and breath every two seconds, and how long each kill took), --foe-guards (the foe never
 ## swings and keeps his guard up whenever he can: how long each guard lasts against each style).
 ## --style=<gang style> dresses and arms the waves as that bandit gang (GangStyles).
-## --wolves: each wave is a pack of three wolves (one with --duel).
 ## --boss: each wave is a gang boss (hardened, in mail) behind three men holding a line (Formation).
 ## --shield=<shield id>: you carry that shield; --foe-shield=<shield id>: so does every foe.
 var bot_style := "mixed"
@@ -35,7 +34,6 @@ var report := false
 var foe_guards := false
 var style := ""         # --style=<gang style>: the waves are dressed and armed as that bandit gang (GangStyles)
 var faction := ""       # --faction=host: the waves are dressed and armed as that faction's men (UnitKits.FACTION_KITS)
-var wolves := false     # --wolves: each wave is a pack of three wolves (or one, with --duel)
 var boss := false       # --boss: each wave is a gang boss and three men holding a line before him
 var foe_shield := ""
 ## --versus=<faction> with --faction=<faction>: a party of each fights the other while you stand off;
@@ -71,7 +69,6 @@ func _ready() -> void:
 	report = Args.has("--report")
 	foe_guards = Args.has("--foe-guards")
 	faction = Args.text("--faction")
-	wolves = Args.has("--wolves")
 	boss = Args.has("--boss")
 	style = Args.text("--style", "deserters" if boss else "")
 	foe_shield = Args.text("--foe-shield")
@@ -134,8 +131,6 @@ func _spawn_wave() -> void:
 	var kinds: Array = []
 	if boss:
 		kinds = ["raider", "marauder", "marauder", "thrall"]
-	elif wolves:
-		kinds = ["wolf"] if duel else ["wolf", "wolf", "wolf"]
 	elif duel:
 		kinds = ["raider"]
 	else:
@@ -147,7 +142,7 @@ func _spawn_wave() -> void:
 	print("WAVE %d: %s" % [wave, ", ".join(kinds)])
 	_wave_began = Fighter.now()
 	for i in kinds.size():
-		var r: Raider = Wolf.new() if FactionDb.is_beast(kinds[i]) else Raider.new()
+		var r: Raider = Raider.new()
 		r.kind = kinds[i]
 		r.target = player
 		if style != "":

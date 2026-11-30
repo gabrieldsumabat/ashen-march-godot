@@ -90,15 +90,6 @@ func when_a_patrol_runs_then_it_visits_its_anchors() -> void:
 	expect(b.pos.distance_to(start) > 5.0, "the patrol moved")
 
 
-func when_the_raid_wears_on_then_prowling_beasts_circle_closer() -> void:
-	var s := _setup("prowl", "host")
-	var d: RaidDirector = s[0]
-	var b: Warband = s[1]
-	var early := (b.objective as ProwlObjective).current_radius(d)
-	d.raid.advance(d.raid.duration * 0.9)
-	expect((b.objective as ProwlObjective).current_radius(d) < early)
-
-
 func when_an_unknown_objective_is_asked_for_then_it_falls_back_to_patrol() -> void:
 	# push_error is expected here, so this test checks the fallback without the error logger
 	expect_eq(PatrolObjective.new().kind, "patrol")

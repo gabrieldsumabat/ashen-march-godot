@@ -9,7 +9,7 @@ extends RefCounted
 ##   - at dusk every party grows bolder
 ##   - hostile parties that meet far from any player fight it out; the winners strip the dead
 ## Each faction's own rules are a part of their own: the church (RaidChurch), the Duke's Host
-## (RaidHost), the bandit gangs (RaidGangs) and the wolves (RaidWolves).
+## (RaidHost) and the bandit gangs (RaidGangs).
 ## The 3D scene gives parties bodies, reports where they are and whether they are fighting,
 ## and reads their orders (dest, speed, roles). Parties without bodies are moved here.
 
@@ -46,14 +46,13 @@ var hostile: Array = []           # the sides whose men set on you on sight
 var church := RaidChurch.new(self)
 var host := RaidHost.new(self)
 var bandits := RaidGangs.new(self)
-var wolves := RaidWolves.new(self)
 ## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
 ## died and at whose hand, which parties got away, and what each part adds.
 ##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
 ##     "by" (Warband.who(), or "player", or ""), "share" (how much it weighs for the campaign: PartyScale)}
 ##   {"kind": "left", "faction", "who", "haul", "breaking"}
 var chronicle: Array[Dictionary] = []
-var _parts: Array[RaidPart] = [church, bandits, host, wolves]
+var _parts: Array[RaidPart] = [church, bandits, host]
 var _acc := 0.0
 var _next_arrival := 0.0
 var _reinforce_at := -1.0           # a guest dropped in: when their reinforcements come (raid seconds)
@@ -102,10 +101,7 @@ func populate() -> void:
 			b.gate = free_gate(b)
 			if b.gate != "":
 				b.post = gate_post(b.gate)
-		if b.faction == "beasts":
-			b.pos = wolves.den()
-		else:
-			b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
+		b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
 		add(b)
 	for p in _parts:
 		p.setup()
@@ -396,9 +392,9 @@ func _run_infighting() -> void:
 ## A fight is over and this party won it: before anything else it strips the dead of both sides
 ## where they fell (StripObjective), then leaves the map with what it carries, or goes back to the
 ## post it holds. at: where the dead lie; since: when the fight began; spread: how far apart the two
-## sides fought (the field it strips). Beasts feed instead.
+## sides fought (the field it strips).
 func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
-	if winner == null or winner.is_gone() or winner.breaking or winner.faction == "beasts":
+	if winner == null or winner.is_gone() or winner.breaking:
 		return
 	winner.strip_at = at
 	winner.strip_since = since
@@ -485,7 +481,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	var was_elite := FactionDb.is_elite(b.units[index])
 	if by_player and FactionDb.FACTIONS[b.faction].answers_alarm and _alarm.is_empty():
 		_alarm = {"at": at, "faction": b.faction, "t": dice.range_f(ALARM_DELAY[0], ALARM_DELAY[1])}
-	if b.alive_count() == 0 or wolves.pack_breaks(b, index):
+	if b.alive_count() == 0:
 		return
 	if was_elite and not b.has_elite() and b.aggression < 3:
 		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance) * b.morale):

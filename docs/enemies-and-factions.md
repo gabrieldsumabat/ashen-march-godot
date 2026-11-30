@@ -86,5 +86,6 @@ guarding a spot or looting"), from a pattern for each party type based on the st
 faction and make-up allow. How it is built is in [systems.md](systems.md).
 
 **The faction set built so far:** the Duke's Host, the Hill Bandits, the Order of the White Hart
-and the Sultan's Mamluks (both come to Dunmere on day 5 and fight over its church), and Wolves.
+and the Sultan's Mamluks (both come to Dunmere on day 5 and fight over its church). Wolves and
+hounds were built and then removed on 2026-11-29: the game has only men.
 The Ash cultists are still proposed.

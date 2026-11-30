@@ -26,7 +26,7 @@ const MAPS := {
 	"dunmere": {
 		"name": "Dunmere", "sub": "the burned village", "tier": 1, "minutes": 18, "built": true, "layout": "dunmere",
 		"blurb": "The village your company fled into. Bandits strip it house by house; the Host's tithe-takers camp in the east wood.",
-		"presence": {"host": 0.55, "bandits": 0.7, "order": 0.0, "mamluks": 0.0, "beasts": 0.25},
+		"presence": {"host": 0.55, "bandits": 0.7, "order": 0.0, "mamluks": 0.0},
 		"church_sides_from": 5,
 		"starts": [
 			{"id": "south_ford", "name": "The South Ford", "at": Vector2i(60, 113)},
@@ -51,12 +51,11 @@ const MAPS := {
 		"extras": {"strongroom_coffer": ["company_colours"], "church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"], "smithy_toolbox": ["tongs"], "wild_courier": ["route_map"]},
 		"captives": [{"id": "osric", "name": "Osric the smith", "at": Vector2i(36, 77)}],
 		"boss": {"id": "black_tom", "at": Vector2i(55, 27)},
-		"dens": [{"at": Vector2i(17, 50)}, {"at": Vector2i(103, 110)}, {"at": Vector2i(32, 110)}],
 	},
 	"abbey": {
 		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "opens_with_cart": 1, "half_size": 70.0,
 		"blurb": "A walled abbey in the fen, held by the Order of the White Hart. Medicine in the infirmary, plate in the sacristy.",
-		"presence": {"host": 0.3, "bandits": 0.25, "order": 0.75, "mamluks": 0.6, "beasts": 0.3},
+		"presence": {"host": 0.3, "bandits": 0.25, "order": 0.75, "mamluks": 0.6},
 		"starts": [{"id": "causeway", "name": "The Causeway", "pos": Vector2(0, 62)}, {"id": "west_dyke", "name": "The West Dyke", "pos": Vector2(-62, 0)}],
 		"exits": [
 			{"id": "alder_carr", "name": "Alder Carr", "pos": Vector2(0, -66), "rule": "boss_road"},
@@ -80,7 +79,7 @@ const MAPS := {
 	"hold": {
 		"name": "Aldric's Hold", "sub": "the castle", "tier": 3, "minutes": 30, "built": false, "opens_with_cart": 2, "half_size": 70.0,
 		"blurb": "The castle the Host left a captain to hold. Mail and plate on every wall.",
-		"presence": {"host": 0.9, "bandits": 0.0, "order": 0.3, "mamluks": 0.0, "beasts": 0.1},
+		"presence": {"host": 0.9, "bandits": 0.0, "order": 0.3, "mamluks": 0.0},
 		"starts": [{"id": "siege_lines", "name": "The Siege Lines", "pos": Vector2(0, 62)}],
 		"exits": [
 			{"id": "barbican", "name": "The Barbican", "pos": Vector2(0, -66), "rule": "boss_road"},

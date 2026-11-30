@@ -5,7 +5,7 @@ const NOBODY: Array[Vector2] = [Vector2(69, 69)]
 
 func _raid() -> RaidDirector:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {"bandits": 1.0, "host": 0.0, "order": 0.0, "beasts": 0.0}, Dice.new(21))
+	var d := RaidDirector.new(raid, {"bandits": 1.0, "host": 0.0, "order": 0.0}, Dice.new(21))
 	d.populate()
 	return d
 

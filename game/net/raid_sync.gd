@@ -364,7 +364,7 @@ func _make_puppet(d: Dictionary) -> void:
 	Muster.dress_puppet(r, d)
 	men[id] = r
 	_heard[id] = r.now()
-	_pips[r] = Mats.pip(r, 1.3 if r is Wolf else (PIP_HEIGHT if r.kind != "knight" else 2.7), Palette.AWARENESS.unaware)
+	_pips[r] = Mats.pip(r, PIP_HEIGHT if r.kind != "knight" else 2.7, Palette.AWARENESS.unaware)
 
 
 ## A body that lay there before you came: the man as he was, lying as the host's lies.

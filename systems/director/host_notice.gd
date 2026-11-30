@@ -6,7 +6,7 @@ extends RefCounted
 ## half of it goes. The Host's power is measured by it (CampaignDirector.presence_for_raid), and it
 ## escalates in stages, each adding to the last:
 ##   armed     its squads come out, and its levies in jacks and coifs
-##   watched   its patrols and hounds; its levies in padded coats and helms; it holds ways out against
+##   watched   its patrols; its levies in padded coats and helms; it holds ways out against
 ##             you (gates_held)
 ##   hunted    its knights, and its men-at-arms in mail and helms (UnitKits.host_kit); once you have
 ##             broken through, a hunting party comes in after you (hunt_units), stronger for every
@@ -71,7 +71,7 @@ func hunts() -> bool:
 ## The hunting party, stronger with every break and every raid you got away from it.
 func hunt_units() -> Array[String]:
 	var n := breaks + escapes
-	var units: Array[String] = ["raider", "hound", "hound"]
+	var units: Array[String] = ["raider", "marauder", "levy"]
 	if n >= 2:
 		units.append("marauder")
 	if n >= 3:
@@ -98,9 +98,9 @@ func current_captain(dice: Dice) -> Dictionary:
 ## His party: a knight, picked men, more for each raid he has failed to take you, and more for each
 ## captain who fell before him.
 func captain_units() -> Array[String]:
-	var units: Array[String] = ["knight", "raider", "marauder", "hound"]
+	var units: Array[String] = ["knight", "raider", "marauder", "marauder"]
 	var more := int(captain.get("wins", 0)) + captains_fallen
-	var extra: Array[String] = ["raider", "halberdier", "hound"]
+	var extra: Array[String] = ["raider", "halberdier", "marauder"]
 	for i in more:
 		if units.size() >= CAPTAIN_MOST:
 			break

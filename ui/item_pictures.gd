@@ -41,7 +41,7 @@ const PIC := {
 	"whetstone": ["stone", "#7a7c78"], "hammer": ["toolh"], "saw": ["saw"], "tongs": ["tongs"], "needle": ["needle"],
 	"coin": ["coin", "#b9b9b0"], "tally": ["tally", "#8a6a42"], "silver_ring": ["ring", "#c9c9c0"], "rosary": ["beads", "#6b4a2b"],
 	"comb": ["comb", "#e0d8c0"], "amber": ["beads", "#c8862a"], "candlestick": ["candle", "#8a8f94"], "goblet": ["goblet", "#c9c9c0"],
-	"spice": ["pouch", "#7a3b20"], "saffron": ["pouch", "#c8641e"], "silk": ["cloth", "#7b2f4a"], "wolf_pelt": ["pelt", "#6e6a62"],
+	"spice": ["pouch", "#7a3b20"], "saffron": ["pouch", "#c8641e"], "silk": ["cloth", "#7b2f4a"],
 	"reliquary": ["box", "#b89a3e"], "psalter": ["book", "#2a3f5a"], "chalice": ["goblet", "#c8a83a"], "gold_cross": ["cross", "#c8a83a"],
 	"silver_dish": ["dish", "#c9c9c0"], "tapestry": ["tapestry", "#5a2a3a"], "dispatch": ["scroll", "#d8cfae"], "writ": ["scroll", "#d8cfae"],
 	"tithe_ledger": ["book", "#5a3a1c"], "company_colours": ["banner", "#6e7378"], "tom_seal": ["seal", "#5a1a14"], "route_map": ["scroll", "#c9b98e"],
@@ -448,8 +448,6 @@ class Painter:
 				rect(0.08, 0.28, 0.84, 0.44, col)
 				for i in range(1, 5):
 					line(0.08 + i * 0.17, 0.3, 0.08 + i * 0.17, 0.7, Color(0, 0, 0, 0.25), 1.5)
-			"pelt":
-				poly([[0.2, 0.1], [0.4, 0.2], [0.6, 0.2], [0.8, 0.1], [0.74, 0.4], [0.9, 0.6], [0.74, 0.64], [0.8, 0.9], [0.5, 0.78], [0.2, 0.9], [0.26, 0.64], [0.1, 0.6], [0.26, 0.4]], col)
 			"book":
 				rect(0.2, 0.14, 0.6, 0.72, col)
 				rect(0.74, 0.17, 0.06, 0.66, Color("#c9bf9f"))

@@ -99,12 +99,3 @@ func when_a_fight_is_settled_far_off_then_the_winner_strips_the_field() -> void:
 	expect_eq(winner.objective_kind(), "strip")
 	expect_eq(winner.strip_at, (c if winner == a else a).pos)
 
-
-func when_wolves_win_a_fight_then_they_do_not_strip() -> void:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {"beasts": 1.0}, Dice.new(4))
-	var w := d.make_band("beasts")
-	d.add(w)
-	var before := w.objective_kind()
-	d.after_fight(w, Vector2.ZERO, 0.0)
-	expect_eq(w.objective_kind(), before)

@@ -29,7 +29,7 @@ func when_populated_twice_from_one_seed_then_the_parties_match() -> void:
 
 
 func when_a_faction_has_no_presence_then_none_of_its_parties_appear() -> void:
-	var d := _director(4, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(4, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0})
 	for b in d.bands:
 		if b.boss_id == "":
 			expect_eq(b.faction, "host")
@@ -37,10 +37,10 @@ func when_a_faction_has_no_presence_then_none_of_its_parties_appear() -> void:
 
 func when_the_scene_cannot_build_a_unit_then_no_party_uses_it() -> void:
 	var raid := _raid()
-	var d := RaidDirector.new(raid, {"beasts": 1.0, "host": 0.5}, Dice.new(1), 1, ["levy", "marauder", "raider", "halberdier", "knight", "thrall"])
+	var d := RaidDirector.new(raid, {"bandits": 1.0, "host": 0.5}, Dice.new(1), 1, ["levy", "marauder", "raider", "halberdier", "knight"])
 	d.populate()
 	for b in d.bands:
-		expect_lacks(b.units, "wolf")
+		expect_lacks(b.units, "thrall")
 
 
 func when_a_guard_party_is_set_up_then_it_stands_on_a_post() -> void:
@@ -52,7 +52,7 @@ func when_a_guard_party_is_set_up_then_it_stands_on_a_post() -> void:
 
 ## The Host learns of a kill only by a horn: from one who saw you, or found the body (HostNotice).
 func when_a_player_kills_one_of_the_host_unseen_then_nobody_comes() -> void:
-	var d := _director(7, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(7, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0})
 	var victim := _first(d, func(b: Warband) -> bool: return b.faction == "host" and b.boss_id == "")
 	var at := Vector2(10, 10)
 	d.report_death(victim.id, victim.units.size() - 1, true, at)
@@ -62,7 +62,7 @@ func when_a_player_kills_one_of_the_host_unseen_then_nobody_comes() -> void:
 
 
 func when_bandits_are_killed_then_nobody_comes_looking() -> void:
-	var d := _director(7, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(7, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
 	var victim := _first(d, func(b: Warband) -> bool: return b.faction == "bandits" and b.boss_id == "")
 	d.report_death(victim.id, 0, true, Vector2(10, 10))
 	for i in 30:
@@ -226,7 +226,7 @@ func _party_of(d: RaidDirector, faction: String) -> Warband:
 
 
 func when_one_party_kills_a_man_of_another_then_the_chronicle_names_who_did_it() -> void:
-	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0})
 	var host := _party_of(d, "host")
 	var bandits := _party_of(d, "bandits")
 	d.report_death(host.id, 0, false, host.pos, bandits.id)
@@ -239,7 +239,7 @@ func when_one_party_kills_a_man_of_another_then_the_chronicle_names_who_did_it()
 
 
 func when_two_parties_fight_it_out_off_map_then_every_death_is_chronicled() -> void:
-	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0})
 	var a := _party_of(d, "host")
 	var b := _party_of(d, "bandits")
 	var winner := d.resolve_fight(a, b)
@@ -250,7 +250,7 @@ func when_two_parties_fight_it_out_off_map_then_every_death_is_chronicled() -> v
 
 
 func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> void:
-	var d := _director(4, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(4, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
 	var b := _party_of(d, "bandits")
 	b.haul = 3
 	b.set_objective("leave")
@@ -265,7 +265,7 @@ func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> vo
 
 
 func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its_own() -> void:
-	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
 	for b in d.bands:
 		expect(b.gang_id >= 0, "every bandit party is a gang's")
 		expect_eq(b.band_no, b.gang_id)
@@ -290,7 +290,7 @@ func when_black_tom_is_dead_then_his_successor_holds_the_hall() -> void:
 
 
 func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
-	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
 	var g := d.bandits.gangs.list[1]
 	g.grudges.append("player")
 	for i in 6:
@@ -298,7 +298,7 @@ func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
 
 
 func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
-	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0})
+	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
 	var a := d.bandits.make_gang_band(d.bandits.gangs.list[1])
 	var b := d.bandits.make_gang_band(d.bandits.gangs.list[2])
 	d.bandits.gangs.list[1].grudges.append(d.bandits.gangs.list[2].who())

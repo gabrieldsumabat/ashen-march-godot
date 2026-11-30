@@ -151,7 +151,6 @@ const ITEMS := {
 	"spice": {"name": "Pouch of Pepper", "cat": "valuable", "w": 1, "h": 1, "value": 85, "weight": 0.1, "desc": "Worth more than the man who carried it."},
 	"saffron": {"name": "Saffron", "cat": "valuable", "w": 1, "h": 1, "value": 160, "weight": 0.05, "desc": "A fistful."},
 	"silk": {"name": "Bolt of Silk", "cat": "valuable", "w": 2, "h": 1, "value": 130, "weight": 0.6, "desc": "Come a long way to end up here."},
-	"wolf_pelt": {"name": "Wolf Pelt", "cat": "valuable", "w": 2, "h": 2, "value": 70, "weight": 1.5, "desc": "Stinks. Sells."},
 	"reliquary": {"name": "Reliquary", "cat": "valuable", "relic": 15, "w": 2, "h": 1, "value": 240, "weight": 1.0, "desc": "A saint's finger bone in gilt."},
 	"psalter": {"name": "Illuminated Psalter", "cat": "valuable", "relic": 6, "w": 1, "h": 2, "value": 260, "weight": 0.8, "desc": "A year of a monk's life in blue and gold."},
 	"chalice": {"name": "Gold Chalice", "cat": "valuable", "relic": 8, "w": 1, "h": 2, "value": 340, "weight": 0.9, "desc": "Mass was said with this."},

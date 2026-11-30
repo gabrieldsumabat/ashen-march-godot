@@ -4,7 +4,7 @@ extends TestCase
 ## A raid on Dunmere; notice: how well the Host knows you (HostNotice level), 0 for not at all.
 func _director(seed_value := 3, notice := 0.0) -> RaidDirector:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 1, "start_id": "south_ford", "minutes": 18.0})
-	var d := RaidDirector.new(raid, {"host": 1.0, "bandits": 1.0, "order": 0.0, "beasts": 0.0}, Dice.new(seed_value))
+	var d := RaidDirector.new(raid, {"host": 1.0, "bandits": 1.0, "order": 0.0}, Dice.new(seed_value))
 	if notice > 0.0:
 		d.host.notice = HostNotice.new()
 		d.host.notice.level = notice

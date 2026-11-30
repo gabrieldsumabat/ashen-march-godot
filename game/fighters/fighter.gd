@@ -1,6 +1,6 @@
 class_name Fighter
 extends CharacterBody3D
-## Shared combat rules for anyone who fights (player, raiders, later beasts).
+## Shared combat rules for anyone who fights (player, raiders).
 ## The rules follow Ashen March: guard from the front, a guard raised in the last 0.2 s parries
 ## and staggers the attacker, a parry earns a quicker, harder riposte, blocking costs stamina and
 ## an empty bar breaks the guard, blows land on body zones with their own multipliers. A fighter

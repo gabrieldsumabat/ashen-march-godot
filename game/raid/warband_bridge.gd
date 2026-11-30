@@ -103,7 +103,7 @@ func spawn(b: Warband) -> void:
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)
 		Muster.dress(r, b, i, director.bandits.gang_of(b))
-		_pips[r] = Mats.pip(r, 1.3 if r is Wolf else (2.45 if r.kind != "knight" else 2.7), Palette.AWARENESS.unaware)
+		_pips[r] = Mats.pip(r, 2.45 if r.kind != "knight" else 2.7, Palette.AWARENESS.unaware)
 		r.died.connect(_on_died.bind(b.id, i))
 		r.noticed.connect(_on_noticed.bind(b.id))
 		r.provoked.connect(_on_provoked.bind(b.id))
@@ -345,15 +345,9 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 			r.engage()
 	match stance:
 		0:
-			if b.faction == "beasts":
-				director.say("%s have your scent, and come on, spreading out." % b.called(), "threat", b.faction)
-			else:
-				director.say("%s have seen you: they %s." % [b.called(), StrategyBook.says(b.tactic)], "threat", b.faction)
+			director.say("%s have seen you: they %s." % [b.called(), StrategyBook.says(b.tactic)], "threat", b.faction)
 		1:
-			if b.faction == "beasts":
-				director.say("%s lift their heads from the dead and growl: they will not give up the kill." % b.called(), "info", b.faction)
-			else:
-				director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(Wording.WARNINGS)], "info", b.faction)
+			director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(Wording.WARNINGS)], "info", b.faction)
 		2:
 			director.say("%s back off with their hands wide. \"%s\"" % [b.called(), _dice.pick(Wording.PLEAS)], "info", b.faction)
 	_alert_kin(b, who)
@@ -511,8 +505,7 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 		raid.record_kill(member, unit, b.faction, boss, b.who() if index == 0 and b.leader_rank == "boss" else "")
 		kill_made.emit(member, {"unit": unit, "faction": b.faction, "boss": boss})
 	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
-	if not FactionDb.is_beast(unit):
-		_fallen.append({"at": who.global_position, "faction": b.faction, "t": raid.elapsed, "seen": {}})
+	_fallen.append({"at": who.global_position, "faction": b.faction, "t": raid.elapsed, "seen": {}})
 	if is_instance_valid(_pips.get(who)):
 		(_pips[who] as Node).queue_free()
 	_pips.erase(who)

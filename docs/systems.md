@@ -10,7 +10,7 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 |---|---|
 | `systems/<raid, quests, director, campaign, items, party, settings, common>/` | The rules, pure logic, tested headless |
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd` (the keys), audio |
-| `game/fighters/` | Fighter, Player, Raider, Wolf, a `Blow` between them, their block bodies and armour, the authored moves |
+| `game/fighters/` | Fighter, Player, Raider, a `Blow` between them, their block bodies and armour, the authored moves |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`), the models, the first-person arms and shield |
 | `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
 | `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
@@ -164,12 +164,12 @@ The director generates and controls the factions, in the campaign and on the map
 | File | What it does |
 |---|---|
 | `faction_db.gd` | Factions, their units, party templates, what their looters want, bosses and notables |
-| `strategy_book.gd` | Each faction's playbook: for each party make-up (lone elite, elite-led, fodder pack, lone, beasts), the strategies it may pick and how likely each is |
+| `strategy_book.gd` | Each faction's playbook: for each party make-up (lone elite, elite-led, fodder pack, lone), the strategies it may pick and how likely each is |
 | `unit_kits.gd` | What each kind of enemy wears and carries (weapon, helm, coat, leggings, belt, pack), so his body can be stripped of all of it; only the armoured kinds wear metal |
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
 | `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud, hold a gate, feed. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals and notables, makes everyone bolder at dusk, resolves fights between parties far from players |
-| `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the church (`RaidChurch`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail), the bandit gangs (`RaidGangs`: the hall, scouts, escalation, feuds) and the wolves (`RaidWolves`) |
+| `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the church (`RaidChurch`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail) and the bandit gangs (`RaidGangs`: the hall, scouts, escalation, feuds) |
 | `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the church's two sides come on the day a map's entry names |
 | `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
 
@@ -196,7 +196,7 @@ goods; it is withdrawn if the gang is swallowed or scatters. The Raid tab lists 
 **The Duke's Host** (decided 2026-11-26, rescaled 2026-11-27): what it sends, and how its men are
 kitted, follow how well it knows you (`HostNotice`, mostly the men of it you kill). At first a levy
 or two roaming, in their own rags and hatchets; armed, its squads (a man-at-arms and an axeman, a
-halberdier and an axeman), its levies in jacks and coifs; watched, three-man patrols and hounds,
+halberdier and an axeman), its levies in jacks and coifs; watched, three-man patrols,
 levies in padded coats and nasal helms; hunting you, its knights, and its men-at-arms in mail, helms,
 maces and big shields. Each class has its own kit (`UnitKits.HOST_SETS`, graded by that notice):
 levies light troops and scouts (a hatchet, seax or cudgel, a jack at most, never mail); men-at-arms
@@ -216,16 +216,10 @@ party grows bold) but stay at the church. Their men guard and parry better and w
 surcoats with a hart. Killed by them, you keep your kit; they keep the silver you carried and a
 third of your purse as ransom (`Campaign.ransomed`).
 
-**Wolves** (decided 2026-11-26): packs of three start at the map's dens (Dunmere has three, where
-the browser version had them) and prowl closer as the light goes. A wolf (`game/fighters/wolf.gd`, a
-Raider with a block body, a gait that rocks front to back, and a voice from the synth) is quick and
-cannot guard; one holds your eye in front while the rest go for your back; a wolf you face circles
-instead of biting unless you are busy swinging or reeling; it crouches, lunges and bites at the
-legs, then backs off; it smells a bleeding man from 30 m. Two of a pack dead, or Old Greymane (a
-notable, three times as hard to kill), and the rest run. A pack that smells a fresh body (not a
-wolf's) within 80 m goes to feed on it for a minute (`FeedObjective`): wary, it growls over the
-kill and comes for you if you come close. A "wolves" day brings two more packs. The Host's war
-hounds use the same body, in its collar, from tier 2 and with Ser Joss Harrow.
+**No beasts** (decided 2026-11-29): the game has only men. Wolves, war hounds and their dens, the
+"wolves" day and the wolf pelt were removed for the equipment overhaul
+([equipment-graphics-plan.md](equipment-graphics-plan.md)); a wolf still howls far off at dusk
+(`Ambience`). The Host's hunting parties are all men and follow your trail themselves.
 
 **Lines and captains** (decided 2026-11-26): a line's men (`Formation`) stand shoulder to shoulder
 across the way to you and walk in together, each striking once you are in his reach; a party's
@@ -284,7 +278,7 @@ measures its power on a map (`presence_for_raid`: its usual weight plus up to 0.
 growing by the calendar and bleeding by its losses. Each of its men you kill adds 2 (an elite 4, a
 named captain 10), each witness 4 (one of its men whose party saw you and who lives when the raid
 ends), each way out it held that you left by 6; every quiet day takes 4 off, all the way; each fall
-halves it. Stages: armed (15: its squads; levies in jacks and coifs), watched (35: patrols and hounds; squads hold
+halves it. Stages: armed (15: its squads; levies in jacks and coifs), watched (35: patrols; squads hold
 ways out, one more for every 15 points, never all but two), hunted (55, once you have broken
 through: a hunting party comes after you; its knights, and its men in mail), captains (80: a named
 captain with his party). In a
@@ -293,8 +287,8 @@ raid it shares what it learns by horns and runners: half a minute after a party'
 sounds); a party that finds one of its dead blows it no sooner than that; every Host party within
 70 m hurries to where you were, and 40 s later a runner takes word to all of them if any of the horn-blower's party
 lives. A kill nobody sees brings nobody. Hunted, a hunting party comes in by a road partway through
-each raid (`TrackObjective`): to where the Host last knew you were, then its hounds along your trail
-(your last 60 s, 120 s while you bleed), freshest first; it starts at a raider and two hounds and
+each raid (`TrackObjective`): to where the Host last knew you were, then its huntsmen along your trail
+(your last 60 s, 120 s while you bleed), freshest first; it starts at a raider, an axeman and a levy and
 grows with every break-through and every raid you get away from it, to six men with a knight.
 At the last stage a named captain comes too (the first is Ser Joss Harrow), hardened like a gang
 boss, with more men and more health for every raid he fails to take you and for every captain who
@@ -417,7 +411,7 @@ fights between hostile parties within 70 m of you: each fighter turns on the nea
 other party, and anyone you strike turns on you. Their pips go amber while they fight someone else.
 
 **Next steps:** tune how often parties clash (the green, where looters and patrols meet, can turn
-bloody fast); wolves need a body; feints and yielding from the browser version; the Ash cultists.
+bloody fast); feints and yielding from the browser version; the Ash cultists.
 
 ## 4. Party System (co-op): `systems/party/`
 
@@ -517,7 +511,7 @@ as that way is long; if the way round is much longer than the wall is thick, muf
 wall. Trees and bushes hide a man but do not hush him. The further behind your head a sound is, the
 duller (a low-pass graded from your side to straight behind): that is what tells behind from in
 front. Muffled sounds go through filtered buses made as needed. A party arriving is heard from its
-road: a horn for the Host and the Order, shouting and laughter for bandits, a howl for wolves.
+road: a horn for the Host and the Order, shouting and laughter for bandits.
 
 Men's voices are recorded too (`SoundBook.ACTORS`): John Carroll's Warrior Voice Pack, one actor
 who speaks, and HaelDB's yells, four men who only cry out. Each of the eight men cries out (effort,
@@ -528,7 +522,7 @@ Only a cough, a sniff and a whistle are still made.
 | File | What it does |
 |---|---|
 | `synth.gd` | The raw stuff: filtered noise bursts, sliding tones, struck metal, rounded notes, plucked strings |
-| `voice.gd` | A made voice: a buzz and breath through three mouth resonances. Now only a man's cough, sniff and whistle, and the wolves' howl |
+| `voice.gd` | A made voice: a buzz and breath through three mouth resonances. Now only a man's cough, sniff and whistle, and a far-off wolf's howl |
 | `wav_file.gd` | Reads a WAV as a pack shipped it, for `tools/bake_voices.gd`, which bakes the voice lines the game uses into small mono copies in `assets/voices/` |
 | `sound_book.gd` | Every sound the game makes: the made ones and how many variants (`tools/bake_sounds.gd` renders them to `assets/sounds/`), and the recorded ones and their files |
 | `sounds.gd` | Plays them: placed in the world, dulled through walls, a stone room's echo under a roof; footfalls by the ground underfoot; each man his own voice |

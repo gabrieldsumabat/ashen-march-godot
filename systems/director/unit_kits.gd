@@ -150,7 +150,7 @@ static func overrides(b: Warband, unit: String, index: int, host_stage := 0) -> 
 
 
 ## A man of the Duke's Host in his class's kit (HOST_SETS) for this stage of its notice of you; {} for
-## a kind it has no set for (its hounds).
+## a kind it has no set for.
 static func host_kit(unit: String, stage: int) -> Dictionary:
 	var c: Dictionary = HOST_SETS.get(unit, {})
 	if c.is_empty():

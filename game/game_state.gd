@@ -11,8 +11,8 @@ const NAMED_SAVE := "user://ashen_march_%s.json"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
-## The units the 3D raid can give bodies to (wolves have none yet).
-const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "wolf", "hound"]
+## The units the 3D raid can give bodies to.
+const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight"]
 ## For testing the weapons: every new game starts with one of each in the stash. Turn off for a
 ## real start.
 const ALL_WEAPONS_AT_START := true

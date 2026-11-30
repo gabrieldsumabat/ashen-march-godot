@@ -66,7 +66,7 @@ func _host() -> Control:
 	if n.gates_held() > 0:
 		next.append("%d way%s out held against you" % [n.gates_held(), "" if n.gates_held() == 1 else "s"])
 	if n.hunts():
-		next.append("a hunting party with hounds comes in after you")
+		next.append("a hunting party comes in after you")
 	elif n.at_least("hunted"):
 		next.append("break through a way out it holds, and it will hunt you")
 	if n.captain_comes():

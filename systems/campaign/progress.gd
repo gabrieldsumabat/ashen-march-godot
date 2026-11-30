@@ -8,7 +8,7 @@ extends RefCounted
 
 const MOST_LEVEL := 30
 const SKILL_MOST := 20
-const KILL_XP := {"levy": 10, "thrall": 15, "marauder": 15, "raider": 30, "halberdier": 30, "knight": 50, "wolf": 10, "hound": 10}
+const KILL_XP := {"levy": 10, "thrall": 15, "marauder": 15, "raider": 30, "halberdier": 30, "knight": 50}
 const LEADER_XP := {"lieutenant": 80, "boss": 150, "captain": 150}
 const HOME_XP := 60
 const QUEST_XP := 80

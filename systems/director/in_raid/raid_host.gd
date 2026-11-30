@@ -7,7 +7,7 @@ extends RaidPart
 ##   - hunted (once you have broken through a way out it held), a hunting party comes in after you
 ##     partway through each raid, stronger every time you get away from it; at the last stage, a
 ##     named captain with his party too. Both track you (TrackObjective): to the last place it knew
-##     you were, then by its hounds along your trail
+##     you were, then by its huntsmen along your trail
 ##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way
 ##     out it held that you left by as a break-through
 
@@ -25,7 +25,7 @@ var notice: HostNotice = null     # how well it knows you (CampaignDirector); nu
 var witness_share := 1.0          # Ghost: those who saw you count for this share of witnesses
 var last_known := Vector2.INF     # where it last knew you were (its horns and runners)
 var bleeding := false             # you bleed: your trail lasts longer (the raid sets it)
-var trail: Array[Dictionary] = [] # {"at": Vector2, "t": raid seconds}: where you have been (its hounds follow it)
+var trail: Array[Dictionary] = [] # {"at": Vector2, "t": raid seconds}: where you have been (its huntsmen follow it)
 var hunt_at := -1.0               # when its hunting party comes in after you
 var captain_at := -1.0            # when its captain comes for you
 var _runners: Array[Dictionary] = []   # {"band": id, "at": Vector2, "t": seconds}: word on its way

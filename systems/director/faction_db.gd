@@ -11,8 +11,7 @@ extends RefCounted
 ##   shield:     the colour of its shields' faces, if not its livery; shield_mark: their device (ShieldModel)
 ##   line_spacing: metres between its men in a line (Formation), if not the usual
 ##   guard_bonus: how much better its men are at raising a guard and turning a blow
-## Units map onto the 3D roster in Raider.TYPES (beasts onto Wolf); "built" says whether a body
-## exists yet; "beast": it bites rather than carrying a weapon.
+## Units map onto the 3D roster in Raider.TYPES; "built" says whether a body exists yet.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 
 const UNITS := {
@@ -22,8 +21,6 @@ const UNITS := {
 	"raider": {"name": "Raider", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true},
 	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.6, "loot": "pockets_rich", "built": true},
 	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
-	"wolf": {"name": "Wolf", "pool": "fodder", "strength": 1.2, "view": 40.0, "skill": 0.5, "loot": "wolf", "built": true, "beast": true},
-	"hound": {"name": "War Hound", "pool": "fodder", "strength": 1.3, "view": 40.0, "skill": 0.5, "loot": "", "built": true, "beast": true},
 }
 
 const FACTIONS := {
@@ -31,14 +28,13 @@ const FACTIONS := {
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
 		# what it sends follows how far you have made it notice you (HostNotice "notice", mostly the men
 		# of it you kill): a levy or two roaming at first; its squads once it is armed against you; its
-		# patrols and hounds once it watches for you; its household knights once it hunts you
+		# patrols once it watches for you; its household knights once it hunts you
 		"templates": [
 			{"id": "levy", "units": ["levy"], "tiers": [1, 3], "weight": 2.0, "notice": "unknown"},
 			{"id": "levy_pair", "units": ["levy", "levy"], "tiers": [1, 3], "weight": 3.0, "notice": "unknown"},
 			{"id": "squad", "units": ["raider", "marauder"], "tiers": [1, 3], "weight": 3.0, "notice": "armed"},
 			{"id": "halberd_pair", "units": ["halberdier", "marauder"], "tiers": [1, 3], "weight": 2.0, "notice": "armed"},
 			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5, "notice": "watched"},
-			{"id": "kennel", "units": ["raider", "hound", "hound"], "tiers": [1, 3], "weight": 1.0, "notice": "watched"},
 			{"id": "household", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0, "notice": "hunted"},
 		]},
 	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
@@ -63,12 +59,9 @@ const FACTIONS := {
 			{"id": "emirs_guard", "units": ["marauder", "raider", "raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
 			{"id": "spears", "units": ["halberdier", "raider", "thrall"], "tiers": [2, 3], "weight": 1.0},
 		]},
-	"beasts": {"name": "Wolves", "called": "the wolves", "aggression": 2, "answers_alarm": false, "infights": false, "wants": [],
-		"blurb": "They follow every war. They circle closer as the light goes.",
-		"templates": [{"id": "pack", "units": ["wolf", "wolf", "wolf"], "tiers": [1, 3], "weight": 1.0}]},
 }
 
-const ORDER := ["host", "bandits", "order", "mamluks", "beasts"]
+const ORDER := ["host", "bandits", "order", "mamluks"]
 ## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
 const CHURCH_SIDES := ["order", "mamluks"]
 
@@ -88,10 +81,7 @@ const BOSSES := {
 
 ## Named arrivals that may come in partway through a raid. (The bandits' named men are the gangs'
 ## bosses and lieutenants: Gangs.)
-const NOTABLES := [
-	{"id": "greymane", "name": "Old Greymane", "faction": "beasts", "unit": "wolf", "with": ["wolf", "wolf"], "hp_mult": 3.0,
-		"say": "A howl deeper than the rest. Old Greymane is down from the hill."},
-]
+const NOTABLES: Array[Dictionary] = []
 
 
 static func unit_name(unit_id: String) -> String:
@@ -114,10 +104,6 @@ static func seeking(want: String) -> String:
 
 static func boss_name(boss_id: String) -> String:
 	return BOSSES.get(boss_id, {}).get("name", boss_id)
-
-
-static func is_beast(unit_id: String) -> bool:
-	return UNITS.get(unit_id, {}).get("beast", false)
 
 
 static func is_elite(unit_id: String) -> bool:

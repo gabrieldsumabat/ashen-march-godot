@@ -1,6 +1,6 @@
 class_name Shapes
 extends RefCounted
-## The plain meshes the block-built things are made of (weapons, shields, beasts, the look-dev
+## The plain meshes the block-built things are made of (weapons, shields, the look-dev
 ## props): a box, a cylinder or cone with few sides, a low sphere; a block placed on its model; and
 ## the collision shapes fighters are built of.
 

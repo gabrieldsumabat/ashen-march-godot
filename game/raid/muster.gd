@@ -9,7 +9,7 @@ extends RefCounted
 ## A man of the party, ready to add to the scene. host_stage: how well the Host knows you, which its
 ## men's kit follows (RaidHost.kit_stage, UnitKits.host_kit).
 static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
-	var r: Raider = Wolf.new() if FactionDb.is_beast(b.units[i]) else Raider.new()
+	var r: Raider = Raider.new()
 	r.kind = b.units[i]
 	r.kit = UnitKits.roll(r.kind, dice, UnitKits.overrides(b, r.kind, i, host_stage))
 	if b.style != "":
@@ -56,18 +56,14 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	look(r, b.faction, b.style)
 
 
-## What marks a man as his side's: his gang's mark, the Order's surcoat, a Mamluk's turban, a war
-## hound's collar, and the sash of his side (his gang's colour for bandits).
+## What marks a man as his side's: his gang's mark, the Order's surcoat, a Mamluk's turban,
+## and the sash of his side (his gang's colour for bandits).
 static func look(r: Raider, faction: String, style: String) -> void:
 	GangLooks.mark(r, style)
 	if faction == "order":
 		GangLooks.surcoat(r)
 	if faction == "mamluks":
 		GangLooks.turban(r)
-	if r is Wolf:
-		if faction != "beasts":
-			(r as Wolf).collar(Palette.faction(faction))   # a war hound wears its side's collar
-		return
 	sash(r, GangStyles.colour(style) if style != "" else Palette.faction(faction))
 
 
@@ -91,7 +87,7 @@ static func describe(r: Raider, b: Warband, i: int, net_id: int) -> Dictionary:
 ## The host's man on a guest's machine: the same kind, kit and colours, with no mind of his own.
 ## Add him to the scene, then dress_puppet.
 static func puppet(d: Dictionary) -> Raider:
-	var r: Raider = Wolf.new() if FactionDb.is_beast(str(d.kind)) else Raider.new()
+	var r: Raider = Raider.new()
 	r.kind = str(d.kind)
 	r.kit = PartyWire.gear_in(d.slots, d.kit)
 	r.shirt = _colour(d.shirt)

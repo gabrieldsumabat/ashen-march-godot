@@ -240,11 +240,10 @@ func when_you_are_hunted_and_have_broken_through_then_a_hunting_party_comes_in_a
 	_run(d, 3)
 	var hunters := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "track")
 	expect_eq(hunters.size(), 1)
-	expect((hunters[0] as Warband).has_hounds())
 	expect(d.chronicle.any(func(e: Dictionary) -> bool: return e.kind == "hunted"))
 
 
-func when_hounds_cross_your_trail_then_they_follow_it_freshest_first() -> void:
+func when_hunters_cross_your_trail_then_they_follow_it_freshest_first() -> void:
 	var d := _raid(0.0)
 	d.host.trail = [{"at": Vector2(10, 0), "t": 5.0}, {"at": Vector2(14, 0), "t": 9.0}, {"at": Vector2(90, 0), "t": 12.0}]
 	expect_eq(d.host.fresh_trail_near(Vector2(0, 0), TrackObjective.SCENT), Vector2(14, 0))

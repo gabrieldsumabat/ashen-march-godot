@@ -9,7 +9,6 @@ signal noticed(who: Raider)
 signal provoked(who: Raider)
 
 const SPEED := 3.0
-const TOP_PACE := 1.7          # a beast's fastest, in SPEED (a man's is Burden.top_speed)
 ## The roster. Roles follow Vermintide's: fodder that swarms and dies to anything, tougher
 ## fodder, an armoured elite, a heavily armoured elite. Names and looks are Ashen March's own.
 ##   pace: how fast he moves; light/heavy: his authored attacks; atk_pace: how fast they play;
@@ -1659,12 +1658,12 @@ func _puppet_steps(dt: float) -> void:
 		footfall(v)
 
 
-## The clip the host's man plays, as far through it as he is; a beast's state ("w/<state>").
+## The clip the host's man plays, as far through it as he is; the bare state where he has no player.
 func _man_pose() -> void:
 	var clip := str(_net.clip)
 	guard_up = bool(_net.g)
 	if ap == null:
-		state = clip.trim_prefix("w/")
+		state = clip
 		return
 	if clip == "" or not ap.has_animation(clip):
 		return

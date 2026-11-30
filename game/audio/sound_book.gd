@@ -78,7 +78,7 @@ const SOUNDS := {
 	"bodyfall_plate": [0.5, 2], "ui": [0.1, 2], "eat": [0.8, 2],
 	"drink": [0.8, 2], "whet": [0.9, 2], "find": [0.1, 2], "bell": [3.3, 1], "horn": [2.8, 2], "crow": [1.4, 3], "owl": [1.5, 3],
 	"thunder": [4.0, 2], "breath": [0.9, 3], "heart": [0.4, 2], "sting_out": [2.8, 1], "sting_dead": [2.8, 1], "sting_begin": [2.0, 1],
-	"howl": [3.6, 3], "growl": [1.5, 3], "snarl": [0.6, 3], "whuff": [0.3, 2], "yelp": [0.4, 3], "whine": [0.9, 2], "wolf_death": [1.2, 2], "murmur": [0.12, 6],
+	"howl": [3.6, 3], "murmur": [0.12, 6],
 	"bird": [1.2, 8], "cricket": [0.2, 2], "crackle": [0.08, 6],
 	"tabor": [0.3, 2], "drone": [8.6, 1], "lute": [5.0, 4],
 }
@@ -373,10 +373,6 @@ static func _sound(s: Synth, name: String) -> void:
 			s.pluck(0.55, 146.83, 0.7)
 		"howl":
 			Voice.sing(s, Voice.wolf_howl(s), Voice.who("wolf", s.rng.randf()), 0.5)
-		"growl", "snarl", "whuff", "yelp", "whine":
-			Voice.sing(s, Voice.wolf(s, name), Voice.who("wolf", s.rng.randf()), 0.7)
-		"wolf_death":
-			Voice.sing(s, Voice.wolf(s, "death"), Voice.who("wolf", s.rng.randf()), 0.7)
 		"bird":
 			var base := s.rnd(2400, 4200)
 			var t := 0.0

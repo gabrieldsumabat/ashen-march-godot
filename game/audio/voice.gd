@@ -26,7 +26,7 @@ static func who(type: String, seed_value: float) -> Dictionary:
 	return {"f0": 92.0 + r.call(1) * 54.0, "fs": 0.93 + r.call(2) * 0.17, "rough": r.call(3) * 0.35, "breath": r.call(4) * 0.18, "am": 36.0 + r.call(5) * 20.0, "vib": 4.5 + r.call(6) * 2.0}
 
 
-## One stretch of voice: t, d when and how long; v0, v1 the mouth at each end (a vowel, or a beast's
+## One stretch of voice: t, d when and how long; v0, v1 the mouth at each end (a vowel, or a wolf's
 ## three resonances); p0, p1 pitch as multiples of the speaker's own; a loudness; x: n breath share,
 ## atk, rel, rough, tense, soft, tie (runs on from the last), hold (runs on into the next), cons (a
 ## consonant before it).
@@ -153,26 +153,7 @@ static func plan(s: Synth, kind: String) -> Array:
 	return []
 
 
-## A wolf's cries, as the browser version made them: its mouth given as three resonances.
-##   growl, snarl, whuff, yelp, whine, death
-static func wolf(s: Synth, kind: String) -> Array:
-	match kind:
-		"growl":
-			return [seg(0, s.rnd(0.7, 1.2), [420, 1000, 2300], [520, 1150, 2400], 0.85, 1, 0.9, {"n": 0.35, "rough": 0.9, "atk": 0.12, "rel": 0.2})]
-		"snarl":
-			return [seg(0, s.rnd(0.26, 0.4), [650, 1500, 2800], [520, 1300, 2600], 1.3, 1.6, 1, {"n": 0.5, "rough": 0.9, "tense": true, "atk": 0.02})]
-		"whuff":
-			return [seg(0, s.rnd(0.08, 0.12), [520, 1100, 2400], [420, 950, 2300], 1.6, 1.2, 0.5, {"n": 0.6, "atk": 0.008})]
-		"yelp":
-			return [seg(0, s.rnd(0.12, 0.18), [900, 2100, 3200], [800, 1900, 3000], 6, 4, 0.9, {"n": 0.15, "tense": true, "atk": 0.008})]
-		"whine":
-			return [seg(0, s.rnd(0.4, 0.7), [800, 1900, 3000], [700, 1700, 2900], 5, 3.4, 0.45, {"n": 0.2, "atk": 0.06, "rel": 0.2, "soft": true})]
-		"death":
-			return [seg(0, 0.15, [900, 2100, 3200], [800, 1900, 3000], 6, 4.4, 0.9, {"n": 0.15, "tense": true, "atk": 0.008, "hold": true}),
-				seg(0.15, s.rnd(0.5, 0.8), [800, 1900, 3000], [600, 1500, 2700], 4.4, 2.2, 0.6, {"n": 0.3, "tie": true, "rel": 0.35})]
-	return []
-
-
+## A wolf far off at dusk (Ambience), its mouth given as resonances.
 static func wolf_howl(s: Synth) -> Array:
 	var hi := s.rnd(4.3, 4.8)
 	var d := s.rnd(1.0, 1.6)
@@ -234,7 +215,7 @@ static func sing(s: Synth, segs: Array, w: Dictionary, k: float) -> void:
 		ph = fmod(ph + pitch / rate, 1.0)
 		if i % 32 == 0:
 			tilt.set_kind("lowpass", 5200.0 if sg.get("tense", false) else (1300.0 if sg.get("soft", false) else 2400.0), 0.5)
-			var va: Array = sg.v0 if sg.v0 is Array else VOW[sg.v0]   # a beast's mouth is given as its three resonances
+			var va: Array = sg.v0 if sg.v0 is Array else VOW[sg.v0]   # a wolf's mouth is given as its three resonances
 			var vb: Array = sg.v1 if sg.v1 is Array else VOW[sg.v1]
 			for f in 3:
 				formants[f].set_kind("bandpass", lerpf(float(va[f]), float(vb[f]), u) * float(w.fs), Q[f])

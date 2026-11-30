@@ -15,7 +15,7 @@ func when_any_kit_names_an_item_then_it_exists_and_fits_its_slot() -> void:
 
 func when_a_built_unit_is_listed_then_it_has_a_kit_with_a_weapon() -> void:
 	for unit in FactionDb.UNITS:
-		if FactionDb.UNITS[unit].get("built", false) and not FactionDb.is_beast(unit):
+		if FactionDb.UNITS[unit].get("built", false):
 			expect(UnitKits.has(unit), unit)
 			expect(UnitKits.KITS[unit].has("weapon"), unit + " weapon")
 
@@ -113,7 +113,7 @@ func when_a_party_is_dressed_then_its_leader_wears_his_rank() -> void:
 
 
 func when_the_host_sends_men_then_each_class_comes_in_its_own_kit() -> void:
-	var b := Warband.of("host", ["levy", "raider", "marauder", "halberdier", "knight", "hound"])
+	var b := Warband.of("host", ["levy", "raider", "marauder", "halberdier", "knight"])
 	for stage in 5:
 		for i in 60:
 			var dice := Dice.new(i * 11 + stage)
@@ -129,7 +129,6 @@ func when_the_host_sends_men_then_each_class_comes_in_its_own_kit() -> void:
 			expect((knight.body as Item).id in ["plate_harness", "brigandine"], "a knight in heavy armour")
 			expect((knight.head as Item).id in ["great_helm", "bascinet"])
 			expect(UnitKits.two_handed("knight"))
-	expect_false(UnitKits.overrides(b, "hound", 5, 4).has("weapon"), "a hound carries nothing")
 
 
 func when_the_host_knows_you_better_then_its_men_at_arms_wear_more_armour() -> void:
@@ -165,7 +164,7 @@ func when_the_host_does_not_know_you_then_its_levies_come_in_rags_and_never_in_m
 func when_a_kind_is_asked_whether_it_fights_two_handed_then_its_usual_weapon_says() -> void:
 	expect(UnitKits.two_handed("halberdier"))
 	expect(UnitKits.two_handed("knight"))
-	for unit in ["levy", "thrall", "marauder", "raider", "wolf"]:
+	for unit in ["levy", "thrall", "marauder", "raider"]:
 		expect_false(UnitKits.two_handed(unit), unit)
 
 

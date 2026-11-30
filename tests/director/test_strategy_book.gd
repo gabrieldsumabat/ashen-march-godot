@@ -6,7 +6,6 @@ func when_a_party_has_one_elite_and_fodder_then_it_is_elite_led() -> void:
 	expect_eq(StrategyBook.composition(["knight"]), "lone_elite")
 	expect_eq(StrategyBook.composition(["thrall", "levy"]), "fodder_pack")
 	expect_eq(StrategyBook.composition(["levy"]), "lone")
-	expect_eq(StrategyBook.composition(["wolf", "wolf"]), "beasts")
 
 
 func when_bandits_pick_a_strategy_then_it_comes_from_their_playbook() -> void:

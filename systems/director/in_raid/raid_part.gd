@@ -1,7 +1,7 @@
 class_name RaidPart
 extends RefCounted
 ## One faction's own rules in a raid, beside what the director does for every party (RaidChurch,
-## RaidHost, RaidGangs, RaidWolves). The director calls each part at the same moments, in the same
+## RaidHost, RaidGangs). The director calls each part at the same moments, in the same
 ## order: begin and setup while it populates the map, step and after_moves each second, on_death
 ## when a man falls, closing when the raid ends.
 

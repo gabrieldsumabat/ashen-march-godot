@@ -8,7 +8,6 @@ extends RefCounted
 ## Compositions:
 ##   lone_elite   one elite                 elite_led    an elite with fodder
 ##   fodder_pack  two or more fodder        lone         one fodder
-##   beasts       animals
 ##
 ## Tactics give every member a combat role for the 3D fighters (Raider.role):
 ##   press  closes in and attacks     flank  works round your side     hold  stands off, closing
@@ -27,7 +26,6 @@ const STRATEGIES := {
 	"scavenge": {"objective": "loot", "tactic": "skirmish", "label": "scavenging"},
 	"pillage": {"objective": "loot", "tactic": "rush", "label": "pillaging"},
 	"manhunt": {"objective": "hunt", "tactic": "flank", "label": "hunting"},
-	"prowl": {"objective": "prowl", "tactic": "flank", "label": "prowling"},
 	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
 	"range_harry": {"objective": "patrol", "tactic": "harry", "label": "ranging the roads"},
 	"assault": {"objective": "assault", "tactic": "harry", "label": "coming against the church"},
@@ -69,17 +67,12 @@ const BOOK := {
 		"lone_elite": [["range_harry", 1.0]],
 		"lone": [["range_harry", 1.0]],
 	},
-	"beasts": {
-		"beasts": [["prowl", 1.0]],
-	},
 }
 
 
 static func composition(units: Array) -> String:
 	var elites := 0
 	for u in units:
-		if u == "wolf":
-			return "beasts"
 		if FactionDb.is_elite(u):
 			elites += 1
 	if elites > 0:
