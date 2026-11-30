@@ -26,3 +26,7 @@ assets/voices_src/
 
 # MakeHuman system assets as downloaded (281 MB, CC0): only the forge reads them. See assets/CREDITS.md.
 assets/makehuman_src/
+
+# Textures Godot unpacks from the forged .glb files beside them (it makes them again on import)
+assets/people/*.png
+assets/people/*.png.import

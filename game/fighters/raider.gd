@@ -635,33 +635,37 @@ func _build_body(sc: float) -> void:
 	model.scale = Vector3.ONE * sc
 	add_child(model)
 	var body := WornMesh.on(skel, "body")
-	# a kind with a fixed suit of blocks keeps it whole for now: only his side's clothes are forged
-	look = WornLook.of({} if T.has("gear") else _worn_ids(), side)
+	look = WornLook.of(_worn_ids(), side)
 	for piece: String in (look.pieces as Dictionary).values():
 		WornMesh.on(skel, piece)
 	WornMesh.hide_regions(body, look.hidden)
 	var in_blocks := {}   # what he wears that has no forged piece yet
 	for slot: String in look.blocks:
 		in_blocks[slot] = kit[slot]
-	if look.hair and not (T.has("gear") or Armour.covers_head(in_blocks)):
+	if look.hair and not Armour.covers_head(in_blocks):
 		WornMesh.on(skel, "hair_short")
-	if T.has("gear"):
-		Armour.dress(skel, T.gear)
-	elif not in_blocks.is_empty():
+	if not in_blocks.is_empty():
 		Armour.from_kit(skel, in_blocks)
 
 
-## What he wears, as slot -> item id.
+## What he wears, as slot -> item id: his kit, or with none what his kind usually wears.
 func _worn_ids() -> Dictionary:
+	if kit.is_empty():
+		return WornDb.USUAL.get(kind, {})
 	var out := {}
 	for slot: String in kit:
 		out[slot] = (kit[slot] as Item).id
 	return out
 
 
-## Whether what he wears in a slot is a forged piece.
-func wears_forged(slot: String) -> bool:
-	return (look.get("pieces", {}) as Dictionary).has(slot)
+## Whether his coat carries his side's colours itself.
+func wears_livery() -> bool:
+	return WornDb.is_livery(str((look.get("pieces", {}) as Dictionary).get("body", "")))
+
+
+## Whether a forged piece covers his head.
+func head_forged() -> bool:
+	return (look.get("pieces", {}) as Dictionary).has("head")
 
 
 ## His weapon in his right hand, his fingers closed round the grip and the off hand on the shaft of a

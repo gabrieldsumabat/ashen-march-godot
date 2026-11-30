@@ -7,7 +7,7 @@
 | `rig/rig.tscn` | The skeleton of Quaternius, *Modular Character Outfits - Fantasy* (bones only, no meshes or textures) | CC0 1.0 |
 | `rig/ual2_lib.res` | The clips of Quaternius, *Universal Animation Library 2* | CC0 1.0 |
 | `people/body.glb`, `people/hair_*.glb` | The MakeHuman base body, skin, eyes, brows, lashes and hair (MakeHuman community, *makehuman_system_assets*, https://static.makehumancommunity.org/assets/assetpacks.html), made with the MPFB add-on and reshaped onto our skeleton by `forge/body.py` | CC0 1.0 |
-| `people/kettle_coif.glb`, `people/mail_tabard_duke.glb`, `people/hose_boots.glb` | Our own: grown from that body and textured in code by `forge/kit_man_at_arms.py` | ours (the body they are shaped on is CC0) |
+| every other `people/*.glb` (the wardrobe: `systems/items/worn_db.gd` lists them) | Our own: grown from that body by `forge/wardrobe.py`, on the photographed materials and the lion below | ours (the body they are shaped on is CC0) |
 | `anims/mixamo_lib.res` | Adobe Mixamo clips (*Sword And Shield Pack*, *Pro Melee Axe Pack*), retargeted onto the skeleton above | Mixamo terms: usable in games; keep this repository private, or remove this file before publishing |
 | `anims/authored_lib.res`, `anims/grip_spin.json` | Our own (hand-authored moves, the grip spin) | ours |
 

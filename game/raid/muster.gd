@@ -61,11 +61,11 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 ## and the sash of his side (his gang's colour for bandits).
 static func look(r: Raider, faction: String, style: String) -> void:
 	GangLooks.mark(r, style)
-	if faction == "order":
+	if faction == "order" and not r.wears_livery():
 		GangLooks.surcoat(r)
-	if faction == "mamluks":
+	if faction == "mamluks" and not r.head_forged():
 		GangLooks.turban(r)
-	if not r.wears_forged("body"):   # a forged coat carries his side's livery itself
+	if not r.wears_livery():   # a coat in his side's colours needs no sash
 		sash(r, GangStyles.colour(style) if style != "" else Palette.faction(faction))
 
 

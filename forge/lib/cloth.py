@@ -229,7 +229,7 @@ def block(name, centre, size, turn=None, bevel=0.2):
 
 # ------------------------------------------------------------------ weights, UVs, materials
 
-def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", mid_blend=0.0):
+def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", mid_blend=0.0, side="all"):
     """Skins a made surface by the body's skin nearest each of its points (the six nearest, the
     nearer the more). Below hang_below a share 'hang' of each point's weight goes to hang_bone, so
     cloth hangs from the hips more than it clings to a leg. mid_blend: metres either side of the
@@ -237,13 +237,13 @@ def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", m
     names, table = weight_table(body)
     co = [v.co.copy() for v in body.data.vertices]
     trees = {}
-    for side, test in (("all", lambda p: True), ("left", lambda p: p.x > 0.0), ("right", lambda p: p.x < 0.0)):
+    for which, test in (("all", lambda p: True), ("left", lambda p: p.x > 0.0), ("right", lambda p: p.x < 0.0)):
         picked = [i for i, p in enumerate(co) if test(p)]
         tree = kdtree.KDTree(len(picked))
         for i in picked:
             tree.insert(co[i], i)
         tree.balance()
-        trees[side] = tree
+        trees[which] = tree
 
     def nearest(tree, p):
         total = np.zeros(len(names))
@@ -263,7 +263,7 @@ def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", m
             t = t * t * (3 - 2 * t)
             w = nearest(trees["right"], v.co) * (1 - t) + nearest(trees["left"], v.co) * t
         else:
-            w = nearest(trees["all"], v.co)
+            w = nearest(trees[side], v.co)   # side "left" or "right": a trouser leg follows its own leg only
         if hang > 0.0 and v.co.z < hang_below:
             w = w * (1 - hang)
             w[hang_index] += hang
@@ -447,6 +447,37 @@ def cut(obj, doomed):
     bm.free()
 
 
+def level_edge(obj, pick, centre, z, bins=24, least=None):
+    """Trues up an open edge that runs round an upright axis (a neck): the points of it that
+    pick(position) says yes to are set level at z and evened out round the axis. A shell's edge runs
+    along the skin's own faces, ragged, until trued. least: how far out the edge must at least
+    stand in each direction round the axis (an envelope), so the body does not show through it."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    edge = [v for v in bm.verts if v.is_boundary and pick(v.co)]
+    if edge:
+        turn = 2 * math.pi / bins
+        angles = [math.atan2(v.co.y - centre[1], v.co.x - centre[0]) % (2 * math.pi) for v in edge]
+        total = np.zeros(bins)
+        number = np.zeros(bins)
+        for v, a in zip(edge, angles):
+            total[int(a / turn) % bins] += math.hypot(v.co.x - centre[0], v.co.y - centre[1])
+            number[int(a / turn) % bins] += 1
+        known = np.where(number > 0)[0]
+        away = np.interp(np.arange(bins), known, total[known] / number[known], period=bins)
+        for _ in range(2):
+            away = (np.roll(away, 1) + 2.0 * away + np.roll(away, -1)) / 4.0
+        if least is not None:
+            away = np.maximum(away, np.interp((np.arange(bins) + 0.5) / bins * len(least) - 0.5, np.arange(len(least)), least, period=len(least)))
+        for v, a in zip(edge, angles):
+            at = a / turn - 0.5
+            i = int(math.floor(at))
+            r = away[i % bins] * (1 - (at - i)) + away[(i + 1) % bins] * (at - i)
+            v.co = Vector((centre[0] + r * math.cos(a), centre[1] + r * math.sin(a), z))
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def follow(obj, bone, share):
     """Makes part of a surface move with one bone: share(position) is how much of each point's
     weight goes to it, 0 to 1 (a hood must turn with the head down to the jaw, whatever skin is
@@ -481,3 +512,141 @@ def flat_uv(obj):
     """A UV layer for a shell that is to carry a picture (panel_uv fills it in)."""
     if not obj.data.uv_layers:
         obj.data.uv_layers.new(name="uv")
+
+
+def drape(obj, points, centre, ease, low=1.0, high=1.43, wide=0.2):
+    """Makes a shell hang as cloth or plate does over the trunk and not cling to it: each point
+    between low and high is moved out to the trunk's outline pulled taut at its height (and across
+    heights, so the hollow under the chest fills too), plus ease. It fades out toward the arms
+    (beyond 'wide' from the middle) and at low and high, so the shell still meets what it joins."""
+    count = 48
+    step = 0.02
+    cache = {}
+
+    def outline(k):
+        if k not in cache:
+            cache[k] = envelope(points, k * step, centre, count)
+        return cache[k]
+
+    def reach(z, a):
+        k = z / step
+        k0 = int(math.floor(k))
+        t = k - k0
+        at = (a % (2 * math.pi)) / (2 * math.pi) * count - 0.5
+        i0 = int(math.floor(at))
+        u = at - i0
+
+        def row(kk):
+            own = outline(kk)
+            between = np.maximum((outline(kk - 3) + outline(kk + 3)) / 2.0, (outline(kk - 6) + outline(kk + 6)) / 2.0)   # the hollow between what stands out above and below
+            full = np.maximum(own, between)
+            return full[i0 % count] * (1 - u) + full[(i0 + 1) % count] * u
+
+        return row(k0) * (1 - t) + row(k0 + 1) * t
+
+    for v in obj.data.vertices:
+        p = v.co
+        if not (low < p.z < high):
+            continue
+        fade = min(1.0, (p.z - low) / 0.05, (high - p.z) / 0.04, max(0.0, (wide - abs(p.x)) / 0.05))
+        if fade <= 0.0:
+            continue
+        dx, dy = p.x - centre[0], p.y - centre[1]
+        r = math.hypot(dx, dy)
+        want = reach(p.z, math.atan2(dy, dx)) + ease
+        if want > r > 1e-6:
+            grow = 1.0 + fade * (want / r - 1.0)
+            v.co = Vector((centre[0] + dx * grow, centre[1] + dy * grow, p.z))
+
+
+class Outline:
+    """The shape clothes hang in round the trunk, as the reference pictures show it: broad at the shoulders,
+    smooth over the chest with no chest in it, drawn in to the belted waist, out again at the hips. At each height
+    it is the body's outline pulled taut; between the chest and the hips it is then pulled taut up
+    and down as well (straight: how far, 1 being a plain barrel, which reads as fat; a little keeps the waist). Coats, their skirts and their
+    belts all take their shape from the one outline, so they meet."""
+    COUNT = 48
+    STEP = 0.02
+
+    def __init__(self, points, centre, low=0.94, high=1.44, straight=0.2):
+        self.points = points
+        self.centre = centre
+        self._own = {}
+        self.k_low = int(round(low / self.STEP))
+        self.k_high = int(round(high / self.STEP))
+        own = np.array([self.own(k) for k in range(self.k_low, self.k_high + 1)])
+        hull = own.copy()
+        for i in range(self.COUNT):   # each direction's radii up the trunk, pulled taut
+            column = own[:, i]
+            keep = []
+            for k in range(len(column)):
+                while len(keep) >= 2 and (column[keep[-1]] - column[keep[-2]]) * (k - keep[-2]) <= (column[k] - column[keep[-2]]) * (keep[-1] - keep[-2]):
+                    keep.pop()
+                keep.append(k)
+            hull[:, i] = np.interp(np.arange(len(column)), keep, column[keep])
+        # the hollow just under the chest is always bridged, whatever the waist does
+        local = own.copy()
+        for k in range(len(own)):
+            for reach in (3, 5):
+                if k - reach >= 0 and k + reach < len(own):
+                    local[k] = np.maximum(local[k], (own[k - reach] + own[k + reach]) / 2.0)
+        self._full = np.maximum(own + straight * (hull - own), local)
+
+    def own(self, k):
+        if k not in self._own:
+            self._own[k] = envelope(self.points, k * self.STEP, self.centre, self.COUNT)
+        return self._own[k]
+
+    def _row(self, k):
+        return self._full[k - self.k_low] if self.k_low <= k <= self.k_high else self.own(k)
+
+    def reach(self, z, a):
+        """How far the outline stands from the trunk's axis at a height, in a direction (radians)."""
+        k = z / self.STEP
+        k0 = int(math.floor(k))
+        t = k - k0
+        at = (a % (2 * math.pi)) / (2 * math.pi) * self.COUNT - 0.5
+        i0 = int(math.floor(at))
+        u = at - i0
+        value = 0.0
+        for kk, share in ((k0, 1 - t), (k0 + 1, t)):
+            row = self._row(kk)
+            value += share * (row[i0 % self.COUNT] * (1 - u) + row[(i0 + 1) % self.COUNT] * u)
+        return value
+
+    def ring(self, z, extra, count=48, span=None):
+        """A ring round the outline at a height, extra metres outside it (a number or a function of
+        the direction). span: (from, to) direction indexes of count, for an open panel."""
+        out = []
+        for i in (range(count) if span is None else range(span[0], span[1] + 1)):
+            a = 2 * math.pi * ((i % count) + 0.5) / count
+            r = self.reach(z, a) + (extra(a) if callable(extra) else extra)
+            out.append(Vector((self.centre[0] + r * math.cos(a), self.centre[1] + r * math.sin(a), z)))
+        return out
+
+
+def hang(obj, outline, ease, low=0.98, high=1.43, wide=0.22):
+    """Makes a shell hang in the outline and not cling to the body: each point between low and high
+    is moved out to the outline plus ease. It fades out toward the arms (beyond wide from the
+    middle) and at low and high, so the shell still meets what it joins."""
+    cx, cy = outline.centre
+    for v in obj.data.vertices:
+        p = v.co
+        if not (low < p.z < high):
+            continue
+        fade = min(1.0, (p.z - low) / 0.04, (high - p.z) / 0.04, max(0.0, (wide - abs(p.x)) / 0.04))
+        if fade <= 0.0:
+            continue
+        dx, dy = p.x - cx, p.y - cy
+        r = math.hypot(dx, dy)
+        if r < 1e-6:
+            continue
+        # above the belt only the front and the back hang: at the sides, under the arms, it stays
+        # close on the ribs, or it bulges out past an arm that hangs down
+        facing = min(1.0, max(0.0, (abs(dy) / r - 0.3) / 0.35))
+        above_belt = min(1.0, max(0.0, (p.z - 1.1) / 0.06))
+        fade *= 1.0 - above_belt * (1.0 - facing)
+        want = outline.reach(p.z, math.atan2(dy, dx)) + ease
+        if want > r:
+            grow = 1.0 + fade * (want / r - 1.0)
+            v.co = Vector((cx + dx * grow, cy + dy * grow, p.z))

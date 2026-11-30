@@ -37,6 +37,7 @@ FACE = [
     ("Eyelashes", "eyelashes/eyelashes01/eyelashes01.mhclo", "eyelashes/eyelashes01/eyelashes01.png", "lashes_cut"),
 ]
 HAIR = [("hair_short", "hair/short02/short02.mhclo", "hair/short02/short02_diffuse.png")]
+NECK_ROOT = 1.465     # above this, between the shoulders, the skin is the neck's
 REGION_SLOTS = 16.0   # the body's second UV holds (region + 0.5) / REGION_SLOTS in u
 
 
@@ -127,8 +128,10 @@ def delete_vertices(obj, indices):
     bm.free()
 
 
-def mark_regions(body, weights, game):
-    """Writes each face's region number into the second UV (the same for all its corners)."""
+def mark_regions(body, weights, game, at):
+    """Writes each face's region number into the second UV (the same for all its corners). at: the
+    vertices' rest positions. The root of the neck counts as neck whatever bone moves it, so that
+    the skin left showing inside a collar ends below the collar's edge and not raggedly in it."""
     order = game.regions["order"]
     region_of = {bone: order.index(region) for bone, region in game.regions["of_bone"].items()}
     per_region = np.zeros((len(order), len(body.data.vertices)))
@@ -139,6 +142,9 @@ def mark_regions(body, weights, game):
     layer = body.data.uv_layers.new(name="region", do_init=False)
     for poly in body.data.polygons:
         region = int(np.argmax(per_region[:, list(poly.vertices)].sum(axis=1)))
+        centre = at[list(poly.vertices)].mean(axis=0)
+        if order[region] == "torso" and centre[2] > NECK_ROOT and abs(centre[0]) < 0.1:
+            region = order.index("neck")
         for loop in poly.loop_indices:
             layer.data[loop].uv = ((region + 0.5) / REGION_SLOTS, 0.5)
 
@@ -155,10 +161,17 @@ def export(objects, armature, path):
     armature.select_set(True)
     options = dict(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
                    export_animations=False, export_all_influences=False)
-    try:   # vertex colours carry a piece's baked shadow and dirt (cloth.shade)
-        bpy.ops.export_scene.gltf(export_vertex_color="ACTIVE", export_all_vertex_colors=False, **options)
-    except TypeError:
-        bpy.ops.export_scene.gltf(**options)
+    # vertex colours carry a piece's baked shadow and dirt (cloth.shade). The file may be held for a
+    # moment by whatever last read it (the game, a virus scanner): wait and try again.
+    import time
+    for attempt in range(8):
+        try:
+            bpy.ops.export_scene.gltf(export_vertex_color="ACTIVE", export_all_vertex_colors=False, **options)
+            break
+        except RuntimeError:
+            if attempt == 7:
+                raise
+            time.sleep(3)
     print("FORGE wrote", path)
 
 
@@ -185,7 +198,7 @@ def fitted_man():
     write_weights(body, weights)
     body.data.materials.clear()
     body.data.materials.append(textured("skin", SKIN))
-    mark_regions(body, weights, game)
+    mark_regions(body, weights, game, moved)
     delete_vertices(body, doomed)
 
     for part, texture, name in face + hair:

@@ -168,9 +168,9 @@ func _spawn_wave() -> void:
 		r.shield_mark = FactionDb.shield_mark(faction)
 		add_child(r)
 		GangLooks.mark(r, style)
-		if faction == "order":
+		if faction == "order" and not r.wears_livery():
 			GangLooks.surcoat(r)
-		if faction == "mamluks":
+		if faction == "mamluks" and not r.head_forged():
 			GangLooks.turban(r)
 		# they come out of the trees in a loose arc ahead of you
 		var a := -PI * 0.5 + randf_range(-1.1, 1.1)

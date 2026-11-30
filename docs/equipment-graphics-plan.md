@@ -291,6 +291,13 @@ Phase 3 is **begun** (2026-11-29): the Duke's men wear the forged kit in the gam
 Not yet: other items and sides (they need their pieces forged), stripping a corpse of what it
 wears, the player's own body and arms, and a mail hauberk that is not under the Duke's tabard.
 
+Phase 5 is **generated, awaiting review** (2026-11-30): the whole wardrobe, 23 pieces (6 head, 12
+body, 5 legs), from `forge/wardrobe.py` (which replaces `forge/kit_man_at_arms.py`). Every head,
+body and legs item now shows as a forged piece on every side, each side has clothes for a slot
+with no armour in it, and no raider wears block armour any more. The pieces, their pictures and
+their review status are listed one a row in [wardrobe-review.md](wardrobe-review.md), to be gone
+through one at a time; `tools/wardrobe_sheet.sh` makes the pictures.
+
 **Raiders switched early** (2026-11-29, ahead of phases 2 to 5, to see the body and moves in the
 game): every raider is built on the forged body (`Raider._build_body`), in linen braies drawn by
 the skin shader, with hair unless his head is covered. A man with a one-handed weapon fights

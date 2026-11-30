@@ -103,13 +103,26 @@ def leather(name, rgb, seed=11):
     return (*_pair(name, colour, height, 1.6), 0.08)
 
 
-def steel(name="steel", seed=13):
-    """Hammered, dulled steel."""
-    dents = _noise(cells=16, seed=seed)
-    fine = _noise(cells=64, seed=seed + 1)
-    height = 0.7 * dents + 0.3 * fine
-    colour = np.array([0.42, 0.43, 0.45])[None, None, :] * (0.8 + 0.3 * dents[..., None])
-    return (*_pair(name, colour, height, 0.6), 0.12)
+def _soft_noise(size=SIZE, grain=8.0, seed=1, long=1.0):
+    """Tileable noise with no cells in it, 0 to 1. grain: how many lumps across; long: stretches
+    them along u (scratches)."""
+    rng = np.random.default_rng(seed)
+    wave = np.fft.fft2(rng.standard_normal((size, size)))
+    fy = np.fft.fftfreq(size)[:, None] * size
+    fx = np.fft.fftfreq(size)[None, :] * size
+    wave *= np.exp(-((fx * long) ** 2 + fy ** 2) / (2.0 * grain ** 2))
+    field = np.real(np.fft.ifft2(wave))
+    return (field - field.min()) / (field.max() - field.min())
+
+
+def steel(name="steel", seed=13, rgb=(0.6, 0.61, 0.63)):
+    """Worked steel: bright, a little uneven from the hammer, dulled in patches, finely scratched."""
+    dents = _soft_noise(grain=5.0, seed=seed)
+    stains = _soft_noise(grain=2.5, seed=seed + 1)
+    scratches = _soft_noise(grain=60.0, seed=seed + 2, long=14.0)
+    height = 0.8 * dents + 0.2 * scratches
+    colour = np.array(rgb)[None, None, :] * (0.78 + 0.22 * stains[..., None]) * (0.93 + 0.07 * scratches[..., None])
+    return (*_pair(name, colour, height, 0.35), 0.3)
 
 
 def parted_arms(name, left_rgb, right_rgb, charge_rgb, charge):
@@ -247,3 +260,58 @@ def arms_charged(name, file, left_rgb, right_rgb, charge_rgb, mask, box, tiles=5
     relief = np.tile(_photo(file + "_nor_gl.jpg")[::2, ::2], (tiles, tiles, 1))[:size, :size]
     relief = np.pad(relief, ((0, size - relief.shape[0]), (0, size - relief.shape[1]), (0, 0)), mode="wrap")
     return _image(name, colour * light[..., None], "sRGB"), _image(name + "_n", relief, "Non-Color")
+
+
+# ------------------------------------------------------------------ made patterns on photographed cloth
+
+def _grid512():
+    axis = (np.arange(512) + 0.5) / 512
+    return np.meshgrid(axis, axis)
+
+
+def quilted(name, rgb, ribs=4, metres=0.2):
+    """Padded cloth sewn in channels down its length: photographed linen, the channels raised
+    between their seams."""
+    u, v = _grid512()
+    rib = np.abs(np.sin(u * np.pi * ribs)) ** 0.45
+    stitch = np.where((np.abs(np.sin(u * np.pi * ribs)) < 0.12) & (np.sin(v * np.pi * 60) > 0.2), 0.75, 1.0)
+    colour = np.array(rgb)[None, None, :] * (_light_of("rough_linen_diff.jpg") * (0.62 + 0.38 * rib) * stitch)[..., None]
+    return (*_pair(name, colour, rib, 4.0), metres)
+
+
+def lamellar(name="lamellar", rgb=(0.44, 0.4, 0.3), metres=0.16):
+    """Small plates laced in rows, each row lying over the one below."""
+    u, v = _grid512()
+    across, rows = 8, 5
+    row = np.floor(v * rows)
+    shifted = u * across + 0.5 * (row % 2)
+    x = shifted - np.floor(shifted)
+    y = v * rows - row
+    plate = np.clip(np.minimum(x, 1 - x) / 0.12, 0, 1) * np.clip(y / 0.12, 0, 1)
+    height = plate * (0.55 + 0.45 * y)   # the top of each plate stands proud of the row under it
+    lace = (np.abs(x - 0.5) < 0.06) & (y > 0.55) & (y < 0.8)
+    shade = (0.25 + 0.75 * plate) * (0.75 + 0.25 * y) * (0.9 + 0.2 * np.kron(_noise(cells=64, seed=41), np.ones((2, 2))))
+    colour = np.where(lace[..., None], np.array([0.3, 0.12, 0.08])[None, None, :], np.array(rgb)[None, None, :] * shade[..., None])
+    return (*_pair(name, colour, height, 3.0), metres)
+
+
+def riveted(name, rgb, metres=0.14):
+    """Cloth or leather over plates, held by rows of rivets in threes."""
+    u, v = _grid512()
+    cells = 4
+    x = u * cells - np.floor(u * cells)
+    y = v * cells - np.floor(v * cells)
+    rivet = np.zeros_like(u)
+    for cx in (0.25, 0.5, 0.75):
+        rivet = np.maximum(rivet, np.clip(1.0 - np.hypot(x - cx, y - 0.5) / 0.07, 0.0, 1.0))
+    seam = np.clip(1.0 - np.abs(y - 0.05) / 0.03, 0, 1)
+    cloth = np.array(rgb)[None, None, :] * (_light_of("caban_diff.jpg") * (1.0 - 0.35 * seam))[..., None]
+    colour = np.where((rivet > 0.35)[..., None], np.array([0.62, 0.6, 0.55])[None, None, :] * (0.6 + 0.4 * rivet[..., None]), cloth)
+    return (*_pair(name, colour, rivet - 0.4 * seam, 3.5), metres)
+
+
+def cross():
+    """A plain cross as a mask (rows from the bottom up)."""
+    axis = (np.arange(100) + 0.5) / 100
+    x, y = np.meshgrid(axis, axis)
+    return (np.abs(x - 0.5) < 0.13) | ((np.abs(y - 0.6) < 0.1) & (np.abs(x - 0.5) < 0.42))

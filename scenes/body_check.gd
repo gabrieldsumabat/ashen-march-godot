@@ -4,6 +4,8 @@ extends Node3D
 ##   --strip=fm/sword_cut_high: one clip as a strip, a figure at each key (or --frames=N evenly)
 ##   --play [--speed=0.5]: the clips run, looping, instead of standing frozen
 ##   --weapon=sword|axe|halberd: held in the right hand
+##   --outfits=a+b+c,d+e: each figure's own pieces, worn as --show wears them
+##   --show=a,b: pieces worn as the game wears them (skin and hair hidden by WornDb)   --turns=0,30,160: each figure's own turn
 ##   --pieces=a,b: also worn (files in assets/people)   --hide=torso,hips: body regions hidden (BodyRegions)
 
 var clips: PackedStringArray = ["A_TPose"]
@@ -36,9 +38,21 @@ func _ready() -> void:
 		var ap: AnimationPlayer = built[2]
 		add_child(root)
 		root.position.x = (i - (clips.size() - 1) * 0.5) * 1.1
-		root.rotation_degrees.y = turn
+		var turns := Args.list("--turns")
+		root.rotation_degrees.y = float(turns[i]) if turns.size() > i else turn
 		var body := WornMesh.on(built[1], "body")
-		WornMesh.hide_regions(body, Args.list("--hide"))
+		var hidden: Array = Array(Args.list("--hide"))
+		var hair := Args.given("--show")
+		var outfits := Args.list("--outfits")
+		var shown: PackedStringArray = outfits[i].split("+") if outfits.size() > i else Args.list("--show")
+		hair = hair or not shown.is_empty()
+		for piece in shown:   # worn as the game wears it: its skin hidden, hair under a hood gone (WornDb)
+			WornMesh.on(built[1], piece)
+			hidden.append_array(WornDb.PIECES[piece].hides)
+			hair = hair and bool(WornDb.PIECES[piece].get("hair", true))
+		if hair:
+			WornMesh.on(built[1], "hair_short")
+		WornMesh.hide_regions(body, hidden)
 		for piece in Args.list("--pieces"):
 			WornMesh.on(built[1], piece)
 		if Args.given("--weapon"):
