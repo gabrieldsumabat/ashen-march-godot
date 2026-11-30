@@ -60,15 +60,14 @@ func when_nothing_is_asked_of_the_spine_then_it_stands_as_at_rest() -> void:
 		expect(pose[i].is_equal_approx(rig.rest[i]), bone_name)
 
 
-func when_the_blade_may_roll_then_the_edge_settles_where_the_wrist_is_easier() -> void:
+func when_no_edge_is_asked_for_then_the_knuckles_face_away_from_the_elbow() -> void:
 	var rig := PoseRig.new()
-	var landing := MoveBook.MOVES.sword_cut_high["keys"][3] as Dictionary
-	var asked: Dictionary = PoseRig.DEFAULTS.merged(MoveBook.STANCES.sword, true).merged(landing, true)
-	var strict := asked.merged({"edge_free": 0.0}, true)
-	var eased := asked.merged({"edge": rig.eased_edge(asked), "edge_free": 0.0}, true)
-	var before := rig.wrist_strain(rig.solve(strict), "r")
-	var after := rig.wrist_strain(rig.solve(eased), "r")
-	expect(absf(after.to_palm) < absf(before.to_palm), "%s then %s" % [str(before), str(after)])
+	var pose := rig.solve({"grip": Vector3(-0.2, 1.3, 0.5), "point": Vector3(0, 0.5, 0.85)})
+	var hand := pose[rig.bone("hand_r")]
+	var knuckles := hand.basis * PoseRig.SEAT.x
+	var from_elbow := hand.origin - pose[rig.bone("lowerarm_r")].origin
+	expect(knuckles.dot(from_elbow.normalized()) > 0.3, str(knuckles))
+	expect(_within(rig.wrist_strain(pose, "r")), str(rig.wrist_strain(pose, "r")))
 
 
 func _within(strain: Dictionary) -> bool:

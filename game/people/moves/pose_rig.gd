@@ -20,7 +20,8 @@ extends RefCounted
 ##   heel_l/_r   float    the heel lifted, degrees
 ##   grip        Vector3  the middle of the right fist on the weapon
 ##   point       Vector3  where the blade points
-##   edge        Vector3  where its true edge faces (the knuckles' side)
+##   edge        Vector3  where its true edge faces (the knuckles' side); zero: wherever the arm
+##                        holds it easiest, the knuckles away from the elbow
 ##   edge_free   float    degrees the blade may roll off that edge to ease the wrist (eased_edge)
 ##   elbow_r/_l  Vector3  which way the elbow leans
 ##   hand_l      Vector3  the left wrist
@@ -38,6 +39,9 @@ const SEAT_AT := Vector3(-0.03, 0.085, 0.0)
 const SEAT := Basis(Vector3(0, 0.866, -0.5), Vector3(0, 0.5, 0.866), Vector3(1, 0, 0))
 
 const FOREARM_ROLL := 0.8      # the share of the hand's roll the forearm takes
+## Degrees the blade may roll off the edge the arm gives it (knuckles away from the elbow) to ease
+## the wrist. Small: a blade rolled far strikes with its flat.
+const EDGE_GIVE := 8.0
 ## Degrees a wrist bends each way before the hand gives (_arm): toward the palm, the back of the
 ## hand, the thumb, the little finger.
 const WRIST_MOST := {"palm": 55.0, "back": 50.0, "thumb": 18.0, "little": 35.0}
@@ -46,7 +50,7 @@ const WRIST_ROLL_MOST := 35.0  # degrees left to the wrist's own twist
 const DEFAULTS := {
 	"hips": Vector3.ZERO, "hips_turn": Vector3.ZERO, "chest_turn": Vector3.ZERO, "head_turn": Vector3.ZERO,
 	"foot_l": Vector3(0.12, 0, 0), "foot_r": Vector3(-0.12, 0, 0), "toe_l": 8.0, "toe_r": 8.0, "heel_l": 0.0, "heel_r": 0.0,
-	"grip": Vector3(-0.3, 0.85, 0.15), "point": Vector3(0, -0.3, 1), "edge": Vector3(0, -1, 0), "edge_free": 60.0,
+	"grip": Vector3(-0.3, 0.85, 0.15), "point": Vector3(0, -0.3, 1), "edge": Vector3.ZERO, "edge_free": 8.0,
 	"elbow_r": Vector3(-0.5, -0.6, -0.6), "elbow_l": Vector3(0.5, -0.6, -0.6),
 	"hand_l": Vector3(0.3, 0.85, 0.1), "roll_l": 70.0, "fingers_l": Vector3.ZERO, "palm_l": Vector3.ZERO,
 }
@@ -77,6 +81,8 @@ func bone(bone_name: String) -> int:
 ## Every bone's place in the skeleton's space for these controls.
 func solve(controls: Dictionary) -> Array[Transform3D]:
 	var c := DEFAULTS.merged(controls, true)
+	if (c.edge as Vector3) == Vector3.ZERO:
+		c["edge"] = eased_edge(c)
 	var turn: Array[Basis] = []      # how far each bone is turned from its rest, in the skeleton's space
 	var at: Array[Vector3] = []
 	turn.resize(names.size())
@@ -134,14 +140,18 @@ func eased_edge(controls: Dictionary) -> Vector3:
 	at.resize(names.size())
 	_trunk(c, turn, at)
 	var hand := bone("hand_r")
+	var free := float(c.edge_free)
+	if (c.edge as Vector3) == Vector3.ZERO:   # none asked for: the knuckles face away from the elbow
+		_two_bone(bone("upperarm_r"), bone("lowerarm_r"), hand, c.grip, c.elbow_r, Vector3.BACK, turn, at)
+		c["edge"] = (c.grip as Vector3) - at[bone("lowerarm_r")]
+		free = EDGE_GIVE
 	var weapon := weapon_frame(c)
 	var best := weapon.basis.x
 	var least := INF
-	var free := float(c.edge_free)
-	for step in range(-12, 13):
-		var spun := Basis(weapon.basis.y, deg_to_rad(free * step / 12.0)) * weapon.basis
+	for step in range(-18, 19):
+		var spun := Basis(weapon.basis.y, deg_to_rad(free * step / 18.0)) * weapon.basis
 		var hand_turn := spun * SEAT.inverse() * rest[hand].basis.inverse()
-		var cost := _wrist_cost("r", weapon.origin, SEAT_AT, hand_turn, c.elbow_r, turn, at) + 0.15 * absf(step / 12.0)
+		var cost := _wrist_cost("r", weapon.origin, SEAT_AT, hand_turn, c.elbow_r, turn, at) + 0.15 * absf(step / 18.0)
 		if cost < least:
 			least = cost
 			best = spun.x

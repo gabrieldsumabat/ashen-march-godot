@@ -137,18 +137,38 @@ skeleton stays; the moves are new.
   with it, so no baked frame has a broken wrist. The blade may also roll up to 60 degrees off
   the edge asked for, settled once per key, where that is easier on the wrist. Feet are planted and the legs solved up to
   the hips; hips, chest and head are turned by hand.
-- **Moves are keyed poses** (`move_book.gd`, `MoveBook`): a stance, then keys that name only what
-  changes, with how the body arrives at each (easing) and the seconds the blow can land.
+- **Moves are keyed poses** (`move_book.gd`, `MoveBook`): a stance, then keys that name only the
+  controls they set (a control a key does not name passes through on its way between the keys
+  that do), with how the body arrives at each (easing) and the seconds the blow can land.
+- **The edge follows the arm.** A sword's true edge faces as the knuckles do, away from the
+  elbow, so the solver sets it from where the elbow is (and may roll it 8 degrees, no more, to
+  ease the wrist). A cut therefore lands edge-first only if the forearm lies in the plane of the
+  swing with the elbow trailing and the blade lagging behind the hand: that is authored, with
+  "elbow_r" and "point". `MoveBook.edge_off` measures it, the bake prints it, and a test holds
+  every cut to within 30 degrees while it can land.
 - **Baked offline** by `tools/forge_moves.gd` into `assets/anims/forged_lib.res`, played as
   `fm/<name>`. The tool prints, for every key, how far the wrist bends and how far the blade
   ended from what was asked. Tests hold every frame of every move to the wrist's limits.
 - **Seat:** forged moves need the weapon seated by `PoseRig.SEAT` and `SEAT_AT` in `hand_r`, not
   the old Mixamo seat. `GripRig` still closes the fingers.
 
-So far: `fm/sword_guard` (the sword-and-shield stance, breathing) and `fm/sword_cut_high` (the
-falling cut from the right shoulder). To come, each as ready, release, recover: the other cuts and
-the thrust, guards and parries, the shield, two-handed and polearm sets, hit reactions, deaths,
-and walking and running (the hardest to make by hand; to be tried and judged).
+The sword-and-shield set (2026-11-29), all from the one stance:
+
+| Move | What it is |
+|---|---|
+| `sword_guard` | on guard, breathing (loops) |
+| `sword_advance` | the step forward on guard, in place, 0.3 m a cycle (loops; backwards it is the step back) |
+| `sword_cut_high` | the falling cut from the right shoulder |
+| `sword_cut_side` | the level cut from the right |
+| `sword_cut_back` | the backhand from the left shoulder |
+| `sword_thrust` | the lunge behind the point |
+| `sword_parry`, `sword_parry_hit` | the sword thrown up across the head (ends held), and a blow taken on it |
+| `shield_up`, `shield_hit` | the shield arm thrown up (ends held), and a blow taken on it |
+| `hit_head`, `hit_body` | struck and recovering |
+
+To come: two-handed and polearm sets, an unarmed and at-ease set, turning, walking and running
+(the hardest to make by hand; to be tried and judged against motion capture), and the switch of
+the fighters from the old clips to these (they also need the weapon seated by `PoseRig.SEAT`).
 
 ```
 godot --headless --script res://tools/forge_moves.gd

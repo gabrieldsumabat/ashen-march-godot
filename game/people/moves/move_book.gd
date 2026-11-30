@@ -3,23 +3,43 @@ extends RefCounted
 ## The moves made from scratch: each a list of keyed poses in PoseRig's controls, baked into
 ## res://assets/anims/forged_lib.res by tools/forge_moves.gd and played as "fm/<name>".
 ##
-## A move starts from a stance and lists keys. A key names only what changes; the rest carries on
-## from the key before. "ease" says how the body arrives at a key: "inout" (the usual), "in"
-## (gathering speed into it: a blow landing), "out" (slowing into it: a wind-up), "linear".
-## "strike": [start, end] seconds while the blow travels and can land.
+## A move starts from a stance and lists keys. A key names only the controls it sets; a control it
+## does not name passes through that moment untouched, on its way between the keys that do name
+## it. "ease" says how the body arrives at a key: "inout" (the usual), "in" (gathering speed into
+## it: a blow landing), "out" (slowing into it: a wind-up), "linear". "back": true returns every
+## control to the stance; "to": a stance to go to. "ends": the stance the move leaves him in, if
+## not the one it began in. "strike": [start, end] seconds while the blow travels and can land.
 ## The fighter is right-handed and stands left foot forward, as a man with a shield does.
 
 const FPS := 30.0
+## Degrees a cut's true edge may be off the way its blade travels while it can land (edge_off).
+const EDGE_OFF_MOST := 30.0
 
+## A stance names PoseRig controls; "from" builds it on another stance.
 const STANCES := {
 	# sword and shield, side on: weight low and a little forward, the sword hand by the right hip
 	# with the point up at the foe's face, the left arm across the body where a shield hangs
 	"sword": {
 		"hips": Vector3(-0.02, -0.09, 0.0), "hips_turn": Vector3(6, -30, 0), "chest_turn": Vector3(8, 10, 0), "head_turn": Vector3(-8, 20, 0),
 		"foot_l": Vector3(0.14, 0, 0.3), "toe_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.22), "toe_r": 50.0,
-		"grip": Vector3(-0.3, 0.98, 0.14), "point": Vector3(0.2, 0.62, 0.75), "edge": Vector3(0.0, -0.75, 0.65),
+		"grip": Vector3(-0.3, 0.98, 0.14), "point": Vector3(0.2, 0.62, 0.75),
 		"elbow_r": Vector3(-0.5, -0.5, -0.7),
 		"hand_l": Vector3(0.1, 1.14, 0.36), "roll_l": 75.0, "elbow_l": Vector3(0.7, -0.7, 0.0),
+	},
+	# the sword thrown up across the head to take a blow on the flat
+	"sword_parry": {
+		"from": "sword",
+		"hips": Vector3(-0.02, -0.11, -0.02), "chest_turn": Vector3(4, 12, 0), "head_turn": Vector3(-4, 18, 0),
+		"grip": Vector3(-0.14, 1.52, 0.36), "point": Vector3(0.85, 0.42, 0.2),
+		"elbow_r": Vector3(-0.9, -0.3, 0.0),
+		"hand_l": Vector3(0.14, 1.18, 0.34),
+	},
+	# the shield arm thrown up and forward, the sword hand drawn back out of the way
+	"shield_up": {
+		"from": "sword",
+		"hips": Vector3(-0.02, -0.12, 0.0), "chest_turn": Vector3(10, 16, 0), "head_turn": Vector3(-4, 12, 0),
+		"hand_l": Vector3(0.1, 1.34, 0.42), "roll_l": 60.0, "elbow_l": Vector3(0.8, -0.5, 0.1),
+		"grip": Vector3(-0.32, 0.98, 0.1),
 	},
 }
 
@@ -30,7 +50,21 @@ const MOVES := {
 		"keys": [
 			{"t": 0.0},
 			{"t": 1.3, "hips": Vector3(-0.02, -0.1, 0.005), "chest_turn": Vector3(10, 10, 0), "grip": Vector3(-0.3, 0.995, 0.14), "hand_l": Vector3(0.1, 1.15, 0.36)},
-			{"t": 2.6, "hips": Vector3(-0.02, -0.09, 0.0), "chest_turn": Vector3(8, 10, 0), "grip": Vector3(-0.3, 0.98, 0.14), "hand_l": Vector3(0.1, 1.14, 0.36)},
+			{"t": 2.6, "back": true},
+		],
+	},
+	# stepping forward on guard: the front foot goes, the back foot follows. In place: the game
+	# moves him ("stride" metres a cycle). Played backwards it is the step back.
+	"sword_advance": {
+		"stance": "sword", "length": 0.8, "loop": true, "stride": 0.3,
+		"keys": [
+			{"t": 0.0, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
+			{"t": 0.12, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.3), "heel_l": -8.0, "hips": Vector3(-0.03, -0.085, 0.0)},
+			{"t": 0.24, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.45), "heel_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.284), "hips": Vector3(-0.02, -0.095, 0.0)},
+			{"t": 0.4, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.364), "foot_r": Vector3(-0.19, 0, -0.37), "heel_r": 0.0, "hips": Vector3(-0.02, -0.09, 0.0)},
+			{"t": 0.52, "ease": "linear", "foot_r": Vector3(-0.19, 0.05, -0.22), "heel_r": 14.0, "hips": Vector3(-0.01, -0.085, 0.0)},
+			{"t": 0.64, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.236), "foot_r": Vector3(-0.19, 0, -0.07), "heel_r": 0.0, "hips": Vector3(-0.02, -0.095, 0.0)},
+			{"t": 0.8, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
 		],
 	},
 	# the falling cut from the right shoulder down to the left hip: the body coils back over the
@@ -41,31 +75,163 @@ const MOVES := {
 			{"t": 0.0},
 			{"t": 0.34, "ease": "out",
 				"hips": Vector3(-0.05, -0.09, -0.08), "hips_turn": Vector3(2, -42, 0), "chest_turn": Vector3(0, -22, 0), "head_turn": Vector3(-4, 55, 0),
-				"grip": Vector3(-0.36, 1.56, -0.04), "point": Vector3(-0.1, 0.9, -0.42), "edge": Vector3(0, 0.45, 0.9),
+				"grip": Vector3(-0.36, 1.56, -0.04), "point": Vector3(-0.1, 0.9, -0.42),
 				"elbow_r": Vector3(-0.9, -0.2, -0.2),
 				"hand_l": Vector3(0.16, 1.2, 0.4)},
 			{"t": 0.46, "ease": "linear",
 				"hips": Vector3(-0.02, -0.09, 0.0), "hips_turn": Vector3(5, -26, 0), "chest_turn": Vector3(4, -4, 0), "head_turn": Vector3(-6, 28, 0),
-				"grip": Vector3(-0.3, 1.6, 0.26), "point": Vector3(-0.05, 0.95, -0.3), "edge": Vector3(0, 0.3, 0.95),
-				"elbow_r": Vector3(-0.8, -0.4, -0.1)},
+				"grip": Vector3(-0.3, 1.6, 0.26), "point": Vector3(-0.05, 0.95, -0.3),
+				"elbow_r": Vector3(-0.2, -1.0, -0.2)},
 			{"t": 0.56, "ease": "linear",
 				"hips": Vector3(0.0, -0.11, 0.1), "hips_turn": Vector3(8, -6, 0), "chest_turn": Vector3(12, 20, 0), "head_turn": Vector3(-12, -14, 0),
 				"heel_r": 25.0,
-				"grip": Vector3(-0.12, 1.36, 0.62), "point": Vector3(0.12, 0.55, 0.83), "edge": Vector3(0.05, -0.83, 0.55),
-				"elbow_r": Vector3(-0.6, -0.7, -0.1),
+				"grip": Vector3(-0.12, 1.36, 0.62), "point": Vector3(0.08, 0.85, 0.5),
+				"elbow_r": Vector3(-0.1, -1.0, -0.1),
 				"hand_l": Vector3(0.3, 1.02, 0.14)},
 			{"t": 0.7, "ease": "linear",
 				"hips": Vector3(0.02, -0.13, 0.13), "hips_turn": Vector3(10, 4, 0), "chest_turn": Vector3(18, 32, 0), "head_turn": Vector3(-14, -34, 0),
-				"grip": Vector3(0.18, 0.95, 0.5), "point": Vector3(0.5, -0.3, 0.8), "edge": Vector3(0.3, -0.8, -0.5),
+				"grip": Vector3(0.18, 0.95, 0.5), "point": Vector3(0.4, 0.05, 0.9), "elbow_r": Vector3(-0.5, 0.2, -0.6),
 				"hand_l": Vector3(0.34, 0.98, 0.06)},
 			{"t": 0.84, "ease": "out",
-				"grip": Vector3(0.3, 0.8, 0.3), "point": Vector3(0.7, -0.55, 0.3), "edge": Vector3(0.3, -0.5, -0.8)},
-			{"t": 1.3,
-				"hips": Vector3(-0.02, -0.09, 0.0), "hips_turn": Vector3(6, -30, 0), "chest_turn": Vector3(8, 10, 0), "head_turn": Vector3(-8, 20, 0),
-				"heel_r": 0.0,
-				"grip": Vector3(-0.3, 0.98, 0.14), "point": Vector3(0.2, 0.62, 0.75), "edge": Vector3(0.0, -0.75, 0.65),
-				"elbow_r": Vector3(-0.5, -0.5, -0.7),
-				"hand_l": Vector3(0.1, 1.14, 0.36)},
+				"grip": Vector3(0.3, 0.8, 0.3), "point": Vector3(0.7, -0.45, 0.5)},
+			{"t": 1.3, "back": true},
+		],
+	},
+	# the level cut from the right, at the neck: the hand goes out wide and comes round with the hips
+	"sword_cut_side": {
+		"stance": "sword", "length": 1.25, "strike": [0.44, 0.62],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.32, "ease": "out",
+				"hips": Vector3(-0.05, -0.09, -0.07), "hips_turn": Vector3(4, -44, 0), "chest_turn": Vector3(4, -24, 0), "head_turn": Vector3(-6, 55, 0),
+				"grip": Vector3(-0.48, 1.3, 0.0), "point": Vector3(-0.45, 0.7, -0.5),
+				"elbow_r": Vector3(-0.6, -0.5, -0.6),
+				"hand_l": Vector3(0.18, 1.18, 0.4)},
+			{"t": 0.44, "ease": "linear",
+				"hips": Vector3(-0.02, -0.1, 0.0), "hips_turn": Vector3(6, -24, 0), "chest_turn": Vector3(6, -2, 0), "head_turn": Vector3(-8, 26, 0),
+				"grip": Vector3(-0.44, 1.3, 0.3), "point": Vector3(-0.75, 0.25, 0.3),
+				"elbow_r": Vector3(-0.9, -0.1, -0.4)},
+			{"t": 0.54, "ease": "linear",
+				"hips": Vector3(0.0, -0.11, 0.09), "hips_turn": Vector3(8, -4, 0), "chest_turn": Vector3(10, 22, 0), "head_turn": Vector3(-10, -16, 0),
+				"heel_r": 25.0,
+				"grip": Vector3(-0.1, 1.3, 0.6), "point": Vector3(-0.2, 0.2, 0.96), "elbow_r": Vector3(-1.0, -0.05, -0.2),
+				"hand_l": Vector3(0.3, 1.05, 0.12)},
+			{"t": 0.68, "ease": "linear",
+				"hips": Vector3(0.02, -0.12, 0.1), "hips_turn": Vector3(8, 6, 0), "chest_turn": Vector3(12, 34, 0), "head_turn": Vector3(-10, -38, 0),
+				"grip": Vector3(0.24, 1.2, 0.4), "point": Vector3(0.55, 0.2, 0.8),
+				"elbow_r": Vector3(-0.8, -0.1, -0.5)},
+			{"t": 0.82, "ease": "out",
+				"grip": Vector3(0.32, 1.12, 0.24), "point": Vector3(0.9, 0.15, 0.15)},
+			{"t": 1.25, "back": true},
+		],
+	},
+	# the backhand: the hand goes across to the left shoulder and the cut comes back level to the right
+	"sword_cut_back": {
+		"stance": "sword", "length": 1.25, "strike": [0.44, 0.62],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.32, "ease": "out",
+				"hips": Vector3(0.02, -0.09, -0.03), "hips_turn": Vector3(6, -10, 0), "chest_turn": Vector3(6, 34, 0), "head_turn": Vector3(-8, -24, 0),
+				"grip": Vector3(0.16, 1.34, 0.24), "point": Vector3(0.55, 0.6, -0.45),
+				"elbow_r": Vector3(0.3, -0.6, 0.7),
+				"hand_l": Vector3(0.32, 1.0, 0.1)},
+			{"t": 0.44, "ease": "linear",
+				"hips_turn": Vector3(6, -16, 0), "chest_turn": Vector3(8, 16, 0), "head_turn": Vector3(-8, 0, 0),
+				"grip": Vector3(0.04, 1.33, 0.5), "point": Vector3(0.75, 0.3, 0.55), "elbow_r": Vector3(0.6, -0.1, 0.5)},
+			{"t": 0.54, "ease": "linear",
+				"hips": Vector3(-0.01, -0.11, 0.08), "hips_turn": Vector3(6, -30, 0), "chest_turn": Vector3(8, -6, 0), "head_turn": Vector3(-8, 36, 0),
+				"heel_r": 15.0,
+				"grip": Vector3(-0.2, 1.3, 0.62), "point": Vector3(0.65, 0.25, 0.7),
+				"elbow_r": Vector3(1.0, -0.05, 0.2)},
+			{"t": 0.68, "ease": "linear",
+				"hips_turn": Vector3(4, -40, 0), "chest_turn": Vector3(6, -22, 0), "head_turn": Vector3(-6, 55, 0),
+				"grip": Vector3(-0.5, 1.25, 0.32), "point": Vector3(-0.1, 0.2, 0.98),
+				"elbow_r": Vector3(0.5, -0.2, 0.8)},
+			{"t": 0.82, "ease": "out",
+				"grip": Vector3(-0.55, 1.18, 0.1), "point": Vector3(-0.7, 0.18, 0.7)},
+			{"t": 1.25, "back": true},
+		],
+	},
+	# the thrust: the hand drawn back by the hip, then the whole body behind the point as the
+	# front foot goes out
+	"sword_thrust": {
+		"stance": "sword", "length": 1.1, "strike": [0.34, 0.52], "thrust": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.26, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.07), "hips_turn": Vector3(4, -42, 0), "chest_turn": Vector3(6, -8, 0), "head_turn": Vector3(-6, 50, 0),
+				"grip": Vector3(-0.38, 1.14, -0.04), "point": Vector3(0.14, 0.1, 1.0),
+				"elbow_r": Vector3(-0.4, -0.2, -0.9),
+				"hand_l": Vector3(0.16, 1.2, 0.42), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.32, "ease": "linear", "foot_l": Vector3(0.14, 0.04, 0.38)},
+			{"t": 0.4, "ease": "in",
+				"hips": Vector3(0.0, -0.15, 0.17), "hips_turn": Vector3(10, -8, 0), "chest_turn": Vector3(14, 26, 0), "head_turn": Vector3(-18, -16, 0),
+				"heel_r": 30.0, "foot_l": Vector3(0.14, 0, 0.46),
+				"grip": Vector3(-0.1, 1.24, 0.84), "point": Vector3(0.05, 0.12, 1.0),
+				"elbow_r": Vector3(-0.5, -0.8, -0.1),
+				"hand_l": Vector3(0.34, 1.0, 0.0)},
+			{"t": 0.54, "grip": Vector3(-0.1, 1.235, 0.85)},
+			{"t": 1.1, "back": true},
+		],
+	},
+	# throwing the sword up to parry: the game holds the last pose while the guard is up
+	"sword_parry": {
+		"stance": "sword", "length": 0.26, "ends": "sword_parry",
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.22, "ease": "out", "to": "sword_parry"},
+		],
+	},
+	# a blow taken on the raised sword: it drives the hand down and the body back, and he recovers
+	"sword_parry_hit": {
+		"stance": "sword_parry", "length": 0.5,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.08, "ease": "out",
+				"hips": Vector3(-0.03, -0.14, -0.07), "chest_turn": Vector3(-4, 8, 0), "head_turn": Vector3(2, 20, 0),
+				"grip": Vector3(-0.16, 1.4, 0.28), "hand_l": Vector3(0.16, 1.12, 0.3)},
+			{"t": 0.5, "back": true},
+		],
+	},
+	# throwing the shield up: the game holds the last pose while it is raised
+	"shield_up": {
+		"stance": "sword", "length": 0.24, "ends": "shield_up",
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.2, "ease": "out", "to": "shield_up"},
+		],
+	},
+	# a blow taken on the raised shield
+	"shield_hit": {
+		"stance": "shield_up", "length": 0.45,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.08, "ease": "out",
+				"hips": Vector3(-0.03, -0.14, -0.06), "chest_turn": Vector3(4, 10, 0),
+				"hand_l": Vector3(0.12, 1.3, 0.3)},
+			{"t": 0.45, "back": true},
+		],
+	},
+	# struck about the head: it snaps back and round, the guard drops, he gathers himself
+	"hit_head": {
+		"stance": "sword", "length": 0.65,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.1, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.09), "chest_turn": Vector3(-10, -4, 6), "head_turn": Vector3(-16, 4, 10),
+				"grip": Vector3(-0.34, 0.94, 0.04), "hand_l": Vector3(0.18, 1.04, 0.26)},
+			{"t": 0.65, "back": true},
+		],
+	},
+	# struck in the body: he folds over it
+	"hit_body": {
+		"stance": "sword", "length": 0.7,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.12, "ease": "out",
+				"hips": Vector3(-0.02, -0.14, -0.07), "chest_turn": Vector3(24, 14, 0), "head_turn": Vector3(8, 14, 0),
+				"grip": Vector3(-0.3, 0.92, 0.1), "hand_l": Vector3(0.1, 1.0, 0.22)},
+			{"t": 0.7, "back": true},
 		],
 	},
 }
@@ -74,6 +240,7 @@ const MOVES := {
 const CURVED := ["grip", "hand_l", "hips"]
 
 static var _solver: PoseRig
+static var _tracks := {}
 
 
 static func names() -> Array:
@@ -84,49 +251,64 @@ static func length(move: String) -> float:
 	return float(MOVES[move].length)
 
 
-## The move's keys, each with every control filled in (what it does not name carried from before)
-## and its edge settled where the wrist is easiest (PoseRig.eased_edge).
-static func full_keys(move: String) -> Array[Dictionary]:
-	var m: Dictionary = MOVES[move]
-	var held: Dictionary = PoseRig.DEFAULTS.merged(STANCES[m.stance], true)
-	var out: Array[Dictionary] = []
-	for key: Dictionary in m["keys"]:
-		held = held.merged(key, true)
-		held["ease"] = key.get("ease", "inout")
-		var settled := held.duplicate()
-		settled["edge"] = _rig().eased_edge(held)
-		settled["edge_free"] = 0.0
-		out.append(settled)
+## A stance's controls, every one filled in.
+static func stance(stance_name: String) -> Dictionary:
+	var s: Dictionary = STANCES[stance_name]
+	var base: Dictionary = stance(s.from) if s.has("from") else PoseRig.DEFAULTS
+	var out := base.merged(s, true)
+	out.erase("from")
 	return out
 
 
-static func _rig() -> PoseRig:
-	if _solver == null:
-		_solver = PoseRig.new()
-	return _solver
+## The times of the move's keys.
+static func key_times(move: String) -> Array[float]:
+	var out: Array[float] = []
+	for key: Dictionary in MOVES[move]["keys"]:
+		out.append(float(key.t))
+	return out
+
+
+## The pose at each of the move's keys: PoseRig controls, and "t".
+static func full_keys(move: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t in key_times(move):
+		var pose := controls_at(move, t)
+		pose["t"] = t
+		out.append(pose)
+	return out
+
 
 ## PoseRig controls at a time in the move.
 static func controls_at(move: String, t: float) -> Dictionary:
-	var keys := full_keys(move)
-	var i := 0
-	while i < keys.size() - 2 and t >= float(keys[i + 1].t):
-		i += 1
-	var a := keys[i]
-	var b := keys[mini(i + 1, keys.size() - 1)]
-	var span := float(b.t) - float(a.t)
-	var u := eased(clampf((t - float(a.t)) / span, 0.0, 1.0) if span > 0.0 else 0.0, str(b.ease))
-	var before := keys[maxi(i - 1, 0)]
-	var after := keys[mini(i + 2, keys.size() - 1)]
-	var out := {}
-	for control: String in PoseRig.DEFAULTS:
-		if a[control] is float:
-			out[control] = lerpf(a[control], b[control], u)
-		elif control in CURVED:
-			out[control] = (a[control] as Vector3).cubic_interpolate(b[control], before[control], after[control], u)
-		else:
-			out[control] = (a[control] as Vector3).lerp(b[control], u)
+	var out := {"edge_free": 0.0}
+	var tracks := _tracks_of(move)
+	for control: String in tracks:
+		out[control] = _along(tracks[control], t, control in CURVED)
 	return out
 
+
+## The worst angle, in degrees, between the way the true edge faces and the way the blade is
+## travelling while the move's blow can land: 0 is a clean cut, 90 strikes with the flat. A thrust
+## travels along its blade and has no edge to lead, so it reports 0.
+static func edge_off(move: String) -> float:
+	var m: Dictionary = MOVES[move]
+	if not m.has("strike") or m.get("thrust", false):
+		return 0.0
+	var rig := _rig()
+	var hand := rig.bone("hand_r")
+	var worst := 0.0
+	var t := float(m.strike[0])
+	while t < float(m.strike[1]):
+		var now := rig.solve(controls_at(move, t))[hand]
+		var soon := rig.solve(controls_at(move, t + 1.0 / FPS))[hand]
+		var blade := now.basis * PoseRig.SEAT.y
+		var reach := PoseRig.SEAT_AT + PoseRig.SEAT.y * 0.5   # half a metre up the blade, in the hand
+		var travel := soon * reach - now * reach
+		travel -= blade * travel.dot(blade)
+		if travel.length() > 0.005:
+			worst = maxf(worst, rad_to_deg(travel.angle_to(now.basis * PoseRig.SEAT.x)))
+		t += 1.0 / FPS
+	return worst
 
 static func eased(u: float, how: String) -> float:
 	match how:
@@ -137,3 +319,62 @@ static func eased(u: float, how: String) -> float:
 		"out":
 			return 1.0 - (1.0 - u) * (1.0 - u)
 	return u * u * (3.0 - 2.0 * u)
+
+
+## Each control's own keys through the move, as [t, value, ease], the edge settled at every key
+## where the wrist is easiest (PoseRig.eased_edge).
+static func _tracks_of(move: String) -> Dictionary:
+	if _tracks.has(move):
+		return _tracks[move]
+	var m: Dictionary = MOVES[move]
+	var start := stance(m.stance)
+	var tracks := {}
+	for control: String in PoseRig.DEFAULTS:
+		tracks[control] = [[0.0, start[control], "inout"]]
+	for key: Dictionary in m["keys"]:
+		var named: Dictionary = key
+		if key.get("back", false):
+			named = start
+		elif key.has("to"):
+			named = stance(key.to)
+		for control: String in PoseRig.DEFAULTS:
+			if not named.has(control):
+				continue
+			if float(key.t) > 0.0:
+				(tracks[control] as Array).append([float(key.t), named[control], str(key.get("ease", "inout"))])
+			else:
+				tracks[control][0][1] = named[control]
+	var settled := []
+	for t in key_times(move):
+		var pose := {}
+		for control: String in tracks:
+			pose[control] = _along(tracks[control], t, control in CURVED)
+		settled.append([t, _rig().eased_edge(pose), "inout"])
+	tracks["edge"] = settled
+	tracks.erase("edge_free")
+	_tracks[move] = tracks
+	return tracks
+
+
+## A control's value at a time, between the two of its own keys the time falls between.
+static func _along(track: Array, t: float, curved: bool) -> Variant:
+	var i := 0
+	while i < track.size() - 2 and t >= float(track[i + 1][0]):
+		i += 1
+	var a: Array = track[i]
+	var b: Array = track[mini(i + 1, track.size() - 1)]
+	var span := float(b[0]) - float(a[0])
+	var u := eased(clampf((t - float(a[0])) / span, 0.0, 1.0) if span > 0.0 else 0.0, str(b[2]))
+	if a[1] is float:
+		return lerpf(a[1], b[1], u)
+	if curved:
+		var before: Array = track[maxi(i - 1, 0)]
+		var after: Array = track[mini(i + 2, track.size() - 1)]
+		return (a[1] as Vector3).cubic_interpolate(b[1], before[1], after[1], u)
+	return (a[1] as Vector3).lerp(b[1], u)
+
+
+static func _rig() -> PoseRig:
+	if _solver == null:
+		_solver = PoseRig.new()
+	return _solver

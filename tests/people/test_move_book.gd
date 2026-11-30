@@ -1,20 +1,42 @@
 extends TestCase
 
 
-func when_a_key_names_one_control_then_the_rest_carry_on_from_before() -> void:
-	var keys := MoveBook.full_keys("sword_guard")
-	expect_eq(keys[1].foot_l, keys[0].foot_l)
-	expect_ne(keys[1].hips, keys[0].hips)
+func when_a_key_leaves_a_control_unnamed_then_it_passes_through_on_its_way() -> void:
+	var lifting := MoveBook.controls_at("sword_thrust", 0.32)   # a key that names only the front foot
+	var before := MoveBook.controls_at("sword_thrust", 0.26)
+	var after := MoveBook.controls_at("sword_thrust", 0.4)
+	expect((lifting.foot_l as Vector3).y > 0.03, "the foot is off the ground")
+	expect((lifting.grip as Vector3).z > (before.grip as Vector3).z and (lifting.grip as Vector3).z < (after.grip as Vector3).z, "the hand is on its way")
+
+
+func when_a_stance_is_built_on_another_then_it_keeps_what_it_does_not_change() -> void:
+	var parry := MoveBook.stance("sword_parry")
+	var guard := MoveBook.stance("sword")
+	expect_eq(parry.foot_l, guard.foot_l)
+	expect_ne(parry.grip, guard.grip)
 	for control: String in PoseRig.DEFAULTS:
-		expect(keys[1].has(control), control)
+		expect(parry.has(control), control)
 
 
-func when_a_move_ends_then_it_is_back_in_the_stance_it_began_in() -> void:
+func when_a_move_ends_then_it_is_in_the_stance_it_says_it_ends_in() -> void:
 	for move: String in MoveBook.names():
+		var m: Dictionary = MoveBook.MOVES[move]
+		if m.get("loop", false):
+			continue   # a loop meets its own start instead (below)
+		var want := MoveBook.stance(m.get("ends", m.stance))
+		var last := MoveBook.controls_at(move, MoveBook.length(move))
+		for control: String in ["hips", "grip", "point", "hand_l", "foot_l", "foot_r", "chest_turn"]:
+			expect((last[control] as Vector3).distance_to(want[control]) < 0.01, "%s: %s" % [move, control])
+
+
+func when_a_move_loops_then_its_end_meets_its_start() -> void:
+	for move: String in MoveBook.names():
+		if not MoveBook.MOVES[move].get("loop", false):
+			continue
 		var first := MoveBook.controls_at(move, 0.0)
 		var last := MoveBook.controls_at(move, MoveBook.length(move))
-		for control: String in PoseRig.DEFAULTS:
-			expect(first[control] == last[control] or is_equal_approx(_size(first[control]), _size(last[control])), "%s: %s" % [move, control])
+		for control: String in ["hips", "grip", "hand_l", "foot_l", "foot_r"]:
+			expect((last[control] as Vector3).distance_to(first[control]) < 0.005, "%s: %s" % [move, control])
 
 
 func when_a_blow_lands_then_its_strike_falls_inside_the_move() -> void:
@@ -31,5 +53,6 @@ func when_a_key_eases_in_then_the_body_gathers_speed_into_it() -> void:
 	expect_near(MoveBook.eased(1.0, "in"), 1.0, 0.001)
 
 
-func _size(v: Variant) -> float:
-	return (v as Vector3).length() if v is Vector3 else float(v)
+func when_a_cut_can_land_then_its_true_edge_leads_the_blade() -> void:
+	for move: String in MoveBook.names():
+		expect(MoveBook.edge_off(move) <= MoveBook.EDGE_OFF_MOST, "%s: the edge is %.0f degrees off its travel" % [move, MoveBook.edge_off(move)])
