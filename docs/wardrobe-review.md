@@ -22,39 +22,39 @@ Line-ups of a whole slot: [heads](../shots/wardrobe/_heads.png),
 
 | Piece | Worn as | What it is | Picture | Status | Notes |
 |---|---|---|---|---|---|
-| `coif_padded` | Padded Coif | a quilted linen hood, face and chin bare | [picture](../shots/wardrobe/coif_padded.png) | to review | |
-| `kettle_coif` | Kettle Helm | a kettle hat at the brow over a mail hood (reviewed 2026-11-29 on the Duke's man) | [picture](../shots/wardrobe/kettle_coif.png) | to review | |
-| `nasal_helm` | Nasal Helm | an iron cap to a blunt point with a dark brow band and a nose bar, on a padded hood | [picture](../shots/wardrobe/nasal_helm.png) | to review | |
-| `bascinet` | Bascinet | a pointed steel helm down over the ears and nape, open at the face, on a mail hood. No visor, though the item counts as closed | [picture](../shots/wardrobe/bascinet.png) | to review | |
-| `great_helm` | Great Helm | a flat-topped steel drum with an eye slit, a brow band and a ridge, on a mail hood | [picture](../shots/wardrobe/great_helm.png) | to review | |
-| `turban_helm` | Turban Helm | a spiked iron helm with a cloth wound round the brow, on a mail hood | [picture](../shots/wardrobe/turban_helm.png) | to review | |
+| `coif_padded` | Padded Coif | a quilted linen hood, face and chin bare | [picture](../shots/wardrobe/coif_padded.png) | reviewed 2026-11-30 | |
+| `kettle_coif` | Kettle Helm | a kettle hat at the brow over a mail hood (reviewed 2026-11-29 on the Duke's man) | [picture](../shots/wardrobe/kettle_coif.png) | reviewed 2026-11-30 | |
+| `nasal_helm` | Nasal Helm | an iron cap to a blunt point with a dark brow band and a nose bar, on a padded hood | [picture](../shots/wardrobe/nasal_helm.png) | reviewed 2026-11-30 | |
+| `bascinet` | Bascinet | a visored bascinet: a skull drawn back to a point, sides over the ears and nape, a rounded visor with a sight and breaths, a mail mantle | [picture](../shots/wardrobe/bascinet.png) | reviewed 2026-11-30 | |
+| `great_helm` | Great Helm | a flat-topped great helm, ridged down the face, a brass cross carrying the sights, breaths in both cheeks, a mail mantle | [picture](../shots/wardrobe/great_helm.png) | reviewed 2026-11-30 | |
+| `turban_helm` | Turban Helm | a spiked iron helm with a cloth wound round the brow, on a mail hood | [picture](../shots/wardrobe/turban_helm.png) | reviewed 2026-11-30 | |
 
 ## Body
 
 | Piece | Worn as | What it is | Picture | Status | Notes |
 |---|---|---|---|---|---|
-| `tunic_plain` | no body armour (bandits, anyone without their own) | an undyed long-sleeved tunic to mid-thigh, belted | [picture](../shots/wardrobe/tunic_plain.png) | to review | |
-| `tunic_host` | no body armour, the Duke's Host | the same tunic in the Host's red | [picture](../shots/wardrobe/tunic_host.png) | to review | |
-| `tunic_order` | no body armour, the Order | the same tunic in off-white | [picture](../shots/wardrobe/tunic_order.png) | to review | |
-| `tunic_mamluk` | no body armour, the Mamluks | the same tunic in yellow | [picture](../shots/wardrobe/tunic_mamluk.png) | to review | |
-| `gambeson` | Gambeson | a quilted coat with long sleeves to mid-thigh, sword belt, pouch and scabbard | [picture](../shots/wardrobe/gambeson.png) | to review | |
-| `leather_jack` | Leather Jack | a hide jerkin to the hip over a shirt's sleeves, belted | [picture](../shots/wardrobe/leather_jack.png) | to review | |
-| `mail_plain` | Mail Hauberk (bandits, Mamluks) | the mail shirt alone: sleeves to the elbow, skirt to mid-thigh, sword belt | [picture](../shots/wardrobe/mail_plain.png) | to review | |
-| `mail_tabard_duke` | Mail Hauberk, the Duke's Host | mail under the red and gold tabard with the lion, sword belt, gauntlets (reviewed 2026-11-29) | [picture](../shots/wardrobe/mail_tabard_duke.png) | to review | |
-| `mail_surcoat_order` | Mail Hauberk, the Order | mail under a white surcoat with a red cross, sword belt | [picture](../shots/wardrobe/mail_surcoat_order.png) | to review | |
-| `brigandine` | Brigandine | a riveted red coat to the hip over mail sleeves, sword belt | [picture](../shots/wardrobe/brigandine.png) | to review | |
-| `lamellar_coat` | Lamellar Coat | laced plates from chest to knee over padded sleeves, a yellow sash | [picture](../shots/wardrobe/lamellar_coat.png) | to review | |
-| `plate_harness` | Plate Harness | steel breast and back, steel arms and hands, a steel skirt over mail. No pauldrons or elbow cops yet | [picture](../shots/wardrobe/plate_harness.png) | to review | |
+| `tunic_plain` | no body armour (bandits, anyone without their own) | an undyed long-sleeved tunic to mid-thigh, belted | [picture](../shots/wardrobe/tunic_plain.png) | reviewed 2026-11-30 | |
+| `tunic_host` | no body armour, the Duke's Host | the same tunic in the Host's red | [picture](../shots/wardrobe/tunic_host.png) | reviewed 2026-11-30 | |
+| `tunic_order` | no body armour, the Order | the same tunic in off-white | [picture](../shots/wardrobe/tunic_order.png) | reviewed 2026-11-30 | |
+| `tunic_mamluk` | no body armour, the Mamluks | the same tunic in yellow | [picture](../shots/wardrobe/tunic_mamluk.png) | reviewed 2026-11-30 | |
+| `gambeson` | Gambeson | a quilted coat with long sleeves to mid-thigh, sword belt, pouch and scabbard | [picture](../shots/wardrobe/gambeson.png) | reviewed 2026-11-30 | |
+| `leather_jack` | Leather Jack | a hide jerkin to the hip over a shirt's sleeves, belted | [picture](../shots/wardrobe/leather_jack.png) | reviewed 2026-11-30 | |
+| `mail_plain` | Mail Hauberk (bandits, Mamluks) | the mail shirt alone: sleeves to the elbow, skirt to mid-thigh, sword belt | [picture](../shots/wardrobe/mail_plain.png) | reviewed 2026-11-30 | |
+| `mail_tabard_duke` | Mail Hauberk, the Duke's Host | mail under the red and gold tabard with the lion, sword belt, gauntlets (reviewed 2026-11-29) | [picture](../shots/wardrobe/mail_tabard_duke.png) | reviewed 2026-11-30 | |
+| `mail_surcoat_order` | Mail Hauberk, the Order | mail under a white surcoat with a red cross, sword belt | [picture](../shots/wardrobe/mail_surcoat_order.png) | reviewed 2026-11-30 | |
+| `brigandine` | Brigandine | a riveted red coat to the hip over mail sleeves, sword belt | [picture](../shots/wardrobe/brigandine.png) | reviewed 2026-11-30 | |
+| `lamellar_coat` | Lamellar Coat | a lamellar cuirass on chest and back with a short lip below a yellow sash, over a mail shirt and skirt | [picture](../shots/wardrobe/lamellar_coat.png) | reviewed 2026-11-30 | |
+| `plate_harness` | Plate Harness | a rounded breast and back over mail, a fauld of three hoops, two-plate pauldrons, plate arms with elbow cops, steel gauntlets | [picture](../shots/wardrobe/plate_harness.png) | reviewed 2026-11-30 | |
 
 ## Legs
 
 | Piece | Worn as | What it is | Picture | Status | Notes |
 |---|---|---|---|---|---|
-| `trousers_shoes` | no leg armour (anyone without their own) | loose brown wool trousers into low shoes | [picture](../shots/wardrobe/trousers_shoes.png) | to review | |
-| `hose_boots` | no leg armour, the Duke's Host | striped trousers into leather boots (reviewed 2026-11-29) | [picture](../shots/wardrobe/hose_boots.png) | to review | |
-| `padded_chausses` | Padded Chausses | quilted leggings into leather boots | [picture](../shots/wardrobe/padded_chausses.png) | to review | |
-| `mail_chausses` | Mail Chausses | mail from hip to foot, close on the leg | [picture](../shots/wardrobe/mail_chausses.png) | to review | |
-| `plate_greaves` | Plate Greaves | steel shins and feet, a cop at each knee, mail on the thighs | [picture](../shots/wardrobe/plate_greaves.png) | to review | |
+| `trousers_shoes` | no leg armour (anyone without their own) | loose brown wool trousers into low shoes | [picture](../shots/wardrobe/trousers_shoes.png) | reviewed 2026-11-30 | |
+| `hose_boots` | no leg armour, the Duke's Host | striped trousers into leather boots (reviewed 2026-11-29) | [picture](../shots/wardrobe/hose_boots.png) | reviewed 2026-11-30 | |
+| `padded_chausses` | Padded Chausses | quilted leggings into leather boots | [picture](../shots/wardrobe/padded_chausses.png) | reviewed 2026-11-30 | |
+| `mail_chausses` | Mail Chausses | mail from hip to foot, close on the leg | [picture](../shots/wardrobe/mail_chausses.png) | reviewed 2026-11-30 | |
+| `plate_greaves` | Plate Greaves | steel shins and feet, a rounded cop at each knee, mail on the thighs | [picture](../shots/wardrobe/plate_greaves.png) | reviewed 2026-11-30 | |
 
 ## Known across all of them
 
@@ -111,7 +111,7 @@ the outline and the sides stay close on the ribs (`cloth.hang`), and every shell
 armpit (`_thin_in_the_armpit`). Body pieces re-forged. Check with `shots/wardrobe/_arms_down.png`
 (the `Idle_Lantern` clip has one arm down).
 
-All rows are still `to review`.
+All rows were marked reviewed by the user on 2026-11-30.
 
 **2026-11-30, fifth look (the user):** the band round the bottom of the neck "should probably only
 exist with the helmets", in "the same texture as the helmet", going "360 around the neck a set
@@ -159,3 +159,14 @@ into the body here" (pauldron into the chest, mail through the breastplate's wai
 - *Plate harness:* the breast and back now give with the body as the skin does (held hard to the
   chest, the waist cut into the belly when he bent); the pauldrons are two lapped plates lying on
   the shoulder, not free-standing lames; its belt is gone (it lay under the fauld).
+
+**2026-11-30, weak points (the user: "Lets fix the weakpoints now"):**
+
+- *Plate greaves:* the knee cops are rounded bands swelling to a dome over the kneecap, not blocks.
+- *Bascinet:* made again as a visored bascinet (the item is a closed helm): a skull drawn up and
+  back to a point, sides down over the ears and nape, a rounded visor with a sight, breaths in
+  both cheeks and its two pivots.
+- *Mantle:* its hem is nearer the neck over each shoulder (`MANTLE_SHORT`), so it ends on the
+  shoulder and is not left standing when the arm comes down.
+- *Closed helms* (bascinet, great helm) carry only the neck of the mail hood: the rest was hidden
+  and showed through the steel at the cheek.

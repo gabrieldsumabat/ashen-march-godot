@@ -26,6 +26,7 @@ TRUNK = (0.0, cloth.BODY_Y)
 TABARD_TOP = 1.5   # a coat's neckline: a coif runs down inside it
 MANTLE_OFF = 0.036   # how far a hood's mantle stands off the skin: outside the thickest harness
 MANTLE_REACH = 0.24  # how far its hem is from the neck's axis, measured along the cloth
+MANTLE_SHORT = 0.05  # how much nearer its hem is over each shoulder
 THROAT = 1.52        # where a hood widens into its mantle
 CHEST_BONE = "spine_03"
 STIFF_HANG = 0.15   # the share for a skirt of plates
@@ -174,7 +175,7 @@ class Smith:
 
     # -------------------------------------------------------------- the head
 
-    def hood(self, stuff, ease=0.017):
+    def hood(self, stuff, ease=0.017, helmed=False):
         """A hood from the crown down round the head, beneath the chin (bare, as the whole face is:
         an opening cut in it), widening down the neck into its mantle: the same surface carried on
         all round over the shoulders, the chest and the back, on top of whatever is worn there. To
@@ -195,6 +196,8 @@ class Smith:
             a = 2 * math.pi * (i + 0.5) / 48
             throat.append(Vector((TRUNK[0] + (reach[i] + MANTLE_OFF) * math.cos(a), TRUNK[1] + (reach[i] + MANTLE_OFF) * math.sin(a), _throat(_ahead(i)))))
         rows += [under, throat]
+        if helmed:   # under a helm that covers the whole head only its neck is seen, and the rest would show through the steel
+            rows = rows[-5:]
         material, metres = self.stuff(stuff)
         hood = cloth.loft("hood", rows, closed=True, straight=True)
 
@@ -202,7 +205,8 @@ class Smith:
             ahead = math.atan2(-(c.y - axis[1]), c.x - axis[0])   # a quarter turn is straight ahead
             return chin - 0.012 < c.z < top - 0.078 and abs(ahead - math.pi / 2) < 0.8
 
-        cloth.cut(hood, in_the_face)
+        if not helmed:
+            cloth.cut(hood, in_the_face)
         cloth.weights_from_body(hood, self.man)
         def facing(p):
             return max(0.0, -(p.y - TRUNK[1]) / max(1e-6, math.hypot(p.x - TRUNK[0], p.y - TRUNK[1])))
@@ -226,7 +230,8 @@ class Smith:
         """The rings of a mantle below a hood's throat ring. In each direction round the neck it is
         drawn taut from the throat over whatever of the shoulders, chest or back stands highest,
         MANTLE_OFF clear of the skin, then hangs straight down. Its hem is where that line has run
-        reach from the neck's own axis, so it lies round."""
+        reach from the neck's own axis, less over the shoulders: it ends on the shoulder and not out
+        over the arm, where it would be left standing when the arm comes down."""
         cx, cy = TRUNK
         body = self.shoulders
         away = np.zeros((count, len(throat)))
@@ -251,7 +256,7 @@ class Smith:
                 line.append(q)
             line.append((line[-1][0], line[-1][1] - 1.0))
             for row in range(count):
-                left = (reach - start[0]) * (row + 1) / count
+                left = (reach - MANTLE_SHORT * math.cos(a) ** 2 - start[0]) * (row + 1) / count
                 for b, c in zip(line, line[1:]):
                     span = math.hypot(c[0] - b[0], c[1] - b[1])
                     if left <= span:
@@ -376,6 +381,24 @@ class Smith:
             cop = cloth.loft("elbow_cop", rows, closed=True)
             cloth.rigid(cop, "lowerarm_" + tag)
             cloth.thicken(cop, 0.003)
+            cloth.scale_uv(cop, metres)
+            cloth.dress(cop, material)
+            parts.append(cop)
+        return parts
+
+    def knee_cops(self):
+        """A steel cop round each knee: a band swelling to a dome over the kneecap."""
+        material, metres = self.stuff("steel")
+        parts = []
+        for sign, tag in ((1.0, "l"), (-1.0, "r")):
+            knee = self.game.at["calf_" + tag].z
+            leg = cloth.points_of(self.man, self.game, ("thighs", "calves"))
+            leg = leg[leg[:, 0] * sign > 0.0]
+            rows = [cloth.ring_at(leg, knee + up, (sign * cloth.LEG_X, cloth.BODY_Y), lambda a, out=out: out * (0.45 + 0.55 * max(0.0, -math.sin(a)) ** 2), count=24)
+                    for up, out in ((0.07, 0.022), (0.05, 0.04), (0.0, 0.055), (-0.05, 0.04), (-0.07, 0.022))]
+            cop = cloth.loft("knee_cop", rows, closed=True)
+            cloth.rigid(cop, "calf_" + tag)
+            cloth.thicken(cop, 0.004)
             cloth.scale_uv(cop, metres)
             cloth.dress(cop, material)
             parts.append(cop)
@@ -540,13 +563,58 @@ def nasal_helm(s):
 
 
 def bascinet(s):
-    """A close steel helm drawn back to a point, down over the ears and nape, open at the face, with
-    its mail hanging from it to the shoulders."""
-    low = s.top - 0.165
-    helm = s.lathe("bascinet", [(0.108, low), (0.112, low + 0.05), (0.11, low + 0.1), (0.098, low + 0.16), (0.07, low + 0.215),
-                                (0.035, low + 0.255), (0.0, low + 0.27)], "steel")
-    cloth.cut(helm, lambda c: c.z < s.top - 0.075 and c.y < s.head_y - 0.045 and abs(c.x) < 0.085)
-    return s.hood("mail") + [helm]
+    """A visored bascinet: a close steel skull drawn up and back to a point, down over the ears and
+    the nape, and over the face a rounded visor with a sight across it and breaths in both cheeks.
+    Its mail hangs from it to the shoulders."""
+    low = s.chin + 0.012
+    brow = s.top - 0.058
+    eyes = s.top - 0.112
+    middle = Vector((0.0, s.head_y + 0.004, 0.0))
+    # height, half-width, half-depth
+    form = [(low, 0.099, 0.117), (s.top - 0.1, 0.108, 0.128), (s.top - 0.03, 0.103, 0.123), (s.top + 0.03, 0.08, 0.097), (s.top + 0.075, 0.042, 0.052), (s.top + 0.1, 0.0005, 0.0005)]
+    open_to = 44   # degrees either side of straight ahead that the face is open
+
+    def at(turn, z, off=0.0):
+        wide, deep = (float(np.interp(z, [row[0] for row in form], [row[k] for row in form])) for k in (1, 2))
+        back = 0.03 * max(0.0, (z - (s.top - 0.03)) / 0.13) ** 2   # its point leans back
+        return middle + Vector(((wide + off) * math.cos(turn), (deep + off) * math.sin(turn) + back, z))
+
+    def bulge(turn, z):
+        """How far the visor stands out from the skull's own line: most at the nose."""
+        across = max(0.0, math.cos((math.degrees(turn) - 270.0) / (open_to + 10.0) * math.pi / 2))
+        down = max(0.0, math.sin(math.pi * (z - (low - 0.02)) / (brow + 0.012 - (low - 0.02))))
+        return 0.007 + 0.055 * down ** 0.8 * across ** 2
+
+    def part(name, rows, stuff, closed=False, thick=0.0):
+        material, metres = s.stuff(stuff)
+        made = cloth.loft(name, rows, closed=closed)
+        cloth.rigid(made, "Head")
+        if thick:
+            cloth.thicken(made, thick)
+        cloth.scale_uv(made, metres)
+        cloth.dress(made, material)
+        return made
+
+    def sweep(from_deg, to_deg, steps):
+        return [math.radians(from_deg + (to_deg - from_deg) * i / steps) for i in range(steps + 1)]
+
+    whole = [2 * math.pi * i / 72 for i in range(72)]
+    skull = part("bascinet", [[at(t, z) for t in whole] for z in (s.top + 0.1, s.top + 0.075, s.top + 0.055, s.top + 0.03, s.top, s.top - 0.03, brow)], "steel", closed=True, thick=0.004)
+    round_the_back = sweep(270 + open_to, 270 - open_to + 360, 56)
+    sides = part("bascinet_sides", [[at(t, z) for t in round_the_back] for z in _steps(brow, low, 0.03)], "steel", thick=0.004)
+    face = sweep(270 - open_to - 10, 270 + open_to + 10, 28)
+    visor = part("visor", [[at(t, z, bulge(t, z)) for t in face] for z in _steps(brow + 0.012, low - 0.02, 0.012)], "steel", thick=0.004)
+    parts = [skull, sides, visor,
+             part("sight", [[at(t, z, bulge(t, z) + 0.0015) for t in sweep(270 - open_to + 2, 270 + open_to - 2, 20)] for z in (eyes + 0.005, eyes - 0.005)], "dark")]
+    for row, z in enumerate((s.chin + 0.075, s.chin + 0.057, s.chin + 0.039)):
+        for col in range(3):
+            aside = 14 + 9 * col + 4.5 * (row % 2)
+            for turn in (math.radians(270 - aside), math.radians(270 + aside)):
+                parts.append(part("breath", [[at(t, h, bulge(t, h) + 0.0015) for t in (turn - 0.03, turn + 0.03)] for h in (z + 0.004, z - 0.004)], "dark"))
+    for sign in (-1.0, 1.0):   # the pivots the visor turns on
+        pin = at(math.radians(270 + sign * (open_to + 8)), brow - 0.02, 0.01)
+        parts.append(s.block("visor_pivot", pin, (0.02, 0.02, 0.02), "brass", bone="Head", bevel=0.4))
+    return s.hood("mail", helmed=True) + parts
 
 
 def great_helm(s):
@@ -604,7 +672,7 @@ def great_helm(s):
             aside = 20 + 9 * col + 4.5 * (row % 2)
             for turn in (math.radians(270 - aside), math.radians(270 + aside)):
                 parts.append(panel("breath", [turn - 0.028, turn + 0.028], [z + 0.004, z - 0.004], 0.002, "dark"))
-    return s.hood("mail") + parts
+    return s.hood("mail", helmed=True) + parts
 
 
 def turban_helm(s):
@@ -692,9 +760,7 @@ def plate_greaves(s):
     mail = s.shell("mail_thighs", lambda region, c: region == "thighs" or (region == "calves" and c.z > 0.5), 0.009, "mail")
     steel = s.shell("greaves", lambda region, c: region == "feet" or (region == "calves" and c.z <= 0.5), 0.016, "steel", smooth=3)
     cloth.shoe(steel, 0.1)
-    cops = [s.block("knee_cop", Vector((sign * cloth.LEG_X, cloth.BODY_Y - 0.075, 0.54)), (0.12, 0.05, 0.13), "steel", bone="calf_l" if sign > 0 else "calf_r", bevel=0.35)
-            for sign in (1.0, -1.0)]
-    return [s.seat("wool_brown"), mail, steel] + cops
+    return [s.seat("wool_brown"), mail, steel] + s.knee_cops()
 
 
 # name -> (slot, how to make it)
