@@ -56,3 +56,14 @@ func when_a_key_eases_in_then_the_body_gathers_speed_into_it() -> void:
 func when_a_cut_can_land_then_its_true_edge_leads_the_blade() -> void:
 	for move: String in MoveBook.names():
 		expect(MoveBook.edge_off(move) <= MoveBook.EDGE_OFF_MOST, "%s: the edge is %.0f degrees off its travel" % [move, MoveBook.edge_off(move)])
+
+
+func when_a_weapon_is_held_in_both_hands_then_the_left_stays_on_it() -> void:
+	var rig := PoseRig.new()
+	for move: String in MoveBook.names():
+		var frames := int(MoveBook.length(move) * MoveBook.FPS)
+		for f in frames + 1:
+			var controls := MoveBook.controls_at(move, f / MoveBook.FPS)
+			if float(controls.off_hand) != 0.0:
+				var miss := rig.off_hand_miss(rig.solve(controls))
+				expect(miss < 0.04, "%s frame %d: %.0f cm off" % [move, f, miss * 100.0])

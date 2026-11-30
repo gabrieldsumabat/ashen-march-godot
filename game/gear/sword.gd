@@ -134,14 +134,14 @@ func _init(k := "sword") -> void:
 			Shapes.part(self, Shapes.cyl(0.026, 0.026, 0.2, 6), iron, Vector3(0, 1.17, 0))       # langets
 			_markers(Vector3(0, 1.15, 0), Vector3(0, 1.6, 0))
 		"estoc":
-			Shapes.part(self, Shapes.box(0.024, 1.0, 0.018), steel, Vector3(0, 0.27 + 0.5, 0))   # a stiff square needle
+			Shapes.part(self, Shapes.box(0.024, 1.0, 0.018), steel, Vector3(0, 0.09 + 0.5, 0))   # a stiff square needle
 			var et := PrismMesh.new()
 			et.size = Vector3(0.024, 0.12, 0.018)
-			Shapes.part(self, et, steel, Vector3(0, 1.33, 0))
-			Shapes.part(self, Shapes.box(0.26, 0.025, 0.03), iron, Vector3(0, 0.25, 0))
-			Shapes.part(self, Shapes.cyl(0.018, 0.02, 0.38, 6), leather, Vector3(0, 0.04, 0))
-			Shapes.part(self, Shapes.sphere(0.032), iron, Vector3(0, -0.17, 0))
-			_markers(Vector3(0, 0.32, 0), Vector3(0, 1.39, 0))
+			Shapes.part(self, et, steel, Vector3(0, 1.15, 0))
+			Shapes.part(self, Shapes.box(0.26, 0.025, 0.03), iron, Vector3(0, 0.075, 0))
+			Shapes.part(self, Shapes.cyl(0.018, 0.02, 0.28, 6), leather, Vector3(0, -0.075, 0))
+			Shapes.part(self, Shapes.sphere(0.032), iron, Vector3(0, -0.235, 0))
+			_markers(Vector3(0, 0.14, 0), Vector3(0, 1.21, 0))
 		"sabre":
 			Shapes.part(self, Shapes.cyl(0.016, 0.018, 0.14, 6), leather, Vector3(0, 0.0, 0))
 			Shapes.part(self, Shapes.box(0.13, 0.02, 0.03), iron, Vector3(0, 0.08, 0))
@@ -155,23 +155,24 @@ func _init(k := "sword") -> void:
 				at += d * 0.2
 			_markers(Vector3(0, 0.12, 0), Vector3(at.x, at.y, 0))
 		"longsword":
-			Shapes.part(self, Shapes.box(0.05, 0.92, 0.009), steel, Vector3(0, 0.25 + 0.46, 0))
+			# the cross sits on the right fist and the left takes the rest of the grip, down to the pommel
+			Shapes.part(self, Shapes.box(0.05, 0.92, 0.009), steel, Vector3(0, 0.09 + 0.46, 0))
 			var lt := PrismMesh.new()
 			lt.size = Vector3(0.05, 0.1, 0.009)
-			Shapes.part(self, lt, steel, Vector3(0, 1.22, 0))
-			Shapes.part(self, Shapes.box(0.24, 0.025, 0.032), iron, Vector3(0, 0.23, 0))
-			Shapes.part(self, Shapes.cyl(0.018, 0.02, 0.34, 6), leather, Vector3(0, 0.04, 0))
-			Shapes.part(self, Shapes.sphere(0.03), iron, Vector3(0, -0.16, 0))
-			_markers(Vector3(0, 0.3, 0), Vector3(0, 1.27, 0))
+			Shapes.part(self, lt, steel, Vector3(0, 1.06, 0))
+			Shapes.part(self, Shapes.box(0.24, 0.025, 0.032), iron, Vector3(0, 0.075, 0))
+			Shapes.part(self, Shapes.cyl(0.018, 0.02, 0.26, 6), leather, Vector3(0, -0.065, 0))
+			Shapes.part(self, Shapes.sphere(0.03), iron, Vector3(0, -0.215, 0))
+			_markers(Vector3(0, 0.14, 0), Vector3(0, 1.11, 0))
 		"greatsword":
-			Shapes.part(self, Shapes.box(0.058, 1.05, 0.01), steel, Vector3(0, 0.27 + 0.525, 0))
+			Shapes.part(self, Shapes.box(0.058, 1.05, 0.01), steel, Vector3(0, 0.095 + 0.525, 0))
 			var gtip := PrismMesh.new()
 			gtip.size = Vector3(0.058, 0.12, 0.01)
-			Shapes.part(self, gtip, steel, Vector3(0, 1.38, 0))
-			Shapes.part(self, Shapes.box(0.32, 0.03, 0.035), iron, Vector3(0, 0.25, 0))               # wide crossguard
-			Shapes.part(self, Shapes.cyl(0.019, 0.021, 0.42, 6), leather, Vector3(0, 0.03, 0))        # two-hand grip
-			Shapes.part(self, Shapes.sphere(0.034), iron, Vector3(0, -0.2, 0))
-			_markers(Vector3(0, 0.32, 0), Vector3(0, 1.44, 0))
+			Shapes.part(self, gtip, steel, Vector3(0, 1.205, 0))
+			Shapes.part(self, Shapes.box(0.32, 0.03, 0.035), iron, Vector3(0, 0.078, 0))              # wide crossguard, on the right fist
+			Shapes.part(self, Shapes.cyl(0.019, 0.021, 0.3, 6), leather, Vector3(0, -0.085, 0))       # a grip for two hands and no more
+			Shapes.part(self, Shapes.sphere(0.034), iron, Vector3(0, -0.255, 0))
+			_markers(Vector3(0, 0.145, 0), Vector3(0, 1.265, 0))
 		_:
 			Shapes.part(self, Shapes.box(0.048, BLADE_LEN - 0.1, 0.008), steel, Vector3(0, 0.1 + (BLADE_LEN - 0.1) * 0.5, 0))
 			var stip := PrismMesh.new()

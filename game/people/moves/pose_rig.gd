@@ -28,6 +28,8 @@ extends RefCounted
 ##   roll_l      float    the left forearm rolled thumb-up from palm-down; the hand lies along it
 ##   fingers_l   Vector3  where the left hand's fingers point, if not along the forearm
 ##   palm_l      Vector3  where its palm then faces
+##   off_hand    float    metres up the weapon from the grip where the left fist also holds it
+##                        (negative: below the right hand, by the pommel); 0: the left hand is free
 
 const RIG_FILE := "res://forge/data/rig.json"
 
@@ -46,19 +48,22 @@ const EDGE_GIVE := 8.0
 ## hand, the thumb, the little finger.
 const WRIST_MOST := {"palm": 55.0, "back": 50.0, "thumb": 18.0, "little": 35.0}
 const WRIST_ROLL_MOST := 35.0  # degrees left to the wrist's own twist
+const OFF_HAND_NEAREST := 0.16  # metres: as near the right hand as the left slides down a haft
 
 const DEFAULTS := {
 	"hips": Vector3.ZERO, "hips_turn": Vector3.ZERO, "chest_turn": Vector3.ZERO, "head_turn": Vector3.ZERO,
 	"foot_l": Vector3(0.12, 0, 0), "foot_r": Vector3(-0.12, 0, 0), "toe_l": 8.0, "toe_r": 8.0, "heel_l": 0.0, "heel_r": 0.0,
 	"grip": Vector3(-0.3, 0.85, 0.15), "point": Vector3(0, -0.3, 1), "edge": Vector3.ZERO, "edge_free": 8.0,
 	"elbow_r": Vector3(-0.5, -0.6, -0.6), "elbow_l": Vector3(0.5, -0.6, -0.6),
-	"hand_l": Vector3(0.3, 0.85, 0.1), "roll_l": 70.0, "fingers_l": Vector3.ZERO, "palm_l": Vector3.ZERO,
+	"hand_l": Vector3(0.3, 0.85, 0.1), "roll_l": 70.0, "fingers_l": Vector3.ZERO, "palm_l": Vector3.ZERO, "off_hand": 0.0,
 }
 
 var names: PackedStringArray = []
 var parent: PackedInt32Array = []
 var rest: Array[Transform3D] = []      # each bone's rest in the skeleton's space
 var _index := {}
+var _seat_l := Basis.IDENTITY          # how the weapon sits in the left fist: the right hand's seat, mirrored
+var _seat_at_l := Vector3.ZERO
 
 
 func _init() -> void:
@@ -68,6 +73,16 @@ func _init() -> void:
 		names.append(str(b.name))
 		parent.append(int(b.parent))
 		rest.append(Transform3D(Basis(_v(b.x), _v(b.y), _v(b.z)), _v(b.at)))
+	var mine := rest[bone("hand_l")].basis.inverse()
+	var his := rest[bone("hand_r")].basis
+	var edge := mine * _mirrored(his * SEAT.x)
+	var blade := mine * _mirrored(his * SEAT.y)
+	_seat_l = Basis(edge, blade, edge.cross(blade))
+	_seat_at_l = mine * _mirrored(his * SEAT_AT)
+
+
+static func _mirrored(v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z)
 
 
 static func _v(a: Array) -> Vector3:
@@ -214,8 +229,9 @@ func _right_arm(c: Dictionary, turn: Array[Basis], at: Array[Vector3]) -> void:
 	_arm("r", weapon.origin, SEAT_AT, weapon.basis * SEAT.inverse() * rest[hand].basis.inverse(), c.elbow_r, turn, at)
 
 
-## How near its limits a wrist would be with the hand turned so: 0 at ease, 1 at a limit, more past it.
-func _wrist_cost(side: String, held: Vector3, held_at: Vector3, hand_turn: Basis, lean: Vector3, turn: Array[Basis], at: Array[Vector3]) -> float:
+## How near its limits a wrist would be with the hand turned so: 0 at ease, 1 at a limit, more past
+## it. with_roll: its own twist counted too.
+func _wrist_cost(side: String, held: Vector3, held_at: Vector3, hand_turn: Basis, lean: Vector3, turn: Array[Basis], at: Array[Vector3], with_roll := false) -> float:
 	var fore := bone("lowerarm_" + side)
 	var hand := bone("hand_" + side)
 	var axis := (rest[hand].origin - rest[fore].origin).normalized()
@@ -229,11 +245,15 @@ func _wrist_cost(side: String, held: Vector3, held_at: Vector3, hand_turn: Basis
 	var flex := v.dot(roll * rest[hand].basis.z) * (1.0 if side == "r" else -1.0)
 	var dev_share := dev / (WRIST_MOST.thumb if dev > 0.0 else WRIST_MOST.little)
 	var flex_share := flex / (WRIST_MOST.palm if flex > 0.0 else WRIST_MOST.back)
-	return dev_share * dev_share + flex_share * flex_share
+	var roll_share := rad_to_deg(absf(_signed_angle(roll, axis))) * (1.0 - FOREARM_ROLL) / WRIST_ROLL_MOST if with_roll else 0.0
+	return dev_share * dev_share + flex_share * flex_share + roll_share * roll_share
 
 
 func _left_arm(c: Dictionary, turn: Array[Basis], at: Array[Vector3]) -> void:
 	var hand := bone("hand_l")
+	if float(c.off_hand) != 0.0:
+		_left_on_weapon(float(c.off_hand), c.elbow_l, turn, at)
+		return
 	if (c.fingers_l as Vector3) != Vector3.ZERO:
 		var rest_frame := _frame(rest[hand].basis.y, Vector3.DOWN)
 		var want := _frame((c.fingers_l as Vector3).normalized(), c.palm_l)
@@ -244,6 +264,47 @@ func _left_arm(c: Dictionary, turn: Array[Basis], at: Array[Vector3]) -> void:
 	var axis := (rest[hand].origin - rest[fore].origin).normalized()
 	turn[fore] = bent * Basis(axis, -deg_to_rad(float(c.roll_l)) * FOREARM_ROLL)
 	turn[hand] = bent * Basis(axis, -deg_to_rad(float(c.roll_l)))
+
+
+## The left fist closed on the weapon the right hand holds, up metres along it from the grip. It
+## holds as the right does, thumb toward the blade and knuckles toward the edge, but may sit a
+## little round the haft from there, wherever its wrist is easiest. Up a haft it lets the haft run
+## through it: where the arm cannot reach, the hand is nearer the right.
+func _left_on_weapon(up: float, lean: Vector3, turn: Array[Basis], at: Array[Vector3]) -> void:
+	var weapon := weapon_held(turn, at)
+	var hand := bone("hand_l")
+	var shoulder := at[bone("upperarm_l")]
+	var arm := rest[bone("lowerarm_l")].origin.distance_to(rest[bone("upperarm_l")].origin) + rest[hand].origin.distance_to(rest[bone("lowerarm_l")].origin)
+	while up > OFF_HAND_NEAREST and shoulder.distance_to(weapon.origin + weapon.basis.y * up) > arm * 0.94:
+		up -= 0.02   # up a haft, the hand slides back toward the other as far as its arm needs
+	var held := weapon.origin + weapon.basis.y * up
+	var best := Basis.IDENTITY
+	var least := INF
+	for step in range(-18, 19):
+		var spun := Basis(weapon.basis.y, deg_to_rad(5.0 * step)) * weapon.basis
+		var hand_turn := spun * _seat_l.inverse() * rest[hand].basis.inverse()
+		var cost := _wrist_cost("l", held, _seat_at_l, hand_turn, lean, turn, at, true) + 0.2 * absf(step / 18.0)
+		if cost < least:
+			least = cost
+			best = hand_turn
+	_arm("l", held, _seat_at_l, best, lean, turn, at)
+
+
+## Where the weapon really is once the right arm is solved (the wrist may have given): grip at its
+## origin, blade +Y, true edge +X.
+func weapon_held(turn: Array[Basis], at: Array[Vector3]) -> Transform3D:
+	var hand := bone("hand_r")
+	var basis := turn[hand] * rest[hand].basis
+	return Transform3D(basis * SEAT, at[hand] + basis * SEAT_AT)
+
+
+## How far, in metres, the left fist is from the weapon in a solved pose (from the line its blade
+## and haft lie along): an arm cannot reach further than it is long.
+func off_hand_miss(global: Array[Transform3D]) -> float:
+	var right := global[bone("hand_r")]
+	var from_grip := global[bone("hand_l")] * _seat_at_l - right * SEAT_AT
+	var along := (right.basis * SEAT.y).normalized()
+	return (from_grip - along * from_grip.dot(along)).length()
 
 
 ## Shoulder to hand. held: the point the hand holds in place (the grip), which sits at held_at in
@@ -267,7 +328,8 @@ func _arm(side: String, held: Vector3, held_at: Vector3, hand_turn: Basis, lean:
 		if eased.is_equal_approx(bend):
 			break
 		hand_turn = bent * Basis(eased * roll)
-	turn[fore] = bent * Basis(axis, _signed_angle(roll, axis) * FOREARM_ROLL)
+	var rolled := _signed_angle(roll, axis)   # the forearm takes its share, and more where the wrist's own twist would run out
+	turn[fore] = bent * Basis(axis, signf(rolled) * maxf(absf(rolled) * FOREARM_ROLL, absf(rolled) - deg_to_rad(WRIST_ROLL_MOST - 3.0)))
 	turn[hand] = hand_turn
 
 
@@ -277,8 +339,9 @@ func _within_wrist(bend: Quaternion, roll: Quaternion, hand: int, side: String) 
 	var to_thumb := roll * rest[hand].basis.x      # the axis the hand turns about toward the thumb
 	var to_palm := roll * rest[hand].basis.z * (1.0 if side == "r" else -1.0)
 	var v := bend.get_axis().normalized() * rad_to_deg(bend.get_angle()) if bend.get_angle() > 1e-5 else Vector3.ZERO
-	var dev := clampf(v.dot(to_thumb), -WRIST_MOST.little, WRIST_MOST.thumb)
-	var flex := clampf(v.dot(to_palm), -WRIST_MOST.back, WRIST_MOST.palm)
+	# held a degree inside each limit: bent two ways at once, a wrist measures a little further than it was set
+	var dev := clampf(v.dot(to_thumb), -WRIST_MOST.little + 1.0, WRIST_MOST.thumb - 1.0)
+	var flex := clampf(v.dot(to_palm), -WRIST_MOST.back + 1.0, WRIST_MOST.palm - 1.0)
 	var held := to_thumb * dev + to_palm * flex
 	if held.is_equal_approx(v) or held.length() < 1e-4:
 		return bend if held.is_equal_approx(v) else Quaternion.IDENTITY

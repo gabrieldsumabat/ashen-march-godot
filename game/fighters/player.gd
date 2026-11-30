@@ -63,7 +63,7 @@ const ELBOW_R := Vector3(0.36, -0.23, -0.05)   # offset from the hand: the elbow
 ## 0.2 m below the eye, so a swing's high wind-up is within reach.
 const ARMS_AT := Vector3(0.0, -1.62, 0.02)
 const OFF_HAND := {"spear": 0.45, "greatsword": -0.14, "staff": 0.5, "polearm": 0.55, "estoc": -0.14}
-const OFF_HAND_GUARD := {"greatsword": 0.22, "estoc": 0.22}   # where the off hand goes while blocking
+const OFF_HAND_GUARD := {"greatsword": -0.14, "estoc": -0.14}   # where the off hand goes while blocking: it stays by the pommel (the grip above the right fist is gone)
 const SHIELD_GUARD_SHIFT := Vector3(0.04, 0.05, 0.1)
 const PUSH_POSE := {"pos": Vector3(0.0, -0.1, -0.68), "dir": Vector3(-0.95, 0.25, -0.15), "guardgrip": true}
 const CUTS := {

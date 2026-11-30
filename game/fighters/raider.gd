@@ -46,11 +46,24 @@ const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}   # swee
 const UNBLOCKABLE := {"au/knight_overhead": true}
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
-## The moves made from scratch (MoveBook), for a man with a one-handed weapon: his stance, his guard
-## with a shield and without, his light blows and his heavy one, and how he takes a blow.
-const FORGED := {"idle": "fm/sword_guard", "guard": "fm/sword_parry", "shield_guard": "fm/shield_up",
-	"light": ["fm/sword_cut_side", "fm/sword_cut_back", "fm/sword_thrust"], "heavy": ["fm/sword_cut_high"],
-	"hit": "fm/hit_body", "hit_head": "fm/hit_head"}
+## The moves made from scratch (MoveBook), a set for each way of holding a weapon: the stance, the
+## guard with a shield and without, the light blows and the heavy one, and how a blow is taken.
+const FORGED := {
+	"sword": {"idle": "fm/sword_guard", "guard": "fm/sword_parry", "shield_guard": "fm/shield_up",
+		"light": ["fm/sword_cut_side", "fm/sword_cut_back", "fm/sword_thrust"], "heavy": ["fm/sword_cut_high"],
+		"hit": "fm/hit_body", "hit_head": "fm/hit_head"},
+	"long": {"idle": "fm/long_guard", "guard": "fm/long_parry", "shield_guard": "fm/long_parry",
+		"light": ["fm/long_cut_side", "fm/long_cut_back", "fm/long_thrust"], "heavy": ["fm/long_cut_high"],
+		"hit": "fm/long_hit_body", "hit_head": "fm/long_hit_head"},
+	"pole": {"idle": "fm/pole_guard", "guard": "fm/pole_parry", "shield_guard": "fm/pole_parry",
+		"light": ["fm/pole_cut_side", "fm/pole_thrust"], "heavy": ["fm/pole_cut_high"],
+		"hit": "fm/pole_hit_body", "hit_head": "fm/pole_hit_head"},
+}
+## Which set a weapon's model fights with, where it is not "sword"; and those that only thrust.
+const FORGED_SET := {"greatsword": "long", "longsword": "long", "estoc": "long", "halberd": "pole", "bill": "pole", "poleaxe": "pole", "staff": "pole", "fork": "pole"}
+const THRUSTS_ONLY := {"estoc": "fm/long_thrust", "fork": "fm/pole_thrust"}
+## What a forged blow stands in for, where the old clip it replaces was a sweep or could not be blocked.
+const FORGED_WIDE := {"fm/pole_cut_side": -0.2, "fm/long_cut_side": -0.4}
 const OFF_HAND := {"halberd": 0.55, "bill": 0.55, "poleaxe": 0.55, "staff": 0.5, "fork": 0.5, "greatsword": -0.14, "longsword": -0.14, "estoc": -0.14}
 
 # the blow
@@ -145,7 +158,9 @@ var model: Node3D
 var skel: Skeleton3D
 var ap: AnimationPlayer
 var sword: Sword
-var forged := false            # he fights with the moves made from scratch (FORGED): a one-handed weapon
+var forged := false            # he fights with the moves made from scratch (FORGED)
+var moves: Dictionary = FORGED.sword   # the set he fights with
+var _heavy_unblockable := false   # his kind's heavy blow could not be blocked, so neither can the forged one
 var side := ""                 # whose man he is (FactionDb): his side's livery and clothes (WornDb)
 var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
 var sweep: BladeSweep
@@ -608,18 +623,18 @@ func _weapon_model() -> String:
 	return str(weapon_def.get("model", rig.get("model", T.weapon)))
 
 
-## A man with a one-handed weapon fights with the moves made from scratch; two-handed weapons keep
-## the old clips until their own set is made.
+## Every man fights with the moves made from scratch, in the set his weapon is held in.
 func _take_forged_moves() -> void:
 	var weapon := _weapon_model()
-	forged = not (weapon in TWO_HANDED or OFF_HAND.has(weapon))
-	if not forged:
-		return
-	T["idle"] = FORGED.idle
-	T["guard"] = FORGED.guard
-	T["light"] = FORGED.light
+	forged = true
+	moves = FORGED[FORGED_SET.get(weapon, "sword")]
+	for old: String in T.heavy:
+		_heavy_unblockable = _heavy_unblockable or UNBLOCKABLE.has(old)
+	T["idle"] = moves.idle
+	T["guard"] = moves.guard
+	T["light"] = [THRUSTS_ONLY[weapon]] if THRUSTS_ONLY.has(weapon) else moves.light
 	if not (T.heavy as Array).is_empty():
-		T["heavy"] = FORGED.heavy
+		T["heavy"] = moves.heavy
 
 
 ## His body: a capsule to collide with, the rigged model, the forged body on it with his hair unless
@@ -681,7 +696,7 @@ func _arm(weapon: String) -> void:
 	grip.add_child(sword)
 	var rig := GripRig.new()
 	rig.weapon = sword
-	rig.off_hand_at = float(OFF_HAND.get(weapon, 0.0))
+	rig.off_hand_at = 0.0 if forged else float(OFF_HAND.get(weapon, 0.0))   # a forged move puts the left hand on the weapon itself
 	skel.add_child(rig)
 	_orient_weapon()
 	sweep = BladeSweep.new(self, sword, 0.1)
@@ -950,7 +965,7 @@ func on_shield_split() -> void:
 ## The sword-and-shield guard with a shield on his arm, his own kind's without.
 func _guard_anim() -> String:
 	if forged:
-		return str(FORGED.shield_guard if shield_model else FORGED.guard)
+		return str(moves.shield_guard if shield_model else moves.guard)
 	return SHIELD_GUARD if shield_model else str(T.guard)
 
 
@@ -958,7 +973,7 @@ func _guard_anim() -> String:
 func _hit_anim(zone := "") -> String:
 	if not forged:
 		return "mx/hit_gut"
-	return str(FORGED.hit_head if zone == "head" else FORGED.hit)
+	return str(moves.hit_head if zone == "head" else moves.hit)
 
 
 func on_stumble(t: float, push: Vector3) -> void:
@@ -1198,7 +1213,7 @@ func _resolve_blow() -> void:
 			continue
 		var to := t.global_position - global_position
 		to.y = 0.0
-		var arc: float = WIDE_MOVES.get(String(ap.current_animation), float(T.arc))
+		var arc: float = WIDE_MOVES.get(String(ap.current_animation), FORGED_WIDE.get(String(ap.current_animation), float(T.arc)))
 		if to.length() > float(T.reach) or facing().dot(to.normalized()) < arc:
 			continue
 		var zone: String
@@ -1405,7 +1420,7 @@ func _start_attack() -> void:
 	var pool: Array = T.heavy if atk_heavy else T.light
 	var anim: String = pool[randi() % pool.size()]
 	_play(anim, 0.25, 1.0)
-	var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and randf() < unblockable_chance)
+	var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and _heavy_unblockable) or (atk_heavy and randf() < unblockable_chance)
 	atk_unblockable = no_block
 	voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
 	if atk_heavy:

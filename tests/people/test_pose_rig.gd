@@ -73,3 +73,16 @@ func when_no_edge_is_asked_for_then_the_knuckles_face_away_from_the_elbow() -> v
 func _within(strain: Dictionary) -> bool:
 	var most := PoseRig.WRIST_MOST
 	return strain.to_thumb <= most.thumb + 0.5 and strain.to_thumb >= -most.little - 0.5 and strain.to_palm <= most.palm + 0.5 and strain.to_palm >= -most.back - 0.5
+
+
+func when_the_left_hand_is_asked_onto_the_weapon_then_its_fist_closes_on_it() -> void:
+	var rig := PoseRig.new()
+	for stance: String in ["long", "pole"]:
+		var pose := rig.solve(MoveBook.stance(stance))
+		expect(rig.off_hand_miss(pose) < 0.01, "%s: %.3f m off" % [stance, rig.off_hand_miss(pose)])
+
+
+func when_the_haft_is_out_of_the_left_arms_reach_then_the_hand_slides_down_it() -> void:
+	var rig := PoseRig.new()
+	var far := MoveBook.stance("pole").merged({"off_hand": 1.1}, true)   # further up the haft than an arm is long
+	expect(rig.off_hand_miss(rig.solve(far)) < 0.02, "%.3f m off" % rig.off_hand_miss(rig.solve(far)))

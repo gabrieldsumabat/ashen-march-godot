@@ -9,7 +9,11 @@ extends RefCounted
 ## it: a blow landing), "out" (slowing into it: a wind-up), "linear". "back": true returns every
 ## control to the stance; "to": a stance to go to. "ends": the stance the move leaves him in, if
 ## not the one it began in. "strike": [start, end] seconds while the blow travels and can land.
+## "lead": true on a key turns the true edge the way the blade is travelling at that moment, as
+## near as the wrist allows: a cut lands with its edge.
 ## The fighter is right-handed and stands left foot forward, as a man with a shield does.
+## There are three sets: "sword_" (one hand, with or without a shield), "long_" (a sword in both
+## hands) and "pole_" (a polearm, the left hand up the haft).
 
 const FPS := 30.0
 ## Degrees a cut's true edge may be off the way its blade travels while it can land (edge_off).
@@ -40,6 +44,35 @@ const STANCES := {
 		"hips": Vector3(-0.02, -0.12, 0.0), "chest_turn": Vector3(10, 16, 0), "head_turn": Vector3(-4, 12, 0),
 		"hand_l": Vector3(0.1, 1.34, 0.42), "roll_l": 60.0, "elbow_l": Vector3(0.8, -0.5, 0.1),
 		"grip": Vector3(-0.32, 0.98, 0.1),
+	},
+	# a sword in both hands: the hands before the belly, the left by the pommel, the point at the
+	# foe's face
+	"long": {
+		"from": "sword",
+		"hips_turn": Vector3(6, -24, 0), "chest_turn": Vector3(8, 8, 0), "head_turn": Vector3(-8, 16, 0),
+		"grip": Vector3(-0.05, 1.08, 0.34), "point": Vector3(0.12, 0.6, 0.78), "off_hand": -0.14,
+		"elbow_r": Vector3(-0.7, -0.7, -0.2), "elbow_l": Vector3(0.7, -0.7, -0.2),
+	},
+	# the sword thrown up before the brow, its blade across and a little up, to take a blow
+	"long_parry": {
+		"from": "long",
+		"hips": Vector3(-0.02, -0.11, -0.02), "chest_turn": Vector3(4, 8, 0), "head_turn": Vector3(-4, 16, 0),
+		"grip": Vector3(-0.04, 1.56, 0.36), "point": Vector3(0.85, 0.42, 0.2),
+		"elbow_r": Vector3(-0.9, -0.4, 0.0), "elbow_l": Vector3(0.8, -0.5, 0.0),
+	},
+	# a polearm: the right hand back by the hip, the left well up the haft, the head toward the foe
+	"pole": {
+		"from": "sword",
+		"hips_turn": Vector3(6, -34, 0), "chest_turn": Vector3(8, 8, 0), "head_turn": Vector3(-8, 26, 0),
+		"grip": Vector3(-0.26, 0.98, -0.02), "point": Vector3(0.5, 0.28, 0.82), "off_hand": 0.55,
+		"elbow_r": Vector3(-0.6, -0.4, -0.7), "elbow_l": Vector3(0.7, -0.7, 0.0),
+	},
+	# the haft thrown up across the body to take a blow
+	"pole_parry": {
+		"from": "pole",
+		"hips": Vector3(-0.02, -0.11, -0.02), "chest_turn": Vector3(4, 14, 0), "head_turn": Vector3(-4, 22, 0),
+		"grip": Vector3(-0.3, 1.3, 0.22), "point": Vector3(0.9, 0.35, 0.22),
+		"elbow_r": Vector3(-0.8, -0.5, -0.2), "elbow_l": Vector3(0.8, -0.5, 0.0),
 	},
 }
 
@@ -234,6 +267,288 @@ const MOVES := {
 			{"t": 0.7, "back": true},
 		],
 	},
+	# ------------------------------------------------------------------ a sword in both hands
+	"long_guard": {
+		"stance": "long", "length": 2.8, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 1.4, "hips": Vector3(-0.02, -0.1, 0.005), "chest_turn": Vector3(10, 8, 0), "grip": Vector3(-0.05, 1.095, 0.34)},
+			{"t": 2.8, "back": true},
+		],
+	},
+	"long_advance": {
+		"stance": "long", "length": 0.8, "loop": true, "stride": 0.3,
+		"keys": [
+			{"t": 0.0, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
+			{"t": 0.12, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.3), "heel_l": -8.0, "hips": Vector3(-0.03, -0.085, 0.0)},
+			{"t": 0.24, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.45), "heel_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.284), "hips": Vector3(-0.02, -0.095, 0.0)},
+			{"t": 0.4, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.364), "foot_r": Vector3(-0.19, 0, -0.37), "heel_r": 0.0, "hips": Vector3(-0.02, -0.09, 0.0)},
+			{"t": 0.52, "ease": "linear", "foot_r": Vector3(-0.19, 0.05, -0.22), "heel_r": 14.0, "hips": Vector3(-0.01, -0.085, 0.0)},
+			{"t": 0.64, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.236), "foot_r": Vector3(-0.19, 0, -0.07), "heel_r": 0.0, "hips": Vector3(-0.02, -0.095, 0.0)},
+			{"t": 0.8, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
+		],
+	},
+	# the great falling cut from above the right shoulder: both arms lift the sword up and back, the
+	# hips lead it down, and it ends low on the left
+	"long_cut_high": {
+		"stance": "long", "length": 1.5, "strike": [0.52, 0.74],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.4, "ease": "out",
+				"hips": Vector3(-0.05, -0.08, -0.08), "hips_turn": Vector3(2, -40, 0), "chest_turn": Vector3(-2, -18, 0), "head_turn": Vector3(-4, 50, 0),
+				"grip": Vector3(-0.2, 1.64, 0.02), "point": Vector3(-0.1, 0.9, -0.45),
+				"elbow_r": Vector3(-0.9, -0.3, -0.2), "elbow_l": Vector3(0.6, -0.6, 0.4)},
+			{"t": 0.52, "ease": "linear", "lead": true,
+				"hips": Vector3(-0.02, -0.09, 0.0), "hips_turn": Vector3(5, -26, 0), "chest_turn": Vector3(4, -4, 0), "head_turn": Vector3(-6, 28, 0),
+				"grip": Vector3(-0.14, 1.66, 0.26), "point": Vector3(-0.03, 0.95, -0.3),
+				"elbow_r": Vector3(-0.5, -0.8, -0.2)},
+			{"t": 0.62, "ease": "linear", "lead": true,
+				"hips": Vector3(0.0, -0.11, 0.1), "hips_turn": Vector3(8, -8, 0), "chest_turn": Vector3(12, 14, 0), "head_turn": Vector3(-12, -8, 0),
+				"heel_r": 25.0,
+				"grip": Vector3(-0.04, 1.38, 0.6), "point": Vector3(0.05, 0.85, 0.52),
+				"elbow_r": Vector3(-0.6, -0.8, -0.1), "elbow_l": Vector3(0.7, -0.7, -0.1)},
+			{"t": 0.76, "ease": "linear", "lead": true,
+				"hips": Vector3(0.02, -0.14, 0.13), "hips_turn": Vector3(10, 2, 0), "chest_turn": Vector3(20, 22, 0), "head_turn": Vector3(-16, -24, 0),
+				"grip": Vector3(0.08, 0.96, 0.5), "point": Vector3(0.25, 0.05, 0.96), "elbow_r": Vector3(-0.7, -0.2, -0.6)},
+			{"t": 0.92, "ease": "out",
+				"grip": Vector3(0.14, 0.84, 0.38), "point": Vector3(0.5, -0.4, 0.75)},
+			{"t": 1.5, "back": true},
+		],
+	},
+	# the level cut from the right, both hands carrying it round with the hips
+	"long_cut_side": {
+		"stance": "long", "length": 1.4, "strike": [0.48, 0.68],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.36, "ease": "out",
+				"hips": Vector3(-0.05, -0.09, -0.07), "hips_turn": Vector3(4, -44, 0), "chest_turn": Vector3(4, -26, 0), "head_turn": Vector3(-6, 58, 0),
+				"grip": Vector3(-0.32, 1.32, 0.08), "point": Vector3(-0.45, 0.7, -0.5),
+				"elbow_r": Vector3(-0.6, -0.5, -0.6), "elbow_l": Vector3(0.3, -0.8, 0.5)},
+			{"t": 0.48, "ease": "linear", "lead": true,
+				"hips": Vector3(-0.02, -0.1, 0.0), "hips_turn": Vector3(6, -24, 0), "chest_turn": Vector3(6, -6, 0), "head_turn": Vector3(-8, 28, 0),
+				"grip": Vector3(-0.28, 1.3, 0.32), "point": Vector3(-0.75, 0.25, 0.3),
+				"elbow_r": Vector3(-0.9, -0.2, -0.4)},
+			{"t": 0.58, "ease": "linear", "lead": true,
+				"hips": Vector3(0.0, -0.11, 0.09), "hips_turn": Vector3(8, -4, 0), "chest_turn": Vector3(10, 18, 0), "head_turn": Vector3(-10, -12, 0),
+				"heel_r": 25.0,
+				"grip": Vector3(-0.04, 1.3, 0.56), "point": Vector3(-0.2, 0.2, 0.96), "elbow_r": Vector3(-1.0, -0.2, -0.2), "elbow_l": Vector3(0.7, -0.7, -0.1)},
+			{"t": 0.72, "ease": "linear", "lead": true,
+				"hips": Vector3(0.02, -0.12, 0.1), "hips_turn": Vector3(8, 6, 0), "chest_turn": Vector3(12, 30, 0), "head_turn": Vector3(-10, -34, 0),
+				"grip": Vector3(0.18, 1.22, 0.42), "point": Vector3(0.55, 0.2, 0.8),
+				"elbow_r": Vector3(-0.8, -0.3, -0.5)},
+			{"t": 0.86, "ease": "out",
+				"grip": Vector3(0.24, 1.14, 0.28), "point": Vector3(0.9, 0.15, 0.15)},
+			{"t": 1.4, "back": true},
+		],
+	},
+	# the cut back from the left shoulder, level to the right
+	"long_cut_back": {
+		"stance": "long", "length": 1.4, "strike": [0.48, 0.68],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.36, "ease": "out",
+				"hips": Vector3(0.02, -0.09, -0.03), "hips_turn": Vector3(6, -10, 0), "chest_turn": Vector3(6, 30, 0), "head_turn": Vector3(-8, -20, 0),
+				"grip": Vector3(0.2, 1.36, 0.2), "point": Vector3(0.55, 0.6, -0.45),
+				"elbow_r": Vector3(0.3, -0.7, 0.6), "elbow_l": Vector3(0.8, -0.5, -0.3)},
+			{"t": 0.48, "ease": "linear", "lead": true,
+				"hips_turn": Vector3(6, -16, 0), "chest_turn": Vector3(8, 14, 0), "head_turn": Vector3(-8, 2, 0),
+				"grip": Vector3(0.12, 1.34, 0.46), "point": Vector3(0.75, 0.3, 0.55), "elbow_r": Vector3(0.5, -0.3, 0.5)},
+			{"t": 0.58, "ease": "linear", "lead": true,
+				"hips": Vector3(-0.01, -0.11, 0.08), "hips_turn": Vector3(6, -28, 0), "chest_turn": Vector3(8, -4, 0), "head_turn": Vector3(-8, 32, 0),
+				"heel_r": 15.0,
+				"grip": Vector3(-0.1, 1.3, 0.58), "point": Vector3(0.65, 0.25, 0.7),
+				"elbow_r": Vector3(0.6, -0.5, 0.2), "elbow_l": Vector3(0.7, -0.7, -0.1)},
+			{"t": 0.72, "ease": "linear", "lead": true,
+				"hips_turn": Vector3(4, -38, 0), "chest_turn": Vector3(6, -20, 0), "head_turn": Vector3(-6, 52, 0),
+				"grip": Vector3(-0.3, 1.26, 0.4), "point": Vector3(-0.1, 0.2, 0.98),
+				"elbow_r": Vector3(-0.2, -0.6, 0.6)},
+			{"t": 0.86, "ease": "out",
+				"grip": Vector3(-0.36, 1.2, 0.22), "point": Vector3(-0.7, 0.18, 0.7)},
+			{"t": 1.4, "back": true},
+		],
+	},
+	# the thrust with both hands behind it
+	"long_thrust": {
+		"stance": "long", "length": 1.2, "strike": [0.38, 0.56], "thrust": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.3, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.07), "hips_turn": Vector3(4, -40, 0), "chest_turn": Vector3(6, -10, 0), "head_turn": Vector3(-6, 50, 0),
+				"grip": Vector3(-0.2, 1.16, 0.06), "point": Vector3(0.12, 0.1, 1.0),
+				"elbow_r": Vector3(-0.5, -0.4, -0.8), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.36, "ease": "linear", "foot_l": Vector3(0.14, 0.04, 0.38)},
+			{"t": 0.44, "ease": "in",
+				"hips": Vector3(0.0, -0.15, 0.17), "hips_turn": Vector3(10, -10, 0), "chest_turn": Vector3(14, 16, 0), "head_turn": Vector3(-18, -6, 0),
+				"heel_r": 30.0, "foot_l": Vector3(0.14, 0, 0.46),
+				"grip": Vector3(-0.03, 1.27, 0.78), "point": Vector3(0.03, 0.1, 1.0),
+				"elbow_r": Vector3(-0.6, -0.8, -0.1)},
+			{"t": 0.58, "grip": Vector3(-0.03, 1.265, 0.79)},
+			{"t": 1.2, "back": true},
+		],
+	},
+	"long_parry": {
+		"stance": "long", "length": 0.28, "ends": "long_parry",
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.24, "ease": "out", "to": "long_parry"},
+		],
+	},
+	"long_parry_hit": {
+		"stance": "long_parry", "length": 0.5,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.08, "ease": "out",
+				"hips": Vector3(-0.03, -0.14, -0.07), "chest_turn": Vector3(-4, 6, 0), "head_turn": Vector3(2, 18, 0),
+				"grip": Vector3(-0.05, 1.44, 0.28)},
+			{"t": 0.5, "back": true},
+		],
+	},
+	"long_hit_head": {
+		"stance": "long", "length": 0.65,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.1, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.09), "chest_turn": Vector3(-10, -4, 6), "head_turn": Vector3(-16, 4, 10),
+				"grip": Vector3(-0.08, 1.02, 0.26)},
+			{"t": 0.65, "back": true},
+		],
+	},
+	"long_hit_body": {
+		"stance": "long", "length": 0.7,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.12, "ease": "out",
+				"hips": Vector3(-0.02, -0.14, -0.07), "chest_turn": Vector3(24, 12, 0), "head_turn": Vector3(8, 14, 0),
+				"grip": Vector3(-0.05, 0.98, 0.3)},
+			{"t": 0.7, "back": true},
+		],
+	},
+	# ------------------------------------------------------------------ a polearm
+	"pole_guard": {
+		"stance": "pole", "length": 2.8, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 1.4, "hips": Vector3(-0.02, -0.1, 0.005), "chest_turn": Vector3(10, 8, 0), "grip": Vector3(-0.26, 0.995, -0.02)},
+			{"t": 2.8, "back": true},
+		],
+	},
+	"pole_advance": {
+		"stance": "pole", "length": 0.8, "loop": true, "stride": 0.3,
+		"keys": [
+			{"t": 0.0, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
+			{"t": 0.12, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.3), "heel_l": -8.0, "hips": Vector3(-0.03, -0.085, 0.0)},
+			{"t": 0.24, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.45), "heel_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.284), "hips": Vector3(-0.02, -0.095, 0.0)},
+			{"t": 0.4, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.364), "foot_r": Vector3(-0.19, 0, -0.37), "heel_r": 0.0, "hips": Vector3(-0.02, -0.09, 0.0)},
+			{"t": 0.52, "ease": "linear", "foot_r": Vector3(-0.19, 0.05, -0.22), "heel_r": 14.0, "hips": Vector3(-0.01, -0.085, 0.0)},
+			{"t": 0.64, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.236), "foot_r": Vector3(-0.19, 0, -0.07), "heel_r": 0.0, "hips": Vector3(-0.02, -0.095, 0.0)},
+			{"t": 0.8, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
+		],
+	},
+	# the thrust with the head: drawn back along the hip, then driven out with the whole body, the
+	# left hand letting the haft run through it
+	"pole_thrust": {
+		"stance": "pole", "length": 1.25, "strike": [0.4, 0.58], "thrust": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.32, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.07), "hips_turn": Vector3(4, -44, 0), "chest_turn": Vector3(6, -6, 0), "head_turn": Vector3(-6, 48, 0),
+				"grip": Vector3(-0.34, 1.02, -0.22), "point": Vector3(0.36, 0.18, 0.92),
+				"elbow_r": Vector3(-0.5, -0.2, -0.9), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.38, "ease": "linear", "foot_l": Vector3(0.14, 0.04, 0.38)},
+			{"t": 0.46, "ease": "in",
+				"hips": Vector3(0.0, -0.15, 0.17), "hips_turn": Vector3(10, -14, 0), "chest_turn": Vector3(14, 14, 0), "head_turn": Vector3(-18, 0, 0),
+				"heel_r": 30.0, "foot_l": Vector3(0.14, 0, 0.46),
+				"grip": Vector3(-0.14, 1.14, 0.36), "point": Vector3(0.16, 0.1, 0.98), "off_hand": 0.32,
+				"elbow_r": Vector3(-0.6, -0.6, -0.4)},
+			{"t": 0.6, "grip": Vector3(-0.14, 1.135, 0.37)},
+			{"t": 1.25, "back": true},
+		],
+	},
+	# the sweep: the head carried back to the right, then round level across the foe
+	"pole_cut_side": {
+		"stance": "pole", "length": 1.5, "strike": [0.52, 0.74],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.4, "ease": "out",
+				"hips": Vector3(-0.05, -0.09, -0.07), "hips_turn": Vector3(4, -48, 0), "chest_turn": Vector3(4, -22, 0), "head_turn": Vector3(-6, 60, 0),
+				"grip": Vector3(-0.4, 1.1, -0.1), "point": Vector3(-0.5, 0.6, 0.62),
+				"elbow_r": Vector3(-0.6, -0.4, -0.7)},
+			{"t": 0.52, "ease": "linear", "lead": true,
+				"hips": Vector3(-0.02, -0.1, 0.0), "hips_turn": Vector3(6, -34, 0), "chest_turn": Vector3(6, -8, 0), "head_turn": Vector3(-8, 36, 0),
+				"grip": Vector3(-0.36, 1.1, 0.04), "point": Vector3(-0.6, 0.3, 0.74)},
+			{"t": 0.62, "ease": "linear", "lead": true,
+				"hips": Vector3(0.0, -0.11, 0.08), "hips_turn": Vector3(8, -18, 0), "chest_turn": Vector3(10, 10, 0), "head_turn": Vector3(-10, 6, 0),
+				"heel_r": 20.0,
+				"grip": Vector3(-0.22, 1.08, 0.22), "point": Vector3(0.0, 0.22, 0.97)},
+			{"t": 0.76, "ease": "linear", "lead": true,
+				"hips": Vector3(0.02, -0.12, 0.1), "hips_turn": Vector3(8, -6, 0), "chest_turn": Vector3(12, 24, 0), "head_turn": Vector3(-10, -18, 0),
+				"grip": Vector3(-0.08, 1.05, 0.3), "point": Vector3(0.6, 0.15, 0.78)},
+			{"t": 0.9, "ease": "out",
+				"grip": Vector3(-0.02, 1.02, 0.26), "point": Vector3(0.85, 0.1, 0.5)},
+			{"t": 1.5, "back": true},
+		],
+	},
+	# the chop: the head lifted high over the right shoulder and brought straight down
+	"pole_cut_high": {
+		"stance": "pole", "length": 1.65, "strike": [0.58, 0.8],
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.46, "ease": "out",
+				"hips": Vector3(-0.05, -0.08, -0.08), "hips_turn": Vector3(2, -44, 0), "chest_turn": Vector3(-4, -10, 0), "head_turn": Vector3(-4, 50, 0),
+				"grip": Vector3(-0.3, 1.16, -0.06), "point": Vector3(-0.05, 1.0, -0.15),
+				"elbow_r": Vector3(-0.7, -0.5, -0.5), "elbow_l": Vector3(0.7, -0.5, 0.3)},
+			{"t": 0.58, "ease": "linear", "lead": true,
+				"hips": Vector3(-0.02, -0.09, 0.0), "hips_turn": Vector3(5, -34, 0), "chest_turn": Vector3(4, 0, 0), "head_turn": Vector3(-6, 32, 0),
+				"grip": Vector3(-0.28, 1.14, 0.06), "point": Vector3(0.05, 0.9, 0.42)},
+			{"t": 0.68, "ease": "linear", "lead": true,
+				"hips": Vector3(0.0, -0.11, 0.09), "hips_turn": Vector3(8, -24, 0), "chest_turn": Vector3(14, 8, 0), "head_turn": Vector3(-12, 16, 0),
+				"heel_r": 20.0,
+				"grip": Vector3(-0.24, 1.04, 0.2), "point": Vector3(0.14, 0.45, 0.88), "elbow_l": Vector3(0.7, -0.7, 0.0)},
+			{"t": 0.82, "ease": "linear", "lead": true,
+				"hips": Vector3(0.02, -0.15, 0.12), "hips_turn": Vector3(10, -18, 0), "chest_turn": Vector3(24, 10, 0), "head_turn": Vector3(-18, 8, 0),
+				"grip": Vector3(-0.2, 0.9, 0.3), "point": Vector3(0.22, -0.12, 0.97)},
+			{"t": 0.98, "ease": "out",
+				"grip": Vector3(-0.18, 0.84, 0.3), "point": Vector3(0.26, -0.3, 0.92)},
+			{"t": 1.65, "back": true},
+		],
+	},
+	"pole_parry": {
+		"stance": "pole", "length": 0.3, "ends": "pole_parry",
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.26, "ease": "out", "to": "pole_parry"},
+		],
+	},
+	"pole_parry_hit": {
+		"stance": "pole_parry", "length": 0.5,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.08, "ease": "out",
+				"hips": Vector3(-0.03, -0.14, -0.07), "chest_turn": Vector3(-4, 10, 0), "head_turn": Vector3(2, 22, 0),
+				"grip": Vector3(-0.3, 1.2, 0.14)},
+			{"t": 0.5, "back": true},
+		],
+	},
+	"pole_hit_head": {
+		"stance": "pole", "length": 0.65,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.1, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.09), "chest_turn": Vector3(-10, -4, 6), "head_turn": Vector3(-16, 10, 10),
+				"grip": Vector3(-0.3, 0.94, -0.08)},
+			{"t": 0.65, "back": true},
+		],
+	},
+	"pole_hit_body": {
+		"stance": "pole", "length": 0.7,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.12, "ease": "out",
+				"hips": Vector3(-0.02, -0.14, -0.07), "chest_turn": Vector3(24, 12, 0), "head_turn": Vector3(8, 20, 0),
+				"grip": Vector3(-0.27, 0.92, -0.04)},
+			{"t": 0.7, "back": true},
+		],
+	},
 }
 
 ## Controls that travel on a curve through their keys (the rest go straight from key to key).
@@ -349,11 +664,30 @@ static func _tracks_of(move: String) -> Dictionary:
 		var pose := {}
 		for control: String in tracks:
 			pose[control] = _along(tracks[control], t, control in CURVED)
+		if _leads(m, t):
+			var travel := _blade_at(tracks, t + 0.5 / FPS) - _blade_at(tracks, t - 0.5 / FPS)
+			if travel.length() > 0.001:
+				pose["edge"] = travel
+				pose["edge_free"] = PoseRig.EDGE_GIVE
 		settled.append([t, _rig().eased_edge(pose), "inout"])
 	tracks["edge"] = settled
 	tracks.erase("edge_free")
 	_tracks[move] = tracks
 	return tracks
+
+
+static func _leads(m: Dictionary, t: float) -> bool:
+	for key: Dictionary in m["keys"]:
+		if is_equal_approx(float(key.t), t):
+			return bool(key.get("lead", false))
+	return false
+
+
+## A point half a metre up the blade at a time, from the grip and the point asked for.
+static func _blade_at(tracks: Dictionary, t: float) -> Vector3:
+	var grip: Vector3 = _along(tracks["grip"], t, true)
+	var point: Vector3 = _along(tracks["point"], t, false)
+	return grip + point.normalized() * 0.5
 
 
 ## A control's value at a time, between the two of its own keys the time falls between.

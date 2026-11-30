@@ -88,7 +88,7 @@ func _arm(skel: Skeleton3D, kind: String, forged: bool) -> void:
 	grip.add_child(weapon)
 	var rig := GripRig.new()
 	rig.weapon = weapon
-	rig.off_hand_at = {"halberd": 0.55, "greatsword": -0.14}.get(weapon.kind, 0.0)
+	rig.off_hand_at = 0.0 if forged else {"halberd": 0.55, "greatsword": -0.14}.get(weapon.kind, 0.0)   # a forged move puts the left hand on the weapon itself
 	skel.add_child(rig)
 
 func _stage() -> void:

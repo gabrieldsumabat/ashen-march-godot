@@ -326,3 +326,15 @@ reconsider the source of the pieces before building a wardrobe on it.
 2. **Blender.** You install it and the MPFB add-on; everything after is scripted.
 3. **The lab** (`lab/raider_look/`) is deleted in phase 0. Its great helm measurements (about
    22 x 25 x 35 cm) are the only thing carried over.
+
+### Two-handed and polearm moves (2026-11-30)
+
+Two more sets in `MoveBook`, baked with the rest by `tools/forge_moves.gd`: `long_` (a sword in
+both hands: greatsword, longsword, estoc) and `pole_` (halberd, bill, poleaxe, staff, pitchfork).
+Each has a guard, an advance, its blows, a parry and how a blow is taken. `PoseRig` has a new
+control, `off_hand`: the left fist closes on the weapon the right hand holds, that many metres up
+it, and up a haft it slides back toward the right hand where its arm cannot reach. A key marked
+`"lead": true` turns the true edge the way the blade is travelling. Every raider now fights with
+forged moves (`FORGED`, `FORGED_SET` in `game/fighters/raider.gd`); a kind whose old heavy blow
+could not be blocked keeps that, and the sweeps keep their wider arc. Still old: locomotion, and
+the spear, which fights with the one-handed set.
