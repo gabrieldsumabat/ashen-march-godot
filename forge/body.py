@@ -153,12 +153,18 @@ def export(objects, armature, path):
     for o in objects:
         o.select_set(True)
     armature.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
-                              export_animations=False, export_all_influences=False)
+    options = dict(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                   export_animations=False, export_all_influences=False)
+    try:   # vertex colours carry a piece's baked shadow and dirt (cloth.shade)
+        bpy.ops.export_scene.gltf(export_vertex_color="ACTIVE", export_all_vertex_colors=False, **options)
+    except TypeError:
+        bpy.ops.export_scene.gltf(**options)
     print("FORGE wrote", path)
 
 
-def main(out_dir):
+def fitted_man():
+    """The man on the game's joints, before anything is joined or written: the game rig, his body
+    (skinned, regions marked, helpers gone), the parts of his face, and his hair."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable(MPFB, default_set=True)
     game = GameRig()
@@ -189,7 +195,11 @@ def main(out_dir):
         part.data.materials.clear()
         part.data.materials.append(textured("hair_cut" if name.startswith("hair_") else name, texture))
     bpy.data.objects.remove(mh_rig)
+    return game, body, face, hair
 
+
+def main(out_dir):
+    game, body, face, hair = fitted_man()
     bpy.ops.object.select_all(action="DESELECT")
     for part, _, _ in face:
         part.select_set(True)
@@ -210,4 +220,5 @@ def main(out_dir):
         export([part], armature, os.path.join(out_dir, name + ".glb"))
 
 
-main(sys.argv[sys.argv.index("--") + 1])
+if __name__ == "__main__":
+    main(sys.argv[sys.argv.index("--") + 1])

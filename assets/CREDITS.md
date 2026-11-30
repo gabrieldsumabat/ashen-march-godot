@@ -7,6 +7,7 @@
 | `rig/rig.tscn` | The skeleton of Quaternius, *Modular Character Outfits - Fantasy* (bones only, no meshes or textures) | CC0 1.0 |
 | `rig/ual2_lib.res` | The clips of Quaternius, *Universal Animation Library 2* | CC0 1.0 |
 | `people/body.glb`, `people/hair_*.glb` | The MakeHuman base body, skin, eyes, brows, lashes and hair (MakeHuman community, *makehuman_system_assets*, https://static.makehumancommunity.org/assets/assetpacks.html), made with the MPFB add-on and reshaped onto our skeleton by `forge/body.py` | CC0 1.0 |
+| `people/kettle_coif.glb`, `people/mail_tabard_duke.glb`, `people/hose_boots.glb` | Our own: grown from that body and textured in code by `forge/kit_man_at_arms.py` | ours (the body they are shaped on is CC0) |
 | `anims/mixamo_lib.res` | Adobe Mixamo clips (*Sword And Shield Pack*, *Pro Melee Axe Pack*), retargeted onto the skeleton above | Mixamo terms: usable in games; keep this repository private, or remove this file before publishing |
 | `anims/authored_lib.res`, `anims/grip_spin.json` | Our own (hand-authored moves, the grip spin) | ours |
 
@@ -18,6 +19,9 @@ The people (block bodies, armour, weapons) are built in code. The raid world is 
 |---|---|---|
 | `polyhaven/tex/` | Poly Haven photographed textures (leafy_grass, dirt, brown_mud, mossy_cobblestone, rock_tile_floor, old_wood_floor, forest_ground_04, river_small_rocks, old_stone_wall, medieval_blocks_05, clay_plaster, thatch_roof_angled, pine_bark, weathered_planks, rock_boulder_dry, rust_coarse_01, rough_linen, brown_leather, tree_small_02 leaves), 1k, https://polyhaven.com | CC0 1.0 |
 | `polyhaven/models/` | Poly Haven models: wine_barrel_01, wooden_crate_01, WoodenTable_01, rock_07, rock_09, fern_02, grass_medium_02 | CC0 1.0 |
+| `polyhaven/cloth/` | Poly Haven photographed materials: rough_linen, caban, brown_leather (1k colour and normal maps). Only the forge reads them: their light and dark are laid under our colours in the worn pieces (`forge/lib/textures.py`) | CC0 1.0 |
+| `ambientcg_src/chainmail004/` | ambientCG, *Chainmail 004* (1k colour, opacity and normal maps), https://ambientcg.com/a/Chainmail004. Only the forge reads it: the mail of the worn pieces | CC0 1.0 |
+| `heraldry_src/lion_regardant_rampant.png` | Wikimedia Commons, *Lion regardant and rampant.svg* (960 px rendering), https://commons.wikimedia.org/wiki/File:Lion_regardant_and_rampant.svg. Only the forge reads it: the outline of the Duke's lion | CC0 1.0 |
 | `drawn/` | The browser version's own textures, saved from it: fir boughs, leaf clumps, timber-framed daub, noise, mail; its toned copies of the Poly Haven walls, thatch and bark; and the eight ground layers baked from the Poly Haven photographs by `tools/bake_ground.gd` | ours, and CC0 1.0 for the photographs in them |
 | `../data/maps/` | Dunmere, St Osyth's Abbey and Aldric's Hold as the browser version laid them out, exported tile by tile | ours |
 

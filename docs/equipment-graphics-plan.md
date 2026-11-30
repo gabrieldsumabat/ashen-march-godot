@@ -226,6 +226,55 @@ blender --background --python forge/body.py -- assets/people
 godot res://scenes/body_check.tscn -- --no-save --clips=mx/idle,mx/slash --weapon=sword --pieces=hair_short --hide=torso --at=0.5 --turn=25 --zoom=1.5
 ```
 
+Phase 2 is **built, awaiting review** (2026-11-29): the Duke's man-at-arms as three forged pieces,
+`forge/kit_man_at_arms.py` on `forge/lib/cloth.py` and `forge/lib/textures.py`.
+
+| Piece | Slot | Made of | Hides |
+|---|---|---|---|
+| `kettle_coif` | head | a kettle hat down to the brow (a lathe on the head bone) over a mail coif that is one hood: one loft from the crown, round the head, beneath the chin (which is bare, as the whole face is: an opening cut in it), down the neck and into the tabard's neckline (under it, never over). Down to the jaw it is weighted to the head alone, so it turns with it | neck; no hair |
+| `mail_tabard_duke` | body | a mail shirt in one piece with its sleeves (a shell of the chest, shoulders and arms to the elbow, loose and widening to the sleeve's mouth) and its skirt to mid-thigh (loft); the parted tabard as cloth laid on the mail: above the belt the mail's own shape a little further out, with shoulder straps and open from the armpit up (shell), below it a skirt in folds to the knee (loft), all with the thickness of cloth; a buckled belt with a hanging end and a pouch, a slung sword belt and scabbard (lofts and blocks); leather gauntlets (shell, flared cuff) | torso, upper arms, forearms, hands, hips |
+| `hose_boots` | legs | loose striped trousers (a loft round each leg, full at the knee, gathered into the boot), boots (shell, the feet closed into shoes) | thighs, calves, feet |
+
+**A garment has its own shape** (decided 2026-11-29, after the first hose looked painted on): it is
+drawn as rings round the trunk, an arm or a leg with that garment's ease, and only its movement
+comes from the skeleton. Only what fits like a skin is a shell of it (coif, gauntlets, boots).
+Layers are ordered by ease at every height (trousers inside mail inside tabard) and hang alike, or
+one pokes through another. **A garment is one surface** (2026-11-29, after gaps showed where parts
+met): openings are cut in it (`cloth.cut`: the face in the hood, the armholes in the tabard),
+never left between separate parts laid side by side. **What must move as the body does is
+the body's own shape** (same day): where a garment crosses a joint that opens (shoulder, armpit)
+it is a shell of the skin there, so no pose opens a hole; and what must move with one bone alone
+is weighted to it outright (`cloth.follow`: the hood with the head).
+
+How pieces are made: a *shell* is a copy of part of the skin pushed outward, so it has the skin's
+own weights; a *loft* is a surface through rings drawn round the body's outline pulled taut (cloth
+does not dip between the legs), weighted from the six nearest points of skin, a small share hung
+from the hips; a *lathe* is a rigid turned form on one bone. Textures (mail, weave, stripes,
+leather, steel, the arms) are made in code with their normal maps. The game does not yet dress
+anyone in them (phase 3); `scenes/body_check.tscn --pieces=... --hide=...` shows them.
+
+**Closer to the reference** (2026-11-29, tried at the user's word):
+
+- *Photographed materials* (Poly Haven, CC0, in `assets/polyhaven/cloth/`): rough linen for the
+  tabard, a wool coating for the trousers, leather for belt, boots and gauntlets. The forge takes
+  each photograph's light and dark and lays our colours on it (`textures.cloth_photo` and its kin),
+  with the photograph's own normal map. The mail is ambientCG's photographed Chainmail 004, black
+  where the photograph is open between the rings; the steel is still made in code. The lion is
+  the outline of a CC0 drawing from Wikimedia Commons (`textures.lion`).
+- *Shadow, grime and mud baked into each piece* as vertex colours (`cloth.shade`): each point
+  darkened by how much of the sky the rest of him hides, blotched all over, browned by height.
+- *Folds*: below the belt the tabard's rings are gathered into folds that deepen to the hem
+  (`_fold`); slighter ones where it blouses over the belt.
+- *Light*: the check scene is an overcast sky that steel reflects, with soft shadows.
+
+Not yet in the kit: the boot wrappings, a beard, hems with thickness and
+stitching, rivets and a rolled rim on the helm, wear on the steel.
+
+```
+blender --background --python forge/kit_man_at_arms.py -- assets/people
+godot res://scenes/body_check.tscn -- --no-save --clips=fm/sword_guard --weapon=sword --pieces=hose_boots,mail_tabard_duke,kettle_coif --hide=neck,torso,upper_arms,forearms,hands,hips,thighs,calves,feet --turn=25 --zoom=2.3
+```
+
 **Raiders switched early** (2026-11-29, ahead of phases 2 to 5, to see the body and moves in the
 game): every raider is built on the forged body (`Raider._build_body`), in linen braies drawn by
 the skin shader, with hair unless his head is covered. A man with a one-handed weapon fights

@@ -78,20 +78,33 @@ func _arm(skel: Skeleton3D, kind: String, forged: bool) -> void:
 	skel.add_child(rig)
 
 func _stage() -> void:
+	# an overcast day: soft light from the whole sky, which steel reflects, and shadow where things meet
+	var sky_look := ProceduralSkyMaterial.new()
+	sky_look.sky_top_color = Color(0.5, 0.54, 0.6)
+	sky_look.sky_horizon_color = Color(0.72, 0.72, 0.7)
+	sky_look.ground_bottom_color = Color(0.2, 0.18, 0.16)
+	sky_look.ground_horizon_color = Color(0.6, 0.58, 0.55)
+	var sky := Sky.new()
+	sky.sky_material = sky_look
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.36, 0.37, 0.39)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.64, 0.7)
-	env.ambient_light_energy = 0.55
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.ssao_enabled = true
+	env.ssao_radius = 0.6
+	env.ssao_intensity = 2.5
+	env.ssil_enabled = true
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, 32, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 0.85
+	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.light_angular_distance = 4.0   # a soft-edged shadow
 	sun.shadow_enabled = true
 	add_child(sun)
 	var floor_mesh := MeshInstance3D.new()
@@ -99,6 +112,7 @@ func _stage() -> void:
 	plane.size = Vector2(14, 14)
 	floor_mesh.mesh = plane
 	var grey := StandardMaterial3D.new()
-	grey.albedo_color = Color(0.3, 0.3, 0.31)
+	grey.albedo_color = Color(0.24, 0.21, 0.18)
+	grey.roughness = 1.0
 	floor_mesh.material_override = grey
 	add_child(floor_mesh)

@@ -6,7 +6,8 @@ extends RefCounted
 ## those joints.
 ##
 ## The forge names materials for how they are drawn: "skin" takes the skin shader, which can hide
-## body regions; a name ending "_cut" has its texture's alpha cut out and is seen from both sides.
+## body regions; a name ending "_cut" has its texture's alpha cut out and is seen from both sides;
+## one ending "_open" is seen from both sides (cloth with an open hem).
 
 const FOLDER := "res://assets/people/"
 const SKIN_SHADER := preload("res://game/people/skin.gdshader")
@@ -55,9 +56,12 @@ static func _drawn(from: BaseMaterial3D) -> Material:
 		skin.shader = SKIN_SHADER
 		skin.set_shader_parameter("albedo", from.albedo_texture)
 		return skin
+	from.vertex_color_use_as_albedo = true   # a piece's baked shadow and dirt (forge: cloth.shade)
 	if kind.ends_with("_cut"):
 		from.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		from.alpha_scissor_threshold = 0.35
+		from.cull_mode = BaseMaterial3D.CULL_DISABLED
+	elif kind.ends_with("_open"):
 		from.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return from
 
