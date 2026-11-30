@@ -1,0 +1,80 @@
+extends TestCase
+
+
+func when_a_building_is_turned_to_a_place_then_its_front_looks_at_it() -> void:
+	var turn := VillagePlan.turn_to(Vector2(10, 10), Vector2(10, 30))
+	expect_near(VillagePlan.front(turn).y, 1.0, 0.001, "south")
+	turn = VillagePlan.turn_to(Vector2(10, 10), Vector2(-5, 10))
+	expect_near(VillagePlan.front(turn).x, -1.0, 0.001, "west")
+
+
+func when_a_building_is_turned_then_its_footprint_turns_with_it() -> void:
+	var square := {"at": Vector2.ZERO, "turn": 0.0, "size": Vector2(8, 4)}
+	var turned := {"at": Vector2.ZERO, "turn": PI / 2.0, "size": Vector2(8, 4)}
+	expect_near(VillagePlan.footprint(square)[1].x, 4.0, 0.001)
+	expect_near(absf(VillagePlan.footprint(turned)[1].y), 4.0, 0.001, "its length now runs north and south")
+	expect_near(absf(VillagePlan.footprint(turned)[1].x), 2.0, 0.001)
+
+
+func when_dunmere_is_laid_out_then_no_two_buildings_crowd_each_other() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	for pair: Array in plan.crowded():
+		expect(false, "%s and %s stand in each other" % [plan.buildings[pair[0]].piece, plan.buildings[pair[1]].piece])
+
+
+func when_dunmere_is_laid_out_then_no_road_runs_into_a_house() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	for i: int in plan.in_the_road():
+		expect(false, "%s at %s stands in a road" % [plan.buildings[i].piece, plan.buildings[i].at])
+
+
+func when_dunmere_is_laid_out_then_every_building_is_a_short_walk_from_a_road() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	for b in plan.buildings:
+		expect(plan.to_the_road(b.at) < 22.0, "%s at %s is %.0f m from any road" % [b.piece, b.at, plan.to_the_road(b.at)])
+
+
+func when_dunmere_is_laid_out_then_it_looks_looted_not_razed() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	var burnt := plan.buildings.filter(func(b: Dictionary) -> bool: return b.burnt).size()
+	expect(burnt * 3 >= plan.buildings.size(), "a third of it burnt at least")
+	expect(burnt * 3 <= plan.buildings.size() * 2, "and a third of it still standing")
+
+
+func when_trees_are_scattered_then_none_stands_in_a_house_or_a_road() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	expect(plan.trees().size() > 60, "a village among trees")
+	for tree in plan.trees():
+		expect(plan.open_ground(tree.at, 2.9, 1.5), "%s at %s" % [tree.piece, tree.at])
+
+
+func when_trees_are_scattered_twice_then_they_stand_where_they_stood() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	var first := plan.trees()
+	var second := plan.trees()
+	expect_eq(first.size(), second.size())
+	expect_eq(first[7].at, second[7].at)
+	expect_eq(first[7].piece, second[7].piece)
+
+
+func when_a_tree_stands_by_a_burnt_house_then_it_burnt_too() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	var charred := 0
+	for tree in plan.trees():
+		expect_eq(str(tree.piece).begins_with("charred"), plan.scorched(tree.at), "%s at %s" % [tree.piece, tree.at])
+		charred += int(str(tree.piece).begins_with("charred"))
+	expect(charred > 0, "some trees stood near the fires")
+
+
+func when_a_fence_comes_to_a_road_then_a_way_through_is_left() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	var lengths := plan.fence_lengths()
+	expect(lengths.size() > 20, "fences round the yards")
+	for length in lengths:
+		expect(plan.open_ground(length.at, 0.5, 0.7), "a fence at %s" % length.at)
+	expect(lengths.any(func(l: Dictionary) -> bool: return l.piece == "fence_broken"), "some of it broken down")
+
+
+func when_a_thing_is_set_down_then_it_stands_clear_of_every_building() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	expect_eq(plan.props().size(), plan.set_down.size(), "nothing was set down inside a house")

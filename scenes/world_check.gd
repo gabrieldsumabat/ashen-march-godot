@@ -11,7 +11,7 @@ func _ready() -> void:
 	_stage()
 	for i in turns.size():
 		var at := Vector3((i - (turns.size() - 1) * 0.5) * 16.0, 0, 0)
-		var made: Node3D = (load("res://assets/world/%s.glb" % piece) as PackedScene).instantiate()
+		var made := ForgedPiece.make(piece)
 		made.position = at
 		made.rotation_degrees.y = float(turns[i])
 		add_child(made)

@@ -1,0 +1,182 @@
+{
+	"cottage": {
+		"length": 7.2,
+		"width": 4.8,
+		"height": 2.6,
+		"burnt": false
+	},
+	"hovel": {
+		"length": 5.4,
+		"width": 4.2,
+		"height": 2.5,
+		"burnt": false
+	},
+	"longhouse": {
+		"length": 10.6,
+		"width": 5.4,
+		"height": 2.7,
+		"burnt": false
+	},
+	"barn": {
+		"length": 11.0,
+		"width": 7.0,
+		"height": 3.35,
+		"burnt": false
+	},
+	"stables": {
+		"length": 12.4,
+		"width": 5.6,
+		"height": 2.85,
+		"burnt": false
+	},
+	"store": {
+		"length": 8.4,
+		"width": 5.2,
+		"height": 2.75,
+		"burnt": false
+	},
+	"kennels": {
+		"length": 6.6,
+		"width": 4.4,
+		"height": 2.4,
+		"burnt": false
+	},
+	"boathouse": {
+		"length": 7.6,
+		"width": 6.0,
+		"height": 2.95,
+		"burnt": false
+	},
+	"stone_house": {
+		"length": 8.0,
+		"width": 5.6,
+		"height": 3.09,
+		"burnt": false
+	},
+	"chapel": {
+		"length": 12.0,
+		"width": 6.4,
+		"height": 4.49,
+		"burnt": false
+	},
+	"hall": {
+		"length": 14.0,
+		"width": 7.6,
+		"height": 4.19,
+		"burnt": false
+	},
+	"smithy": {
+		"length": 7.6,
+		"width": 5.6,
+		"height": 3.29,
+		"burnt": false
+	},
+	"mill": {
+		"length": 7.2,
+		"width": 6.0,
+		"height": 4.79,
+		"burnt": false
+	},
+	"tower": {
+		"length": 7.0,
+		"width": 7.0,
+		"height": 9.19,
+		"burnt": false
+	},
+	"gatehouse": {
+		"length": 8.0,
+		"width": 6.0,
+		"height": 6.79,
+		"burnt": false
+	},
+	"burnt_cottage": {
+		"length": 7.2,
+		"width": 4.8,
+		"height": 2.6,
+		"burnt": true
+	},
+	"burnt_hovel": {
+		"length": 5.4,
+		"width": 4.2,
+		"height": 2.5,
+		"burnt": true
+	},
+	"burnt_longhouse": {
+		"length": 10.6,
+		"width": 5.4,
+		"height": 2.7,
+		"burnt": true
+	},
+	"burnt_barn": {
+		"length": 11.0,
+		"width": 7.0,
+		"height": 3.35,
+		"burnt": true
+	},
+	"burnt_stables": {
+		"length": 12.4,
+		"width": 5.6,
+		"height": 2.85,
+		"burnt": true
+	},
+	"burnt_store": {
+		"length": 8.4,
+		"width": 5.2,
+		"height": 2.75,
+		"burnt": true
+	},
+	"burnt_kennels": {
+		"length": 6.6,
+		"width": 4.4,
+		"height": 2.4,
+		"burnt": true
+	},
+	"burnt_boathouse": {
+		"length": 7.6,
+		"width": 6.0,
+		"height": 2.95,
+		"burnt": true
+	},
+	"burnt_stone_house": {
+		"length": 8.0,
+		"width": 5.6,
+		"height": 3.09,
+		"burnt": true
+	},
+	"burnt_chapel": {
+		"length": 12.0,
+		"width": 6.4,
+		"height": 4.49,
+		"burnt": true
+	},
+	"burnt_hall": {
+		"length": 14.0,
+		"width": 7.6,
+		"height": 4.19,
+		"burnt": true
+	},
+	"burnt_smithy": {
+		"length": 7.6,
+		"width": 5.6,
+		"height": 3.29,
+		"burnt": true
+	},
+	"burnt_mill": {
+		"length": 7.2,
+		"width": 6.0,
+		"height": 4.79,
+		"burnt": true
+	},
+	"burnt_tower": {
+		"length": 7.0,
+		"width": 7.0,
+		"height": 9.19,
+		"burnt": true
+	},
+	"burnt_gatehouse": {
+		"length": 8.0,
+		"width": 6.0,
+		"height": 6.79,
+		"burnt": true
+	}
+}

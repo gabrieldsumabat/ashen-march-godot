@@ -361,8 +361,65 @@ rocks and small props downloaded; one house first, reviewed closely, before the 
 windows, stone chimney, all in the Poly Haven photographs already on disk. Run
 `blender --background --python forge/house.py -- assets/world`; look at it with
 `scenes/world_check.tscn -- --piece=cottage --turns=30,210 --shot=shots/world_cottage.png`.
-Not in the game yet. Known: the file is 20 MB because each house carries its own copy of every
-texture; they should be written once and shared before more houses are forged.
+Not in the game yet. A house is written as `<name>.gltf` and `.bin` (under 1 MB) and its pictures
+once into `assets/world/tex`, which every house shares.
+
+The cottage after its first review (2026-11-30): the thatch eaves and verges are ragged and the
+eave rounded; weathering is painted into the meshes as vertex colour (`weathering` in the forge:
+damp rising up the daub and plinth, drips under the eaves, the thatch darker toward its eaves;
+no moss: the user did not want green on the roof), which hides
+the repeat of the photographs; the daub picture is mottled and crazed; inside are a hearth, tie
+beams and rafters, a table and benches, a bed, a chest, shelves and a stool (`Cottage.furnished`).
+An imported material ignores vertex colour, so a forged piece is made with `ForgedPiece.make`.
+The furniture is part of the house mesh: loot will want the chest as a thing of its own.
+
+The other timber buildings (2026-11-30), each the cottage with its sizes, openings and insides
+changed (`HOUSES`): hovel, longhouse, barn (a cart gate, a hay loft and ladder), stables (open
+bays with stalls and mangers), store (crates, sacks, shelves), kennels, boathouse (open at one
+gable). The maps call most roofs "rafters", so cottage, hovel, longhouse, barn and boathouse
+also come burnt (`burnt_<name>`): charred rafters, soot down the walls, fallen timbers inside.
+Look at one with `world_check.tscn -- --piece=barn --turns=35,215 --far=17 --height=3 --look=2`.
+
+The stone buildings (2026-11-30), from the same script (`walls = "stone"`): thick rubble walls
+with dressed corners, jambs and footing, openings under pointed or round arches (`_stone_wall`,
+`_arch`), slates in lapped courses on boards (`_slates`), coped gables, battlements on a flat
+roof. They are stone_house, chapel (buttresses, a bell-cote, altar and benches), hall, smithy
+(open under one arch, an anvil by the forge), mill (a wheel on its gable), tower and gatehouse.
+The user wants the feel of a looted village, not the old maps followed, so every building, timber
+or stone, is forged whole and burnt (`burnt_<name>`): thirty in all, 65 MB with their pictures.
+No slate photograph was downloaded: the slates are the flagstone picture toned blue-grey.
+After forging a new piece, set `meshes/generate_lods=false` in its `.gltf.import` and re-import.
+
+A first village (2026-11-30): `data/villages/dunmere.json` gives roads as lines of points and
+each building as a piece, a place and what its front looks at, in metres, on no grid.
+`VillagePlan` (systems/world) reads it with the footprints the forge writes to
+`assets/world/pieces.json`, and its tests hold that no two buildings crowd each other, no road
+runs into one, each is near a road, and between a third and two thirds are burnt. Twenty-three
+buildings on a winding road with a lane to the chapel and one to the mill. See it with
+`scenes/village_check.tscn` (`--walk` to go about it). It is a viewing scene only: flat ground,
+no trees, fences, props, water, collision or path-finding, and the raids still use the old maps.
+
+The village dressed (2026-11-30). Poly Haven's trees are millions of polygons each, so trees are
+forged: `forge/tree.py` grows a trunk and boughs limb from limb in photographed bark and hangs
+leaf cards painted by the forge (oak_a, oak_b, ash_a, sapling, dead_a, dead_b, charred_a,
+charred_b) and firs with the game's own bough picture (fir_a, fir_b). `forge/props.py` makes
+fence, fence_broken, well, cart, cart_wreck, rubble_a, rubble_b and grave from the houses'
+materials. Eight small Poly Haven models were fetched for barrels, buckets, baskets, stumps,
+shrubs, a fallen trunk and mossy stones. The plan scatters trees through named patches (the same
+every time, none in a house or road, charred where a fire reached), runs fences along lines with
+gaps at roads, and sets props down by hand; all of it tested. Weak: the firs are flat cards, the
+wrecked cart reads as a box on end, there is no grass or undergrowth, and nothing sways.
+
+Walls that stop and doors that open (2026-11-30). The forge hangs every door and gate leaf as a
+part of its own (`Builder.hang`), shut, placed at its hinge and named for its swing
+(`door0_m95`, `gate1_p100`). `DoorSwing` (systems/world) reads that and keeps the door's turn;
+`Door` (game/world) puts it on the hung part with a block that swings with it.
+`ForgedPiece.make(piece, true)` gives every mesh but leaves a two-sided body of its own shape, so
+walls, floors, furniture, trunks, fences and props all stop a walker. Floors were lowered to the
+doorstep (`FLOOR`), so there is no climb at a threshold. `village_check.tscn -- --walk` walks the
+village on foot (E uses a door; the burnt houses and four in ten of the rest stand open) and
+`--fly` passes through everything. Checked by a scripted walk: stopped by a wall, opened a door,
+walked in onto the floor. Not done: the raids' own player and raiders do not use any of this yet.
 
 ### Dying, and three faults from review (2026-11-30)
 

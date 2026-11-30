@@ -1,0 +1,53 @@
+class_name Door
+extends Node3D
+## A door or a gate leaf hung in a forged building: it opens and shuts when used (DoorSwing), and
+## stops whoever walks into it. ForgedPiece puts this on each hung part.
+
+var swing: DoorSwing
+var shut_turn := 0.0   # the turn it was hung at, shut
+var block: AnimatableBody3D
+
+
+## Makes a hung part of a forged piece a door: reads its swing from its name and gives it a
+## block the size of its leaf.
+func hang() -> void:
+	swing = DoorSwing.new(DoorSwing.opens_by_name(name))
+	shut_turn = rotation.y
+	var reach := AABB()
+	var first := true
+	for leaf: Node in find_children("*", "MeshInstance3D", true, false):
+		var box := (leaf as MeshInstance3D).transform * (leaf as MeshInstance3D).get_aabb()
+		reach = box if first else reach.merge(box)
+		first = false
+	block = AnimatableBody3D.new()
+	block.sync_to_physics = false   # it is carried by the door it hangs on, not moved by its own motion
+	var shape := CollisionShape3D.new()
+	var solid := BoxShape3D.new()
+	solid.size = reach.size.max(Vector3(0.06, 0.06, 0.06))
+	shape.shape = solid
+	shape.position = reach.get_center()
+	block.add_child(shape)
+	add_child(block)
+	set_process(false)
+
+
+func use() -> void:
+	swing.use()
+	set_process(true)
+
+
+## Found open or shut, without the swinging.
+func stand(open: bool) -> void:
+	swing.stand(open)
+	rotation.y = shut_turn + swing.turn
+
+
+func _process(delta: float) -> void:
+	rotation.y = shut_turn + swing.step(delta)
+	if not swing.moving():
+		set_process(false)
+
+
+## The door a thing that was hit belongs to (its block was hit), or null.
+static func of(hit: Object) -> Door:
+	return (hit as Node).get_parent() as Door if hit is AnimatableBody3D else null
