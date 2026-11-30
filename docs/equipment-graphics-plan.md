@@ -226,6 +226,18 @@ blender --background --python forge/body.py -- assets/people
 godot res://scenes/body_check.tscn -- --no-save --clips=mx/idle,mx/slash --weapon=sword --pieces=hair_short --hide=torso --at=0.5 --turn=25 --zoom=1.5
 ```
 
+**Raiders switched early** (2026-11-29, ahead of phases 2 to 5, to see the body and moves in the
+game): every raider is built on the forged body (`Raider._build_body`), in linen braies drawn by
+the skin shader, with hair unless his head is covered. A man with a one-handed weapon fights
+with the moves made from scratch (`Raider.FORGED`: guard, parry or shield raise, three light
+blows, the falling cut as his heavy, two hit reactions) and holds his weapon by `PoseRig.SEAT`.
+Still old, on purpose, until their replacements exist:
+
+- armour, helms, gang marks and sashes are the block pieces, hung on the new body (phase 2 on);
+- two-handed weapons and polearms keep the old clips and seat (no forged set yet);
+- walking, running, strafing, being knocked down and getting up are the old motion capture;
+- the player's own arms, co-op avatars, traders, captives and portraits are still block people.
+
 Phases 1 and 2 are the risk. If the man-at-arms is not good enough after two passes, stop and
 reconsider the source of the pieces before building a wardrobe on it.
 

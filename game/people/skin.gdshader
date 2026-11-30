@@ -7,17 +7,31 @@ uniform sampler2D albedo : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float roughness = 0.62;
 instance uniform int hidden = 0;
+// Regions drawn as linen, not skin: his braies, which are part of the body (bit 3: the hips).
+instance uniform int linen = 8;
+uniform vec3 linen_colour : source_color = vec3(0.62, 0.57, 0.47);
+
+varying flat int region_of;
 
 void vertex() {
 	int region = int(UV2.x * 16.0);
+	region_of = region;
 	if (((hidden >> region) & 1) == 1) {
 		VERTEX = vec3(0.0);
 	}
 }
 
 void fragment() {
-	ALBEDO = texture(albedo, UV).rgb * tint;
-	ROUGHNESS = roughness;
-	SPECULAR = 0.35;
-	SSS_STRENGTH = 0.15;
+	vec3 skin = texture(albedo, UV).rgb;
+	if (((linen >> region_of) & 1) == 1) {
+		float weave = 0.9 + 0.1 * sin(UV.x * 900.0) * sin(UV.y * 900.0);
+		ALBEDO = linen_colour * weave * (0.75 + 0.25 * dot(skin, vec3(0.333)) / 0.6);
+		ROUGHNESS = 0.9;
+		SPECULAR = 0.2;
+	} else {
+		ALBEDO = skin * tint;
+		ROUGHNESS = roughness;
+		SPECULAR = 0.35;
+		SSS_STRENGTH = 0.15;
+	}
 }

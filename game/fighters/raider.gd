@@ -46,6 +46,11 @@ const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}   # swee
 const UNBLOCKABLE := {"au/knight_overhead": true}
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
+## The moves made from scratch (MoveBook), for a man with a one-handed weapon: his stance, his guard
+## with a shield and without, his light blows and his heavy one, and how he takes a blow.
+const FORGED := {"idle": "fm/sword_guard", "guard": "fm/sword_parry", "shield_guard": "fm/shield_up",
+	"light": ["fm/sword_cut_side", "fm/sword_cut_back", "fm/sword_thrust"], "heavy": ["fm/sword_cut_high"],
+	"hit": "fm/hit_body", "hit_head": "fm/hit_head"}
 const OFF_HAND := {"halberd": 0.55, "bill": 0.55, "poleaxe": 0.55, "staff": 0.5, "fork": 0.5, "greatsword": -0.14, "longsword": -0.14, "estoc": -0.14}
 
 # the blow
@@ -140,6 +145,7 @@ var model: Node3D
 var skel: Skeleton3D
 var ap: AnimationPlayer
 var sword: Sword
+var forged := false            # he fights with the moves made from scratch (FORGED): a one-handed weapon
 var sweep: BladeSweep
 var shield_model: ShieldModel
 var glint: OmniLight3D
@@ -553,6 +559,7 @@ func _ready() -> void:
 	_read_kind()
 	pace = randf_range(0.9, 1.1) * float(T.pace)
 	fighter_ready()
+	_take_forged_moves()
 	_build_body(float(T.get("scale", 1.0)))
 	_arm(_weapon_model())
 	_add_hit_zones()
@@ -599,8 +606,23 @@ func _weapon_model() -> String:
 	return str(weapon_def.get("model", rig.get("model", T.weapon)))
 
 
-## His body: a capsule to collide with, the rigged model, the block body over it in his colours, and
-## his armour (his kind's gear, or what his kit puts on him).
+## A man with a one-handed weapon fights with the moves made from scratch; two-handed weapons keep
+## the old clips until their own set is made.
+func _take_forged_moves() -> void:
+	var weapon := _weapon_model()
+	forged = not (weapon in TWO_HANDED or OFF_HAND.has(weapon))
+	if not forged:
+		return
+	T["idle"] = FORGED.idle
+	T["guard"] = FORGED.guard
+	T["light"] = FORGED.light
+	if not (T.heavy as Array).is_empty():
+		T["heavy"] = FORGED.heavy
+
+
+## His body: a capsule to collide with, the rigged model, the forged body on it with his hair unless
+## a helm or coif covers it, and his armour (his kind's gear, or what his kit puts on him), which is
+## still the block pieces until the forged wardrobe replaces them.
 func _build_body(sc: float) -> void:
 	add_collider(0.34 * sc, 1.8 * sc)
 	var built := CharacterModel.build(str(T.outfit))
@@ -610,15 +632,9 @@ func _build_body(sc: float) -> void:
 	model.rotation.y = PI  # the models face +Z, we face -Z
 	model.scale = Vector3.ONE * sc
 	add_child(model)
-	# the block art style: a block body on the skeleton, coloured for the type
-	Blocky.hide_skins(model)
-	var look: Dictionary = (Blocky.LOOKS.get(kind, Blocky.LOOKS.levy) as Dictionary).duplicate()
-	if shirt.a > 0.0:
-		look["shirt"] = shirt
-		if kind != "thrall":
-			look["sleeve"] = shirt.darkened(0.12)
-	look["helmet"] = T.has("gear") or Armour.covers_head(kit)
-	Blocky.body(skel, look)
+	WornMesh.on(skel, "body")
+	if not (T.has("gear") or Armour.covers_head(kit)):
+		WornMesh.on(skel, "hair_short")
 	if T.has("gear"):
 		Armour.dress(skel, T.gear)
 	elif not kit.is_empty():
@@ -702,9 +718,13 @@ func harden(rank: String) -> void:
 	stamina = max_stamina
 
 
-## The weapon sits at one fixed angle in the hand, the angle that faces its edge forward in this
-## stance (worked out by tools/author_anims.gd); the wrist in each attack does the rest.
+## The weapon sits at one fixed angle in the hand: for the moves made from scratch, the seat they
+## were solved round (PoseRig); for the old clips, the angle that faces its edge forward in this
+## stance (worked out by tools/author_anims.gd).
 func _orient_weapon() -> void:
+	if forged:
+		sword.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)
+		return
 	var sp: float = GripRig.spins().get(idle_anim, 0.0)
 	sword.basis = Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sp)
 
@@ -780,7 +800,7 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	if last_hit_power >= poise and (heavy or poise <= 0.0):
 		_abort_attack()
 		_set_state("hurt")
-		_play("mx/hit_gut", 0.08, 1.3)
+		_play(_hit_anim(zone), 0.08, 1.3)
 		next_attack = now() + randf_range(0.6, 1.2)
 		return
 	# a light blow: flinch without losing the thread (an attack in progress keeps going)
@@ -818,7 +838,7 @@ func on_staggered(_t: float) -> void:
 		return
 	_abort_attack()
 	_set_state("hurt")
-	_play("mx/hit_gut", 0.08, 1.2)
+	_play(_hit_anim(), 0.08, 1.2)
 
 
 func weapon_weight() -> float:
@@ -902,7 +922,16 @@ func on_shield_split() -> void:
 
 ## The sword-and-shield guard with a shield on his arm, his own kind's without.
 func _guard_anim() -> String:
+	if forged:
+		return str(FORGED.shield_guard if shield_model else FORGED.guard)
 	return SHIELD_GUARD if shield_model else str(T.guard)
+
+
+## The clip of a blow taken: where it landed, for the moves made from scratch.
+func _hit_anim(zone := "") -> String:
+	if not forged:
+		return "mx/hit_gut"
+	return str(FORGED.hit_head if zone == "head" else FORGED.hit)
 
 
 func on_stumble(t: float, push: Vector3) -> void:
@@ -922,7 +951,7 @@ func on_death(killer: Fighter) -> void:
 	collision_mask = LAYER_WORLD
 	voice("death")
 	# stagger a beat on the killing blow, then the body goes slack
-	_play("mx/hit_gut", 0.06, 1.0)
+	_play(_hit_anim(), 0.06, 1.0)
 	get_tree().create_timer(0.6).timeout.connect(func() -> void:
 		if is_instance_valid(self):
 			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
@@ -1078,6 +1107,8 @@ func _face(dir: Vector3, dt: float, rate: float) -> void:
 ## The authored move he is swinging (AuthoredMoves.MOVES), or {} if none is playing.
 func _move_playing() -> Dictionary:
 	var cur := String(ap.current_animation)
+	if cur.begins_with("fm/"):
+		return MoveBook.MOVES.get(cur.substr(3), {})
 	return AuthoredMoves.MOVES.get(cur.substr(3), {}) if cur.begins_with("au/") else {}
 
 

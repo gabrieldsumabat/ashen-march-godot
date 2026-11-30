@@ -3,6 +3,11 @@ extends RefCounted
 ## Low-poly armour built in code and hung on the skeleton's bones, so it moves and falls with the
 ## body. Shapes are kept simple and chunky to match the Valheim-like look.
 
+## The block pieces were sized for the block head, which stood taller on its bone than the forged
+## head does: head pieces sit this much lower until the forged wardrobe replaces them.
+const HEAD_DROP := Vector3(0, -0.07, 0)
+
+
 static func dress(skel: Skeleton3D, kind: String) -> void:
 	var iron := Sword.crunchy(Color(0.36, 0.35, 0.33), 16, 0.6, 1.0)
 	iron.metallic = 0.55
@@ -15,7 +20,7 @@ static func dress(skel: Skeleton3D, kind: String) -> void:
 	# block style: every piece is a box placed in body terms (x right, y up, z forward), sized to
 	# sit over the block body (head cube 0.24 x 0.26, centred 0.11 above the head bone)
 	var B := func(bone: String, size: Vector3, mat: Material, at: Vector3) -> void:
-		Blocky.box_on(skel, bone, size, mat, at)
+		Blocky.box_on(skel, bone, size, mat, at + (HEAD_DROP if bone == "Head" else Vector3.ZERO))
 	match kind:
 		"halberdier":
 			# kettle hat: a flat iron cap and a wide brim
@@ -62,7 +67,7 @@ static func from_kit(skel: Skeleton3D, kit: Dictionary) -> void:
 	var leather := Sword.crunchy(Color(0.3, 0.21, 0.14))
 	var padding := Sword.crunchy(Color(0.62, 0.56, 0.44))
 	var B := func(bone: String, size: Vector3, mat: Material, at: Vector3) -> void:
-		Blocky.box_on(skel, bone, size, mat, at)
+		Blocky.box_on(skel, bone, size, mat, at + (HEAD_DROP if bone == "Head" else Vector3.ZERO))
 	match _id(kit, "head"):
 		"coif":
 			B.call("Head", Vector3(0.29, 0.08, 0.29), padding, Vector3(0, 0.26, -0.01))
