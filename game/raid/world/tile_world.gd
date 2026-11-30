@@ -1,11 +1,14 @@
 class_name TileWorld
 extends RefCounted
-## Builds a raid map in 3D from its tile layout, as the browser version drew it: photographed
+## Builds a raid map in 3D. A tile map is drawn as the browser version drew it: photographed
 ## ground blended tile by tile, walls of rubble or timber-framed daub, thatched roofs on whole
 ## houses and charred rafters on burnt ones, shuttered windows, doors thrown back or lying in
 ## the dirt, the mill pond, every prop and container, the forest, and far hills for a horizon.
+## A village (a map with one: MapDb.village) keeps the ground, the water, the containers, the
+## forest beyond its edge and the hills, but its buildings, trees, fences and props are the
+## forged ones stood up where its plan has them (VillageDress), with their own true walls to
+## stop a man and doors that open.
 
-const T := TileLayout.TILE
 const EDGE_BAND := 26.0
 const GROUND_HALF := 420.0
 const WALL_COLLIDE_HEIGHT := 5.0
@@ -19,6 +22,8 @@ var batch := MeshKit.Batch.new()
 var solid: StaticBody3D
 var flames: Array = []    # [Vector3, size]
 var hills: MeshInstance3D
+var T := TileLayout.TILE  # the layout's own tile, metres
+var dress: VillageDress   # the forged village, if the map is one
 
 
 static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: RandomNumberGenerator) -> TileWorld:
@@ -27,16 +32,25 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	w.layout = layout
 	w.map = map
 	w.rng = rng
+	w.T = layout.tile
 	w.solid = StaticBody3D.new()
 	scene.add_child(w.solid)
-	w._mark_roofs()
-	w._ground()
-	w._walls()
-	w._buildings()
+	var village := MapDb.village(str(map.get("village", "")))
+	if village:
+		w.roofed = layout.data.get("roofed", {})
+		w._ground()
+		w.dress = VillageDress.build(scene, village, true, true)
+		w._collide_deep_water()
+	else:
+		w._mark_roofs()
+		w._ground()
+		w._walls()
+		w._buildings()
 	w._water()
 	w._props()
 	w._containers()
 	var plants := Plants.new(scene, layout, rng)
+	plants.forged = village != null
 	var trees: Array = layout.data.get("env", {}).get("trees", [])
 	if trees.size() == 3:
 		plants.weights = Vector3(trees[0], trees[1], trees[2])
@@ -113,16 +127,18 @@ func _ground() -> void:
 			shade.set_pixel(x, y, c)
 	for f in layout.data.get("fires", []):
 		var ft := Vector2(float(f.x), float(f.y))
-		for y in range(int(ft.y) - 3, int(ft.y) + 4):
-			for x in range(int(ft.x) - 3, int(ft.x) + 4):
+		var glow := 6.0 / T   # a fire lights the ground six metres round, in tiles
+		for y in range(int(ft.y - glow), int(ft.y + glow) + 1):
+			for x in range(int(ft.x - glow), int(ft.x + glow) + 1):
 				if x < 0 or y < 0 or x >= w or y >= h:
 					continue
-				var k := clampf(1.0 - Vector2(x + 0.5, y + 0.5).distance_to(ft) / 3.0, 0.0, 1.0) * 0.34
+				var k := clampf(1.0 - Vector2(x + 0.5, y + 0.5).distance_to(ft) / glow, 0.0, 1.0) * 0.34
 				var c := shade.get_pixel(x, y)
 				shade.set_pixel(x, y, Color(c.r + k * 0.5, c.g + k * 0.38, c.b + k * 0.2))
 	_blur(shade)
-	shade.resize(w * 4, h * 4, Image.INTERPOLATE_BILINEAR)
+	shade.resize(mini(w * 4, 2048), mini(h * 4, 2048), Image.INTERPOLATE_BILINEAR)
 	var mat := WorldTex.ground_material(ImageTexture.create_from_image(index), ImageTexture.create_from_image(shade), Vector2(w, h))
+	mat.set_shader_parameter("tile_size", T)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(GROUND_HALF * 2.0, GROUND_HALF * 2.0)
 	var mi := MeshInstance3D.new()
@@ -206,6 +222,26 @@ func _wall_multimesh(kind: String, entries: Array) -> void:
 	mmi.multimesh = mm
 	mmi.material_override = WorldTex.wall(kind)
 	scene.add_child(mmi)
+
+
+## A village's walls stop a man themselves; its deep water still needs something to.
+func _collide_deep_water() -> void:
+	for y in layout.height:
+		var run_start := -1
+		for x in layout.width + 1:
+			var deep := x < layout.width and layout.kind(Vector2i(x, y)) == TileLayout.DEEP
+			if deep and run_start < 0:
+				run_start = x
+			elif not deep and run_start >= 0:
+				var a := _at(Vector2i(run_start, y))
+				var b := _at(Vector2i(x - 1, y))
+				var cs := CollisionShape3D.new()
+				var box := BoxShape3D.new()
+				box.size = Vector3((x - run_start) * T, WALL_COLLIDE_HEIGHT, T)
+				cs.shape = box
+				cs.position = Vector3((a.x + b.x) * 0.5, WALL_COLLIDE_HEIGHT * 0.5, a.z)
+				solid.add_child(cs)
+				run_start = -1
 
 
 ## Walls, deep water and the forest keep you out, as they keep out everyone who walks the map.
@@ -372,8 +408,9 @@ func _water() -> void:
 				continue
 			var p := _at(Vector2i(x, y), 0.05)
 			var c := Color(0.4, 0.55, 0.6) if k == TileLayout.DEEP else Color.WHITE
-			var ids := [g.vertex(p + Vector3(-1, 0, -1), Vector3.UP, Vector2(0, 0), c), g.vertex(p + Vector3(1, 0, -1), Vector3.UP, Vector2(1, 0), c),
-				g.vertex(p + Vector3(1, 0, 1), Vector3.UP, Vector2(1, 1), c), g.vertex(p + Vector3(-1, 0, 1), Vector3.UP, Vector2(0, 1), c)]
+			var r := T / 2.0
+			var ids := [g.vertex(p + Vector3(-r, 0, -r), Vector3.UP, Vector2(0, 0), c), g.vertex(p + Vector3(r, 0, -r), Vector3.UP, Vector2(1, 0), c),
+				g.vertex(p + Vector3(r, 0, r), Vector3.UP, Vector2(1, 1), c), g.vertex(p + Vector3(-r, 0, r), Vector3.UP, Vector2(0, 1), c)]
 			g.quad(ids[0], ids[1], ids[2], ids[3])
 	if g.verts.is_empty():
 		return

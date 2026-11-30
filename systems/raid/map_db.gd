@@ -1,9 +1,11 @@
 class_name MapDb
 extends RefCounted
-## The maps. Their layout is static: a map with a "layout" is the browser version's tile map
-## (data/maps/<id>.json, read by TileLayout), and LayoutPlaces fills in its buildings,
-## containers, zones and anchors from it. Its entry here adds what a layout cannot say, with
-## positions given in tiles ("at"): the ways in and out and their rules, locked rooms, quest
+## The maps. Their layout is static. A map with a "village" is a village laid out off any grid
+## (data/villages/<id>.json, read by VillagePlan): VillagePlaces fills in its buildings,
+## containers, zones and anchors, and VillageGrid draws the grid its paths and sight are worked
+## out on. A map with a "layout" is the browser version's tile map (data/maps/<id>.json, read by
+## TileLayout), filled in by LayoutPlaces, with positions given in tiles ("at"). A map's entry
+## here adds what neither can say: the ways in and out and their rules, locked places, quest
 ## items, the traders held captive there (only traders are ever held), and the boss, and what kind
 ## of place each zone is ("zone_places", for what its containers hold: LootTables.PLACES). What the
 ## containers hold is rolled fresh for every raid.
@@ -24,33 +26,30 @@ extends RefCounted
 
 const MAPS := {
 	"dunmere": {
-		"name": "Dunmere", "sub": "the burned village", "tier": 1, "minutes": 18, "built": true, "layout": "dunmere",
+		"name": "Dunmere", "sub": "the burned village", "tier": 1, "minutes": 18, "built": true, "village": "dunmere",
 		"blurb": "The village your company fled into. Bandits strip it house by house; the Host's tithe-takers camp in the east wood.",
 		"presence": {"host": 0.55, "bandits": 0.7, "order": 0.0, "mamluks": 0.0},
 		"church_sides_from": 5,
 		"starts": [
-			{"id": "south_ford", "name": "The South Ford", "at": Vector2i(60, 113)},
-			{"id": "charcoal_trail", "name": "The Charcoal Trail", "at": Vector2i(6, 70)},
-			{"id": "mill_road", "name": "The Mill Road", "at": Vector2i(113, 70)},
+			{"id": "south_ford", "name": "The South Ford"},
+			{"id": "charcoal_trail", "name": "The Charcoal Trail"},
+			{"id": "mill_road", "name": "The Mill Road"},
 		],
 		"exits": [
-			{"id": "old_road", "name": "The Old Road", "at": Vector2i(60, 6), "rule": "boss_road"},
-			{"id": "south_ford", "name": "The South Ford", "at": Vector2i(60, 113), "rule": "road"},
-			{"id": "charcoal_trail", "name": "The Charcoal Trail", "at": Vector2i(6, 70), "rule": "road"},
-			{"id": "mill_road", "name": "The Mill Road", "at": Vector2i(113, 70), "rule": "road"},
-			{"id": "ferry", "name": "The Ferryman", "at": Vector2i(108, 97), "rule": "toll", "cost": 30},
-			{"id": "undercroft_tunnel", "name": "The Undercroft Tunnel", "at": Vector2i(15, 90), "rule": "key", "key": "undercroft_key"},
-			{"id": "drovers_gate", "name": "The Drovers' Gate", "at": Vector2i(28, 4), "rule": "dusk"},
-			{"id": "mill_race", "name": "The Mill Race", "at": Vector2i(82, 104), "rule": "no_heavy"},
+			{"id": "old_road", "name": "The Old Road", "rule": "boss_road"},
+			{"id": "south_ford", "name": "The South Ford", "rule": "road"},
+			{"id": "charcoal_trail", "name": "The Charcoal Trail", "rule": "road"},
+			{"id": "mill_road", "name": "The Mill Road", "rule": "road"},
+			{"id": "ferry", "name": "The Ferryman", "rule": "toll", "cost": 30},
+			{"id": "undercroft_tunnel", "name": "The Undercroft Tunnel", "rule": "key", "key": "undercroft_key"},
+			{"id": "drovers_gate", "name": "The Drovers' Gate", "rule": "dusk"},
+			{"id": "mill_race", "name": "The Mill Race", "rule": "no_heavy"},
 		],
-		"tracks": [[Vector2i(28, 4), Vector2i(28, 14), Vector2i(34, 18), Vector2i(34, 30)]],
-		"zone_ids": {"reeve": "reeve_hall", "chapel": "church", "barn": "tithe_barn", "westcamp": "west_camp", "eastcamp": "east_camp"},
 		"zone_places": {"reeve_hall": "hall", "tithe_barn": "barn", "west_camp": "camp", "east_camp": "camp"},
-		"rooms": [{"id": "strongroom", "rect": Rect2i(63, 23, 4, 10)}],
 		"locks": {"strongroom": "reeve_key", "undercroft": "undercroft_key"},
 		"extras": {"strongroom_coffer": ["company_colours"], "church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"], "smithy_toolbox": ["tongs"], "wild_courier": ["route_map"]},
-		"captives": [{"id": "osric", "name": "Osric the smith", "at": Vector2i(36, 77)}],
-		"boss": {"id": "black_tom", "at": Vector2i(55, 27)},
+		"captives": [{"id": "osric", "name": "Osric the smith"}],
+		"boss": {"id": "black_tom"},
 	},
 	"abbey": {
 		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "opens_with_cart": 1, "half_size": 70.0,
@@ -149,20 +148,36 @@ static func opened_by_cart(stage: int) -> Array[String]:
 
 static var _built := {}
 static var _layouts := {}
+static var _villages := {}
 
 
 static func get_map(map_id: String) -> Dictionary:
 	var entry: Dictionary = MAPS.get(map_id, {})
-	if not entry.has("layout"):
+	if not (entry.has("layout") or entry.has("village")):
 		return entry
 	if not _built.has(map_id):
-		_built[map_id] = LayoutPlaces.build(layout(map_id), entry)
+		_built[map_id] = VillagePlaces.build(village(map_id), layout(map_id), entry) if entry.has("village") else LayoutPlaces.build(layout(map_id), entry)
 	return _built[map_id]
 
 
-## The tile map the game plays on: the browser version's, with this map's own tracks cut.
+## The village a map is laid out as, or null if it is a tile map or not laid out at all.
+static func village(map_id: String) -> VillagePlan:
+	var entry: Dictionary = MAPS.get(map_id, {})
+	if not entry.has("village"):
+		return null
+	if not _villages.has(map_id):
+		_villages[map_id] = VillagePlan.load_plan(str(entry.village))
+	return _villages[map_id]
+
+
+## The grid the game works paths, sight and sound out on: drawn from the map's village, or the
+## browser version's tile map with this map's own tracks cut.
 static func layout(map_id: String) -> TileLayout:
 	var entry: Dictionary = MAPS.get(map_id, {})
+	if entry.has("village"):
+		if not _layouts.has(map_id):
+			_layouts[map_id] = VillageGrid.build(village(map_id))
+		return _layouts[map_id]
 	if not entry.has("layout"):
 		return null
 	if not _layouts.has(map_id):

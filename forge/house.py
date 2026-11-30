@@ -1230,7 +1230,13 @@ HOUSES.update({"burnt_" + name: burnt(HOUSES[name]) for name in list(HOUSES)})
 
 def main(out_dir, names):
     os.makedirs(out_dir, exist_ok=True)
-    sizes = {name: {"length": plan.length, "width": plan.width, "height": plan.plinth + plan.storey, "burnt": plan.burnt} for name, plan in HOUSES.items()}
+    sizes = {}
+    for name, plan in HOUSES.items():   # each wall is told as it is built: from its left end as you face it from outside
+        sizes[name] = {
+            "length": plan.length, "width": plan.width, "height": plan.plinth + plan.storey, "burnt": plan.burnt,
+            "stone": plan.walls == "stone", "thick": STONE if plan.walls == "stone" else WALL, "roofed": not plan.burnt, "chimney": plan.chimney,
+            "openings": {side: [[o[0], o[1], o[2]] for o in getattr(plan, side)] for side in ("front", "back", "left", "right")},
+        }
     with open(os.path.join(out_dir, "pieces.json"), "w", encoding="utf-8") as book:   # what a layout needs to know of each piece
         json.dump(sizes, book, indent="	")
     if names == ["sizes"]:

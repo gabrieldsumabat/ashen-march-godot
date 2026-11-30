@@ -3,180 +3,1252 @@
 		"length": 7.2,
 		"width": 4.8,
 		"height": 2.6,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"door",
+					2.3,
+					0.95
+				],
+				[
+					"window",
+					5.2,
+					0.7
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.0,
+					0.7
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.4,
+					0.6
+				]
+			]
+		}
 	},
 	"hovel": {
 		"length": 5.4,
 		"width": 4.2,
 		"height": 2.5,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.6,
+					0.9
+				],
+				[
+					"window",
+					3.9,
+					0.6
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.1,
+					0.55
+				]
+			]
+		}
 	},
 	"longhouse": {
 		"length": 10.6,
 		"width": 5.4,
 		"height": 2.7,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"window",
+					1.5,
+					0.7
+				],
+				[
+					"door",
+					3.6,
+					1.0
+				],
+				[
+					"window",
+					6.4,
+					0.7
+				],
+				[
+					"window",
+					8.9,
+					0.7
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.2,
+					0.7
+				],
+				[
+					"door",
+					6.6,
+					0.95
+				],
+				[
+					"window",
+					8.8,
+					0.7
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.7,
+					0.6
+				]
+			]
+		}
 	},
 	"barn": {
 		"length": 11.0,
 		"width": 7.0,
 		"height": 3.35,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"gate",
+					5.5,
+					2.6
+				]
+			],
+			"back": [
+				[
+					"door",
+					8.8,
+					0.95
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"stables": {
 		"length": 12.4,
 		"width": 5.6,
 		"height": 2.85,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"bay",
+					1.9,
+					2.2
+				],
+				[
+					"bay",
+					5.0,
+					2.2
+				],
+				[
+					"bay",
+					8.1,
+					2.2
+				],
+				[
+					"door",
+					10.9,
+					1.0
+				]
+			],
+			"back": [
+				[
+					"window",
+					3.0,
+					0.6
+				],
+				[
+					"window",
+					9.0,
+					0.6
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"store": {
 		"length": 8.4,
 		"width": 5.2,
 		"height": 2.75,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					4.2,
+					1.1
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.0,
+					0.5
+				],
+				[
+					"window",
+					6.4,
+					0.5
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"kennels": {
 		"length": 6.6,
 		"width": 4.4,
 		"height": 2.4,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.3,
+					0.9
+				],
+				[
+					"bay",
+					4.3,
+					2.4
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": []
+		}
 	},
 	"boathouse": {
 		"length": 7.6,
 		"width": 6.0,
 		"height": 2.95,
-		"burnt": false
+		"burnt": false,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.5,
+					0.95
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": [
+				[
+					"bay",
+					3.0,
+					3.4
+				]
+			]
+		}
 	},
 	"stone_house": {
 		"length": 8.0,
 		"width": 5.6,
 		"height": 3.09,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"door",
+					2.4,
+					1.0
+				],
+				[
+					"window",
+					5.6,
+					0.55
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.0,
+					0.55
+				],
+				[
+					"window",
+					6.0,
+					0.55
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.8,
+					0.5
+				]
+			]
+		}
 	},
 	"chapel": {
 		"length": 12.0,
 		"width": 6.4,
 		"height": 4.49,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"window",
+					2.0,
+					0.55
+				],
+				[
+					"window",
+					5.0,
+					0.55
+				],
+				[
+					"window",
+					8.0,
+					0.55
+				],
+				[
+					"door",
+					10.3,
+					1.2
+				]
+			],
+			"back": [
+				[
+					"window",
+					1.7,
+					0.55
+				],
+				[
+					"window",
+					4.6,
+					0.55
+				],
+				[
+					"window",
+					7.5,
+					0.55
+				],
+				[
+					"window",
+					10.4,
+					0.55
+				]
+			],
+			"left": [
+				[
+					"window",
+					3.2,
+					0.95
+				]
+			],
+			"right": []
+		}
 	},
 	"hall": {
 		"length": 14.0,
 		"width": 7.6,
 		"height": 4.19,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"window",
+					2.0,
+					0.6
+				],
+				[
+					"door",
+					5.0,
+					1.5
+				],
+				[
+					"window",
+					8.5,
+					0.6
+				],
+				[
+					"window",
+					11.5,
+					0.6
+				]
+			],
+			"back": [
+				[
+					"window",
+					3.0,
+					0.6
+				],
+				[
+					"window",
+					7.0,
+					0.6
+				],
+				[
+					"window",
+					11.0,
+					0.6
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					3.8,
+					0.8
+				]
+			]
+		}
 	},
 	"smithy": {
 		"length": 7.6,
 		"width": 5.6,
 		"height": 3.29,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"arch",
+					2.7,
+					3.0
+				],
+				[
+					"window",
+					6.3,
+					0.5
+				]
+			],
+			"back": [
+				[
+					"door",
+					5.6,
+					1.0
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"mill": {
 		"length": 7.2,
 		"width": 6.0,
 		"height": 4.79,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.8,
+					1.0
+				],
+				[
+					"window",
+					5.0,
+					0.5
+				]
+			],
+			"back": [
+				[
+					"window",
+					3.6,
+					0.5
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"tower": {
 		"length": 7.0,
 		"width": 7.0,
 		"height": 9.19,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"slit",
+					1.5,
+					0.14
+				],
+				[
+					"door",
+					3.5,
+					1.1
+				],
+				[
+					"slit",
+					5.5,
+					0.14
+				]
+			],
+			"back": [
+				[
+					"slit",
+					2.2,
+					0.14
+				],
+				[
+					"slit",
+					4.8,
+					0.14
+				]
+			],
+			"left": [
+				[
+					"slit",
+					3.5,
+					0.14
+				]
+			],
+			"right": [
+				[
+					"slit",
+					2.2,
+					0.14
+				],
+				[
+					"slit",
+					4.8,
+					0.14
+				]
+			]
+		}
 	},
 	"gatehouse": {
 		"length": 8.0,
 		"width": 6.0,
 		"height": 6.79,
-		"burnt": false
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"slit",
+					1.2,
+					0.14
+				],
+				[
+					"gate",
+					4.0,
+					3.0
+				],
+				[
+					"slit",
+					6.8,
+					0.14
+				]
+			],
+			"back": [
+				[
+					"arch",
+					4.0,
+					3.0
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_cottage": {
 		"length": 7.2,
 		"width": 4.8,
 		"height": 2.6,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"door",
+					2.3,
+					0.95
+				],
+				[
+					"window",
+					5.2,
+					0.7
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.0,
+					0.7
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.4,
+					0.6
+				]
+			]
+		}
 	},
 	"burnt_hovel": {
 		"length": 5.4,
 		"width": 4.2,
 		"height": 2.5,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.6,
+					0.9
+				],
+				[
+					"window",
+					3.9,
+					0.6
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.1,
+					0.55
+				]
+			]
+		}
 	},
 	"burnt_longhouse": {
 		"length": 10.6,
 		"width": 5.4,
 		"height": 2.7,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"window",
+					1.5,
+					0.7
+				],
+				[
+					"door",
+					3.6,
+					1.0
+				],
+				[
+					"window",
+					6.4,
+					0.7
+				],
+				[
+					"window",
+					8.9,
+					0.7
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.2,
+					0.7
+				],
+				[
+					"door",
+					6.6,
+					0.95
+				],
+				[
+					"window",
+					8.8,
+					0.7
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.7,
+					0.6
+				]
+			]
+		}
 	},
 	"burnt_barn": {
 		"length": 11.0,
 		"width": 7.0,
 		"height": 3.35,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"gate",
+					5.5,
+					2.6
+				]
+			],
+			"back": [
+				[
+					"door",
+					8.8,
+					0.95
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_stables": {
 		"length": 12.4,
 		"width": 5.6,
 		"height": 2.85,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"bay",
+					1.9,
+					2.2
+				],
+				[
+					"bay",
+					5.0,
+					2.2
+				],
+				[
+					"bay",
+					8.1,
+					2.2
+				],
+				[
+					"door",
+					10.9,
+					1.0
+				]
+			],
+			"back": [
+				[
+					"window",
+					3.0,
+					0.6
+				],
+				[
+					"window",
+					9.0,
+					0.6
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_store": {
 		"length": 8.4,
 		"width": 5.2,
 		"height": 2.75,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					4.2,
+					1.1
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.0,
+					0.5
+				],
+				[
+					"window",
+					6.4,
+					0.5
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_kennels": {
 		"length": 6.6,
 		"width": 4.4,
 		"height": 2.4,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.3,
+					0.9
+				],
+				[
+					"bay",
+					4.3,
+					2.4
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_boathouse": {
 		"length": 7.6,
 		"width": 6.0,
 		"height": 2.95,
-		"burnt": true
+		"burnt": true,
+		"stone": false,
+		"thick": 0.16,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.5,
+					0.95
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": [
+				[
+					"bay",
+					3.0,
+					3.4
+				]
+			]
+		}
 	},
 	"burnt_stone_house": {
 		"length": 8.0,
 		"width": 5.6,
 		"height": 3.09,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"door",
+					2.4,
+					1.0
+				],
+				[
+					"window",
+					5.6,
+					0.55
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.0,
+					0.55
+				],
+				[
+					"window",
+					6.0,
+					0.55
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					2.8,
+					0.5
+				]
+			]
+		}
 	},
 	"burnt_chapel": {
 		"length": 12.0,
 		"width": 6.4,
 		"height": 4.49,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"window",
+					2.0,
+					0.55
+				],
+				[
+					"window",
+					5.0,
+					0.55
+				],
+				[
+					"window",
+					8.0,
+					0.55
+				],
+				[
+					"door",
+					10.3,
+					1.2
+				]
+			],
+			"back": [
+				[
+					"window",
+					1.7,
+					0.55
+				],
+				[
+					"window",
+					4.6,
+					0.55
+				],
+				[
+					"window",
+					7.5,
+					0.55
+				],
+				[
+					"window",
+					10.4,
+					0.55
+				]
+			],
+			"left": [
+				[
+					"window",
+					3.2,
+					0.95
+				]
+			],
+			"right": []
+		}
 	},
 	"burnt_hall": {
 		"length": 14.0,
 		"width": 7.6,
 		"height": 4.19,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"window",
+					2.0,
+					0.6
+				],
+				[
+					"door",
+					5.0,
+					1.5
+				],
+				[
+					"window",
+					8.5,
+					0.6
+				],
+				[
+					"window",
+					11.5,
+					0.6
+				]
+			],
+			"back": [
+				[
+					"window",
+					3.0,
+					0.6
+				],
+				[
+					"window",
+					7.0,
+					0.6
+				],
+				[
+					"window",
+					11.0,
+					0.6
+				]
+			],
+			"left": [],
+			"right": [
+				[
+					"window",
+					3.8,
+					0.8
+				]
+			]
+		}
 	},
 	"burnt_smithy": {
 		"length": 7.6,
 		"width": 5.6,
 		"height": 3.29,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": true,
+		"openings": {
+			"front": [
+				[
+					"arch",
+					2.7,
+					3.0
+				],
+				[
+					"window",
+					6.3,
+					0.5
+				]
+			],
+			"back": [
+				[
+					"door",
+					5.6,
+					1.0
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_mill": {
 		"length": 7.2,
 		"width": 6.0,
 		"height": 4.79,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"door",
+					1.8,
+					1.0
+				],
+				[
+					"window",
+					5.0,
+					0.5
+				]
+			],
+			"back": [
+				[
+					"window",
+					3.6,
+					0.5
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	},
 	"burnt_tower": {
 		"length": 7.0,
 		"width": 7.0,
 		"height": 9.19,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"slit",
+					1.5,
+					0.14
+				],
+				[
+					"door",
+					3.5,
+					1.1
+				],
+				[
+					"slit",
+					5.5,
+					0.14
+				]
+			],
+			"back": [
+				[
+					"slit",
+					2.2,
+					0.14
+				],
+				[
+					"slit",
+					4.8,
+					0.14
+				]
+			],
+			"left": [
+				[
+					"slit",
+					3.5,
+					0.14
+				]
+			],
+			"right": [
+				[
+					"slit",
+					2.2,
+					0.14
+				],
+				[
+					"slit",
+					4.8,
+					0.14
+				]
+			]
+		}
 	},
 	"burnt_gatehouse": {
 		"length": 8.0,
 		"width": 6.0,
 		"height": 6.79,
-		"burnt": true
+		"burnt": true,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": false,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"slit",
+					1.2,
+					0.14
+				],
+				[
+					"gate",
+					4.0,
+					3.0
+				],
+				[
+					"slit",
+					6.8,
+					0.14
+				]
+			],
+			"back": [
+				[
+					"arch",
+					4.0,
+					3.0
+				]
+			],
+			"left": [],
+			"right": []
+		}
 	}
 }

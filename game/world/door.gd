@@ -48,6 +48,11 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## The middle of the leaf, where a hand would go to it.
+func middle() -> Vector3:
+	return block.get_child(0).global_position if block else global_position
+
+
 ## The door a thing that was hit belongs to (its block was hit), or null.
 static func of(hit: Object) -> Door:
 	return (hit as Node).get_parent() as Door if hit is AnimatableBody3D else null

@@ -1,8 +1,10 @@
 class_name TileLayout
 extends RefCounted
-## A map's fixed layout as a grid of 2 m tiles, laid out in the browser version and exported to
-## data/maps/<id>.json. World positions are metres with the map's centre at the origin; +y on a
-## Vector2 is south (the world's +z).
+## A map's ground as a grid of tiles: what a raider's path, his sight and a sound are worked out
+## on. Either the browser version's layout of 2 m tiles (data/maps/<id>.json), or a fine grid
+## drawn from a village that stands on no grid at all (VillageGrid), where the grid is only a
+## picture of the real walls for finding a way round them. World positions are metres with the
+## map's centre at the origin; +y on a Vector2 is south (the world's +z).
 
 const TILE := 2.0
 
@@ -31,6 +33,7 @@ const HUSHES := [false, false, false, false, true, true, false, false, false, fa
 const SPEED := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.6, 0.9, 1.0, 1.0, 0.72, 1.0, 1.0, 0.8, 1.0]
 
 var map_id := ""
+var tile := TILE           # this grid's own tile, metres
 var width := 0
 var height := 0
 var tiles := PackedByteArray()
@@ -59,6 +62,23 @@ static func load_map(id: String) -> TileLayout:
 	return layout
 
 
+## A grid made rather than read: square, of a given tile, every tile grass, to be drawn on (put).
+static func blank(id: String, side: int, tile_size: float) -> TileLayout:
+	var layout := TileLayout.new()
+	layout.map_id = id
+	layout.tile = tile_size
+	layout.width = side
+	layout.height = side
+	layout.tiles.resize(side * side)
+	return layout
+
+
+func put(t: Vector2i, of_kind: int) -> void:
+	if inside(t):
+		tiles[t.x + t.y * width] = of_kind
+		_astar = null
+
+
 func _read(id: String, d: Dictionary) -> void:
 	map_id = id
 	data = d
@@ -75,12 +95,12 @@ func _read(id: String, d: Dictionary) -> void:
 # ------------------------------------------------------------------ positions
 
 func half_size() -> float:
-	return width * TILE * 0.5
+	return width * tile * 0.5
 
 
 ## Tile units (a tile's centre is its index + 0.5) to world metres.
 func to_world(tile_units: Vector2) -> Vector2:
-	return Vector2((tile_units.x - width * 0.5) * TILE, (tile_units.y - height * 0.5) * TILE)
+	return Vector2((tile_units.x - width * 0.5) * tile, (tile_units.y - height * 0.5) * tile)
 
 
 func tile_centre(t: Vector2i) -> Vector2:
@@ -88,7 +108,7 @@ func tile_centre(t: Vector2i) -> Vector2:
 
 
 func to_tile(p: Vector2) -> Vector2i:
-	return Vector2i(floori(p.x / TILE + width * 0.5), floori(p.y / TILE + height * 0.5))
+	return Vector2i(floori(p.x / tile + width * 0.5), floori(p.y / tile + height * 0.5))
 
 
 func inside(t: Vector2i) -> bool:
@@ -125,7 +145,7 @@ func nearest_walkable(p: Vector2, max_tiles := 6) -> Vector2:
 	var t := to_tile(p)
 	if not solid(t):
 		return p
-	for r in range(1, max_tiles + 1):
+	for r in range(1, roundi(max_tiles * TILE / tile) + 1):   # as far in metres, whatever the tile
 		var best := Vector2(INF, INF)
 		for y in range(t.y - r, t.y + r + 1):
 			for x in range(t.x - r, t.x + r + 1):
@@ -154,7 +174,7 @@ func hushed(a: Vector2, b: Vector2) -> bool:
 func _crosses(a: Vector2, b: Vector2, table: Array) -> bool:
 	var ta := to_tile(a)
 	var tb := to_tile(b)
-	var n := ceili(a.distance_to(b) / 0.5)
+	var n := ceili(a.distance_to(b) / minf(0.5, tile * 0.5))
 	for i in range(1, n):
 		var t := to_tile(a.lerp(b, float(i) / n))
 		if t != ta and t != tb and table[kind(t)]:
@@ -166,7 +186,7 @@ func _crosses(a: Vector2, b: Vector2, table: Array) -> bool:
 func clear_walk(a: Vector2, b: Vector2, half_width := 0.35) -> bool:
 	var d := b - a
 	var side := Vector2(-d.y, d.x).normalized() * half_width
-	var n := ceili(d.length() / 0.4)
+	var n := ceili(d.length() / minf(0.4, tile * 0.6))
 	for i in range(0, n + 1):
 		var p := a.lerp(b, float(i) / maxf(1.0, n))
 		if solid(to_tile(p)) or solid(to_tile(p + side)) or solid(to_tile(p - side)):

@@ -11,11 +11,11 @@ func _container(id: String) -> Dictionary:
 	return {}
 
 
-func when_dunmere_is_built_from_its_layout_then_it_has_the_browser_versions_places() -> void:
-	expect_eq(map.containers.size(), 89)
+func when_dunmere_is_built_from_its_village_then_it_has_the_villages_places() -> void:
+	expect_eq(map.containers.size(), 101)
 	expect_eq(map.zones.size(), 8)
-	expect_eq(map.buildings.size(), 17)
-	expect_near(float(map.half_size), 120.0, 0.001)
+	expect_eq(map.buildings.size(), 25)
+	expect_near(float(map.half_size), 90.0, 0.001)
 
 
 func when_quest_items_are_placed_then_each_lies_in_its_container() -> void:

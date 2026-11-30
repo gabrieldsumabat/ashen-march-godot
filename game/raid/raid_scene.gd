@@ -7,6 +7,8 @@ extends Node3D
 ##   godot --path . res://scenes/raid.tscn -- --raid-minutes=3
 
 const INTERACT_RANGE := 2.6
+const DOOR_REACH := 2.6
+const DOOR_SCORE := 2.6     # how a door ranks against things to search (_aim_score): one looked at squarely comes before it
 const EXTRACT_TIME := 5.0
 const END_DELAY := 2.5
 
@@ -91,6 +93,8 @@ func _ready() -> void:
 	sky = RaidSky.build(self, raid.weather)
 	_read_test_args()
 	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
+	if world.dress:
+		_true_the_grid.call_deferred()
 	_find_quest_targets()
 	_place_containers()
 	_place_exits()
@@ -321,6 +325,7 @@ func _test_party(dt: float) -> void:
 ## The clock, and the director and its parties (on the host, or alone; a guest's men are the host's).
 func _advance_world(dt: float) -> void:
 	raid.advance(dt)
+	_raiders_open_doors()
 	if director == null:
 		return
 	director.host.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
@@ -454,6 +459,36 @@ func _refresh_exits() -> void:
 
 # ------------------------------------------------------------------ interacting
 
+## Once the forged village has stood for a moment, the grid drawn from its plan is corrected by
+## what really stands in it (VillageDress.correct): raiders then walk round a table as they do a wall.
+func _true_the_grid() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	world.dress.correct(MapDb.layout(raid.map_id), MapDb.village(raid.map_id))
+
+
+## A door in reach that he is looking at, or null.
+func _door_ahead() -> Door:
+	if world.dress == null:
+		return null
+	var eye := player.cam.global_position
+	var ask := PhysicsRayQueryParameters3D.create(eye, eye - player.cam.global_transform.basis.z * DOOR_REACH, Fighter.LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	return Door.of(hit.collider) if not hit.is_empty() else null
+
+
+## Raiders do not stand at a shut door: one who comes up to it throws it open.
+func _raiders_open_doors() -> void:
+	if world.dress == null or bridge == null:
+		return
+	for band: Array in bridge.bodies.values():
+		for r: Variant in band:
+			if is_instance_valid(r) and not (r as Raider).dead:
+				var door := world.dress.shut_door_by((r as Raider).global_position + Vector3(0, 1.0, 0), 1.5)
+				if door:
+					door.use()
+
+
 func _update_target() -> void:
 	target = {}
 	if player.dead or loot.visible:
@@ -461,6 +496,10 @@ func _update_target() -> void:
 	var eye := player.cam.global_position
 	var fwd := -player.cam.global_transform.basis.z
 	var best := INF
+	var door := _door_ahead()
+	if door:
+		best = DOOR_SCORE   # anything to search that he is looking at more squarely comes first
+		target = {"kind": "door", "id": "", "door": door, "label": "Shut the door" if door.swing.open else "Open the door", "colour": Palette.COLD}
 	for id in props:
 		var p: ContainerProp = props[id]
 		var c := raid.container(id)
@@ -549,6 +588,10 @@ func _pause_menu() -> void:
 
 
 func _interact() -> void:
+	if target.kind == "door":
+		(target.door as Door).use()
+		Sounds.flat(self, "lock", -10.0)
+		return
 	if sync and not sync.host:
 		if target.kind == "captive":
 			sync.ask_free(target.id)
@@ -853,8 +896,9 @@ func _start_sound() -> void:
 	Sounds.layout = MapDb.layout(raid.map_id)
 	Sounds.listener = player
 	var layout := Sounds.layout
-	for y in layout.height:
-		for x in layout.width:
+	var stride := maxi(1, roundi(TileLayout.TILE / layout.tile))   # a spot to every 2 m of water, whatever the tile
+	for y in range(0, layout.height, stride):
+		for x in range(0, layout.width, stride):
 			var k := layout.kind(Vector2i(x, y))
 			if k == TileLayout.WATER or k == TileLayout.DEEP:
 				_water_spots.append(layout.tile_centre(Vector2i(x, y)))

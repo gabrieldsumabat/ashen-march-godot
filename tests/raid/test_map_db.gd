@@ -48,7 +48,7 @@ func when_container_ids_are_listed_then_none_repeats() -> void:
 
 
 func when_a_point_is_inside_a_zone_then_zone_at_names_it() -> void:
-	expect_eq(MapDb.zone_at("dunmere", Vector2(-45, 36)), "smithy")
+	expect_eq(MapDb.zone_at("dunmere", Vector2(17, 9)), "smithy")
 	expect_eq(MapDb.zone_at("dunmere", Vector2(-100, -100)), "", "the deep wood")
 
 

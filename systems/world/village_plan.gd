@@ -16,8 +16,22 @@ const SCRUB := ["shrub_02", "shrub_04", "shrub_02", "rock_moss_set_01"]
 const FENCE_LENGTH := 3.0
 const FIRE_REACH := 9.0   # a tree this near a burnt building burnt with it
 
+const WAYS_IN := ["door", "gate", "bay", "arch"]   # the openings a man can walk through
+const CAMP_GLADE := 8.0   # no tree stands this near the middle of a camp
+
 var id := ""
 var seed := 1
+var half := 90.0                        # from the middle to the map's edge, metres
+var tile := 0.5                         # the tile of the grid drawn from it (VillageGrid)
+var hub := Vector2.ZERO                 # where the roads meet
+var streams: Array = []                 # {width, deep: the width too deep to wade, points}
+var fields: Array = []                  # {rect: Rect2, north: whether its strips run north and south}
+var zones: Array = []                   # {id, name, pos, radius}
+var places := {}                        # name -> Vector2: the ways in and out, the boss, the captives
+var posts: Array[Vector2] = []          # where a guard would stand
+var old_props: Array = []               # {type, at, turn}: props with no forged kind yet (Props)
+var fires: Array = []                   # {kind, at}
+var stores: Array = []                  # {kind, in: a building id or "", spot or at}: what can be searched
 var scatter: Array = []                 # {of: "trees" or "scrub", centre, radius, count}
 var fences: Array = []                  # {points: PackedVector2Array, broken: the share of it down}
 var set_down: Array = []                # {piece or model, at, turn in degrees}
@@ -38,6 +52,24 @@ static func _json(path: String) -> Dictionary:
 func _read(laid: Dictionary, pieces: Dictionary) -> void:
 	id = str(laid.id)
 	seed = int(laid.get("seed", 1))
+	half = float(laid.get("half", 90.0))
+	tile = float(laid.get("tile", 0.5))
+	hub = _point(laid.get("hub", [0, 0]))
+	for st: Dictionary in laid.get("streams", []):
+		streams.append({"width": float(st.width), "deep": float(st.deep), "points": _points(st.points)})
+	for fl: Dictionary in laid.get("fields", []):
+		fields.append({"rect": Rect2(_point(fl.from), _point(fl.to) - _point(fl.from)).abs(), "north": str(fl.strips) == "north"})
+	for z: Dictionary in laid.get("zones", []):
+		zones.append({"id": str(z.id), "name": str(z.name), "pos": _point(z.at), "radius": float(z.radius)})
+	for name: String in laid.get("places", {}):
+		places[name] = _point(laid.places[name])
+	for p: Array in laid.get("posts", []):
+		posts.append(_point(p))
+	for op: Dictionary in laid.get("old_props", []):
+		old_props.append({"type": str(op.type), "at": _point(op.at), "turn": deg_to_rad(float(op.get("turn", 0.0)))})
+	for f: Dictionary in laid.get("fires", []):
+		fires.append({"kind": str(f.kind), "at": _point(f.at)})
+	stores = laid.get("containers", [])
 	for patch: Dictionary in laid.get("scatter", []):
 		scatter.append({"of": str(patch.of), "centre": Vector2(patch.centre[0], patch.centre[1]), "radius": float(patch.radius), "count": int(patch.count)})
 	for f: Dictionary in laid.get("fences", []):
@@ -53,13 +85,123 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 		for p: Array in r.points:
 			points.append(Vector2(p[0], p[1]))
 		roads.append({"width": float(r.width), "points": points})
+	var cottages := 0
 	for b: Dictionary in laid.buildings:
 		var piece: Dictionary = pieces[b.piece]
 		var at := Vector2(b.at[0], b.at[1])
+		var kind := str(b.get("kind", "cottage"))
+		if kind == "cottage" and not b.has("id"):
+			cottages += 1
 		buildings.append({
 			"piece": str(b.piece), "at": at, "turn": turn_to(at, Vector2(b.faces[0], b.faces[1])),
 			"size": Vector2(piece.length, piece.width), "burnt": bool(piece.burnt), "astride": bool(b.get("astride", false)),
+			"id": str(b.get("id", "c%d" % cottages)), "kind": kind, "height": float(piece.get("height", 2.6)),
+			"stone": bool(piece.get("stone", false)), "thick": float(piece.get("thick", 0.16)), "roofed": bool(piece.get("roofed", true)),
+			"chimney": bool(piece.get("chimney", false)), "openings": piece.get("openings", {}),
 		})
+
+
+static func _point(p: Array) -> Vector2:
+	return Vector2(p[0], p[1])
+
+
+static func _points(list: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Array in list:
+		out.append(_point(p))
+	return out
+
+
+func building(building_id: String) -> Dictionary:
+	for b in buildings:
+		if b.id == building_id:
+			return b
+	return {}
+
+
+## A place in a building's own frame (metres along it from its middle, and across it toward its
+## front) as a place on the ground.
+static func out_of(b: Dictionary, along: float, across: float) -> Vector2:
+	var ahead := front(b.turn)
+	return (b.at as Vector2) + Vector2(ahead.y, -ahead.x) * along + ahead * across
+
+
+## A spot inside a building, given as shares of its room (-1 to 1 along it and across it, 1
+## across being hard against its front wall), kept a pace off the walls.
+static func spot_in(b: Dictionary, spot: Vector2) -> Vector2:
+	var room: Vector2 = (b.size as Vector2) / 2.0 - Vector2.ONE * (float(b.thick) + 0.55)
+	return out_of(b, spot.x * room.x, spot.y * room.y)
+
+
+## A building's walls as they stand on the ground: "walls" the solid runs and "ways" the openings
+## a man walks through, each run [from, to] along the wall's middle.
+static func wall_runs(b: Dictionary) -> Dictionary:
+	var hx: float = b.size.x / 2.0
+	var hy: float = b.size.y / 2.0
+	# each wall as the forge builds it: from its left end as you face it from outside
+	var sides := {"front": [Vector2(-hx, hy), Vector2(1, 0), b.size.x], "back": [Vector2(hx, -hy), Vector2(-1, 0), b.size.x],
+		"left": [Vector2(-hx, -hy), Vector2(0, 1), b.size.y], "right": [Vector2(hx, hy), Vector2(0, -1), b.size.y]}
+	var walls := []
+	var ways := []
+	for side: String in sides:
+		var start: Vector2 = sides[side][0]
+		var way: Vector2 = sides[side][1]
+		var span: float = sides[side][2]
+		var gaps := []
+		for o: Array in (b.openings as Dictionary).get(side, []):
+			if str(o[0]) in WAYS_IN:
+				gaps.append([float(o[1]) - float(o[2]) / 2.0, float(o[1]) + float(o[2]) / 2.0])
+		gaps.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		var from := 0.0
+		for gap: Array in gaps:
+			walls.append([out_of(b, start.x + way.x * from, start.y + way.y * from), out_of(b, start.x + way.x * gap[0], start.y + way.y * gap[0])])
+			ways.append([out_of(b, start.x + way.x * gap[0], start.y + way.y * gap[0]), out_of(b, start.x + way.x * gap[1], start.y + way.y * gap[1])])
+			from = gap[1]
+		walls.append([out_of(b, start.x + way.x * from, start.y + way.y * from), out_of(b, start.x + way.x * span, start.y + way.y * span)])
+	return {"walls": walls, "ways": ways}
+
+
+## A pace outside the middle of each way into a building.
+static func doorsteps(b: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for way: Array in wall_runs(b).ways:
+		var middle: Vector2 = (way[0] + way[1]) / 2.0
+		var across: Vector2 = (way[1] - way[0]).normalized().orthogonal()
+		out.append(middle + across * (1.4 if across.dot(middle - (b.at as Vector2)) > 0.0 else -1.4))
+	return out
+
+
+func in_water(place: Vector2, bank := 0.0) -> bool:
+	for stream: Dictionary in streams:
+		var points: PackedVector2Array = stream.points
+		for k in points.size() - 1:
+			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < float(stream.width) / 2.0 + bank:
+				return true
+	return false
+
+
+func in_a_field(place: Vector2) -> bool:
+	for field: Dictionary in fields:
+		if (field.rect as Rect2).has_point(place):
+			return true
+	return false
+
+
+func in_a_camp(place: Vector2) -> bool:
+	for z: Dictionary in zones:
+		if str(z.id).ends_with("_camp") and place.distance_to(z.pos) < CAMP_GLADE:
+			return true
+	return false
+
+
+## What can be searched, each {kind, pos, building: the id of the building it is in or ""}.
+func containers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Dictionary in stores:
+		var within := str(c.get("in", ""))
+		var pos: Vector2 = spot_in(building(within), _point(c.spot)) if within != "" else _point(c.at)
+		out.append({"kind": str(c.kind), "pos": pos, "building": within})
+	return out
 
 
 ## The turn about the upright that points a building's front, which a forged piece has on its
@@ -118,6 +260,8 @@ func to_the_road(place: Vector2) -> float:
 
 ## Whether a place is clear of every building (by a margin) and of every road (by a verge).
 func open_ground(place: Vector2, margin: float, verge: float) -> bool:
+	if in_water(place, 0.4):
+		return false
 	for b in buildings:
 		if Geometry2D.is_point_in_polygon(place, footprint(b, margin)):
 			return false
@@ -160,13 +304,26 @@ func _scattered(of: String, margin: float, verge: float) -> Array[Dictionary]:
 			var pick := rng.randi()
 			var turn := rng.randf() * TAU
 			var scale := rng.randf_range(0.8, 1.25)
-			if not open_ground(place, margin, verge):
+			if not open_ground(place, margin, verge) or absf(place.x) > half - 2.0 or absf(place.y) > half - 2.0:
+				continue
+			if of == "trees" and (in_a_field(place) or in_a_camp(place) or _by_a_store(place)):
 				continue
 			if of == "trees":
 				out.append({"piece": CHARRED[pick % CHARRED.size()] if scorched(place) else TREES[pick % TREES.size()], "at": place, "turn": turn, "scale": scale})
 			else:
 				out.append({"model": SCRUB[pick % SCRUB.size()], "at": place, "turn": turn, "scale": scale})
 	return out
+
+
+## Whether something to be searched lies out of doors within a few paces of a place.
+func _by_a_store(place: Vector2) -> bool:
+	for c: Dictionary in stores:
+		if c.has("at") and place.distance_to(_point(c.at)) < 2.5:
+			return true
+	for name: String in places:
+		if place.distance_to(places[name]) < 2.5:
+			return true
+	return false
 
 
 ## The fences as lengths of post and rail, each {piece, at, turn}: set end to end along each

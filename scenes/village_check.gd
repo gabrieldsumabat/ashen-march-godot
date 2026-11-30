@@ -28,17 +28,7 @@ func _ready() -> void:
 	_stage()
 	for road in plan.roads:
 		add_child(_road(road.points, float(road.width)))
-	var chance := RandomNumberGenerator.new()
-	chance.seed = plan.seed
-	for b in plan.buildings:
-		var made := ForgedPiece.make(str(b.piece), solid)
-		made.position = Vector3(b.at.x, 0, b.at.y)
-		made.rotation.y = float(b.turn)
-		add_child(made)
-		for door in ForgedPiece.doors(made):   # a looted village: the burnt houses stand open, and many of the rest
-			door.stand(bool(b.burnt) or chance.randf() < 0.4)
-	for thing: Dictionary in plan.trees() + plan.scrub() + plan.fence_lengths() + plan.props():
-		_set_down(thing)
+	VillageDress.build(self, plan, solid, false)
 	cam = Camera3D.new()
 	cam.fov = 60.0 if solid or flying else 38.0
 	cam.far = 600.0
@@ -147,22 +137,6 @@ func _physics_process(delta: float) -> void:
 	var going := Basis(Vector3.UP, looking.x) * _held().normalized() * WALK_PACE * (RUN if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
 	walker.velocity = Vector3(going.x, walker.velocity.y - 9.8 * delta, going.z)
 	walker.move_and_slide()
-
-
-## A tree, a length of fence or a prop where the plan has it: a forged piece, or one of the
-## photographed models.
-func _set_down(thing: Dictionary) -> void:
-	var made: Node3D
-	if str(thing.get("piece", "")) != "":
-		made = ForgedPiece.make(str(thing.piece), solid)
-	else:
-		made = (load("res://assets/polyhaven/models/%s/%s.gltf" % [thing.model, thing.model]) as PackedScene).instantiate()
-		if solid and not str(thing.model).begins_with("shrub"):
-			ForgedPiece.make_solid(made)
-	made.position = Vector3(thing.at.x, 0, thing.at.y)
-	made.rotation.y = float(thing.turn)
-	made.scale = Vector3.ONE * float(thing.get("scale", 1.0))
-	add_child(made)
 
 
 ## A road as a ribbon of trodden earth along its points, its corners eased into bends.

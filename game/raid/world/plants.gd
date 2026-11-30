@@ -12,12 +12,15 @@ var parent: Node3D
 var layout: TileLayout
 var rng: RandomNumberGenerator
 var weights := Vector3(0.45, 0.4, 0.15)    # fir, oak, dead
+var step := 1              # how many tiles to a 2 m square: the plants are sown by the square, whatever the tile
+var forged := false        # the map's own trees are forged and stand already: only the forest beyond the edge is grown
 
 
 func _init(p: Node3D, l: TileLayout, r: RandomNumberGenerator) -> void:
 	parent = p
 	layout = l
 	rng = r
+	step = maxi(1, roundi(TileLayout.TILE / l.tile))
 
 
 func grow(ruins: Array, edge_band: float) -> void:
@@ -104,7 +107,7 @@ func _trees(ruins: Array, edge_band: float) -> void:
 	var spots: Array[Vector2] = []
 	for y in layout.height:
 		for x in layout.width:
-			if layout.kind(Vector2i(x, y)) == TileLayout.TREE:
+			if not forged and layout.kind(Vector2i(x, y)) == TileLayout.TREE:
 				spots.append(layout.tile_centre(Vector2i(x, y)))
 	var half := layout.half_size()
 	var outer := int(pow(2.0 * (half + edge_band), 2.0) / 9.0)
@@ -148,8 +151,8 @@ func _bushes() -> void:
 	g.crown(rng, 13, Vector3(0, 0.62, 0), Vector3(0.78, 0.5, 0.78), 1.2, 0.92)
 	var mesh := g.commit(false)
 	var list := []
-	for y in layout.height:
-		for x in layout.width:
+	for y in range(0, layout.height, step):
+		for x in range(0, layout.width, step):
 			if layout.kind(Vector2i(x, y)) != TileLayout.BUSH:
 				continue
 			var p := layout.tile_centre(Vector2i(x, y))
@@ -167,8 +170,8 @@ func _ferns() -> void:
 	var lists := {}
 	for name in meshes:
 		lists[name] = []
-	for y in layout.height:
-		for x in layout.width:
+	for y in range(0, layout.height, step):
+		for x in range(0, layout.width, step):
 			if layout.kind(Vector2i(x, y)) != TileLayout.TREE or rng.randf() >= 0.8:
 				continue
 			var p := layout.tile_centre(Vector2i(x, y))
@@ -192,8 +195,8 @@ func _grass() -> void:
 		clump_lists[name] = []
 	var tufts := []
 	var weeds := []
-	for y in range(2, layout.height - 2):
-		for x in range(2, layout.width - 2):
+	for y in range(2 * step, layout.height - 2 * step, step):
+		for x in range(2 * step, layout.width - 2 * step, step):
 			var k := layout.kind(Vector2i(x, y))
 			var corner := layout.tile_centre(Vector2i(x, y)) - Vector2.ONE
 			if k == TileLayout.GRASS:
@@ -201,6 +204,8 @@ func _grass() -> void:
 					var s := 2.0 + rng.randf() * 1.6
 					var v := 0.36 + rng.randf() * 0.2
 					var at := corner + Vector2(rng.randf() * 2.0, rng.randf() * 2.0)
+					if layout.kind_at(at) != k:
+						continue   # the square is sown from one tile of it: not onto a road or a floor that cuts across
 					clump_lists[light[rng.randi() % 3]].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.5), s)), Vector3(at.x, 0, at.y)), Color(v * 0.82, v, v * 0.6)])
 				for i in 6:
 					if rng.randf() < 0.22:
@@ -209,6 +214,8 @@ func _grass() -> void:
 					var dry := rng.randf() < 0.12
 					var s := 0.55 + rng.randf() * 0.75
 					var at := corner + Vector2(rng.randf() * 2.0, rng.randf() * 2.0)
+					if layout.kind_at(at) != k:
+						continue
 					var col := Color(g * 1.35, g * 1.15, g * 0.5) if dry else Color(g * 0.8, g * 1.0, g * 0.32)
 					tufts.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s * (0.6 + rng.randf() * 0.9), s)), Vector3(at.x, 0, at.y)), col * 4.0])
 			elif k == TileLayout.MUD or k == TileLayout.DIRT:
@@ -216,6 +223,8 @@ func _grass() -> void:
 					var g := 0.09 + rng.randf() * 0.08
 					var s := 0.5 + rng.randf() * 0.5
 					var at := corner + Vector2(rng.randf() * 2.0, rng.randf() * 2.0)
+					if layout.kind_at(at) != k:
+						continue
 					weeds.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s, s)), Vector3(at.x, 0, at.y)), Color(g * 0.95, g * 0.9, g * 0.4) * 4.0])
 	for name in clump_lists:
 		_scatter(clumps[name], WorldTex.foliage("grass_clump"), clump_lists[name], 16.0, false, 28.0)

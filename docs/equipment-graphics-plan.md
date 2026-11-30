@@ -432,3 +432,31 @@ walked in onto the floor. Not done: the raids' own player and raiders do not use
   to under 45 degrees of roll in a frame.
 - *A grid on faces under a brim:* this was the check scenes' own wide, soft sun breaking a shadow
   into dots. Their sun is narrower now. The game's light never had it.
+
+### Dunmere raided as the forged village (2026-11-30)
+
+The user asked for the raid to run on the new map with real collision, and for the map to be
+remade to suit the theme and the period. Dunmere is now a street village: tofts along the
+street with crofts fenced behind them, a green with the well and a gallows, the parish church
+in its yard with the priest's house, tithe barn and undercroft behind, the Reeve's Hall in a
+manor court (strongroom tower, stables, store, kennels, a burnt gatehouse), a smithy, a mill on a
+stream that the street and the south road ford, strip fields, and a camp in each wood. It is
+written by a script kept out of the repo into `data/villages/dunmere.json`.
+
+How the raid uses it:
+- `MapDb` entry `"village": "dunmere"` in place of `"layout"`. `VillagePlaces` gives the rest of
+  the game the same map it had from a tile layout (buildings, zones, 101 containers with the
+  old ids such as `strongroom_coffer`, ways in and out, captives, boss, anchors).
+- `VillageGrid` draws a half-metre grid from the plan for paths, sight and sound: walls from the
+  openings the forge records in `pieces.json`, doors as ways through, deep water with fords.
+  `TileLayout` now has its own `tile`. In a raid `VillageDress.correct` then marks every tile
+  that forged furniture or props really fill, by asking the physics world.
+- `TileWorld` keeps the ground, water, containers, forest beyond the edge and hills, and stands
+  the forged village up with `VillageDress` instead of drawing walls. Buildings are sunk 10 cm so
+  floors meet the ground with no step. `Plants` sows by the 2 m square whatever the tile.
+- Doors: E opens or shuts the one you look at; a raider who comes up to a shut door throws it open.
+
+Checked: 823 tests; two unattended raid runs with no script errors; a scripted check that a
+door opens and paths lead into buildings. Not checked by hand. Not done: doors are not shared
+between co-op players; the viewing scene does not draw the stream or fields; the abbey and the
+hold are still unbuilt.
