@@ -29,6 +29,7 @@ var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 ## --style=<gang style> dresses and arms the waves as that bandit gang (GangStyles).
 ## --boss: each wave is a gang boss (hardened, in mail) behind three men holding a line (Formation).
 ## --shield=<shield id>: you carry that shield; --foe-shield=<shield id>: so does every foe.
+## --wear=<item id>,<item id>: every foe wears these (with --faction, in that side's forged livery: WornDb).
 var bot_style := "mixed"
 var report := false
 var foe_guards := false
@@ -158,6 +159,11 @@ func _spawn_wave() -> void:
 			if r.kit.is_empty():
 				r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10))
 			r.kit["shield"] = Item.make(foe_shield)
+		r.side = faction
+		for item_id in Args.list("--wear"):   # dress every foe in these items, whatever his kit rolled
+			if r.kit.is_empty():
+				r.kit = UnitKits.roll(r.kind, Dice.new(i + wave * 10))
+			r.kit[ItemDb.category(item_id)] = Item.make(item_id)
 		r.shield_paint = FactionDb.shield_paint(faction, r.shirt)
 		r.shield_mark = FactionDb.shield_mark(faction)
 		add_child(r)

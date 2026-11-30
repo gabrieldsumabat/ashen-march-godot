@@ -146,6 +146,8 @@ var skel: Skeleton3D
 var ap: AnimationPlayer
 var sword: Sword
 var forged := false            # he fights with the moves made from scratch (FORGED): a one-handed weapon
+var side := ""                 # whose man he is (FactionDb): his side's livery and clothes (WornDb)
+var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
 var sweep: BladeSweep
 var shield_model: ShieldModel
 var glint: OmniLight3D
@@ -632,13 +634,34 @@ func _build_body(sc: float) -> void:
 	model.rotation.y = PI  # the models face +Z, we face -Z
 	model.scale = Vector3.ONE * sc
 	add_child(model)
-	WornMesh.on(skel, "body")
-	if not (T.has("gear") or Armour.covers_head(kit)):
+	var body := WornMesh.on(skel, "body")
+	# a kind with a fixed suit of blocks keeps it whole for now: only his side's clothes are forged
+	look = WornLook.of({} if T.has("gear") else _worn_ids(), side)
+	for piece: String in (look.pieces as Dictionary).values():
+		WornMesh.on(skel, piece)
+	WornMesh.hide_regions(body, look.hidden)
+	var in_blocks := {}   # what he wears that has no forged piece yet
+	for slot: String in look.blocks:
+		in_blocks[slot] = kit[slot]
+	if look.hair and not (T.has("gear") or Armour.covers_head(in_blocks)):
 		WornMesh.on(skel, "hair_short")
 	if T.has("gear"):
 		Armour.dress(skel, T.gear)
-	elif not kit.is_empty():
-		Armour.from_kit(skel, kit)
+	elif not in_blocks.is_empty():
+		Armour.from_kit(skel, in_blocks)
+
+
+## What he wears, as slot -> item id.
+func _worn_ids() -> Dictionary:
+	var out := {}
+	for slot: String in kit:
+		out[slot] = (kit[slot] as Item).id
+	return out
+
+
+## Whether what he wears in a slot is a forged piece.
+func wears_forged(slot: String) -> bool:
+	return (look.get("pieces", {}) as Dictionary).has(slot)
 
 
 ## His weapon in his right hand, his fingers closed round the grip and the off hand on the shaft of a

@@ -275,6 +275,22 @@ blender --background --python forge/kit_man_at_arms.py -- assets/people
 godot res://scenes/body_check.tscn -- --no-save --clips=fm/sword_guard --weapon=sword --pieces=hose_boots,mail_tabard_duke,kettle_coif --hide=neck,torso,upper_arms,forearms,hands,hips,thighs,calves,feet --turn=25 --zoom=2.3
 ```
 
+Phase 3 is **begun** (2026-11-29): the Duke's men wear the forged kit in the game.
+
+- `systems/items/worn_db.gd` (`WornDb`) is the manifest, in code for now: each forged piece's slot,
+  the body regions it hides and whether it covers the hair; which item shows as which piece on
+  which side's men (the Host's `kettle_helm` is `kettle_coif`, its `mail_hauberk` is
+  `mail_tabard_duke`); and each side's clothes for a slot nothing forged is worn in (the Host's
+  legs: `hose_boots`).
+- `WornLook.of(worn, side)` decides the look: pieces, hidden regions, hair, and which worn items
+  have no forged piece yet and stay in blocks. Tested without the scene tree.
+- `Raider._build_body` dresses him from it (`Raider.side` is set by `Muster`); a forged coat
+  carries the livery, so he gets no sash over it.
+- See it: `scenes/arena.tscn -- --no-save --duel --faction=host --wear=kettle_helm,mail_hauberk`.
+
+Not yet: other items and sides (they need their pieces forged), stripping a corpse of what it
+wears, the player's own body and arms, and a mail hauberk that is not under the Duke's tabard.
+
 **Raiders switched early** (2026-11-29, ahead of phases 2 to 5, to see the body and moves in the
 game): every raider is built on the forged body (`Raider._build_body`), in linen braies drawn by
 the skin shader, with hair unless his head is covered. A man with a one-handed weapon fights

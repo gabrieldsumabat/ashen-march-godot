@@ -18,6 +18,7 @@ static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
 		r.shirt = Color(str(FactionDb.FACTIONS[b.faction].livery))
 	r.shield_paint = FactionDb.shield_paint(b.faction, r.shirt)
 	r.shield_mark = FactionDb.shield_mark(b.faction)
+	r.side = b.faction
 	r.team = b.faction + (str(b.band_no) if b.band_no >= 0 else "")
 	return r
 
@@ -64,7 +65,8 @@ static func look(r: Raider, faction: String, style: String) -> void:
 		GangLooks.surcoat(r)
 	if faction == "mamluks":
 		GangLooks.turban(r)
-	sash(r, GangStyles.colour(style) if style != "" else Palette.faction(faction))
+	if not r.wears_forged("body"):   # a forged coat carries his side's livery itself
+		sash(r, GangStyles.colour(style) if style != "" else Palette.faction(faction))
 
 
 static func sash(r: Raider, colour: Color) -> void:
@@ -89,6 +91,7 @@ static func describe(r: Raider, b: Warband, i: int, net_id: int) -> Dictionary:
 static func puppet(d: Dictionary) -> Raider:
 	var r: Raider = Raider.new()
 	r.kind = str(d.kind)
+	r.side = str(d.get("faction", ""))
 	r.kit = PartyWire.gear_in(d.slots, d.kit)
 	r.shirt = _colour(d.shirt)
 	r.shield_paint = _colour(d.paint)
