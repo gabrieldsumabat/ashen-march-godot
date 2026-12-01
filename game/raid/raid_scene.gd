@@ -665,6 +665,7 @@ func _on_loot_closed(c: RaidContainer) -> void:
 ## What you wear may have changed in the inventory: your weapon (and its rig) and your armour.
 func _refresh_gear() -> void:
 	player.worn = {"head": camp.loadout.item_in("head"), "body": camp.loadout.item_in("body"), "legs": camp.loadout.item_in("legs")}
+	player.dress_arms()
 	player.weapon_item = camp.loadout.item_in("weapon")
 	player.load_kg = camp.loadout.total_weight()
 	var rig := camp.loadout.weapon_rig()

@@ -28,7 +28,7 @@ static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> 
 		for door in ForgedPiece.doors(made):   # a looted village: the burnt houses stand open, and many of the rest
 			door.stand(bool(b.burnt) or chance.randf() < OPEN_SHARE)
 			dress.doors.append(door)
-	for thing: Dictionary in plan.trees() + plan.scrub() + plan.fence_lengths() + plan.props():
+	for thing: Dictionary in plan.trees() + plan.scrub() + plan.fence_lengths() + plan.props() + plan.bridges():
 		dress._set_down(thing, solid)
 	return dress
 

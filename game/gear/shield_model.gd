@@ -1,9 +1,10 @@
 class_name ShieldModel
 extends Node3D
-## A shield built in blocks, as the weapons are (Sword): its face toward local +Z, its top up +Y,
-## the grip at the origin. Shapes (ItemDb "shape"): buckler, round, kite, heater. paint: the face's
-## colour (a gang's, a faction's; the item's own "col" without one). mark: "cross" (the Order's red
-## cross), "fess" (a pale band across, the Duke's Host) or "".
+## A shield as it is held: its face toward local +Z, its top up +Y, the grip at the origin. Its
+## shape is forged (forge/arms.py, assets/gear/shield_<shape>.gltf): boards under a painted face,
+## a rim, a boss, the grip and straps behind. Shapes (ItemDb "shape"): buckler, round, kite,
+## heater. paint: the face's colour (a gang's, a faction's; the item's own "col" without one).
+## mark: "cross" (the Order's red cross), "fess" (a pale band across, the Duke's Host) or "".
 
 const THICK := 0.03
 ## half the height above the grip (how far its top stands over the fist), for holding it up to the eyes
@@ -20,82 +21,30 @@ static func for_item(item: Item, paint := Color(0, 0, 0, 0), mark := "") -> Shie
 
 
 func _init(s := "round", paint := Color("6b4a2b"), mark := "") -> void:
-	shape = s
-	var steel := Sword.crunchy(Color(0.6, 0.61, 0.62), 16, 0.75, 1.0)
-	steel.metallic = 0.6
-	steel.roughness = 0.45
-	var iron := Sword.crunchy(Color(0.3, 0.29, 0.28))
-	iron.metallic = 0.5
-	var leather := Sword.crunchy(Color(0.24, 0.16, 0.1))
-	var wood := Sword.crunchy(paint, 16, 0.72, 1.0)
-	var top := float(ABOVE.get(shape, 0.37))
-	match shape:
-		"buckler":
-			_disc(0.16, 0.02, steel, Vector3.ZERO)
-			_disc(0.165, 0.012, iron, Vector3(0, 0, -0.004))
-			_boss(0.055, steel, 0.012)
-		"round":
-			_disc(0.37, THICK, wood, Vector3.ZERO)
-			_disc(0.38, 0.016, iron, Vector3(0, 0, -0.006))                  # the rim
-			for x in [-0.13, 0.13]:
-				Shapes.part(self, Shapes.box(0.012, 0.66, 0.004), Sword.crunchy(paint.darkened(0.35)), Vector3(x, 0, THICK * 0.5))   # planks
-			_boss(0.075, steel, THICK * 0.5)
-		"kite":
-			Shapes.part(self, Shapes.box(0.5, 0.3, THICK), wood, Vector3(0, 0.1, 0))
-			_disc(0.25, THICK, wood, Vector3(0, 0.25, 0))                    # the rounded top
-			_point(0.5, 0.56, wood, -0.05)
-		"heater":
-			Shapes.part(self, Shapes.box(0.56, 0.28, THICK), wood, Vector3(0, 0.16, 0))
-			_point(0.56, 0.42, wood, 0.02)
-	_mark(mark, top, paint)
-	# the back: a grip bar and straps, what you see of it in your own hand
-	Shapes.part(self, Shapes.box(0.14, 0.035, 0.03), leather, Vector3(0, 0, -THICK * 0.5 - 0.015))
-	if shape in ["kite", "heater"]:
-		Shapes.part(self, Shapes.box(0.05, 0.22, 0.012), leather, Vector3(0, 0.12, -THICK * 0.5 - 0.006))
+	shape = s if ABOVE.has(s) else "round"
+	var forged: Node3D = (load("res://assets/gear/shield_%s.gltf" % shape) as PackedScene).instantiate()
+	for part: Node in forged.find_children("*", "MeshInstance3D", true, false):
+		var piece := part as MeshInstance3D
+		var at := piece.transform
+		piece.get_parent().remove_child(piece)
+		piece.owner = null
+		add_child(piece)
+		piece.transform = at
+		var what := str(piece.name).get_slice("_", str(piece.name).get_slice_count("_") - 1)
+		if what == "face":
+			_painted(piece, paint)
+		elif what == "cross" or what == "fess":   # each side's mark is forged on every shield: only its own is shown
+			piece.visible = what == mark
+			_painted(piece, Color("a3221c") if what == "cross" else paint.lightened(0.55))
+	forged.free()
 	face = Vector3(0, 0.0 if shape in ["buckler", "round"] else 0.08, THICK * 0.5)
 
 
-func _mark(mark: String, top: float, paint: Color) -> void:
-	var z := THICK * 0.5 + 0.004
-	match mark:
-		"cross":
-			var red := Sword.crunchy(Color("a3221c"))
-			Shapes.part(self, Shapes.box(0.07, top * 1.7, 0.006), red, Vector3(0, top * 0.05 - 0.05, z))
-			Shapes.part(self, Shapes.box(top * 0.9, 0.07, 0.006), red, Vector3(0, top * 0.35, z))
-		"fess":
-			Shapes.part(self, Shapes.box(top * 1.25, 0.09, 0.006), Sword.crunchy(paint.lightened(0.55)), Vector3(0, top * 0.25, z))
-
-
-## The tapering lower half of a kite or a heater, point down.
-func _point(w: float, h: float, mat: Material, at_y: float) -> void:
-	var p := PrismMesh.new()
-	p.size = Vector3(w, h, THICK)
-	var mi := Shapes.part(self, p, mat, Vector3(0, at_y - h * 0.5, 0))
-	mi.rotation.z = PI
-
-
-func _disc(r: float, h: float, mat: Material, at: Vector3) -> MeshInstance3D:
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = h
-	c.radial_segments = 12
-	c.rings = 1
-	var mi := Shapes.part(self, c, mat, at)
-	mi.rotation.x = PI * 0.5   # its axis along Z: the face looks out
-	return mi
-
-
-## The iron dome in the middle of the face.
-func _boss(r: float, mat: Material, z: float) -> void:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r
-	s.radial_segments = 8
-	s.rings = 3
-	s.is_hemisphere = true
-	var mi := Shapes.part(self, s, mat, Vector3(0, 0, z))
-	mi.rotation.x = PI * 0.5
+## A forged part is pale so that it takes a colour: its picture stays, tinted.
+func _painted(piece: MeshInstance3D, colour: Color) -> void:
+	var look := piece.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
+	look.albedo_color = colour.lightened(0.25)
+	piece.set_surface_override_material(0, look)
 
 
 ## Strapped to a man's left forearm (Raider): the face out from the back of the arm, the top

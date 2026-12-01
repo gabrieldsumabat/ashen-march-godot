@@ -460,3 +460,88 @@ Checked: 823 tests; two unattended raid runs with no script errors; a scripted c
 door opens and paths lead into buildings. Not checked by hand. Not done: doors are not shared
 between co-op players; the viewing scene does not draw the stream or fields; the abbey and the
 hold are still unbuilt.
+
+### Bridges, and the weapons and shields forged (2026-11-30)
+
+The stream runs in a channel cut below the ground (`TileWorld._streams`, a hole in the ground
+shader) and cannot be crossed but by the forged timber bridge that `VillagePlan.bridges` sets
+wherever a road meets it. The fords are gone.
+
+`forge/arms.py` forges all 18 weapon kinds and the 4 shields into `assets/gear`: blades with a
+diamond or backed section and a point, turned grips and pommels, ash hafts, heads cut to an
+outline and ground to an edge, shields of boards under a pale face. `Sword` and `ShieldModel`
+load them in place of blocks; every length, and the Base and Tip markers, are what the block
+weapons had, so reach is unchanged. A shield's face is tinted with its side's paint and its
+forged cross or band is shown as the mark asks. See them with `scenes/gear_check.tscn`
+(`--shields` for the shields).
+
+The arms in view (2026-11-30) are the forged body's own, with the sleeves of whatever is worn
+on the body: `MeshCut` keeps the triangles of a skinned mesh that chosen bones carry,
+`WornMesh.part` hangs that part on a skeleton, and `ViewModel.dress` puts each arm on the
+first-person rig, re-dressed when the kit changes.
+
+### The first-person view, rebuilt (2026-11-30)
+
+The old rig (`FPArms`, `FPShield`, the grip rules in `Player`) fitted the hand to the weapon
+afresh every frame and is gone. In its place, with Vermintide as the reference:
+
+- **Four holds** (`ViewHold`): `one_hand` (sword, axe, mace, knife), `two_hand` (long swords),
+  `pole` (spear, staff, halberd) and `shield`. A moveset names its hold (`Weapons` "hold"), so a
+  new weapon is given a hold and nothing else. A hold says where along the handle each hand is
+  and how the handle slants across its palm (`HandSeat`); the thumb is always toward the blade.
+- **The grip is made by shape** (`FingerWrap`): each finger bone is turned from an open hand
+  until its flesh meets the handle, which is measured from the weapon's own mesh
+  (`HandSeat.radius_of`), and the thumb goes round the other way beside the first finger. The
+  forged grips and hafts were thinned to what a hand closes on (28 to 35 mm, from 38 to 44).
+- **The arm is worked back from the hand** (`ViewArm`): the forearm rolls with the hand, the
+  wrist only bends thumb to little finger and never past what a wrist does, and an elbow that
+  would show is tucked under the view or past its side. Each arm hangs on its own skeleton,
+  carried to where its upper arm is (`ViewModel`), so nothing of the shoulder is left stretched.
+- **Moves are written as an arm makes them** (`ViewMoves`): a key gives the blade's direction
+  and the elbow or wrist, and the weapon follows. A cut is four keys: drawn, meeting its mark,
+  spent, settled. From the first to the third the edge leads (within 15 degrees for every sword
+  cut); from the third to the fourth the wrist turns over below the view; from the fourth the
+  weapon rises to the ready with no roll about its blade. A haft turns in the forward hand.
+- **A shield** is held by an upright bar that stands off its back, the forearm along the board
+  under a strap, the same for all four shapes (`forge/arms.py`, `ViewHold.shield_bar`).
+- **A lens of their own** (`ViewHold.VIEW_FOV`, 62 degrees top to bottom): the weapon, the
+  shield and the arms are drawn through it whatever the game's field of view is set to, so
+  hands and hilts are as large and near as Vermintide's and look the same at every setting.
+  Plain materials take it from the engine (`fov_override`), skin from its own shader
+  (`lens`). A blow lands, and sparks fly, where the weapon is seen (`ViewHold.seen_at`,
+  `BladeSweep.lens`). Every stance and cut is placed for that view: the one-handed ready
+  leans the weapon forward so a sword's point and an axe's head are in the frame, a backhand
+  is drawn across the body with the forearm low, a blow reaches out as it meets its mark, and
+  a halberd held back for a heavy blow stays in sight.
+- **The wind-up does not guess** (`WindUp`): an attack still held may become the next heavy
+  blow, which is not always drawn on the side the next light one is. A held attack waits a
+  moment (a quick press is let go in it, and a weapon still down from the last blow comes up
+  toward the ready meanwhile), then is drawn straight for the heavy blow; let go on the way it
+  is drawn for the light one from where it has got to. A greatsword's second heavy, from
+  above, no longer goes left first. In a wind-up the weapon turns as fast as the hand goes,
+  and the next blow is begun only once the last has settled, never from the middle of its
+  follow-through.
+- **After a blow** the wrist turns over below the view in a short follow-through and the
+  weapon is hauled back quickly at first, so the view is empty for about a sixth of a second,
+  not a third.
+
+`tools/view_report.gd` prints, for every stance and cut, each wrist's bend, where each elbow is
+and whether it shows, how far off its edge the blade travels and how far it rolls going out and
+coming back. `scenes/view_check.tscn` shows a hold alone (`--sheet`, `--grips`, `--shot`, `--play`).
+`tests/view/` holds the rules: no elbow or strained wrist at any stance, every moveset's cuts
+exist in its hold, swords swing edge first, no blow rolls the weapon on its way back, a blow
+lands where the weapon is seen, something of the weapon shows while a heavy blow is held
+back, and a held wind-up is drawn for the heavy blow but not before a quick press is over.
+
+Frames from the game are kept in `docs/first-person-demo/`, eight to a sheet: each hold's
+stances and a blow or two, and `greatsword_heavychain`, two heavy blows in a row.
+
+Not done: a polearm's sweep from the right turns the haft over as it is drawn back (a spear
+or staff shows nothing of it, a halberd's head does); the left elbow comes a finger's breadth
+into the bottom of the view as a pole is carried from the ready to that draw; the view of the
+left hand on a raised shield is below the screen for all but a buckler; the weapon is drawn
+at its true depth, so it can still pass into a wall you stand against.
+
+Still in blocks: some raiders' fixed suits (bandit thralls),
+loot containers and the old props (tents, gallows, braziers, exit markers), the forest beyond
+the map's edge, the camp scene.

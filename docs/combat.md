@@ -8,7 +8,7 @@ Ashen March's pace, with fewer, tougher enemies and more depth.
 | Move | How it works |
 |---|---|
 | Light attacks | A chain of cuts, each weapon its own. Light attacks flow into one another. |
-| Heavy attacks | Hold to charge. A heavy grows out of a light wind-up: at its top, the held swing turns into the heavy. |
+| Heavy attacks | Hold to charge. A heavy grows out of a light wind-up: at its top, the held swing turns into the heavy. While the attack is held the weapon is drawn straight for that heavy, not for the light blow first (`WindUp`). |
 | Block | A guard raised with RMB. |
 | Push | RMB+LMB shoves enemies back and costs breath. |
 | Push attack | An attack straight out of the push. |
@@ -90,13 +90,16 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
    and leaving the screen after the blow.
 6. **The fist is not flipped:** the thumb sits on top by the guard, on the inside, and the
    fingers wrap round the outside.
-7. **A heavy is wider and more level than its light.** When a heavy's start is on the other side
-   from the light wind-up it grows out of, it crosses low in front of the chest.
+7. **A heavy is wider and more level than its light.** A heavy is never drawn by way of the
+   light blow's start: the user found a greatsword's second heavy, from above, "switches to the
+   left ... making a very awkward transition before switching back to a top strike"
+   (2026-11-30). A held attack waits a moment, in which a quick press is let go, and is then
+   drawn straight to where its heavy starts (`WindUp`).
 8. **Human motion (built):**
    - the blade lags the wrist and whips through;
-   - the wind-up overshoots slightly before settling;
+   - the wind-up overshoots slightly before settling, the weapon turning as fast as the hand goes;
    - momentum carries the follow-through;
-   - the hands dip on recovery;
+   - the hands dip a little on recovery, which is quick at first and settles slowly;
    - the torso coils on the camera.
    All of these scale with weapon weight.
 
@@ -105,5 +108,10 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
   with the forearm, and the blade's travel.
 - Then look at slowed frames from the eye.
 - Changing a shared rule globally once broke cuts the user had already approved.
-- The other cuts (`diag_r`, `right`, `right_heavy`, and most of the axe, spear and greatsword
-  cuts) still use the older pattern and should be rebuilt to these rules.
+- Since the first-person view was rebuilt (2026-11-30) every cut is four keys in `ViewMoves`,
+  one set for each hold, and the user added two rules: a sword always swings edge first, and it
+  does not turn over on its way back to the ready. `tests/view/` holds them and
+  `tools/view_report.gd` measures them; see "The first-person view, rebuilt" in
+  [equipment-graphics-plan.md](equipment-graphics-plan.md).
+- The weapon and arms are drawn through a lens of their own (62 degrees), so a key's place is
+  judged in that view, not the game's.

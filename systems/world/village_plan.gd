@@ -16,6 +16,8 @@ const SCRUB := ["shrub_02", "shrub_04", "shrub_02", "rock_moss_set_01"]
 const FENCE_LENGTH := 3.0
 const FIRE_REACH := 9.0   # a tree this near a burnt building burnt with it
 
+const BRIDGE_LONG := 12.0   # the forged bridge (forge/props.py), end to end
+const BRIDGE_WIDE := 3.0    # and the width of its deck between the rails
 const WAYS_IN := ["door", "gate", "bay", "arch"]   # the openings a man can walk through
 const CAMP_GLADE := 8.0   # no tree stands this near the middle of a camp
 
@@ -169,6 +171,32 @@ static func doorsteps(b: Dictionary) -> Array[Vector2]:
 		var across: Vector2 = (way[1] - way[0]).normalized().orthogonal()
 		out.append(middle + across * (1.4 if across.dot(middle - (b.at as Vector2)) > 0.0 else -1.4))
 	return out
+
+
+## Where each road meets a stream, a bridge carries it over: each {piece, at, turn, along: the
+## way the road runs there}.
+func bridges() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for road in roads:
+		var way: PackedVector2Array = road.points
+		for stream: Dictionary in streams:
+			var water: PackedVector2Array = stream.points
+			for i in way.size() - 1:
+				for k in water.size() - 1:
+					var met: Variant = Geometry2D.segment_intersects_segment(way[i], way[i + 1], water[k], water[k + 1])
+					if met != null:
+						var along := (way[i + 1] - way[i]).normalized()
+						out.append({"piece": "bridge", "at": met, "turn": atan2(-along.y, along.x), "along": along})
+	return out
+
+
+## Whether a place is on the deck of a bridge.
+func on_a_bridge(place: Vector2) -> bool:
+	for bridge in bridges():
+		var from: Vector2 = place - bridge.at
+		if absf(from.dot(bridge.along)) <= BRIDGE_LONG / 2.0 and absf(from.dot((bridge.along as Vector2).orthogonal())) <= BRIDGE_WIDE / 2.0:
+			return true
+	return false
 
 
 func in_water(place: Vector2, bank := 0.0) -> bool:

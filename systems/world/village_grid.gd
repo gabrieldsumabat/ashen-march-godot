@@ -77,23 +77,15 @@ static func _fields(plan: VillagePlan, layout: TileLayout) -> void:
 					layout.put(Vector2i(x, y), TileLayout.MUD)
 
 
-## A stream: water to wade through, and down its middle water too deep to, except where a road
-## comes down to it, which is a ford.
+## A stream runs in a channel too deep and steep to cross, but for where a road comes to it,
+## which is bridged: the deck of a bridge is boards to walk on.
 static func _streams(plan: VillagePlan, layout: TileLayout) -> void:
 	for stream: Dictionary in plan.streams:
-		_along(layout, stream.points, float(stream.width) / 2.0, TileLayout.WATER)
-		var points: PackedVector2Array = stream.points
-		for k in points.size() - 1:
-			var a := points[k]
-			var b := points[k + 1]
-			var reach := float(stream.deep) / 2.0
-			var low := layout.to_tile(Vector2(minf(a.x, b.x) - reach, minf(a.y, b.y) - reach))
-			var high := layout.to_tile(Vector2(maxf(a.x, b.x) + reach, maxf(a.y, b.y) + reach))
-			for y in range(low.y, high.y + 1):
-				for x in range(low.x, high.x + 1):
-					var middle := layout.tile_centre(Vector2i(x, y))
-					if middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, a, b)) <= reach and plan.to_the_road(middle) > 3.5:
-						layout.put(Vector2i(x, y), TileLayout.DEEP)
+		_along(layout, stream.points, float(stream.width) / 2.0 + 0.6, TileLayout.DEEP)
+	for bridge in plan.bridges():
+		var along: Vector2 = bridge.along
+		var reach := VillagePlan.BRIDGE_LONG / 2.0
+		_along(layout, PackedVector2Array([bridge.at - along * reach, bridge.at + along * reach]), VillagePlan.BRIDGE_WIDE / 2.0 - 0.2, TileLayout.WOOD)
 
 
 ## A building: its floor, its walls as the forge raised them, a way through at every door, and

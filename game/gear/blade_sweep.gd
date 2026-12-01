@@ -41,8 +41,8 @@ func end() -> void:
 
 
 func _points() -> PackedVector3Array:
-	var b := sword.base_point()
-	var t := sword.tip_point(reach_extend)
+	var b := _seen(sword.base_point())
+	var t := _seen(sword.tip_point(reach_extend))
 	var out := PackedVector3Array()
 	for i in POINTS:
 		out.append(b.lerp(t, float(i) / float(POINTS - 1)))
@@ -51,8 +51,8 @@ func _points() -> PackedVector3Array:
 
 ## The weapon from the fist to the tip, for the rays from the eye.
 func _view_points() -> PackedVector3Array:
-	var b := sword.global_position
-	var t := sword.tip_point(reach_extend)
+	var b := _seen(sword.global_position)
+	var t := _seen(sword.tip_point(reach_extend))
 	var out := PackedVector3Array()
 	for i in POINTS:
 		out.append(b.lerp(t, float(i) / float(POINTS - 1)))
@@ -66,6 +66,16 @@ func _view_points() -> PackedVector3Array:
 ## right across him, and it is the weapon he sees cross him.
 var eye: Node3D
 var view_reach := 0.0
+var lens := false   # the weapon is drawn through a lens of its own (ViewModel): it is where it is seen to be
+
+
+## Where a point of the weapon is taken to be: where it is, or for a weapon drawn through its own
+## lens, where the eye's camera shows it (ViewHold.seen_at).
+func _seen(point: Vector3) -> Vector3:
+	var camera := eye as Camera3D
+	if not lens or camera == null:
+		return point
+	return camera.global_transform * ViewHold.seen_at(camera.global_transform.affine_inverse() * point, camera.fov)
 
 
 func _view_hits(space: PhysicsDirectSpaceState3D, prev: PackedVector3Array, cur: PackedVector3Array, found: Array) -> void:

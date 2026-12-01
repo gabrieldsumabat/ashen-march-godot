@@ -1,6 +1,6 @@
 """Forges the things that stand about a village, in the houses' own timber, stone and iron: fences
 whole and broken, a well, a cart upright and one thrown over, heaps of what a burnt house leaves,
-a grave.
+a grave, a bridge.
 
 Run: blender --background --python forge/props.py -- assets/world [name,name]
 Writes assets/world/<name>.gltf and .bin beside the houses, sharing assets/world/tex with them.
@@ -106,6 +106,29 @@ def rubble(b, beams=4):
               Matrix.Rotation(b.rng.uniform(0, 3), 3, "Z") @ Matrix.Rotation(b.rng.uniform(-0.35, 0.35), 3, "Y"), grain=0)
 
 
+BRIDGE_LONG = 12.0
+BRIDGE_WIDE = 3.4
+
+
+def bridge(b):
+    """A timber bridge, along x from its middle: a deck of planks on three beams, carried over
+    the water on three trestles, a rail down each side. Its deck is level with the ground."""
+    for n in range(int(BRIDGE_LONG / 0.5)):
+        b.box("planks", (0.48, BRIDGE_WIDE, 0.07), (-BRIDGE_LONG / 2.0 + 0.25 + n * 0.5, 0.0, 0.0), grain=1, rough=0.6)
+    for y in (-BRIDGE_WIDE / 2.0 + 0.3, 0.0, BRIDGE_WIDE / 2.0 - 0.3):
+        b.box("timber", (BRIDGE_LONG, 0.2, 0.24), (0.0, y, -0.155), grain=0)
+    for x in (-4.0, 0.0, 4.0):
+        b.box("timber", (0.18, BRIDGE_WIDE, 0.18), (x, 0.0, -0.36), grain=1)
+        for side in (-1.0, 1.0):
+            b.box("timber", (0.22, 0.22, 2.6), (x, side * (BRIDGE_WIDE / 2.0 - 0.2), -0.25), grain=2, rough=1.0)
+            b.box("timber", (0.1, 1.3, 0.1), (x, side * 0.9, -0.8), Matrix.Rotation(side * math.radians(40), 3, "X"), grain=1)
+    for side in (-1.0, 1.0):
+        for x in (-BRIDGE_LONG / 2.0 + 0.2, BRIDGE_LONG / 2.0 - 0.2):
+            b.box("timber", (0.2, 0.2, 1.1), (x, side * (BRIDGE_WIDE / 2.0 - 0.2), 0.52), grain=2, rough=1.5)
+        for z in (0.55, 0.98):
+            b.box("planks", (BRIDGE_LONG - 0.3, 0.05, 0.12), (0.0, side * (BRIDGE_WIDE / 2.0 - 0.2), z), grain=0, rough=0.4)
+
+
 def grave(b):
     """Turned earth and a cross of two sticks."""
     b.box("earth", (0.8, 1.9, 0.22), (0, 0, 0.05), rough=3.0)
@@ -123,6 +146,7 @@ PROPS = {
     "rubble_a": (lambda b: rubble(b), 13),
     "rubble_b": (lambda b: rubble(b, 7), 17),
     "grave": (grave, 19),
+    "bridge": (bridge, 23),
 }
 
 

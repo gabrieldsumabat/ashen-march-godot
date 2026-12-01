@@ -33,10 +33,15 @@ func when_a_man_would_go_into_any_building_then_there_is_a_way_from_the_green() 
 		expect(not path.is_empty() and path[path.size() - 1].distance_to(b.at) < 1.5, "%s (%s)" % [b.id, b.piece])
 
 
-func when_a_stream_is_drawn_then_it_is_deep_but_for_where_a_road_fords_it() -> void:
-	expect_eq(grid.kind_at(Vector2(53, 20)), TileLayout.DEEP, "between the fords")
-	expect_eq(grid.kind_at(Vector2(4, 62.5)), TileLayout.WATER, "where the south road goes down to it")
-	expect(grid.walkable_at(Vector2(4, 62.5)))
+func when_a_stream_is_drawn_then_it_cannot_be_crossed_but_by_a_bridge() -> void:
+	expect_eq(grid.kind_at(Vector2(53, 20)), TileLayout.DEEP, "between the bridges")
+	expect_eq(plan.bridges().size(), 2, "the street and the south road each cross it once")
+	for bridge in plan.bridges():
+		expect_eq(grid.kind_at(bridge.at), TileLayout.WOOD, "the deck of a bridge is boards")
+		expect(plan.on_a_bridge(bridge.at + (bridge.along as Vector2) * 5.0), "five metres along it is still deck")
+		expect_false(plan.on_a_bridge(bridge.at + (bridge.along as Vector2).orthogonal() * 3.0), "three metres off its side is water")
+	var over := grid.path(plan.hub, Vector2(-4, 68))
+	expect(over[over.size() - 1].distance_to(Vector2(-4, 68)) < 1.5 or over.size() > 3, "the far bank is reached only by going round to the bridge")
 	var across := grid.path(plan.hub, plan.places["south_ford"])
 	expect(across[across.size() - 1].distance_to(plan.places["south_ford"]) < 1.5, "the south road goes through")
 

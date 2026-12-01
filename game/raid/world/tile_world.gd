@@ -24,6 +24,7 @@ var flames: Array = []    # [Vector3, size]
 var hills: MeshInstance3D
 var T := TileLayout.TILE  # the layout's own tile, metres
 var dress: VillageDress   # the forged village, if the map is one
+var village: VillagePlan  # and its plan
 
 
 static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: RandomNumberGenerator) -> TileWorld:
@@ -36,17 +37,19 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	w.solid = StaticBody3D.new()
 	scene.add_child(w.solid)
 	var village := MapDb.village(str(map.get("village", "")))
+	w.village = village
 	if village:
 		w.roofed = layout.data.get("roofed", {})
 		w._ground()
 		w.dress = VillageDress.build(scene, village, true, true)
 		w._collide_deep_water()
+		w._streams()
 	else:
 		w._mark_roofs()
 		w._ground()
 		w._walls()
 		w._buildings()
-	w._water()
+		w._water()
 	w._props()
 	w._containers()
 	var plants := Plants.new(scene, layout, rng)
@@ -139,6 +142,13 @@ func _ground() -> void:
 	shade.resize(mini(w * 4, 2048), mini(h * 4, 2048), Image.INTERPOLATE_BILINEAR)
 	var mat := WorldTex.ground_material(ImageTexture.create_from_image(index), ImageTexture.create_from_image(shade), Vector2(w, h))
 	mat.set_shader_parameter("tile_size", T)
+	if village and not village.streams.is_empty():   # the ground is cut away where a stream runs in its channel
+		var hole := Image.create(w, h, false, Image.FORMAT_R8)
+		for y in h:
+			for x in w:
+				if village.in_water(layout.tile_centre(Vector2i(x, y)), 0.35):
+					hole.set_pixel(x, y, Color.WHITE)
+		mat.set_shader_parameter("hole", ImageTexture.create_from_image(hole))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(GROUND_HALF * 2.0, GROUND_HALF * 2.0)
 	var mi := MeshInstance3D.new()
@@ -222,6 +232,58 @@ func _wall_multimesh(kind: String, entries: Array) -> void:
 	mmi.multimesh = mm
 	mmi.material_override = WorldTex.wall(kind)
 	scene.add_child(mmi)
+
+
+## A stream in its channel: banks falling from the ground to a bed of mud, and the water lying
+## between them, below the level of the land.
+func _streams() -> void:
+	for stream: Dictionary in village.streams:
+		var half := float(stream.width) / 2.0
+		var across := [[-(half + 1.0), 0.04], [-(half + 0.2), -0.22], [-(half - 1.0), -0.95], [half - 1.0, -0.95], [half + 0.2, -0.22], [half + 1.0, 0.04]]
+		var earth := StandardMaterial3D.new()
+		earth.albedo_texture = load("res://assets/polyhaven/tex/brown_mud_diff.jpg")
+		earth.albedo_color = Color(0.62, 0.58, 0.5)
+		earth.roughness = 0.9
+		earth.cull_mode = BaseMaterial3D.CULL_DISABLED
+		earth.uv1_scale = Vector3(0.4, 0.4, 0.4)
+		scene.add_child(_ribbon(stream.points, across, earth))
+		var water := StandardMaterial3D.new()
+		water.albedo_color = Color(0.035, 0.05, 0.04)
+		water.roughness = 0.06
+		water.metallic = 0.3
+		water.metallic_specular = 0.9
+		var surface := _ribbon(stream.points, [[-(half + 0.3), -0.32], [half + 0.3, -0.32]], water)
+		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		scene.add_child(surface)
+
+
+## A strip of ground along a line of points, shaped across by [how far to the side, how high]
+## from one edge to the other.
+func _ribbon(points: PackedVector2Array, across: Array, material: Material) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := []
+	var gone := 0.0
+	for k in points.size():
+		var along := (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).normalized()
+		var side := Vector2(-along.y, along.x)
+		if k > 0:
+			gone += points[k].distance_to(points[k - 1])
+		var row := []
+		for step: Array in across:
+			var at := points[k] + side * float(step[0])
+			row.append([Vector3(at.x, float(step[1]), at.y), Vector2(float(step[0]), gone)])
+		rows.append(row)
+	for k in rows.size() - 1:
+		for n in across.size() - 1:
+			for corner: Array in [rows[k][n], rows[k + 1][n], rows[k + 1][n + 1], rows[k][n], rows[k + 1][n + 1], rows[k][n + 1]]:
+				tool.set_uv(corner[1])
+				tool.add_vertex(corner[0])
+	tool.generate_normals()
+	var made := MeshInstance3D.new()
+	made.mesh = tool.commit()
+	made.material_override = material
+	return made
 
 
 ## A village's walls stop a man themselves; its deep water still needs something to.

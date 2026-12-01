@@ -11,6 +11,10 @@ instance uniform int hidden = 0;
 instance uniform int linen = 8;
 uniform vec3 linen_colour : source_color = vec3(0.62, 0.57, 0.47);
 
+// Drawn through a lens of its own, this many degrees top to bottom, as arms seen from their
+// owner's eyes are (ViewModel); 0: through the camera's own.
+instance uniform float lens = 0.0;
+
 varying flat int region_of;
 
 void vertex() {
@@ -18,6 +22,12 @@ void vertex() {
 	region_of = region;
 	if (((hidden >> region) & 1) == 1) {
 		VERTEX = vec3(0.0);
+	}
+	if (lens > 0.0) {
+		float spread = 1.0 / tan(radians(lens) * 0.5);
+		float wide = abs(PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]);
+		PROJECTION_MATRIX[1][1] = sign(PROJECTION_MATRIX[1][1]) * spread;
+		PROJECTION_MATRIX[0][0] = sign(PROJECTION_MATRIX[0][0]) * spread / wide;
 	}
 }
 

@@ -14,6 +14,7 @@ const SKIN_SHADER := preload("res://game/people/skin.gdshader")
 
 static var _meshes := {}
 static var _skins := {}
+static var _parts := {}
 
 
 ## Adds the mesh under the skeleton and returns it. piece: a file in assets/people, without ".glb".
@@ -23,6 +24,45 @@ static func on(skel: Skeleton3D, piece: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = piece.to_pascal_case()
 	mi.mesh = _meshes[piece]
+	mi.skin = _skins[piece]
+	skel.add_child(mi)
+	mi.skeleton = NodePath("..")
+	return mi
+
+
+## Adds only the part of a piece that some bones carry (MeshCut), under the skeleton: a
+## forearm and its hand, cut from the body or from a sleeve. called: a name for that choice of
+## bones, the same every time it is the same choice. carries: whether a bone of a given name is one.
+static func part(skel: Skeleton3D, piece: String, called: String, carries: Callable) -> MeshInstance3D:
+	if not _meshes.has(piece):
+		_load(piece, skel)
+	var key := piece + ":" + called
+	if not _parts.has(key):
+		var whole: Mesh = _meshes[piece]
+		var skin: Skin = _skins[piece]
+		var wanted := {}
+		for i in skin.get_bind_count():
+			if carries.call(String(skin.get_bind_name(i))):
+				wanted[i] = true
+		var cut := ArrayMesh.new()
+		for s in whole.get_surface_count():
+			var arrays := whole.surface_get_arrays(s)
+			var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			if arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_INDEX] == null:
+				continue
+			var bones := PackedInt32Array(arrays[Mesh.ARRAY_BONES])
+			var kept := MeshCut.kept(arrays[Mesh.ARRAY_INDEX], bones, PackedFloat32Array(arrays[Mesh.ARRAY_WEIGHTS]), count, wanted)
+			if kept.is_empty():
+				continue
+			arrays[Mesh.ARRAY_INDEX] = kept
+			# what the surface says of its bone weights and its custom arrays, kept as it was
+			var flags: int = int(whole.surface_get_format(s)) & ~((1 << Mesh.ARRAY_FORMAT_CUSTOM_BASE) - 1) & ~int(Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+			cut.surface_set_material(cut.get_surface_count() - 1, whole.surface_get_material(s))
+		_parts[key] = cut
+	var mi := MeshInstance3D.new()
+	mi.name = (piece + "_" + called).to_pascal_case()
+	mi.mesh = _parts[key]
 	mi.skin = _skins[piece]
 	skel.add_child(mi)
 	mi.skeleton = NodePath("..")

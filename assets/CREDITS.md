@@ -23,6 +23,7 @@ The people (block bodies, armour, weapons) are built in code. The raid world is 
 | `ambientcg_src/chainmail004/` | ambientCG, *Chainmail 004* (1k colour, opacity and normal maps), https://ambientcg.com/a/Chainmail004. Only the forge reads it: the mail of the worn pieces | CC0 1.0 |
 | `heraldry_src/lion_regardant_rampant.png` | Wikimedia Commons, *Lion regardant and rampant.svg* (960 px rendering), https://commons.wikimedia.org/wiki/File:Lion_regardant_and_rampant.svg. Only the forge reads it: the outline of the Duke's lion | CC0 1.0 |
 | `drawn/` | The browser version's own textures, saved from it: fir boughs, leaf clumps, timber-framed daub, noise, mail; its toned copies of the Poly Haven walls, thatch and bark; and the eight ground layers baked from the Poly Haven photographs by `tools/bake_ground.gd` | ours, and CC0 1.0 for the photographs in them |
+| `gear/` | The weapons and shields forged by `forge/arms.py`; their pictures in `gear/tex/` are painted by the forge, the wood from the Poly Haven planks above | ours, and CC0 1.0 for the photograph in them |
 | `world/` | The buildings, trees, fences and props forged by `forge/house.py`, `forge/tree.py` and `forge/props.py`; their pictures in `world/tex/` are made from the Poly Haven photographs above and painted by the forge | ours, and CC0 1.0 for the photographs in them |
 | `../data/maps/` | Dunmere, St Osyth's Abbey and Aldric's Hold as the browser version laid them out, exported tile by tile | ours |
 

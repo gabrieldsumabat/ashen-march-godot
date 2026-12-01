@@ -11,7 +11,8 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 | `systems/<raid, quests, director, campaign, items, party, settings, common>/` | The rules, pure logic, tested headless |
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd` (the keys), audio |
 | `game/fighters/` | Fighter, Player, Raider, a `Blow` between them, their block bodies and armour, the authored moves |
-| `game/gear/` | Weapons and shields: the movesets (`weapons.gd`), the models, the first-person arms and shield |
+| `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
+| `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn |
 | `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
 | `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
@@ -366,7 +367,7 @@ the shield; worn through, it splits (`Fighter.on_shield_split`). Osric mends the
 and sells them; bodies, racks and armouries hold them. Enemies with one guard 0.2 more often and
 parry more, by the window it adds; a gang's are in its colour, the Host's in its red with a pale
 band, the Order's white with a red cross (`ShieldModel`). In first person it rides low on the left
-and comes up to your waistline view when you guard (`FPShield`), the weapon cocked over it. No bows
+and comes up to your waistline view when you guard (`ViewMoves.shield`), the weapon cocked over it. No bows
 or crossbows: the browser's ranged fighting was too strong (decided 2026-11-26).
 
 **Weapons** (decided 2026-11-26): the browser's melee weapons, twenty in all. Each moveset (`Weapons.ALL`)

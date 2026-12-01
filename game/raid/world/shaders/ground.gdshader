@@ -10,6 +10,7 @@ uniform sampler2DArray layer_normal : hint_normal, filter_linear_mipmap_anisotro
 uniform sampler2D layer_index : filter_nearest, repeat_disable;
 uniform sampler2D tone : filter_linear, repeat_disable;
 uniform sampler2D grime : filter_linear_mipmap, repeat_enable;
+uniform sampler2D hole : filter_linear, repeat_disable, hint_default_black;   // white where the ground is cut away (a stream's channel)
 uniform vec2 map_tiles = vec2(120.0, 120.0);
 uniform float tile_size = 2.0;
 uniform float metres_per_repeat = 3.0;
@@ -32,6 +33,9 @@ float layer_at(ivec2 p) {
 void fragment() {
 	vec2 wxz = world_pos.xz;
 	vec2 map_uv = wxz / tile_size + map_tiles * 0.5;
+	if (texture(hole, map_uv / map_tiles).r > 0.5) {
+		discard;
+	}
 	float natural_here = NATURAL[int(layer_at(ivec2(floor(map_uv))))];
 	vec2 tp = map_uv - 0.5 + (texture(grime, wxz * 0.041).gb - 0.5) * 1.5 * natural_here;
 	vec2 ti = floor(tp);
