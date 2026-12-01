@@ -56,8 +56,9 @@ func when_a_place_is_seen_then_it_is_not_out_of_the_view() -> void:
 
 
 ## A heavy blow is held back for as long as the attack is: the view must not be empty meanwhile.
-## A thrust is drawn back with the hand below the view and the point still in it.
-func when_a_heavy_blow_is_held_back_then_a_hand_or_the_weapon_by_it_is_in_view() -> void:
+## A thrust is drawn back with the hands below the view and the weapon still in it: a knife's
+## blade by the hand, a spear's shaft and head further up.
+func when_a_heavy_blow_is_held_back_then_a_hand_or_some_of_the_weapon_is_in_view() -> void:
 	for id: String in Weapons.ALL:
 		var moveset: Dictionary = Weapons.ALL[id]
 		var hold := str(moveset.hold)
@@ -67,6 +68,7 @@ func when_a_heavy_blow_is_held_back_then_a_hand_or_the_weapon_by_it_is_in_view()
 			var shown := false
 			for side: String in solved:
 				shown = shown or ViewHold.in_view((solved[side].hand as Transform3D).origin)
-			for along in [0.15, 0.3]:   # the shortest weapon is a knife
-				shown = shown or ViewHold.in_view((drawn.at as Transform3D) * Vector3(0.0, along, 0.0))
+			var tip: Vector3 = Sword.STRIKES[str(moveset.model)][1]
+			for step in range(1, int(tip.y / 0.15) + 1):   # every 15 cm of it, from the hand to its tip
+				shown = shown or ViewHold.in_view((drawn.at as Transform3D) * Vector3(0.0, step * 0.15, 0.0))
 			expect(shown, "%s held back for its %s: nothing of it shows" % [id, blow.cut])

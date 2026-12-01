@@ -339,6 +339,15 @@ forged moves (`FORGED`, `FORGED_SET` in `game/fighters/raider.gd`); a kind whose
 could not be blocked keeps that, and the sweeps keep their wider arc. Still old: locomotion, and
 the spear, which fights with the one-handed set.
 
+The two-handed cuts were keyed again on 2026-12-01 to be wound up through a wide arc
+(`long_cut_high`, `long_cut_side`, `long_cut_back`, `pole_cut_side`, `pole_cut_high`): see
+"Enemy attacks" in [combat.md](combat.md). A weapon only points behind a man if his arms can
+hold it there: the right hand goes high or out to his side with the elbow before it, and the
+left slides down a haft toward the right. A pose asked for with the elbow behind the hand came
+out up to 78 degrees short of where the blade was meant to point (`tools/forge_moves.gd` prints
+how far off each key is). `MoveBook.swung_through` says how far a blow swings from the top of
+its wind-up to where it lands, and the tests hold the two-handed cuts to at least 90 degrees.
+
 ### Going about (2026-11-30)
 
 Walking, running, stepping back and stepping to either side are made from each set's stance
@@ -520,6 +529,12 @@ afresh every frame and is gone. In its place, with Vermintide as the reference:
   leans the weapon forward so a sword's point and an axe's head are in the frame, a backhand
   is drawn across the body with the forearm low, a blow reaches out as it meets its mark, and
   a halberd held back for a heavy blow stays in sight.
+- **The arms are fixed in the view** (2026-12-01): turning your head moves nothing of the
+  weapon or the arms. The weapon used to lag a turn, shifted by up to 3.6 cm and swung about its
+  grip by how fast you turned with no limit to it (30 degrees on a quick turn), and the arms,
+  worked back from the hands afresh each frame, went with it: "turning my screen results in my
+  arms moving all over. The arms should be in a fixed location." A step still bobs the weapon a
+  centimetre, and a blow on the guard still knocks it back.
 - **Nothing held is cut off by a wall** (2026-12-01, `ViewHold.DEPTH_KEPT`): the weapon, the
   shield and the arms are drawn where they are but counted nearer where what hides what is
   decided, never deeper than 0.2 m (`ViewHold.counted_depth`), which is less than your own
@@ -558,6 +573,15 @@ afresh every frame and is gone. In its place, with Vermintide as the reference:
   guard, a push, a stagger or a blow chained out of the last. The view is empty no longer
   than it was. How a blow is paced between its keys (the strike, the follow-through, the way
   back) is `Stroke`, which the player plays and the tests check.
+- **A thrust is driven home** (2026-12-01): the pole's jab only swung the spear round to point
+  at its mark, its rear hand going 2 cm forward, and the user found "it doesnt feel like the
+  moves forward on the jab". Now the spear is drawn back along its own line until the leading
+  hand is under the view, then driven 0.46 m forward: that hand comes up out of the bottom
+  corner to near the middle of the view with the arm straight behind it, holds there a
+  moment, and is pulled half back before the weapon goes to the ready, so jabs in a row pump
+  in and out. The rear hand stays under the view throughout. The eye leans in with any
+  thrust, by 14% of how far the weapon has been driven (5 cm with a spear, 2 to 3 with a
+  sword) and comes back with it (`Stroke.leant_in`); a cut does not move it.
 
 `tools/view_report.gd` prints, for every stance and cut, each wrist's bend, where each elbow is
 and whether it shows, how far off its edge the blade travels and how far it rolls going out and
@@ -569,8 +593,10 @@ exist in its hold, swords swing edge first, no blow rolls the weapon on its way 
 it over as it is drawn, a blow lands where the weapon is seen, something of the weapon shows
 while a heavy blow is held back and no elbow does, on the way there or held, a held wind-up
 is drawn for the heavy blow but not before a quick press is over, a raised shield shows the
-hand on its bar, nothing held is counted deeper than a wall can stand, and no elbow comes
-into view anywhere in a blow: struck, followed through or brought back, light weapon or heavy.
+hand on its bar, nothing held is counted deeper than a wall can stand, no elbow comes
+into view anywhere in a blow: struck, followed through or brought back, light weapon or heavy,
+and a thrust is driven forward along its own line (a pole's at least 0.4 m, its leading hand
+from under the view deep into it), the eye leaning in with it.
 
 Frames from the game are kept in `docs/first-person-demo/`, eight to a sheet: each hold's
 stances and a blow or two, `greatsword_heavychain`, two heavy blows in a row, the round and

@@ -247,6 +247,12 @@ another, or he is the last); hold stands off at 6.5 m and closes 0.45 m a second
 reach; past four men the rest wait out of it (but for a rush). The parts are dealt afresh each
 second. Two or three may swing at once, by tactic.
 
+**Told before it falls** (`SwingTell`, decided 2026-12-01): a blow with a greatsword or a polearm
+is gathered up to the top of a wide wind-up (0.4 s light, 0.5 heavy), hangs there (0.12, 0.2 s) and
+falls in 0.16 s; the gathering and hanging together last 0.5 to 0.75 s whatever the man's pace. The
+raider plays the move's keyed wind-up and fall at whatever pace takes those times
+(`Raider._told_pace`); one-handed blows keep their own.
+
 **Saving his life** (`GuardRules`): a man who sees your blow coming gets his guard up by his skill,
 harder the more he is hurt, or steps back out of reach; badly hurt he gives ground more and swings
 less. **Weight**: each kind carries what its kit weighs (`UnitKits.expected_load`), which slows

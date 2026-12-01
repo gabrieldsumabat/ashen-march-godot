@@ -137,10 +137,10 @@ const CUTS := {
 	},
 	"pole": {
 		"thrust": [
-			{"wrist": Vector3(0.258, -0.172, 0.06), "blade": Vector3(-0.4, 0.25, -0.88), "carried": true},
-			{"wrist": Vector3(0.186, -0.201, 0.04), "blade": Vector3(-0.22, 0.16, -0.96), "carried": true},
-			{"wrist": Vector3(0.193, -0.201, 0.06), "blade": Vector3(-0.22, 0.15, -0.96), "carried": true},
-			{"wrist": Vector3(0.193, -0.201, 0.06), "blade": Vector3(-0.22, 0.15, -0.96), "carried": true}],
+			{"wrist": Vector3(0.3, -0.2, 0.26), "blade": Vector3(-0.28, 0.16, -0.946), "carried": true},
+			{"wrist": Vector3(0.14, -0.18, -0.15), "blade": Vector3(-0.15, 0.15, -0.977), "carried": true},
+			{"wrist": Vector3(0.15, -0.185, -0.12), "blade": Vector3(-0.15, 0.14, -0.979), "carried": true},
+			{"wrist": Vector3(0.2, -0.19, 0.04), "blade": Vector3(-0.22, 0.16, -0.962), "carried": true}],
 		"right": [
 			{"wrist": Vector3(0.12, -0.42, 0.02), "blade": Vector3(0.3, 0.75, -0.59), "lag": 84.0},
 			{"elbow": Vector3(0.272, -0.215, 0.14), "blade": Vector3(-0.15, 0.3, -0.94), "lag": 62.0},
@@ -340,7 +340,7 @@ static func _swung(frame: Basis, from: Vector3, to: Vector3) -> Basis:
 	return (Basis(Quaternion(from, to)) * frame).orthonormalized()
 
 
-## A placed weapon moved and turned a little as a whole (a sway, a jolt): its wrists as they were.
+## A placed weapon moved and turned a little as a whole (a step's bob, a jolt): its wrists as they were.
 static func nudged(placed: Dictionary, by: Transform3D) -> Dictionary:
 	return {"at": by * (placed.at as Transform3D), "bend": placed.bend, "turn": placed.turn}
 

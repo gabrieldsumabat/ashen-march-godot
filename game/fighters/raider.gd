@@ -159,6 +159,7 @@ var skel: Skeleton3D
 var ap: AnimationPlayer
 var sword: Sword
 var forged := false            # he fights with the moves made from scratch (FORGED)
+var told_wide := false         # his weapon is held in both hands: its blows are gathered, hung and let fall (SwingTell)
 var moves: Dictionary = FORGED.sword   # the set he fights with
 var gait := "fm/sword_"        # what his set's gaits are called: + "walk", "run", "back", "strafe_l", "strafe_r"
 var _heavy_unblockable := false   # his kind's heavy blow could not be blocked, so neither can the forged one
@@ -630,6 +631,7 @@ func _take_forged_moves() -> void:
 	forged = true
 	gait = "fm/%s_" % FORGED_SET.get(weapon, "sword")
 	moves = FORGED[FORGED_SET.get(weapon, "sword")]
+	told_wide = SwingTell.tells(str(FORGED_SET.get(weapon, "sword")))
 	for old: String in T.heavy:
 		_heavy_unblockable = _heavy_unblockable or UNBLOCKABLE.has(old)
 	T["idle"] = moves.idle
@@ -1102,15 +1104,16 @@ func _physics_process(dt: float) -> void:
 		_start_attack()
 
 
-## Faces the target: slowly during a wind-up, not at all once the blow is falling, so a sideways
-## dodge takes you out of its arc (as in Vermintide); not at all lying where he fell.
+## Faces the target: slowly during a wind-up and while the weapon hangs at its top, not at all once
+## the blow is falling, so a sideways dodge takes you out of its arc (as in Vermintide); not at all
+## lying where he fell.
 func _face_target(fwd: Vector3, dt: float) -> void:
 	var turn := 9.0
 	if state == "down":
 		turn = 0.0
 	elif state == "attack":
 		var mv := _move_playing()
-		var falling := not mv.is_empty() and _move_done() >= _peak_frac(mv)
+		var falling := not mv.is_empty() and _move_done() >= _peak_frac(mv) and hold_left <= 0.0
 		turn = 0.0 if falling else 2.5
 	_face(fwd, dt, turn)
 
@@ -1224,11 +1227,14 @@ func _finish_swing() -> void:
 
 ## The pace of an authored move at this point of it, in the Stormvermin rhythm: a slow raise that
 ## gathers itself at the top (brisk for a light, slow for a heavy), a held beat, then the blow comes
-## fast and faster into the impact, and the follow-through bleeds off.
+## fast and faster into the impact, and the follow-through bleeds off. A weapon held in both hands
+## keeps the times SwingTell gives: so long gathered to the top, so long hung there, so long to fall.
 func _authored_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	# the top of the wind-up: the last key before the blow starts (the fully drawn-back pose)
 	var raise_end := _peak_frac(mv)
 	var sp := 1.0
+	if told_wide and now() >= hitstop_until and u < s_end:
+		return _told_pace(mv, u, raise_end, dt)
 	if u < raise_end:
 		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * float(T.atk_pace) * (0.8 if arm_hurt_t > 0.0 else 1.0)
 		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
@@ -1247,6 +1253,25 @@ func _authored_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	if now() < hitstop_until:
 		sp = 0.0
 	return sp
+
+
+## The pace of a two-handed blow before it has landed and gone by (SwingTell): the wind-up as it is
+## keyed, played to take the time a blow is gathered in; a creep while the weapon hangs at the top;
+## then the fall, played to land in the time a blow takes to fall.
+func _told_pace(mv: Dictionary, u: float, raise_end: float, dt: float) -> float:
+	var top := raise_end * float(mv.length)
+	if u < raise_end:
+		return SwingTell.gather_pace(top, atk_heavy, _swing_pace())
+	if hold_left > 0.0:
+		hold_left -= dt
+		return SwingTell.HANG_CREEP
+	var lands := (float(mv.strike[0]) + float(mv.strike[1])) * 0.5
+	return SwingTell.fall_pace(lands - top)
+
+
+## How fast he swings: his kind's pace, slower on a hurt arm.
+func _swing_pace() -> float:
+	return float(T.atk_pace) * (0.8 if arm_hurt_t > 0.0 else 1.0)
 
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps it
@@ -1387,6 +1412,8 @@ func _start_attack() -> void:
 		circle_dir = -circle_dir
 	atk_feint = randf() < float(T.feint)
 	hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0   # the held beat at the top of a heavy
+	if told_wide:
+		hold_left = SwingTell.hang(atk_heavy, _swing_pace())
 	atk_landed = false
 	atk_swooshed = false
 	_set_state("attack")

@@ -62,6 +62,7 @@ const ANTICIPATION := 0.5     # the wind-up goes a touch past where the blow is 
 const FOLLOW := 0.1           # seconds a blow carries on after it is spent
 const COIL := 0.05            # radians the torso (and view) turns into a wind-up
 const COIL_RATE := 0.0005     # how quickly it follows (fraction left per second)
+const LEAN_RATE := 0.00001    # how quickly the eye follows a thrust in and out (fraction left per second)
 
 # what a blow does to your view
 const REEL_SHARE := 0.45
@@ -138,14 +139,13 @@ var buffer_t := 0.0
 var hits_this_swing := 0
 var hold := ViewHold.ONE_HAND     # how your weapon is held (ViewHold): it sets every stance and cut
 var pose_from := {}               # the weapon placed (ViewMoves) where the move in hand began
-var placed := {}                  # the weapon placed where it is now, before sway and jolt are added
+var placed := {}                  # the weapon placed where it is now, before a step's bob and a blow's jolt are added
 var guard_blend := 0.0
 var settle_t := 0.0               # easing out of a cancelled swing into the guard
 var hitstop := 0.0
 var drag := 1.0
 var _shield_punch := 0.0          # your shield out to meet a blow (a parry), 1 easing to 0
 var _shield_knock := 0.0          # your shield knocked back by a blow, easing to 0
-var sway := Vector2.ZERO          # weapon lag behind mouse movement
 var last_hand := Vector3.ZERO
 var torso := Vector2.ZERO     # the torso's turn (yaw) and lean (pitch) with the swing
 
@@ -156,6 +156,7 @@ var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera
 var jolt_v := Vector3.ZERO
 var block_roll := 0.0         # the head tipped by a blocked blow
 var lean_z := 0.0             # the head's lean into sideways movement
+var lean_in := 0.0            # metres the eye has gone forward with a thrust (Stroke.leant_in)
 var impact_flash := 0.0       # a blow on the guard dims the edges of sight, as a hit reddens them
 var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
 var hurt_flash := 0.0
@@ -364,7 +365,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_tilt_left -= absf(tilt)
 		yaw += turn
 		pitch = clamp(pitch + tilt, -1.45, 1.45)
-		sway += e.relative   # the weapon lags behind the turn of the head
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
@@ -772,7 +772,6 @@ func _physics_process(dt: float) -> void:
 	buffer_t = max(0.0, buffer_t - dt)
 	chain_reset = max(0.0, chain_reset - dt)
 	hurt_flash = max(0.0, hurt_flash - dt * 1.5)
-	sway = sway.lerp(Vector2.ZERO, 1.0 - pow(0.002, dt))
 	if phase == Phase.STRIKE:
 		# the head goes with the blow a little: the camera leans along the cut
 		var dh := view.grip.position - last_hand
@@ -991,6 +990,16 @@ func _camera_feel(dt: float) -> void:
 	cam.position.y -= 0.07 * clampf(dodge_t / DODGE_TIME, 0.0, 1.0)
 	lean_z = lerp(lean_z, -side_v * (0.02 if dodging else 0.007), 1.0 - pow(0.001, dt))
 	cam.rotation.z = lean_z + block_roll
+	lean_in = lerpf(lean_in, _leaning_in(), 1.0 - pow(LEAN_RATE, dt))
+	cam.position.z -= lean_in
+
+
+## How far you lean into the blow in hand: with a thrust as it is driven home and held there, and
+## not at all with a cut.
+func _leaning_in() -> float:
+	if phase not in [Phase.STRIKE, Phase.FOLLOW] or str(swing.get("kind", "")) != "thrust":
+		return 0.0
+	return Stroke.leant_in(swing.keys, placed)
 
 
 # ------------------------------------------------------------------ the sword
@@ -1187,17 +1196,20 @@ func _land(h: Dictionary) -> void:
 
 
 ## Puts the weapon where a move has it (the weapon placed: ViewMoves) with what your body adds on
-## top: it lags a turn of the head, bobs with each step, and is knocked back and tipped by a blow
-## on your guard. Your shield goes where the guard has it, and your arms follow both (ViewModel).
+## top: it bobs with each step, and is knocked back and tipped by a blow on your guard. Your shield
+## goes where the guard has it, and your arms follow both (ViewModel).
+##
+## Turning your head adds nothing: the weapon and the arms are fixed in the view, as they are fixed
+## to you. They once lagged a turn, shifted and swung about the grip by how fast you turned, and
+## the arms, worked back from the hands afresh, went with them: "turning my screen results in my
+## arms moving all over. The arms should be in a fixed location" (the user, 2026-12-01).
 func _apply_pose(to: Dictionary) -> void:
 	placed = to
 	var grip: Vector3 = (to.at as Transform3D).origin
 	var step := clampf(Vector2(velocity.x, velocity.z).length() / WALK, 0.0, 1.0)
-	var lag := (Vector3(-sway.x, sway.y, 0.0) * 0.00032).limit_length(0.036)
 	var bob := Vector3(cos(bob_phase) * 0.0085, -absf(sin(bob_phase)) * 0.0115, 0.0) * step
-	var turn := Basis.IDENTITY.rotated(Vector3.UP, -sway.x * 0.0012).rotated(Vector3.RIGHT, -sway.y * 0.0009)
-	turn = turn.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5).orthonormalized()
-	var about_grip := Transform3D(Basis.IDENTITY, grip + lag + bob + jolt) * Transform3D(turn, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -grip)
+	var turn := Basis.IDENTITY.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5).orthonormalized()
+	var about_grip := Transform3D(Basis.IDENTITY, grip + bob + jolt) * Transform3D(turn, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -grip)
 	var size := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
 	view.pose(ViewMoves.nudged(to, about_grip), _shield_place(), size.x / maxf(size.y, 1.0))
 

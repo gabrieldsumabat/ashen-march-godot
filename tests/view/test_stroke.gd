@@ -60,6 +60,54 @@ func when_a_blow_crosses_the_body_then_its_hand_comes_home_under_the_view() -> v
 			expect_false(ViewHold.in_view(spent), "%s %s: the hand is still in view" % [hold, called])
 
 
+## The most a weapon is driven along the line of its blow at any moment of its strike.
+func _driven_most(hold: String, called: String, heft: float) -> float:
+	var keys := ViewMoves.cut(hold, called)
+	var most := 0.0
+	for step in 21:
+		most = maxf(most, Stroke.driven(keys, Stroke.struck(keys, step / 20.0, heft)))
+	return most
+
+
+## A pole only swung round to point at its mark, with its rear hand hardly moving, is not seen to
+## go forward at all (the user, 2026-12-01: "it doesnt feel like the moves forward on the jab").
+func when_a_pole_is_thrust_then_it_is_driven_most_of_half_a_metre_along_its_own_line() -> void:
+	var driven := _driven_most("pole", "thrust", 0.9)
+	expect(driven >= 0.4, "driven %.2f m" % driven)
+
+
+func when_any_thrust_is_made_then_the_weapon_goes_forward_and_not_only_round() -> void:
+	for hold: String in ViewMoves.CUTS:
+		if ViewMoves.has_cut(hold, "thrust"):
+			var driven := _driven_most(hold, "thrust", 1.0)
+			expect(driven >= 0.2, "%s: driven %.2f m" % [hold, driven])
+
+
+func when_a_pole_is_thrust_then_the_hand_that_leads_comes_from_under_the_view_deep_into_it() -> void:
+	var keys := ViewMoves.cut("pole", "thrust")
+	var drawn: Vector3 = (ViewHold.arms_on("pole", keys[0], ViewHold.USUAL, ViewMoves.arms()).l.hand as Transform3D).origin
+	var met: Vector3 = (ViewHold.arms_on("pole", keys[1], ViewHold.USUAL, ViewMoves.arms()).l.hand as Transform3D).origin
+	expect_false(ViewHold.in_view(drawn), "drawn back, the leading hand is still in view")
+	expect(ViewHold.in_view(met), "driven home, the leading hand is out of view")
+	expect(-met.z >= -drawn.z + 0.35, "the hand goes %.2f m further off" % (drawn.z - met.z))
+
+
+func when_a_thrust_is_driven_home_then_the_eye_leans_in_with_it_and_not_before() -> void:
+	var keys := ViewMoves.cut("pole", "thrust")
+	expect_near(Stroke.leant_in(keys, keys[0]), 0.0, 0.0001, "drawn back")
+	var held_back := ViewMoves.nudged(keys[0], Transform3D(Basis.IDENTITY, WindUp.HELD_BACK))
+	expect_near(Stroke.leant_in(keys, held_back), 0.0, 0.0001, "held back further still")
+	var most := 0.0
+	for step in 21:
+		most = maxf(most, Stroke.leant_in(keys, Stroke.struck(keys, step / 20.0, 0.9)))
+	expect(most > 0.04 and most < 0.08, "the eye goes %.3f m forward" % most)
+
+
+func when_a_cut_is_swung_then_it_is_driven_far_less_along_its_line_than_a_thrust() -> void:
+	expect(_driven_most("one_hand", "right", 1.0) < _driven_most("one_hand", "thrust", 1.0))
+	expect(_driven_most("pole", "right", 0.9) < _driven_most("pole", "thrust", 0.9) * 0.5)
+
+
 func when_a_strike_begins_and_ends_then_the_weapon_is_where_it_was_drawn_and_where_it_is_spent() -> void:
 	var keys := ViewMoves.cut("one_hand", "diag_r")
 	expect(_same_place(Stroke.struck(keys, 0.0, 1.0), keys[0]), "drawn")

@@ -60,6 +60,23 @@ Breath is a 50-point stamina bar (built; more with Vigor).
 - **Pace:** "slow and deadly rather than fast chip damage."
 - **Wind-up:** every attack has one, "so the human has a chance to block before it strikes".
   Heavies glint yellow or red; landing either one breaks your guard.
+- **Greatswords and polearms are told like a Stormvermin's blows** (decided 2026-12-01). The
+  user found "they take a very small swing that doesnt give the player enough time to react.
+  I'm ok with them winding up to the top and then a small pause that totals 0.5-0.75 seconds
+  then a fast swing downwards. Refer to Stormvermin as an example." So:
+  - **A wide arc:** the weapon is carried back behind the man before it comes: a halberd's head
+    up over and behind his right shoulder for the chop, away behind his right side for the
+    sweep; a greatsword back behind his head, or past either shoulder. From the top of the
+    wind-up to where the blow lands it swings through 108 to 130 degrees (it was 45 to 105).
+  - **Gathered, hung, let fall** (`SwingTell`): the wind-up to the top takes 0.4 s for a light
+    blow and 0.5 for a heavy, the weapon hangs there 0.12 or 0.2 s, and then falls in 0.16 s. A
+    slower man (a knight) takes a little longer, but the gathering and hanging together are
+    never under 0.5 s or over 0.75. Measured in the game: a halberdier's light blow is told for
+    0.53 s and his heavy for 0.70; a knight's for 0.58 and 0.75. They were 0.30 to 0.38 s for a
+    light blow, with no pause, and 0.5 for a heavy.
+  - **He still turns to face you** while he gathers and while the weapon hangs, and not once
+    it falls, so a sidestep at the last moment takes you out of its way.
+  - One-handed weapons keep the pace they had.
 - **Movement:** "Their movement can speed up and be more human."
 
 ## Wounds (decided, from the browser version)
@@ -115,7 +132,11 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
    the hand drops out of sight while the elbow behind it stands up alone in the bottom of the
    view, and the user found "it throws off the immersion cause the elbow is at an odd angle".
    No elbow comes into view at any moment of any blow (`Stroke`, `tests/view/test_stroke.gd`).
-9. **Human motion (built):**
+9. **A thrust goes forward** (2026-12-01): the weapon is drawn back along its own line and
+   driven home along it, the hand that leads going visibly away from you, and the eye leans in
+   with it a little. A spear only swung round to point at its mark did not read as a thrust:
+   "it doesnt feel like the moves forward on the jab" (`Stroke.driven`, `Stroke.leant_in`).
+10. **Human motion (built):**
    - the blade lags the wrist and whips through;
    - the wind-up overshoots slightly before settling, the weapon turning as fast as the hand goes;
    - momentum carries the follow-through;
