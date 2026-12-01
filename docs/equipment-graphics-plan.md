@@ -504,6 +504,13 @@ afresh every frame and is gone. In its place, with Vermintide as the reference:
   weapon rises to the ready with no roll about its blade. A haft turns in the forward hand.
 - **A shield** is held by an upright bar that stands off its back, the forearm along the board
   under a strap, the same for all four shapes (`forge/arms.py`, `ViewHold.shield_bar`).
+  Lowered it hangs at your left, placed by its top rim. Raised (2026-12-01) it is placed by
+  its grip, so the fist on its bar is in view behind the board, as Vermintide shows a guard:
+  the board leans away at its top and over to the right, the forearm comes in from the left
+  edge, and the back of the board fills the lower left of the view up to about the horizon. A
+  taller shield stands higher over its hand and hides more; a kite is let down by what it
+  stands more than 0.45 m above its grip, so it can still be seen over (`ViewMoves.SHIELD`,
+  `RIM_OVER`).
 - **A lens of their own** (`ViewHold.VIEW_FOV`, 62 degrees top to bottom): the weapon, the
   shield and the arms are drawn through it whatever the game's field of view is set to, so
   hands and hilts are as large and near as Vermintide's and look the same at every setting.
@@ -513,6 +520,22 @@ afresh every frame and is gone. In its place, with Vermintide as the reference:
   leans the weapon forward so a sword's point and an axe's head are in the frame, a backhand
   is drawn across the body with the forearm low, a blow reaches out as it meets its mark, and
   a halberd held back for a heavy blow stays in sight.
+- **Nothing held is cut off by a wall** (2026-12-01, `ViewHold.DEPTH_KEPT`): the weapon, the
+  shield and the arms are drawn where they are but counted nearer where what hides what is
+  decided, never deeper than 0.2 m (`ViewHold.counted_depth`), which is less than your own
+  girth, so a wall you stand against never comes between you and your blade. Plain materials
+  take it from the engine (`z_clip_scale`), skin from its own shader (`depth_kept`), and the
+  eye sees from 3 cm on (`ViewHold.EYE_NEAR`). The ambient shading reads the same depth; no
+  mark of it shows on the hands, against a wall or in the open.
+- **A pole is carried with its head turned** (2026-12-01): a key may say `"turn"`, degrees the
+  weapon is turned about its own length in the right hand. A sword's flat grip never turns in
+  the fist; a round haft does, and the pole's stances carry it turned to where its blows need
+  it. Drawing a halberd back for a sweep now turns its head about 20 degrees, where it turned
+  95, and for the overhead 18, where it turned 58.
+- **No elbow on the way to a blow** (2026-12-01): every blow's start is placed so that both
+  elbows stay at least 2.5 cm out of the view all the way there from the ready, and while a
+  heavy is held back (`WindUp.HELD_BACK`). The pole's sweeps and its overhead were drawn lower
+  for it, and the heavy sweep further in from the right edge, where its haft is seen.
 - **The wind-up does not guess** (`WindUp`): an attack still held may become the next heavy
   blow, which is not always drawn on the side the next light one is. A held attack waits a
   moment (a quick press is let go in it, and a weapon still down from the last blow comes up
@@ -522,25 +545,39 @@ afresh every frame and is gone. In its place, with Vermintide as the reference:
   and the next blow is begun only once the last has settled, never from the middle of its
   follow-through.
 - **After a blow** the wrist turns over below the view in a short follow-through and the
-  weapon is hauled back quickly at first, so the view is empty for about a sixth of a second,
-  not a third.
+  weapon is hauled back quickly at first. Nothing of the weapon or the hand is in view for
+  about a quarter of a second after a sword's cut (16 frames), a third after an axe's or a
+  greatsword's (`tools/view_watch.gd` counts it).
+- **A blow comes home** (2026-12-01, `Stroke`): a cut that crosses the body is spent with the
+  hand near you and low (0.2 m before the eye, 0.34 m under it), as an arm folds across the
+  chest at the end of a cut, where it was spent 0.34 m out at arm's length. Out there the
+  hand dropped below the view while the elbow, raised behind it, stood up alone in the bottom
+  of the view for about seven frames: "it throws off the immersion cause the elbow is at an
+  odd angle". The overheads settle nearer and lower for the same reason, and the thrusts run
+  2 cm lower. Now no elbow comes within 2 cm of the view at any moment of any blow, nor in the
+  guard, a push, a stagger or a blow chained out of the last. The view is empty no longer
+  than it was. How a blow is paced between its keys (the strike, the follow-through, the way
+  back) is `Stroke`, which the player plays and the tests check.
 
 `tools/view_report.gd` prints, for every stance and cut, each wrist's bend, where each elbow is
 and whether it shows, how far off its edge the blade travels and how far it rolls going out and
-coming back. `scenes/view_check.tscn` shows a hold alone (`--sheet`, `--grips`, `--shot`, `--play`).
+coming back. `tools/view_watch.gd` plays every move of every weapon in the combat test with
+the player's own code and says how near the view an elbow comes in each and for how long the
+view is empty. `scenes/view_check.tscn` shows a hold alone (`--sheet`, `--grips`, `--shot`, `--play`).
 `tests/view/` holds the rules: no elbow or strained wrist at any stance, every moveset's cuts
-exist in its hold, swords swing edge first, no blow rolls the weapon on its way back, a blow
-lands where the weapon is seen, something of the weapon shows while a heavy blow is held
-back, and a held wind-up is drawn for the heavy blow but not before a quick press is over.
+exist in its hold, swords swing edge first, no blow rolls the weapon on its way back or turns
+it over as it is drawn, a blow lands where the weapon is seen, something of the weapon shows
+while a heavy blow is held back and no elbow does, on the way there or held, a held wind-up
+is drawn for the heavy blow but not before a quick press is over, a raised shield shows the
+hand on its bar, nothing held is counted deeper than a wall can stand, and no elbow comes
+into view anywhere in a blow: struck, followed through or brought back, light weapon or heavy.
 
 Frames from the game are kept in `docs/first-person-demo/`, eight to a sheet: each hold's
-stances and a blow or two, and `greatsword_heavychain`, two heavy blows in a row.
+stances and a blow or two, `greatsword_heavychain`, two heavy blows in a row, the round and
+the kite shield raised, and `polearm_at_a_wall`, a halberd swung with a wall 0.4 m before the eye.
 
-Not done: a polearm's sweep from the right turns the haft over as it is drawn back (a spear
-or staff shows nothing of it, a halberd's head does); the left elbow comes a finger's breadth
-into the bottom of the view as a pole is carried from the ready to that draw; the view of the
-left hand on a raised shield is below the screen for all but a buckler; the weapon is drawn
-at its true depth, so it can still pass into a wall you stand against.
+Not done: a push made with a shield on the arm lowers the shield for the shove where it might
+shove with it.
 
 Still in blocks: some raiders' fixed suits (bandit thralls),
 loot containers and the old props (tents, gallows, braziers, exit markers), the forest beyond

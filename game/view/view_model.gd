@@ -186,9 +186,10 @@ func _seen_near(mesh: MeshInstance3D) -> void:
 		near.distance_fade_max_distance = NEAR_FADE.y
 
 
-## Draws a thing in view, every mesh of it, through the lens (ViewHold.VIEW_FOV) and without a
-## shadow. Each mesh is given its own copy of a plain material, with the lens; skin takes the
-## lens as its own setting. What others carry of the same weapon or body is untouched.
+## Draws a thing in view, every mesh of it, through the lens (ViewHold.VIEW_FOV), counted nearer
+## than it is where what hides what is decided (ViewHold.DEPTH_KEPT), and without a shadow. Each
+## mesh is given its own copy of a plain material, so set; skin takes both as its own settings.
+## What others carry of the same weapon or body is untouched.
 func _through_lens(thing: Node3D) -> void:
 	var parts: Array[Node] = thing.find_children("*", "MeshInstance3D", true, false)
 	if thing is MeshInstance3D:
@@ -201,6 +202,9 @@ func _through_lens(thing: Node3D) -> void:
 				var through := drawn.duplicate() as BaseMaterial3D
 				through.use_fov_override = true
 				through.fov_override = ViewHold.VIEW_FOV
+				through.use_z_clip_scale = true
+				through.z_clip_scale = ViewHold.DEPTH_KEPT
 				part.set_surface_override_material(surface, through)
 			elif drawn is ShaderMaterial:
 				part.set_instance_shader_parameter("lens", ViewHold.VIEW_FOV)
+				part.set_instance_shader_parameter("depth_kept", ViewHold.DEPTH_KEPT)

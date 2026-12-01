@@ -3,6 +3,7 @@ extends TestCase
 const SWORD_HOLDS: Array[String] = ["one_hand", "two_hand"]
 const EDGE_FIRST := 20.0     # degrees off its edge a sword may travel in a blow
 const TURNS_OVER := 15.0     # degrees a sword may roll about its own length going back to the ready
+const ELBOW_CLEAR := 0.025   # metres an elbow stays out of the view while a blow is drawn back
 
 
 func _arms(hold: String, placed: Dictionary) -> Dictionary:
@@ -16,6 +17,30 @@ func when_a_weapon_is_at_a_stance_then_no_elbow_shows_and_no_wrist_is_past_its_l
 			for side: String in solved:
 				expect_false(solved[side].seen, "%s %s: the %s elbow" % [hold, called, side])
 				expect(ViewArm.strain_of(solved[side].bend as Vector2) <= 1.0001, "%s %s: the %s wrist" % [hold, called, side])
+
+
+func when_a_blow_is_drawn_back_from_the_ready_then_no_elbow_comes_into_view_on_the_way() -> void:
+	for hold: String in ViewMoves.CUTS:
+		var ready := ViewMoves.stance(hold, "ready")
+		for called: String in ViewMoves.CUTS[hold]:
+			var drawn: Dictionary = ViewMoves.cut(hold, called)[0]
+			for step in 21:
+				var solved := _arms(hold, ViewMoves.between(ready, drawn, step / 20.0))
+				for side: String in solved:
+					var clear := ViewHold.out_of_view(solved[side].elbow)
+					expect(clear >= ELBOW_CLEAR, "%s %s, %d/20 of the way: the %s elbow is %.3f m out" % [hold, called, step, side, clear])
+
+
+func when_a_heavy_blow_is_held_back_then_no_elbow_shows() -> void:
+	for id: String in Weapons.ALL:
+		var moveset: Dictionary = Weapons.ALL[id]
+		var hold := str(moveset.hold)
+		for blow: Dictionary in moveset.heavy:
+			var drawn: Dictionary = ViewMoves.cut(hold, str(blow.cut))[0]
+			var solved := _arms(hold, ViewMoves.nudged(drawn, Transform3D(Basis.IDENTITY, WindUp.HELD_BACK)))
+			for side: String in solved:
+				var clear := ViewHold.out_of_view(solved[side].elbow)
+				expect(clear >= ELBOW_CLEAR, "%s held back for its %s: the %s elbow is %.3f m out" % [id, blow.cut, side, clear])
 
 
 func when_a_weapon_is_at_the_ready_then_the_hand_that_leads_is_in_view() -> void:
@@ -59,8 +84,10 @@ func when_a_blow_is_over_then_the_weapon_goes_back_to_the_ready_without_turning_
 			expect(absf(float(back.roll)) <= TURNS_OVER, "%s %s rolls %.0f degrees on its way back" % [hold, called, back.roll])
 
 
-func when_a_sword_is_drawn_back_then_it_is_not_turned_over_to_get_there() -> void:
-	for hold in SWORD_HOLDS:
+## A sword is drawn without turning over in the fist. A pole is carried with its head already
+## turned to where its blows need it (a key's "turn"), so a halberd's head does not turn over either.
+func when_a_weapon_is_drawn_back_then_it_is_not_turned_over_to_get_there() -> void:
+	for hold: String in ViewMoves.CUTS:
 		var ready: Transform3D = ViewMoves.stance(hold, "ready").at
 		for called: String in ViewMoves.CUTS[hold]:
 			var out := ViewMoves.turning(ready, ViewMoves.cut(hold, called)[0].at)
@@ -104,12 +131,39 @@ func when_a_weapon_only_swings_round_then_it_is_said_not_to_roll() -> void:
 	expect_near(absf(float(ViewMoves.turning(from, rolled).roll)), rad_to_deg(0.5), 0.01, "turned about its own length: all roll")
 
 
-func when_a_shield_is_raised_then_it_comes_up_and_across_before_the_eye() -> void:
+func when_a_shield_is_raised_then_it_comes_up_before_the_eye_with_its_face_to_what_is_ahead() -> void:
 	var low := ViewMoves.shield(0.0, 0.37)
 	var high := ViewMoves.shield(1.0, 0.37)
 	expect(high.origin.y > low.origin.y, "it comes up")
-	expect(high.origin.x > low.origin.x, "and across from the left")
-	expect((high.basis.z).dot(Vector3.FORWARD) > 0.9, "its face to what is ahead")
+	expect((high.basis.z).dot(Vector3.FORWARD) > 0.7, "its face to what is ahead")
+	expect((low.basis.z).dot(Vector3.FORWARD) < 0.7, "which it was not, lowered")
+
+
+func when_a_shield_is_raised_then_the_hand_on_its_bar_is_in_view_and_its_elbow_is_not() -> void:
+	for shape: String in ShieldModel.ABOVE:
+		var arm := ViewHold.arm_on_shield(ViewMoves.shield(1.0, float(ShieldModel.ABOVE[shape])), ViewMoves.arms())
+		expect(ViewHold.in_view((arm.hand as Transform3D).origin), "%s: its hand" % shape)
+		expect_false(arm.seen, "%s: its elbow" % shape)
+		expect(ViewArm.strain_of(arm.bend as Vector2) <= 1.0001, "%s: its wrist" % shape)
+
+
+func when_a_shield_is_lowered_then_no_elbow_shows_on_its_way_down() -> void:
+	for shape: String in ShieldModel.ABOVE:
+		for step in 11:
+			var arm := ViewHold.arm_on_shield(ViewMoves.shield(step / 10.0, float(ShieldModel.ABOVE[shape])), ViewMoves.arms())
+			expect_false(arm.seen, "%s raised %d/10: its elbow" % [shape, step])
+
+
+func when_a_taller_shield_is_raised_then_it_stands_higher_in_the_view_but_can_be_seen_over() -> void:
+	var half := tan(deg_to_rad(ViewHold.VIEW_FOV * 0.5))
+	var heights := []
+	for shape: String in ["buckler", "heater", "round", "kite"]:
+		var above := float(ShieldModel.ABOVE[shape])
+		var rim := ViewMoves.shield(1.0, above) * Vector3(0.0, above, 0.0)
+		heights.append(rim.y / (-rim.z * half))   # 0 the middle of the view, 1 its top
+	for which in range(1, heights.size()):
+		expect(float(heights[which]) > float(heights[which - 1]), str(heights))
+	expect(float(heights[-1]) < 0.25, "a kite's top is %.2f of the way up from the middle of the view" % float(heights[-1]))
 
 
 func when_a_shield_is_held_then_the_forearm_lies_along_its_back_with_the_wrist_straight() -> void:

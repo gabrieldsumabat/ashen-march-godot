@@ -172,7 +172,7 @@ static func _weapon_breath(d: Dictionary) -> Array[String]:
 	return [
 		"Swinging it costs your breath: a light %d, a heavy %d, of %d" % [roundi(GuardRules.swing_cost(stam, false)), roundi(GuardRules.swing_cost(stam, true)), roundi(GuardRules.BREATH)],
 		"Struck on a guard it takes %d breath with a light, %d with a heavy" % [roundi(GuardRules.guard_damage(kg, false, 1.0)), roundi(GuardRules.guard_damage(kg, true, 1.0))],
-		"Guards %s: blows on it cost you ×%.2f breath" % [how, guard],
+		"Guards %s: blows on it cost you ×%.2f breath, half that from in front of you and twice from behind" % [how, guard],
 	]
 
 
@@ -181,7 +181,7 @@ static func _weapon_breath(d: Dictionary) -> Array[String]:
 static func _shield_lines(d: Dictionary) -> Array[String]:
 	var block := float(d.block)
 	var out: Array[String] = [
-		"Blows on it cost you ×%.2f breath: %d for a light from an arming sword, %d for a heavy" % [block, roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, false, block)), roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, true, block))],
+		"Blows on it cost you ×%.2f breath: %d for a light from an arming sword, %d for a heavy; half that from in front of you and twice from behind" % [block, roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, false, block)), roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, true, block))],
 		"Parry window %.2fs (%.2fs without a shield)" % [GuardRules.parry_window(d), GuardRules.PARRY_WINDOW],
 	]
 	if d.get("holds", false):

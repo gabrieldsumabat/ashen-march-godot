@@ -16,6 +16,9 @@ extends RefCounted
 const UNSURE := 0.12   # seconds an attack is held before the weapon is drawn for the heavy blow
 const LET_GO := 0.12   # seconds a blow let go late in its wind-up still takes to be drawn
 const RISE := 0.3      # seconds a held weapon takes to come up from where the last blow ended
+## A heavy blow held back is drawn this much further than where it starts, in the eye's frame: to
+## the right, up, and back toward you. Every heavy's start leaves room for it (tests/view).
+const HELD_BACK := Vector3(0.03, 0.04, 0.02)
 
 
 ## The cut the weapon is drawn for. held: the attack has not been let go since the wind-up began.

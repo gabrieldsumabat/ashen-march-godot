@@ -12,7 +12,7 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd` (the keys), audio |
 | `game/fighters/` | Fighter, Player, Raider, a `Blow` between them, their block bodies and armour, the authored moves |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
-| `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn |
+| `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn; `Stroke`, how a blow falls, follows through and is brought back |
 | `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
 | `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
@@ -348,8 +348,15 @@ Vermintide: you are shoved back and stunned for about half a second (longer for 
 heavier weapon, shorter if your own weapon is heavy enough to brace with). **Breath**: a swing
 costs the swinger breath by his weapon's stamina figure (ItemDb "stam"), a heavy 1.65 times it and a
 light three quarters; enemies pay it too. A blocked blow takes breath from the blocker: 12 for a
-light, 26 for a heavy, times the attacker's weapon weight against an arming sword's (0.6 to 2.5),
-times how well the blocker's weapon guards (ItemDb "guard"), twice from behind. **Shoves** (RMB+LMB, or an
+light, 26 for a heavy (an elite's every blow counts as one), times the attacker's weapon weight
+against an arming sword's (0.6 to 2.5), times how well the blocker's weapon guards (ItemDb
+"guard"), times the side it comes from (`GuardRules.side_of`, decided 2026-12-01): on your guard
+half from the quarter before you (45 degrees either side of where you face), the whole from
+either flank, double from the quarter behind; on an enemy's the whole from his front and flanks
+and double from behind, his breath being tuned as his guard's while he faces his man. A guard
+without the breath for a blow is beaten down: no breath, staggering 0.9 s with the guard gone.
+Yours still stops that blow; half of it gets through an enemy's (`GuardRules.through_beaten`).
+A guard held through a blow of your own comes up as the blow is spent. **Shoves** (RMB+LMB, or an
 enemy's answer to a long-held guard) weigh the shover against the man shoved, body and kit: much lighter, he is
 knocked down (on his back, then up again: he cannot swing or guard meanwhile); about as heavy,
 knocked back and staggered; heavier, a step at most; much heavier, unmoved. A raised guard braces
@@ -360,14 +367,15 @@ with none left the guard is knocked aside and his breath is broken.
 with a one-handed weapon (`Loadout.shield_in_use`; the kit never lets a shield and a two-handed weapon go together, `Loadout.why_not_equip`). A
 shield takes the blows instead of the weapon (`GuardRules.guard_of`) and opens the parry window
 (`GuardRules.parry_window`, 0.2 s bare). Small shields parry, big ones block: a buckler ×0.6 breath and
-0.35 s; a round shield ×0.45 and 0.28 s; a kite ×0.38 and 0.24 s, and it covers the left side
-(`GuardRules.from_front`); a heater ×0.35 and 0.25 s. The three big ones even hold a flared heavy,
+0.35 s; a round shield ×0.45 and 0.28 s; a kite ×0.38 and 0.24 s, and it covers the left flank
+as it does the front (`GuardRules.side_of`); a heater ×0.35 and 0.25 s. The three big ones even hold a flared heavy,
 which breaks any other guard, for 2.5 heavies' breath (`CRUSH_ON_SHIELD`). Each blow stopped wears
 the shield; worn through, it splits (`Fighter.on_shield_split`). Osric mends them (`Mending.STUFF`)
 and sells them; bodies, racks and armouries hold them. Enemies with one guard 0.2 more often and
 parry more, by the window it adds; a gang's are in its colour, the Host's in its red with a pale
 band, the Order's white with a red cross (`ShieldModel`). In first person it rides low on the left
-and comes up to your waistline view when you guard (`ViewMoves.shield`), the weapon cocked over it. No bows
+and comes up before you when you guard, placed by its grip so the hand on its bar is in view behind
+the board (`ViewMoves.shield`), the weapon cocked beside it. No bows
 or crossbows: the browser's ranged fighting was too strong (decided 2026-11-26).
 
 **Weapons** (decided 2026-11-26): the browser's melee weapons, twenty in all. Each moveset (`Weapons.ALL`)

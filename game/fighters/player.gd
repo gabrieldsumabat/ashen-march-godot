@@ -5,7 +5,8 @@ extends Fighter
 ##   LMB hold: charge a heavy blow, release to swing (the wind-up of a light turns into the charge).
 ##   RMB: guard (parry if raised just in time). RMB + LMB: push, a shove that staggers;
 ##   keep LMB held through the push for a quick push-stab.
-##   Recovery can be cancelled into guard or a dodge; the next chain blow can start during it.
+##   Recovery can be cancelled into guard or a dodge; the next chain blow can start during it. A
+##   guard held through a blow comes up as the blow is spent.
 ##   Space: dodge sideways/back when moving that way (chained dodges get shorter), otherwise jump.
 ##   Shift (held): sprint. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Breath: swings, blocks
 ##   and pushes spend it (GuardRules).
@@ -20,6 +21,7 @@ const RUN := 4.8         # Shift: running, 1.6 times a walk as in the browser ve
 const CROUCH := 1.5
 const SPRINT := 6.0      # (head-bob scale only)
 const EYE := 1.62
+const GIRTH := 0.34      # metres from the middle of you to your side: as near as your eye comes to a wall
 const MOUSE_SENS := 0.0022
 const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
 const STUNNED_FEET := 0.1     # how much of your pace is your own while you find your feet
@@ -55,13 +57,9 @@ const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back u
 # the weapon in your hands, in view (ViewModel: where it is held and how it moves is ViewMoves)
 const SHIELD_PUNCH := 0.14    # metres your shield goes out to meet a blow in a parry
 const SHIELD_KNOCK := 0.07    # metres a blow knocks it back toward you
-const CHARGE_DRAW := Vector3(0.03, 0.04, 0.02)   # a heavy held back is drawn this much further
 const SETTLE_TIME := 0.12
-const WHIP := 0.45            # how far the blade lags the hand early in a cut (then whips through)
 const ANTICIPATION := 0.5     # the wind-up goes a touch past where the blow is drawn and settles (ease-out-back strength)
-const CARRY := 0.07           # metres the follow-through carries past the end of a cut
 const FOLLOW := 0.1           # seconds a blow carries on after it is spent
-const RECOVER_DIP := 0.025    # metres the hands drop on the way back to the ready
 const COIL := 0.05            # radians the torso (and view) turns into a wind-up
 const COIL_RATE := 0.0005     # how quickly it follows (fraction left per second)
 
@@ -167,14 +165,14 @@ func _ready() -> void:
 	display_name = "You"
 	team = "player"
 	fighter_ready()
-	add_collider(0.34, 1.8)
+	add_collider(GIRTH, 1.8)
 	head = Node3D.new()
 	head.position.y = EYE
 	add_child(head)
 	cam = Camera3D.new()
 	cam.fov = Options.fov()
 	Options.changed.connect(func() -> void: cam.fov = Options.fov())
-	cam.near = 0.03
+	cam.near = ViewHold.EYE_NEAR
 	head.add_child(cam)
 	cam.make_current()
 	view = ViewModel.new()
@@ -802,7 +800,10 @@ func _physics_process(dt: float) -> void:
 		return
 
 	if not bot:
-		var wants_guard := Input.is_action_pressed("guard") and phase == Phase.READY and stagger_t <= 0.0 and not frozen and not busy
+		var held := Input.is_action_pressed("guard") and not frozen and not busy
+		if held and phase in [Phase.FOLLOW, Phase.RECOVER]:
+			cancel_into_guard()   # held through a blow, the guard comes up as the blow is spent, as if pressed then
+		var wants_guard := held and phase == Phase.READY and stagger_t <= 0.0
 		_guard_held = _guard_held + dt if wants_guard else 0.0
 		# a bad left arm: the guard takes a moment longer to come up (the browser version's)
 		raise_guard(wants_guard and _guard_held >= (LEFT_ARM_GUARD if body and body.arm_bad("left") else 0.0))
@@ -1081,7 +1082,7 @@ func _drawn_toward() -> Array:
 ## A heavy held back: drawn a little further, trembling with the strain. Let go, it falls.
 func _charging() -> void:
 	var tremble := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * minf(phase_t, 1.0)
-	var drawn := _shifted(swing.keys[0], CHARGE_DRAW + tremble)
+	var drawn := _shifted(swing.keys[0], WindUp.HELD_BACK + tremble)
 	_apply_pose(ViewMoves.between(pose_from, drawn, _ease_out(minf(phase_t / 0.25, 1.0))))
 	if not attack_held and phase_t >= 0.2:
 		_release_heavy()
@@ -1089,10 +1090,9 @@ func _charging() -> void:
 
 ## The blow: one continuous arc, swung like a person swings: speed builds into the blow, peaks as it
 ## meets the target (the middle of the arc), and bleeds away through the follow-through. The blade
-## lags the hand early on and whips through (_whip).
+## lags the hand early on and whips through (Stroke).
 func _striking(u: float) -> void:
-	var t := _swing_curve(u)
-	_apply_pose(ViewMoves.along(swing.keys, t, _whip(t)))
+	_apply_pose(Stroke.struck(swing.keys, u, weapon_weight()))
 	for h in sweep.step(get_world_3d().direct_space_state):
 		_land(h)
 	if phase == Phase.STRIKE and u >= 1.0:
@@ -1101,10 +1101,8 @@ func _striking(u: float) -> void:
 
 ## The weapon's momentum carries the arm on past the end of the cut, and it settles there.
 func _following_through(u: float) -> void:
-	var k: Array = swing.keys
-	var on := ((k[2].at as Transform3D).origin - (k[1].at as Transform3D).origin).normalized()
 	# the wrist turns over as the blow dies, so that the weapon goes back without turning over
-	_apply_pose(_shifted(ViewMoves.between(k[2], k[3], _ease(u)), on * CARRY * weapon_weight() * sin(u * PI)))
+	_apply_pose(Stroke.followed(swing.keys, u, weapon_weight()))
 	if u >= 1.0:
 		pose_from = placed
 		_enter(Phase.RECOVER, swing.recover)
@@ -1114,8 +1112,7 @@ func _following_through(u: float) -> void:
 ## you see, so the weapon is hauled up quickly at first, to be back in sight early, and settles
 ## slowly; the weight drops a little on the way, not a straight line.
 func _recovering(u: float) -> void:
-	var back := ViewMoves.between(pose_from, _stance("ready"), _ease_out(u))
-	_apply_pose(_shifted(back, Vector3(0.0, -RECOVER_DIP * weapon_weight(), 0.02) * sin(u * PI)))
+	_apply_pose(Stroke.brought_back(pose_from, _stance("ready"), u, weapon_weight()))
 	chain_reset = 0.5
 	if buffer_t > 0.0:
 		buffer_t = 0.0
@@ -1177,7 +1174,7 @@ func _land(h: Dictionary) -> void:
 				target.hitstop(hitstop)
 			if hits_this_swing >= swing.cleave:
 				sweep.end()   # the blade is stopped in the last body it can pass through
-		"block", "parry", "glance":
+		"block", "parry", "glance", "guarddown":
 			# steel on steel (or on plate): the blade bounces back
 			sweep.end()
 			hitstop = 0.06
@@ -1205,18 +1202,6 @@ func _apply_pose(to: Dictionary) -> void:
 	view.pose(ViewMoves.nudged(to, about_grip), _shield_place(), size.x / maxf(size.y, 1.0))
 
 
-## Position along the arc over the swing: velocity rises smoothly from rest, peaks a little
-## before halfway (the blow lands at speed), then decelerates to a stop at the end.
-func _swing_curve(x: float) -> float:
-	var y := pow(clampf(x, 0.0, 1.0), 0.85)
-	return y * y * y * (y * (y * 6.0 - 15.0) + 10.0)   # smootherstep
-
-
-## The blade's progress through a cut for the hand's progress t: behind early, caught up by the end.
-func _whip(t: float) -> float:
-	return pow(clampf(t, 0.0, 1.0), 1.0 + WHIP * weapon_weight())
-
-
 ## Ease out with an overshoot of strength s (0 = none): goes a little past 1 and settles.
 func _ease_back(t: float, s: float) -> float:
 	var u := t - 1.0
@@ -1238,7 +1223,7 @@ func _torso(dt: float) -> void:
 			Phase.WINDUP, Phase.CHARGE:
 				want = coil
 			Phase.STRIKE:
-				want = coil.lerp(-coil * 0.6, _swing_curve(u))
+				want = coil.lerp(-coil * 0.6, Stroke.swung(u))
 			Phase.FOLLOW:
 				want = -coil * 0.6
 	torso = torso.lerp(want, 1.0 - pow(COIL_RATE, dt))

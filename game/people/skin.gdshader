@@ -14,6 +14,9 @@ uniform vec3 linen_colour : source_color = vec3(0.62, 0.57, 0.47);
 // Drawn through a lens of its own, this many degrees top to bottom, as arms seen from their
 // owner's eyes are (ViewModel); 0: through the camera's own.
 instance uniform float lens = 0.0;
+// How much of its depth before the eye it keeps where what hides what is decided: less than 1 for
+// those arms, so that a wall their owner stands against does not cut them off (ViewHold.DEPTH_KEPT).
+instance uniform float depth_kept = 1.0;
 
 varying flat int region_of;
 
@@ -29,6 +32,7 @@ void vertex() {
 		PROJECTION_MATRIX[1][1] = sign(PROJECTION_MATRIX[1][1]) * spread;
 		PROJECTION_MATRIX[0][0] = sign(PROJECTION_MATRIX[0][0]) * spread / wide;
 	}
+	Z_CLIP_SCALE = depth_kept;
 }
 
 void fragment() {

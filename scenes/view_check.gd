@@ -9,6 +9,7 @@ extends Node3D
 ##   --grips=<png>   each hand that holds, from six sides, at the ready
 ##   --shot=<png>    the one view asked for
 ##   --fov=80        the camera's field of view (the weapon and arms keep their own lens)
+##   --wall=0.5      a wall so many metres before the eye, for seeing that nothing held is cut off by it
 ## With neither sheet it stays up, and plays the hold's cuts in turn if --play is given.
 
 const TILE := Vector2i(480, 270)
@@ -43,7 +44,7 @@ func _ready() -> void:
 		above = float(ShieldModel.ABOVE[carried.shape])
 		model.carry(carried)
 	cam = Camera3D.new()
-	cam.near = 0.03
+	cam.near = ViewHold.EYE_NEAR
 	add_child(cam)
 	cam.make_current()
 	var layer := CanvasLayer.new()
@@ -91,10 +92,10 @@ func _asked() -> Dictionary:
 ## Puts the weapon at a place and the camera where a view looks from.
 func _show(placed: Dictionary, view: String, raised := -1.0) -> void:
 	if raised < 0.0:
-		raised = 1.0 if Args.text("--stance") == "guard" else 0.0
+		raised = 1.0 if Args.text("--stance").begins_with("guard") else 0.0
 	var size := get_viewport().get_visible_rect().size
 	var aspect := size.x / maxf(size.y, 1.0)
-	model.pose(placed, ViewMoves.shield(raised, above), aspect)
+	model.pose(placed, _shield_place(raised), aspect)
 	if view == "eye":
 		cam.fov = fov
 		cam.global_transform = eye.global_transform
@@ -109,6 +110,32 @@ func _show(placed: Dictionary, view: String, raised := -1.0) -> void:
 	cam.fov = 40.0
 	cam.global_position = target + (eye.global_transform.basis * from).normalized() * Args.number("--dist", 0.4)
 	cam.look_at(target, Vector3.UP if absf(from.normalized().y) < 0.95 else Vector3.FORWARD)
+
+
+## Where the shield is: as the moves have it, or as tried on the command line.
+##   --grip=x,y,z --face=x,y,z --up=x,y,z   the shield's grip, where its face looks and where its top leans
+func _shield_place(raised: float) -> Transform3D:
+	if not Args.given("--grip"):
+		return ViewMoves.shield(raised, above)
+	var face := _vec("--face", Vector3(0, 0, -1)).normalized()
+	var up := _vec("--up", Vector3.UP)
+	up = (up - face * up.dot(face)).normalized()
+	var at := Transform3D(Basis(up.cross(face), up, face), _vec("--grip", Vector3.ZERO))
+	var arm := ViewHold.arm_on_shield(at, model.arms)
+	var hand: Vector3 = (arm.hand as Transform3D).origin
+	var elbow: Vector3 = arm.elbow
+	var rim := at * Vector3(0.0, above, 0.0)
+	print("shield: hand (%.2f %.2f %.2f) %s | elbow (%.2f %.2f %.2f) %.3f m out%s | bend %s strain %.2f | rim %.0f%% up the view" % [hand.x, hand.y, hand.z,
+		"in view" if ViewHold.in_view(hand) else "OUT of view", elbow.x, elbow.y, elbow.z, ViewHold.out_of_view(elbow), " SEEN" if arm.seen else "",
+		str(arm.bend), ViewArm.strain_of(arm.bend), 100.0 * rim.y / (-rim.z * tan(deg_to_rad(ViewHold.VIEW_FOV * 0.5)))])
+	return at
+
+
+func _vec(option: String, otherwise: Vector3) -> Vector3:
+	if not Args.given(option):
+		return otherwise
+	var parts := Args.list(option)
+	return Vector3(float(parts[0]), float(parts[1]), float(parts[2]))
 
 
 ## Every stance and five moments of every cut, from the eye, on one sheet.
@@ -203,6 +230,16 @@ func _world() -> void:
 	ground.albedo_color = Color(0.42, 0.4, 0.34)
 	floor_mesh.material_override = ground
 	add_child(floor_mesh)
+	if Args.given("--wall"):
+		var wall := MeshInstance3D.new()
+		var slab := BoxMesh.new()
+		slab.size = Vector3(6.0, 3.0, 0.2)
+		wall.mesh = slab
+		wall.position = Vector3(0.0, 1.5, -Args.number("--wall", 0.5) - 0.1)
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color(0.5, 0.48, 0.45)
+		wall.material_override = stone
+		add_child(wall)
 	for at: Vector3 in [Vector3(0, 0, -1.8), Vector3(-1.2, 0, -2.4), Vector3(1.2, 0, -2.4)]:
 		var post := MeshInstance3D.new()
 		var shape := CylinderMesh.new()

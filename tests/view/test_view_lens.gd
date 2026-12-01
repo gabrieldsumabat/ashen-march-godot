@@ -26,6 +26,35 @@ func when_the_games_view_is_wider_than_the_lens_then_a_weapon_is_seen_larger_tha
 	expect(seen.x > place.x and seen.y < place.y, "it stands further from the middle of the view")
 
 
+func when_a_blade_reaches_into_a_wall_you_stand_against_then_it_is_counted_nearer_than_the_wall() -> void:
+	expect(ViewHold.COUNTED_WITHIN < Player.GIRTH, "no wall comes nearer the eye than your own side")
+	for depth: float in [0.3, 0.6, 1.2, 2.8]:
+		expect(ViewHold.counted_depth(depth) < ViewHold.COUNTED_WITHIN, "a thing %.1f m off" % depth)
+
+
+func when_two_things_are_held_then_the_nearer_still_hides_the_further() -> void:
+	expect(ViewHold.counted_depth(0.3) < ViewHold.counted_depth(0.35))
+	expect(ViewHold.counted_depth(0.35) < ViewHold.counted_depth(1.5))
+
+
+func when_a_thing_is_at_the_nearest_the_eye_sees_then_it_is_counted_where_it_is() -> void:
+	expect_near(ViewHold.counted_depth(ViewHold.EYE_NEAR), ViewHold.EYE_NEAR, 0.0001)
+
+
+func when_a_place_is_under_the_view_then_it_is_out_of_it_by_how_far_under() -> void:
+	var half := deg_to_rad(ViewHold.VIEW_FOV * 0.5)
+	var on_the_edge := Vector3(0.0, -tan(half) * 0.4, -0.4)
+	var square_to_it := Vector3(0.0, -cos(half), sin(half))
+	expect_near(ViewHold.out_of_view(on_the_edge), 0.0, 0.0001)
+	expect_near(ViewHold.out_of_view(on_the_edge + square_to_it * 0.05), 0.05, 0.0001)
+	expect_near(ViewHold.out_of_view(on_the_edge - square_to_it * 0.05), -0.05, 0.0001)
+
+
+func when_a_place_is_seen_then_it_is_not_out_of_the_view() -> void:
+	for place: Vector3 in [Vector3(0.0, 0.0, -0.5), Vector3(0.3, -0.1, -0.4), Vector3(0.6, 0.0, -0.4), Vector3(0.0, 0.4, -0.5), Vector3(0.1, -0.2, 0.1)]:
+		expect_eq(ViewHold.in_view(place), ViewHold.out_of_view(place) < 0.0, str(place))
+
+
 ## A heavy blow is held back for as long as the attack is: the view must not be empty meanwhile.
 ## A thrust is drawn back with the hand below the view and the point still in it.
 func when_a_heavy_blow_is_held_back_then_a_hand_or_the_weapon_by_it_is_in_view() -> void:

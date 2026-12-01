@@ -69,16 +69,15 @@ static func patience(hurt: float) -> float:
 # ------------------------------------------------------------------ breath: swinging and guarding
 # A swing costs the swinger breath by his weapon (ItemDb "stam"), a heavy more than twice a light.
 # A blocked blow takes breath from the blocker: a heavy more than twice a light, more from a
-# heavier weapon (its weight against an arming sword's), more from the side or behind or with a
-# bad arm, and less behind a weapon that guards well (ItemDb "guard": 0.65 a longsword, 1.2 a
-# hatchet).
+# heavier weapon (its weight against an arming sword's), more or less by the side it comes from
+# (side_cost), more with a bad arm, and less behind a weapon that guards well (ItemDb "guard":
+# 0.65 a longsword, 1.2 a hatchet).
 
 const LIGHT_SWING := 0.75
 const HEAVY_SWING := 1.65
 const GUARD_LIGHT := 12.0
 const GUARD_HEAVY := 26.0
 const REFERENCE_KG := 1.2      # an arming sword
-const BEHIND := 2.0
 const BAD_ARM := 0.25
 
 
@@ -87,10 +86,55 @@ static func swing_cost(weapon_stam: float, heavy: bool) -> float:
 	return weapon_stam * (HEAVY_SWING if heavy else LIGHT_SWING)
 
 
-## Breath a blocked blow takes from the blocker.
-static func guard_damage(attacker_kg: float, heavy: bool, guard: float, behind := false, arms_bad := 0) -> float:
+## Breath a blocked blow takes from the blocker. from_side: what the side it comes from makes of
+## the cost (side_cost); 1 is what a block costs.
+static func guard_damage(attacker_kg: float, heavy: bool, guard: float, from_side := 1.0, arms_bad := 0) -> float:
 	var weight := clampf(attacker_kg / REFERENCE_KG, 0.6, 2.5)
-	return (GUARD_HEAVY if heavy else GUARD_LIGHT) * weight * guard * (BEHIND if behind else 1.0) * (1.0 + BAD_ARM * arms_bad)
+	return (GUARD_HEAVY if heavy else GUARD_LIGHT) * weight * guard * from_side * (1.0 + BAD_ARM * arms_bad)
+
+
+# ------------------------------------------------------------------ the side a blow comes from
+# A raised guard covers every side, at a price by where the blow comes from (decided 2026-12-01):
+# from the quarter before you, 45 degrees either side of where you face, it costs half what a
+# block costs; from either flank, what a block costs; from the quarter behind you, twice that. A
+# kite (ItemDb "flank") covers the left flank as it does the front.
+#
+# An enemy's guard differs in two things. His breath is tuned as his guard's while he faces his
+# man (Raider.TYPES), so a blow from his front costs him the whole of a block. And when his guard
+# is beaten down for want of breath, half the blow gets through it; yours still stops the blow it
+# met, as a guard smashed aside by a flared heavy does.
+
+const FRONT := "front"
+const FLANK := "flank"
+const BACK := "back"
+const QUARTER := 45.0          # degrees either side of straight ahead, and of straight behind
+const SIDE_COST := {"front": 0.5, "flank": 1.0, "back": 2.0}
+const BEATEN_LETS := 0.5       # of a blow gets through an enemy's guard as it is beaten down
+
+
+## The side of a guard a blow comes from: FRONT, FLANK or BACK. facing, to_attacker: flat,
+## normalised.
+static func side_of(facing: Vector3, to_attacker: Vector3, shield: Dictionary) -> String:
+	var ahead := facing.dot(to_attacker)
+	var quarter := cos(deg_to_rad(QUARTER))
+	if ahead >= quarter:
+		return FRONT
+	if ahead <= -quarter:
+		return BACK
+	var on_left := Vector3.UP.cross(facing).dot(to_attacker) > 0.0
+	return FRONT if on_left and shield.get("flank", false) else FLANK
+
+
+## What a blow on a guard costs from that side, as a multiple of what a block costs. yours: the
+## guard is a player's, not an enemy's.
+static func side_cost(side: String, yours: bool) -> float:
+	var cost := float(SIDE_COST[side])
+	return cost if yours else maxf(1.0, cost)
+
+
+## The share of a blow that gets through a guard beaten down for want of breath.
+static func through_beaten(yours: bool) -> float:
+	return 0.0 if yours else BEATEN_LETS
 
 
 # ------------------------------------------------------------------ shields
@@ -105,7 +149,7 @@ const SHIELD_BLOCKS := 0.2      # a man with a shield gets his guard up this muc
 const SHIELD_PARRIES := 2.0     # and parries this much more often for each second it adds
 const MOST_PARRY := 0.85
 const SHIELD_WEAR := 0.0016     # condition a shield loses for each point of a blow it stops
-const FLANK_COS := 0.3          # a kite covers blows from this far round on its side
+const FLANK_COS := 0.3          # a kite counts a blow from this far round on its side as from the front (from_front)
 const CRUSH_ON_SHIELD := 2.5   # a flared heavy held on a big shield (ItemDb "holds") costs this many heavies
 
 
@@ -129,8 +173,8 @@ static func shield_wear(damage: float) -> float:
 	return damage * SHIELD_WEAR
 
 
-## Whether a blow from this side counts as from the front. facing, to_attacker: flat, normalised.
-## A kite (ItemDb "flank") covers the left side as well.
+## Whether a blow that lands comes from the front (one from behind lands harder: Fighter). facing,
+## to_attacker: flat, normalised. A kite (ItemDb "flank") covers the left side as well.
 static func from_front(facing: Vector3, to_attacker: Vector3, shield: Dictionary) -> bool:
 	if facing.dot(to_attacker) > 0.17:
 		return true

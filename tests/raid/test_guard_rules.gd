@@ -1,5 +1,20 @@
 extends TestCase
 
+const AHEAD := Vector3(0, 0, -1)
+const UNITS: Array[String] = ["levy", "thrall", "marauder", "raider", "halberdier", "knight"]
+
+
+## A flat direction so many degrees round from straight ahead: to the right, or the left if negative.
+func _round(degrees: float) -> Vector3:
+	return AHEAD.rotated(Vector3.UP, -deg_to_rad(degrees))
+
+
+## What an ordinary blow of a kind of man costs a guard that guards so well, from a side. An
+## elite's every blow lands on a guard as a heavy does (Raider).
+func _ordinary_blow(unit: String, guard: float, from_side: float) -> float:
+	var kg := float(ItemDb.def(UnitKits.main_weapon(unit)).weight)
+	return GuardRules.guard_damage(kg, str(Raider.TYPES[unit].pool) == "elite", guard, from_side)
+
 
 func when_an_arming_sword_is_blocked_then_the_blocker_is_stunned_about_half_a_second() -> void:
 	expect_near(GuardRules.stun(1.0, 1.0, false), 0.4, 0.01)
@@ -70,8 +85,75 @@ func when_a_weapon_guards_well_then_blocking_with_it_costs_less() -> void:
 	expect(GuardRules.guard_damage(1.2, false, longsword) < GuardRules.guard_damage(1.2, false, hatchet))
 
 
-func when_a_blow_is_blocked_from_behind_then_it_takes_twice_the_breath() -> void:
-	expect_near(GuardRules.guard_damage(1.2, false, 1.0, true), GuardRules.guard_damage(1.2, false, 1.0) * 2.0, 0.001)
+func when_a_blow_comes_from_the_quarter_before_you_then_it_costs_half_a_block() -> void:
+	for degrees: float in [0.0, 30.0, 44.0, -44.0]:
+		expect_eq(GuardRules.side_of(AHEAD, _round(degrees), {}), GuardRules.FRONT, "%d degrees round" % degrees)
+	expect_near(GuardRules.side_cost(GuardRules.FRONT, true), 0.5, 0.001)
+
+
+func when_a_blow_comes_from_either_flank_then_it_costs_what_a_block_costs() -> void:
+	for degrees: float in [46.0, 90.0, 134.0, -46.0, -90.0, -134.0]:
+		expect_eq(GuardRules.side_of(AHEAD, _round(degrees), {}), GuardRules.FLANK, "%d degrees round" % degrees)
+	expect_near(GuardRules.side_cost(GuardRules.FLANK, true), 1.0, 0.001)
+
+
+func when_a_blow_comes_from_the_quarter_behind_you_then_it_costs_twice_a_block() -> void:
+	for degrees: float in [136.0, 180.0, -136.0]:
+		expect_eq(GuardRules.side_of(AHEAD, _round(degrees), {}), GuardRules.BACK, "%d degrees round" % degrees)
+	expect_near(GuardRules.side_cost(GuardRules.BACK, true), 2.0, 0.001)
+
+
+func when_you_turn_then_the_sides_of_your_guard_turn_with_you() -> void:
+	var facing := _round(90.0)
+	expect_eq(GuardRules.side_of(facing, _round(100.0), {}), GuardRules.FRONT)
+	expect_eq(GuardRules.side_of(facing, AHEAD, {}), GuardRules.FLANK)
+	expect_eq(GuardRules.side_of(facing, _round(-90.0), {}), GuardRules.BACK)
+
+
+func when_a_blow_meets_your_guard_then_its_side_tells_in_the_breath_it_takes() -> void:
+	var block := GuardRules.guard_damage(1.2, false, 1.0)
+	expect_near(GuardRules.guard_damage(1.2, false, 1.0, GuardRules.side_cost(GuardRules.FRONT, true)), block * 0.5, 0.001)
+	expect_near(GuardRules.guard_damage(1.2, false, 1.0, GuardRules.side_cost(GuardRules.FLANK, true)), block, 0.001)
+	expect_near(GuardRules.guard_damage(1.2, false, 1.0, GuardRules.side_cost(GuardRules.BACK, true)), block * 2.0, 0.001)
+
+
+func when_a_blow_meets_an_enemys_guard_from_his_front_then_it_costs_him_the_whole_block() -> void:
+	expect_near(GuardRules.side_cost(GuardRules.FRONT, false), 1.0, 0.001)
+	expect_near(GuardRules.side_cost(GuardRules.FLANK, false), 1.0, 0.001)
+	expect_near(GuardRules.side_cost(GuardRules.BACK, false), 2.0, 0.001)
+
+
+func when_a_kite_is_carried_then_a_blow_on_the_left_flank_costs_as_one_from_the_front() -> void:
+	var kite := ItemDb.def("kite_shield")
+	expect_eq(GuardRules.side_of(AHEAD, _round(-90.0), kite), GuardRules.FRONT)
+	expect_eq(GuardRules.side_of(AHEAD, _round(90.0), kite), GuardRules.FLANK, "not the right")
+	expect_eq(GuardRules.side_of(AHEAD, _round(-150.0), kite), GuardRules.BACK, "nor behind")
+	expect_eq(GuardRules.side_of(AHEAD, _round(-90.0), ItemDb.def("round_shield")), GuardRules.FLANK, "nor any other shield")
+
+
+func when_your_guard_is_beaten_down_then_none_of_the_blow_gets_through() -> void:
+	expect_near(GuardRules.through_beaten(true), 0.0, 0.001)
+
+
+func when_an_enemys_guard_is_beaten_down_then_half_the_blow_gets_through() -> void:
+	expect_near(GuardRules.through_beaten(false), 0.5, 0.001)
+
+
+func when_your_breath_is_full_then_your_guard_holds_any_mans_ordinary_blow_from_the_front() -> void:
+	var front := GuardRules.side_cost(GuardRules.FRONT, true)
+	for unit in UNITS:
+		for id: String in ItemDb.ITEMS:
+			if ItemDb.category(id) == "weapon":
+				var cost := _ordinary_blow(unit, float(ItemDb.def(id).guard), front)
+				expect(cost <= GuardRules.BREATH, "a %s's blow on a %s costs %d of %d" % [unit, id, cost, GuardRules.BREATH])
+		for rig: String in Weapons.ALL:
+			var cost := _ordinary_blow(unit, float(Weapons.ALL[rig].block_cost), front)
+			expect(cost <= GuardRules.BREATH, "a %s's blow on the test %s costs %d of %d" % [unit, rig, cost, GuardRules.BREATH])
+
+
+func when_you_guard_a_levy_from_the_front_then_a_full_breath_holds_many_of_his_blows() -> void:
+	var cost := _ordinary_blow("levy", float(ItemDb.def("arming_sword").guard), GuardRules.side_cost(GuardRules.FRONT, true))
+	expect(GuardRules.BREATH / cost >= 8.0, "%d blows" % int(GuardRules.BREATH / cost))
 
 
 func when_each_kind_of_man_is_armed_then_his_weapon_is_a_real_one() -> void:
@@ -173,12 +255,11 @@ func when_a_man_carries_a_shield_then_he_blocks_and_parries_more_often() -> void
 	expect(GuardRules.parry_odds(0.2, ItemDb.def("heater_shield")) > GuardRules.parry_odds(0.2, {}))
 
 
-func when_a_kite_is_carried_then_a_blow_from_the_left_counts_as_from_the_front() -> void:
-	var facing := Vector3(0, 0, -1)
+func when_a_kite_is_carried_then_a_blow_that_lands_from_the_left_counts_as_from_the_front() -> void:
 	var left := Vector3(-1, 0, 0)
-	expect(GuardRules.from_front(facing, left, ItemDb.def("kite_shield")))
-	expect_false(GuardRules.from_front(facing, left, ItemDb.def("round_shield")))
-	expect_false(GuardRules.from_front(facing, Vector3(1, 0, 0), ItemDb.def("kite_shield")), "not the right")
+	expect(GuardRules.from_front(AHEAD, left, ItemDb.def("kite_shield")))
+	expect_false(GuardRules.from_front(AHEAD, left, ItemDb.def("round_shield")))
+	expect_false(GuardRules.from_front(AHEAD, Vector3(1, 0, 0), ItemDb.def("kite_shield")), "not the right")
 
 
 func when_a_shield_stops_a_blow_then_it_wears_by_the_blow() -> void:

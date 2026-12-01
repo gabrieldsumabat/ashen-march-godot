@@ -524,7 +524,7 @@ func _show_blow(p: Dictionary) -> void:
 		"hit", "guardbreak":
 			Fx.blood(scene, at, Vector3.UP * 0.4, 14)
 			Fx.sound(scene, Fx.blow_on(who.armor if who else "none"), at, 0.0)
-		"block", "parry", "glance":
+		"block", "parry", "glance", "guarddown":
 			Fx.sound(scene, "clang", at, 0.0)
 
 

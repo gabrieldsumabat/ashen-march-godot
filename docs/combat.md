@@ -28,15 +28,30 @@ Breath is a 50-point stamina bar (built; more with Vigor).
 
 ## Blocking (decided)
 
-- **Coverage:** "should be like vermintide and be 360 degrees with hits to the back costing
-  twice as much."
+- **Coverage:** every side, at a price by the side the blow comes from (decided 2026-12-01,
+  replacing "360 degrees with hits to the back costing twice as much"): "Guard should be a 90
+  degree cone infront costs 1/2 the block, the sides cost normal and the back 90 degress should
+  cost double." The front cone is 45 degrees either side of where you face
+  (`GuardRules.side_of`). This is your guard's rule: an enemy's breath is tuned as his guard's
+  while he faces his man, so a blow from his front still costs him the whole of a block.
+- **A held guard always stops the blow it meets** (2026-12-01). The user found "I'm dying to
+  light hits even while holding my guard": a guard without the breath for a blow was beaten
+  down and let half the blow through, breath then waited 2.5 s to come back, and blows come
+  quicker than that, so every blow after the first got through. An elite's ordinary blow also
+  cost more than a full bar (56 for a halberdier, 65 for a knight, of 50), so no guard could
+  hold one. Now your guard beaten down still stops that blow, as the browser version's does:
+  you lose your breath and stagger for 0.9 s with the guard gone, and that is the opening. An
+  enemy's beaten guard still lets half your blow through. From the front a full bar holds any
+  man's ordinary blow (`tests/raid/test_guard_rules.gd`).
+- **Holding the guard through a blow** brings it up as soon as the blow is spent, as pressing
+  it then would: before, a guard pressed during the blow waited out the whole recovery.
 - **Parry:** "parrying only working if u face your target". A parry beats even a glinting heavy.
 - **Plain guard:** it must stop heavies too, but with consequences (below).
 - **Blocked blows (built):** the weapon jolts, sparks fly and you hear a clang. You're shoved
   back according to the attacker's weight, so bigger weapons stagger you more.
 - **Broken guard (decided, built):**
   - **Cause:** blocking a yellow (glinting) heavy breaks your guard, and so does taking any heavy
-    hit.
+    hit. The blocked one does you no harm.
   - **Effect:** your breath goes to zero and you stagger back for 1.5 s.
   - **Recovery:** breath doesn't start coming back for 2.5 s.
 
@@ -95,7 +110,12 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
    left ... making a very awkward transition before switching back to a top strike"
    (2026-11-30). A held attack waits a moment, in which a quick press is let go, and is then
    drawn straight to where its heavy starts (`WindUp`).
-8. **Human motion (built):**
+8. **A cut that crosses the body comes home** (2026-12-01): it is spent with the hand near you
+   and low, as an arm folds across the chest at the end of a cut. Spent out at arm's length
+   the hand drops out of sight while the elbow behind it stands up alone in the bottom of the
+   view, and the user found "it throws off the immersion cause the elbow is at an odd angle".
+   No elbow comes into view at any moment of any blow (`Stroke`, `tests/view/test_stroke.gd`).
+9. **Human motion (built):**
    - the blade lags the wrist and whips through;
    - the wind-up overshoots slightly before settling, the weapon turning as fast as the hand goes;
    - momentum carries the follow-through;
@@ -106,7 +126,8 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
 **How to work on swings:**
 - Change one cut at a time and measure it: the fist's turn per frame, how well the wrist lines up
   with the forearm, and the blade's travel.
-- Then look at slowed frames from the eye.
+- Then look at slowed frames from the eye, and run `tools/view_watch.gd`: it plays every move
+  in the game and says how near the view an elbow comes and how long the view is empty.
 - Changing a shared rule globally once broke cuts the user had already approved.
 - Since the first-person view was rebuilt (2026-11-30) every cut is four keys in `ViewMoves`,
   one set for each hold, and the user added two rules: a sword always swings edge first, and it

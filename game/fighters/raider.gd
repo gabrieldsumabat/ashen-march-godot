@@ -1202,7 +1202,7 @@ func _resolve_blow() -> void:
 		blow.unblockable = atk_unblockable
 		blow.pen = float(weapon_def.get("pen", 0.0))
 		var r := t.receive_blow(blow)
-		if r == "block" or r == "parry":
+		if r == "block" or r == "parry" or r == "guarddown":
 			Fx.sound(self, "clang", sword.tip_point(), 0.0)
 		elif r == "hit" or r == "guardbreak":
 			Fx.blood(get_parent(), t.global_position + Vector3.UP * 1.3, to.normalized() + Vector3.UP * 0.2, 14)

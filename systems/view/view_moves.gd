@@ -19,12 +19,18 @@ extends RefCounted
 ##            the cut, as an arm rolls through a blow, and little is left for the way back.
 ## The weapon and the hand on it follow from that (settled). So a wrist is only ever bent thumb
 ## to little finger, as a wrist chops, never wrung; and nothing is left to decide a grip from one
-## frame to the next. An elbow is out of view in every key: below it, beside it or behind the eye. An off hand (the left, on a long sword or a haft)
-## is on the weapon where its hold seats it, turned round the handle to where its wrist is easiest
-## and its wrist bent to where its elbow would rest.
+## frame to the next. An elbow is out of view in every key: below it, beside it or behind the eye.
+## An off hand (the left, on a long sword or a haft) is on the weapon where its hold seats it,
+## turned round the handle to where its wrist is easiest and its wrist bent to where its elbow
+## would rest.
+##
+## A key may also say "turn": degrees the weapon is turned about its own length in the right
+## hand, which stays as the arm has it. A sword's grip is flat and never turns in the fist; a
+## round haft does, and a pole is carried with its head turned to where its blows need it, so
+## that drawing it back for one does not turn the head over (STANCES.pole).
 ##
 ## A placed weapon is {"at": its frame (grip at the origin, blade +Y, edge +X), "bend": the bend
-## of each wrist that holds it, by side (ViewArm), "turn": degrees each off hand sits round the
+## of each wrist that holds it, by side (ViewArm), "turn": degrees each hand sits round the
 ## handle, by side}. A cut is four of them: drawn back, meeting its mark, spent, and settled. From
 ## the first to the third is the blow itself, edge first all the way. From the third to the
 ## fourth the wrist turns over as the blow dies, and from the fourth the weapon goes back to the
@@ -43,9 +49,9 @@ const STANCES := {
 		"push": {"elbow": Vector3(0.172, -0.158, -0.2), "wrist": Vector3(0.129, -0.086, -0.41), "blade": Vector3(-0.84, 0.52, -0.15)},
 	},
 	"pole": {
-		"ready": {"elbow": Vector3(0.272, -0.243, 0.04), "wrist": Vector3(0.236, -0.158, -0.16), "blade": Vector3(-0.78, 0.42, -0.46)},
-		"guard": {"elbow": Vector3(0.286, -0.244, 0.0), "wrist": Vector3(0.258, -0.13, -0.17), "blade": Vector3(-0.93, 0.33, -0.15)},
-		"push": {"elbow": Vector3(0.286, -0.258, -0.02), "wrist": Vector3(0.258, -0.151, -0.18), "blade": Vector3(-0.94, 0.3, -0.14)},
+		"ready": {"elbow": Vector3(0.272, -0.243, 0.04), "wrist": Vector3(0.236, -0.158, -0.16), "blade": Vector3(-0.78, 0.42, -0.46), "turn": -76.0},
+		"guard": {"elbow": Vector3(0.286, -0.268, 0.0), "wrist": Vector3(0.258, -0.154, -0.17), "blade": Vector3(-0.93, 0.33, -0.15), "turn": -76.0},
+		"push": {"elbow": Vector3(0.286, -0.31, -0.02), "wrist": Vector3(0.258, -0.203, -0.18), "blade": Vector3(-0.94, 0.3, -0.14), "turn": -76.0},
 	},
 }
 
@@ -54,79 +60,79 @@ const CUTS := {
 		"diag_r": [
 			{"elbow": Vector3(0.215, -0.186, -0.1), "wrist": Vector3(0.243, -0.057, -0.26), "blade": Vector3(0.4, 0.75, 0.5)},
 			{"elbow": Vector3(0.215, -0.122, -0.12), "blade": Vector3(-0.1, 0.4, -0.91), "lag": 50.0},
-			{"wrist": Vector3(-0.1, -0.243, -0.34), "blade": Vector3(-0.9, -0.2, -0.4), "lag": 32.0},
+			{"wrist": Vector3(-0.1, -0.34, -0.2), "blade": Vector3(-0.9, -0.2, -0.4), "lag": 32.0},
 			{"wrist": Vector3(-0.086, -0.31, -0.3), "blade": Vector3(-0.9, -0.2, -0.4), "carried": true}],
 		"diag_l": [
 			{"elbow": Vector3(0.05, -0.21, -0.24), "wrist": Vector3(-0.13, -0.05, -0.33), "blade": Vector3(-0.74, 0.14, 0.66)},
 			{"wrist": Vector3(0.24, -0.209, -0.46), "blade": Vector3(0.1, 0.4, -0.91), "lag": 50.0},
-			{"wrist": Vector3(0.243, -0.243, -0.34), "blade": Vector3(0.85, -0.2, -0.48), "lag": 32.0},
+			{"wrist": Vector3(0.243, -0.34, -0.2), "blade": Vector3(0.85, -0.2, -0.48), "lag": 32.0},
 			{"wrist": Vector3(0.229, -0.31, -0.3), "blade": Vector3(0.85, -0.2, -0.48), "carried": true}],
 		"right": [
 			{"elbow": Vector3(0.215, -0.186, -0.1), "wrist": Vector3(0.258, -0.1, -0.27), "blade": Vector3(0.75, 0.5, 0.3)},
 			{"elbow": Vector3(0.215, -0.136, -0.12), "blade": Vector3(-0.1, 0.3, -0.95), "lag": 50.0},
-			{"wrist": Vector3(-0.1, -0.243, -0.34), "blade": Vector3(-0.92, 0.0, -0.4), "lag": 32.0},
+			{"wrist": Vector3(-0.1, -0.34, -0.2), "blade": Vector3(-0.92, 0.0, -0.4), "lag": 32.0},
 			{"wrist": Vector3(-0.086, -0.31, -0.3), "blade": Vector3(-0.92, -0.05, -0.4), "carried": true}],
 		"left": [
 			{"elbow": Vector3(0.06, -0.23, -0.24), "wrist": Vector3(-0.13, -0.11, -0.33), "blade": Vector3(-0.7, 0.06, 0.72)},
 			{"wrist": Vector3(0.24, -0.224, -0.46), "blade": Vector3(0.1, 0.3, -0.95), "lag": 50.0},
-			{"wrist": Vector3(0.243, -0.243, -0.34), "blade": Vector3(0.9, 0.0, -0.44), "lag": 32.0},
+			{"wrist": Vector3(0.243, -0.34, -0.2), "blade": Vector3(0.9, 0.0, -0.44), "lag": 32.0},
 			{"wrist": Vector3(0.229, -0.31, -0.3), "blade": Vector3(0.9, -0.05, -0.44), "carried": true}],
 		"over": [
 			{"elbow": Vector3(0.215, -0.122, -0.08), "wrist": Vector3(0.215, 0.014, -0.22), "blade": Vector3(0.1, 0.8, 0.59)},
 			{"elbow": Vector3(0.143, -0.129, -0.1), "blade": Vector3(0.0, 0.6, -0.8), "lag": 48.0},
 			{"elbow": Vector3(0.129, -0.172, -0.12), "blade": Vector3(-0.02, -0.25, -0.97), "lag": 32.0},
-			{"wrist": Vector3(0.122, -0.258, -0.32), "blade": Vector3(-0.02, -0.25, -0.97), "carried": true}],
+			{"wrist": Vector3(0.122, -0.29, -0.28), "blade": Vector3(-0.02, -0.25, -0.97), "carried": true}],
 		"thrust": [
-			{"wrist": Vector3(0.215, -0.215, -0.2), "blade": Vector3(-0.12, 0.12, -0.99), "carried": true, "lag": 36.0},
-			{"wrist": Vector3(0.143, -0.215, -0.42), "blade": Vector3(-0.14, 0.16, -0.98), "carried": true, "lag": 32.0},
-			{"wrist": Vector3(0.15, -0.215, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0},
-			{"wrist": Vector3(0.15, -0.215, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0}],
+			{"wrist": Vector3(0.215, -0.235, -0.2), "blade": Vector3(-0.12, 0.12, -0.99), "carried": true, "lag": 36.0},
+			{"wrist": Vector3(0.143, -0.235, -0.42), "blade": Vector3(-0.14, 0.16, -0.98), "carried": true, "lag": 32.0},
+			{"wrist": Vector3(0.15, -0.235, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0},
+			{"wrist": Vector3(0.15, -0.235, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0}],
 		"right_heavy": [
 			{"elbow": Vector3(0.215, -0.172, -0.08), "wrist": Vector3(0.265, -0.072, -0.25), "blade": Vector3(0.7, 0.6, 0.38)},
 			{"elbow": Vector3(0.215, -0.136, -0.14), "blade": Vector3(-0.1, 0.3, -0.95), "lag": 48.0},
-			{"wrist": Vector3(-0.129, -0.243, -0.34), "blade": Vector3(-0.95, -0.05, -0.32), "lag": 32.0},
+			{"wrist": Vector3(-0.129, -0.34, -0.2), "blade": Vector3(-0.95, -0.05, -0.32), "lag": 32.0},
 			{"wrist": Vector3(-0.115, -0.31, -0.3), "blade": Vector3(-0.95, -0.1, -0.32), "carried": true}],
 		"left_heavy": [
 			{"elbow": Vector3(0.04, -0.23, -0.23), "wrist": Vector3(-0.16, -0.11, -0.31), "blade": Vector3(-0.64, 0.01, 0.77)},
 			{"wrist": Vector3(0.25, -0.229, -0.46), "blade": Vector3(0.1, 0.3, -0.95), "lag": 48.0},
-			{"wrist": Vector3(0.265, -0.243, -0.33), "blade": Vector3(0.94, -0.05, -0.34), "lag": 32.0},
+			{"wrist": Vector3(0.265, -0.34, -0.2), "blade": Vector3(0.94, -0.05, -0.34), "lag": 32.0},
 			{"wrist": Vector3(0.251, -0.31, -0.3), "blade": Vector3(0.94, -0.1, -0.34), "carried": true}],
 	},
 	"two_hand": {
 		"right": [
 			{"elbow": Vector3(0.172, -0.172, -0.1), "wrist": Vector3(0.215, -0.072, -0.27), "blade": Vector3(0.75, 0.5, 0.3)},
 			{"elbow": Vector3(0.172, -0.122, -0.12), "blade": Vector3(-0.1, 0.3, -0.95), "lag": 50.0},
-			{"wrist": Vector3(-0.129, -0.243, -0.32), "blade": Vector3(-0.92, 0.0, -0.4), "lag": 32.0},
+			{"wrist": Vector3(-0.129, -0.34, -0.2), "blade": Vector3(-0.92, 0.0, -0.4), "lag": 32.0},
 			{"wrist": Vector3(-0.115, -0.31, -0.3), "blade": Vector3(-0.92, -0.05, -0.4), "carried": true}],
 		"left": [
 			{"elbow": Vector3(0.1, -0.22, -0.22), "wrist": Vector3(-0.104, -0.148, -0.323), "blade": Vector3(-0.93, 0.05, 0.37)},
 			{"wrist": Vector3(0.21, -0.172, -0.45), "blade": Vector3(0.1, 0.3, -0.95), "lag": 50.0},
-			{"wrist": Vector3(0.215, -0.243, -0.32), "blade": Vector3(0.9, 0.0, -0.44), "lag": 32.0},
+			{"wrist": Vector3(0.215, -0.34, -0.2), "blade": Vector3(0.9, 0.0, -0.44), "lag": 32.0},
 			{"wrist": Vector3(0.201, -0.31, -0.3), "blade": Vector3(0.9, -0.05, -0.44), "carried": true}],
 		"diag_r": [
 			{"elbow": Vector3(0.172, -0.172, -0.1), "wrist": Vector3(0.201, -0.036, -0.26), "blade": Vector3(0.4, 0.75, 0.5)},
 			{"elbow": Vector3(0.172, -0.107, -0.12), "blade": Vector3(-0.1, 0.4, -0.91), "lag": 50.0},
-			{"wrist": Vector3(-0.129, -0.243, -0.34), "blade": Vector3(-0.9, -0.2, -0.4), "lag": 32.0},
+			{"wrist": Vector3(-0.129, -0.34, -0.2), "blade": Vector3(-0.9, -0.2, -0.4), "lag": 32.0},
 			{"wrist": Vector3(-0.115, -0.31, -0.3), "blade": Vector3(-0.9, -0.2, -0.4), "carried": true}],
 		"over": [
 			{"elbow": Vector3(0.158, -0.107, -0.08), "wrist": Vector3(0.143, 0.029, -0.22), "blade": Vector3(0.05, 0.8, 0.6)},
 			{"elbow": Vector3(0.1, -0.115, -0.1), "blade": Vector3(0.0, 0.6, -0.8), "lag": 48.0},
 			{"elbow": Vector3(0.086, -0.158, -0.12), "blade": Vector3(-0.02, -0.25, -0.97), "lag": 34.0},
-			{"wrist": Vector3(0.079, -0.243, -0.32), "blade": Vector3(-0.02, -0.25, -0.97), "carried": true}],
+			{"wrist": Vector3(0.079, -0.28, -0.28), "blade": Vector3(-0.02, -0.25, -0.97), "carried": true}],
 		"thrust": [
-			{"wrist": Vector3(0.186, -0.201, -0.2), "blade": Vector3(-0.12, 0.12, -0.99), "carried": true, "lag": 36.0},
-			{"wrist": Vector3(0.115, -0.201, -0.42), "blade": Vector3(-0.14, 0.16, -0.98), "carried": true, "lag": 32.0},
-			{"wrist": Vector3(0.122, -0.201, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0},
-			{"wrist": Vector3(0.122, -0.201, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0}],
+			{"wrist": Vector3(0.186, -0.235, -0.2), "blade": Vector3(-0.12, 0.12, -0.99), "carried": true, "lag": 36.0},
+			{"wrist": Vector3(0.115, -0.235, -0.42), "blade": Vector3(-0.14, 0.16, -0.98), "carried": true, "lag": 32.0},
+			{"wrist": Vector3(0.122, -0.235, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0},
+			{"wrist": Vector3(0.122, -0.235, -0.4), "blade": Vector3(-0.14, 0.15, -0.98), "carried": true, "lag": 32.0}],
 		"right_heavy": [
 			{"elbow": Vector3(0.172, -0.158, -0.08), "wrist": Vector3(0.222, -0.05, -0.25), "blade": Vector3(0.7, 0.6, 0.38)},
 			{"elbow": Vector3(0.172, -0.122, -0.14), "blade": Vector3(-0.1, 0.3, -0.95), "lag": 48.0},
-			{"wrist": Vector3(-0.158, -0.243, -0.32), "blade": Vector3(-0.95, -0.05, -0.32), "lag": 32.0},
+			{"wrist": Vector3(-0.158, -0.34, -0.2), "blade": Vector3(-0.95, -0.05, -0.32), "lag": 32.0},
 			{"wrist": Vector3(-0.143, -0.31, -0.3), "blade": Vector3(-0.95, -0.1, -0.32), "carried": true}],
 		"left_heavy": [
 			{"elbow": Vector3(0.08, -0.22, -0.21), "wrist": Vector3(-0.129, -0.153, -0.306), "blade": Vector3(-0.89, -0.01, 0.46)},
 			{"wrist": Vector3(0.22, -0.171, -0.45), "blade": Vector3(0.1, 0.3, -0.95), "lag": 48.0},
-			{"wrist": Vector3(0.236, -0.243, -0.31), "blade": Vector3(0.94, -0.05, -0.34), "lag": 32.0},
+			{"wrist": Vector3(0.236, -0.34, -0.2), "blade": Vector3(0.94, -0.05, -0.34), "lag": 32.0},
 			{"wrist": Vector3(0.222, -0.31, -0.3), "blade": Vector3(0.94, -0.1, -0.34), "carried": true}],
 	},
 	"pole": {
@@ -136,7 +142,7 @@ const CUTS := {
 			{"wrist": Vector3(0.193, -0.201, 0.06), "blade": Vector3(-0.22, 0.15, -0.96), "carried": true},
 			{"wrist": Vector3(0.193, -0.201, 0.06), "blade": Vector3(-0.22, 0.15, -0.96), "carried": true}],
 		"right": [
-			{"wrist": Vector3(0.12, -0.36, 0.0), "blade": Vector3(0.3, 0.75, -0.59), "lag": 84.0},
+			{"wrist": Vector3(0.12, -0.42, 0.02), "blade": Vector3(0.3, 0.75, -0.59), "lag": 84.0},
 			{"elbow": Vector3(0.272, -0.215, 0.14), "blade": Vector3(-0.15, 0.3, -0.94), "lag": 62.0},
 			{"wrist": Vector3(0.072, -0.229, 0.06), "blade": Vector3(-0.65, 0.05, -0.76), "lag": 42.0},
 			{"wrist": Vector3(0.072, -0.243, 0.06), "blade": Vector3(-0.65, 0.0, -0.76), "carried": true}],
@@ -146,25 +152,32 @@ const CUTS := {
 			{"wrist": Vector3(0.243, -0.229, 0.08), "blade": Vector3(0.35, 0.1, -0.93), "lag": 42.0},
 			{"wrist": Vector3(0.243, -0.243, 0.08), "blade": Vector3(0.35, 0.05, -0.93), "carried": true}],
 		"over": [
-			{"wrist": Vector3(0.2, -0.47, -0.22), "blade": Vector3(0.0, 0.95, -0.31), "lag": 84.0},
+			{"wrist": Vector3(0.2, -0.47, -0.16), "blade": Vector3(0.0, 0.95, -0.31), "lag": 84.0},
 			{"elbow": Vector3(0.258, -0.201, 0.14), "blade": Vector3(-0.1, 0.6, -0.79), "lag": 60.0},
 			{"wrist": Vector3(0.229, -0.286, 0.0), "blade": Vector3(-0.15, -0.1, -0.98), "lag": 42.0},
 			{"wrist": Vector3(0.229, -0.315, -0.02), "blade": Vector3(-0.15, -0.12, -0.98), "carried": true}],
 		"right_heavy": [
-			{"wrist": Vector3(0.13, -0.36, 0.02), "blade": Vector3(0.4, 0.75, -0.53), "lag": 86.0},
+			{"wrist": Vector3(0.04, -0.45, 0.06), "blade": Vector3(0.4, 0.75, -0.53), "lag": 86.0},
 			{"elbow": Vector3(0.272, -0.215, 0.12), "blade": Vector3(-0.15, 0.3, -0.94), "lag": 60.0},
 			{"wrist": Vector3(0.057, -0.229, 0.04), "blade": Vector3(-0.72, 0.0, -0.69), "lag": 40.0},
 			{"wrist": Vector3(0.057, -0.243, 0.04), "blade": Vector3(-0.72, -0.05, -0.69), "carried": true}],
 	},
 }
 
-## A shield on the left arm: where the middle of its top rim is, where its face looks and where
-## its top leans, lowered and raised. Shields of every shape are placed by their rim, so a tall
-## one hangs lower and none hides more of the view than another.
+## A shield on the left arm, lowered and raised: where it is, where its face looks and where its
+## top leans. Lowered, it hangs at your side by the middle of its top rim, so a tall one hangs
+## lower and none hides more of the view than another. Raised, it is placed by its grip: the hand
+## on its bar comes up into view behind the board, as Vermintide shows a guard, with the board
+## leant away at its top and over to the right, so that the forearm lies up along its back from
+## the lower left. A raised shield stands over its hand by its own height, so a taller one hides
+## more of the view, as it covers more of you; one that stands more than RIM_OVER above its grip
+## (a kite) is let down by the rest, so that it can still be seen over.
 const SHIELD := {
 	"low": {"rim": Vector3(-0.215, -0.143, -0.46), "face": Vector3(-0.8, 0.25, -0.55), "up": Vector3(0.1, 1.0, 0.15)},
-	"raised": {"rim": Vector3(-0.086, -0.093, -0.58), "face": Vector3(0.22, 0.08, -0.97), "up": Vector3(0.0, 1.0, 0.05)},
+	"raised": {"grip": Vector3(-0.29, -0.235, -0.48), "face": Vector3(-0.15, -0.6, -0.8), "up": Vector3(0.45, 1.0, 0.0)},
 }
+const RIM_OVER := 0.45   # metres a raised shield's top may stand above where its grip is held
+const WHIP := 0.45       # how far the blade lags the hand early in a cut, then whips through (Stroke)
 
 static var _arms := {}
 static var _settled := {}
@@ -195,7 +208,8 @@ static func cut(hold: String, called: String) -> Array:
 	return _settled[key]
 
 
-## Where a shield is, lowered (0) to raised (1). above: how far its top rim stands over its grip.
+## Where a shield is (its grip, its face +z, its top +y), lowered (0) to raised (1). above: how
+## far its top rim stands over its grip.
 static func shield(raised: float, above: float) -> Transform3D:
 	var low := _shield_at(SHIELD.low, above)
 	var high := _shield_at(SHIELD.raised, above)
@@ -223,24 +237,27 @@ static func settled(hold: String, key: Dictionary, travelling: Vector3) -> Dicti
 	var elbow: Vector3 = key.get("elbow", Vector3.ZERO)
 	var edge := travelling
 	var lag := float(key.get("lag", fist))
+	var turn := float(key.get("turn", seat.turn))   # degrees the right hand sits round the handle from the edge
 	var turned: Basis
 	if key.has("carried"):
-		var ready: Basis = (stance(hold, "ready").at as Transform3D).basis
+		var at_ready := stance(hold, "ready")
+		var ready: Basis = (at_ready.at as Transform3D).basis
+		turn = float(at_ready.turn.r)   # in the hand as it is at the ready
 		turned = _swung(ready, ready.y.normalized(), blade) * Basis(Vector3.UP, deg_to_rad(float(key.get("roll", 0.0))))
 	else:
 		if not key.has("lag"):
 			var forearm := ((key.wrist as Vector3) - elbow).normalized()
 			edge = (forearm - blade * forearm.dot(blade)).normalized()   # the edge faces on from the forearm
 			lag = rad_to_deg(forearm.angle_to(blade))
-		turned = Basis(edge, blade, edge.cross(blade)) * Basis(Vector3.UP, -deg_to_rad(float(seat.turn)))
+		turned = Basis(edge, blade, edge.cross(blade)) * Basis(Vector3.UP, -deg_to_rad(turn))
 	var bends := {"r": ViewArm.within_wrist(key.get("bend", Vector2(0.0, lag - fist)))}
 	# the weapon turned so, with its grip at the eye: it is then moved to bring the wrist, or the
 	# elbow that goes with it, to where the key has it
-	var hand := ViewHold.hand(hold, "r", Transform3D(turned, Vector3.ZERO), float(ViewHold.USUAL.r), arms())
+	var hand := ViewHold.hand(hold, "r", Transform3D(turned, Vector3.ZERO), float(ViewHold.USUAL.r), arms(), turn)
 	var placed := Transform3D(turned, elbow - (hand.origin + ViewArm.way_for(arm, hand, bends.r) * arm.forearm))
 	if not key.has("elbow"):
 		placed.origin = (key.wrist as Vector3) - hand.origin
-	var turns := {}
+	var turns := {"r": turn}
 	for side: String in ViewHold.hands(hold):
 		if side == "r":
 			continue
@@ -249,14 +266,14 @@ static func settled(hold: String, key: Dictionary, travelling: Vector3) -> Dicti
 		var usual := float(ViewHold.hands(hold)[side].turn)
 		var least := INF
 		for step in 72:
-			var turn := usual + step * 5.0
-			var held := ViewHold.hand(hold, side, placed, float(ViewHold.USUAL[side]), arms(), turn)
+			var round := usual + step * 5.0
+			var held := ViewHold.hand(hold, side, placed, float(ViewHold.USUAL[side]), arms(), round)
 			var bend := ViewArm.bend_toward(off, held, ViewHold.rest_elbow(side, held.origin, off) - held.origin)
 			var cost := ViewArm.strain_of(bend) + 0.05 * absf(wrapf(step * 5.0, -180.0, 180.0)) / 180.0
 			if cost < least:
 				least = cost
 				bends[side] = ViewArm.within_wrist(bend)
-				turns[side] = turn
+				turns[side] = round
 	return {"at": placed, "bend": bends, "turn": turns}
 
 
@@ -291,9 +308,9 @@ static func flat_most(keys: Array, heft := 1.0) -> float:
 	var worst := 0.0
 	for step in range(3, 20):
 		var share := step / 20.0
-		var before: Transform3D = along(keys, share - 0.02, pow(share - 0.02, 1.0 + 0.45 * heft)).at
-		var after: Transform3D = along(keys, share + 0.02, pow(share + 0.02, 1.0 + 0.45 * heft)).at
-		var here: Transform3D = along(keys, share, pow(share, 1.0 + 0.45 * heft)).at
+		var before: Transform3D = along(keys, share - 0.02, pow(share - 0.02, 1.0 + WHIP * heft)).at
+		var after: Transform3D = along(keys, share + 0.02, pow(share + 0.02, 1.0 + WHIP * heft)).at
+		var here: Transform3D = along(keys, share, pow(share, 1.0 + WHIP * heft)).at
 		var blade := here.basis.y.normalized()
 		var goes := after * Vector3(0, 0.5, 0) - before * Vector3(0, 0.5, 0)
 		var whole := goes.length()
@@ -353,4 +370,7 @@ static func _shield_at(key: Dictionary, above: float) -> Transform3D:
 	var face := (key.face as Vector3).normalized()
 	var up := key.up as Vector3
 	up = (up - face * up.dot(face)).normalized()
-	return Transform3D(Basis(up.cross(face), up, face), (key.rim as Vector3) - up * above)
+	var turned := Basis(up.cross(face), up, face)
+	if key.has("grip"):
+		return Transform3D(turned, (key.grip as Vector3) - up * maxf(0.0, above - RIM_OVER))
+	return Transform3D(turned, (key.rim as Vector3) - up * above)

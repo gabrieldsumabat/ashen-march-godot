@@ -40,6 +40,14 @@ const REACH := 0.94                            # of the arm's length: as straigh
 ## them, and they look the same at every setting. Every hold and move is worked out against this view.
 const VIEW_FOV := 62.0
 const VIEW_ASPECT := 16.0 / 9.0
+## How much of its depth before the eye the weapon, the shield and the arms keep where what hides
+## what is decided (ViewModel): they are drawn where they are, but counted nearer, so that a wall
+## you stand against, which a blade reaches into, does not cut the blade off. With the eye seeing
+## from EYE_NEAR on, nothing held counts as deeper than COUNTED_WITHIN: less than a body's own
+## breadth, which is as near as anything gets to the eye.
+const DEPTH_KEPT := 0.85
+const EYE_NEAR := 0.03
+const COUNTED_WITHIN := EYE_NEAR / (1.0 - DEPTH_KEPT)
 
 ## Where a shield's bar is behind its board, in the shield's own frame (face +z, top +y), and the
 ## bar's thickness. The hand holds it upright, the back of the hand to the board.
@@ -104,6 +112,24 @@ static func in_view(place: Vector3, fov := VIEW_FOV, aspect := VIEW_ASPECT) -> b
 		return false
 	var half := -place.z * tan(deg_to_rad(fov * 0.5))
 	return absf(place.y) < half and absf(place.x) < half * aspect
+
+
+## How deep before the eye a thing held is counted to be, where what hides what is decided, for
+## how deep it is drawn (metres): what DEPTH_KEPT leaves of it, and never more than COUNTED_WITHIN.
+static func counted_depth(depth: float) -> float:
+	return EYE_NEAR / (1.0 - (1.0 - EYE_NEAR / depth) * DEPTH_KEPT)
+
+
+## How far out of the view a place is, in metres, square to the edge it is nearest (negative: so
+## far inside it). A place behind the eye is out of it altogether.
+static func out_of_view(place: Vector3, fov := VIEW_FOV, aspect := VIEW_ASPECT) -> float:
+	if place.z > -0.02:
+		return INF
+	var half := deg_to_rad(fov * 0.5)
+	var half_across := atan(tan(half) * aspect)
+	var over_or_under := absf(place.y) * cos(half) + place.z * sin(half)
+	var beside := absf(place.x) * cos(half_across) + place.z * sin(half_across)
+	return maxf(over_or_under, beside)
 
 
 ## Where a hand bone is on a weapon held this way. arms: an ArmBones for each side. turn: degrees
