@@ -1,41 +1,75 @@
 class_name BodyFigure
 extends RefCounted
-## The body as a man's outline in seven parts, where the browser version drew them, each coloured by how
-## whole it is (green whole, amber hurt, red badly hurt, black ruined), with a red drop on a
-## bleeding part and a white crack on a broken one; beside it each part's health in numbers, and
-## the body's state (bleeding, fracture, in pain) in its warning colours.
+## The body as a figure from a surgeon's book: the "wound man" of the medieval leech-books, a man
+## in hood, belted tunic, hose and pointed shoes, drawn in brown ink on vellum with his arms held
+## a little out from his sides, each of his seven parts washed in a pigment for how whole it is
+## (verdigris whole, ochre hurt, vermilion badly hurt, lamp-black ruined). A red drop on a part
+## that bleeds, a pale crack on one that is broken. The user (2026-12-01): "redo the human limbs
+## icon to be a medieval style instead".
 
-## Where each part sits on a 68 × 141 figure (the browser's own layout): its marks are placed by
-## these; OUTLINES is what is drawn.
+## Where each part sits on a 68 x 141 figure: its marks are placed by these; OUTLINES is what is drawn.
 const RECTS := {
-	"head": Rect2(24, 0, 20, 22), "chest": Rect2(16, 26, 36, 30), "belly": Rect2(18, 58, 32, 22),
-	"left_arm": Rect2(2, 26, 11, 50), "right_arm": Rect2(55, 26, 11, 50),
-	"left_leg": Rect2(17, 83, 15, 58), "right_leg": Rect2(36, 83, 15, 58),
+	"head": Rect2(24, 0, 20, 22), "chest": Rect2(16, 26, 36, 30), "belly": Rect2(16, 60, 36, 24),
+	"left_arm": Rect2(1, 30, 13, 46), "right_arm": Rect2(54, 30, 13, 46),
+	"left_leg": Rect2(15, 88, 17, 50), "right_leg": Rect2(36, 88, 17, 50),
 }
 const SIZE := Vector2(68, 141)
 ## Each part's outline on that figure. An arm and a leg are given for the figure's left; the right
-## ones are their mirror (_outline).
+## ones are their mirror (_outline). The head is a hood with its peak; the belly the tunic's skirt.
 const OUTLINES := {
-	"chest": [Vector2(29, 21), Vector2(39, 21), Vector2(41, 26), Vector2(52, 29), Vector2(54, 36), Vector2(51, 45), Vector2(50, 57), Vector2(18, 57), Vector2(17, 45), Vector2(14, 36), Vector2(16, 29), Vector2(27, 26)],
-	"belly": [Vector2(18, 59), Vector2(50, 59), Vector2(51, 70), Vector2(52, 81), Vector2(34, 83), Vector2(16, 81), Vector2(17, 70)],
-	"left_arm": [Vector2(13, 31), Vector2(8, 34), Vector2(5, 46), Vector2(4, 60), Vector2(2, 72), Vector2(2, 79), Vector2(6, 81), Vector2(9, 73), Vector2(12, 60), Vector2(14, 46)],
-	"left_leg": [Vector2(16, 84), Vector2(33, 86), Vector2(32, 101), Vector2(31, 113), Vector2(30, 129), Vector2(31, 137), Vector2(27, 141), Vector2(19, 141), Vector2(20, 128), Vector2(18, 112), Vector2(16, 97)],
+	"head": [Vector2(34, 0), Vector2(40, 2), Vector2(44, 9), Vector2(43, 17), Vector2(41, 23), Vector2(27, 23), Vector2(25, 17), Vector2(24, 9), Vector2(28, 2)],
+	"chest": [Vector2(27, 24), Vector2(41, 24), Vector2(52, 28), Vector2(55, 34), Vector2(51, 39), Vector2(50, 57), Vector2(18, 57), Vector2(17, 39), Vector2(13, 34), Vector2(16, 28)],
+	"belly": [Vector2(18, 60), Vector2(50, 60), Vector2(55, 84), Vector2(45, 86), Vector2(34, 84), Vector2(23, 86), Vector2(13, 84)],
+	"left_arm": [Vector2(13, 31), Vector2(8, 35), Vector2(3, 49), Vector2(0, 64), Vector2(0, 72), Vector2(3, 77), Vector2(7, 75), Vector2(9, 66), Vector2(13, 51), Vector2(15, 40)],
+	"left_leg": [Vector2(17, 87), Vector2(33, 87), Vector2(32, 104), Vector2(31, 120), Vector2(30, 133), Vector2(24, 137), Vector2(13, 141), Vector2(11, 138), Vector2(21, 131), Vector2(20, 113), Vector2(17, 99)],
 }
+## The pen's own lines over the washes, on the figure's left and middle (the right is mirrored):
+## the face in its hood, the neck of the tunic, the belt and its buckle, the cuff, the knee.
+const PEN := [
+	[Vector2(29, 9), Vector2(30, 5), Vector2(34, 4), Vector2(38, 5), Vector2(39, 9), Vector2(38, 16), Vector2(34, 19), Vector2(30, 16), Vector2(29, 9)],
+	[Vector2(29, 24), Vector2(34, 31), Vector2(39, 24)],
+	[Vector2(34, 31), Vector2(34, 56)],
+	[Vector2(18, 57), Vector2(50, 57), Vector2(50, 60), Vector2(18, 60), Vector2(18, 57)],
+	[Vector2(32, 56), Vector2(36, 56), Vector2(36, 61), Vector2(32, 61), Vector2(32, 56)],
+	[Vector2(34, 61), Vector2(33, 70), Vector2(34, 78)],
+]
+const PEN_BOTH := [
+	[Vector2(1, 68), Vector2(8, 70)],
+	[Vector2(20, 110), Vector2(32, 111)],
+	[Vector2(24, 62), Vector2(21, 84)],
+]
+const INK := Color(0.17, 0.11, 0.07)
+const VELLUM := Color(0.62, 0.54, 0.38, 0.9)
+const VELLUM_EDGE := Color(0.42, 0.34, 0.2)
+const WHOLE := Color(0.38, 0.56, 0.44)      # verdigris
+const HURT := Color(0.82, 0.62, 0.24)       # ochre
+const BADLY := Color(0.74, 0.22, 0.15)      # vermilion
+const RUINED := Color(0.13, 0.09, 0.07)     # lamp-black
 const HEAVY_BLEED := Color("#ff4a3a")
 const BLEED := Color("#d0483a")
 const FRACTURE := Color("#d0a03a")
 const PAIN := Color("#c9906a")
+const MARGIN := 9.0   # the vellum round the figure, on the figure's own scale
 
 
 static func part_colour(body: Body, part: String) -> Color:
 	if body.ruined(part):
-		return Color(0.12, 0.04, 0.03)
+		return RUINED
 	var f := body.fraction(part)
 	if f > 0.7:
-		return Palette.GOOD.darkened(0.25)
+		return WHOLE
 	if f > 0.35:
-		return Palette.WARN.darkened(0.1)
-	return Palette.BAD
+		return HURT
+	return BADLY
+
+
+## The leaf of vellum the figure is drawn on, for a figure at pos and scale: ruled round twice
+## in ink, as a page is.
+static func draw_leaf(ci: CanvasItem, pos: Vector2, scale: float) -> void:
+	var leaf := Rect2(pos - Vector2.ONE * MARGIN * scale, (SIZE + Vector2.ONE * MARGIN * 2.0) * scale)
+	ci.draw_rect(leaf, VELLUM)
+	ci.draw_rect(leaf, INK, false, 2.0)
+	ci.draw_rect(leaf.grow(-4.0 * scale), VELLUM_EDGE, false, 1.0)
 
 
 ## Draws the figure at pos, scaled. pulse: a 0..1 beat for the heavy-bleed outline.
@@ -48,7 +82,7 @@ static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, 
 			edge[i] = pos + edge[i] * scale
 		ci.draw_colored_polygon(edge, part_colour(body, part))
 		edge.append(edge[0])
-		ci.draw_polyline(edge, Color(0, 0, 0, 0.6), 1.0, true)
+		ci.draw_polyline(edge, INK, 1.6 * scale, true)
 		if body.heavy[part]:
 			ci.draw_polyline(edge, Color(HEAVY_BLEED, 0.5 + 0.5 * pulse), 2.5, true)
 		if body.light[part] > 0 or body.heavy[part]:
@@ -58,19 +92,28 @@ static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, 
 			var a := rr.position + Vector2(rr.size.x * 0.2, rr.size.y * 0.55)
 			var b := rr.position + Vector2(rr.size.x * 0.8, rr.size.y * 0.62)
 			ci.draw_polyline(PackedVector2Array([a, (a + b) * 0.5 + Vector2(0, -4 * scale), b]), Color(0.95, 0.92, 0.85), 1.5)
+	for line: Array in PEN:
+		_pen(ci, line, pos, scale, false)
+	for line: Array in PEN_BOTH:
+		_pen(ci, line, pos, scale, false)
+		_pen(ci, line, pos, scale, true)
 
 
-## A part's outline on the figure: the head an oval, a right limb the left one's mirror.
+## One of the pen's lines, or its mirror on the figure's right.
+static func _pen(ci: CanvasItem, line: Array, pos: Vector2, scale: float, mirrored: bool) -> void:
+	var drawn := PackedVector2Array()
+	for p: Vector2 in line:
+		drawn.append(pos + Vector2(SIZE.x - p.x if mirrored else p.x, p.y) * scale)
+	ci.draw_polyline(drawn, INK, 1.0 * scale, true)
+
+
+## A part's outline on the figure: a right limb is the left one's mirror.
 static func _outline(part: String) -> PackedVector2Array:
+	if OUTLINES.has(part):
+		return PackedVector2Array(OUTLINES[part])
 	var out := PackedVector2Array()
-	if part == "head":
-		for i in 16:
-			out.append(Vector2(34, 10.5) + Vector2(cos(TAU * i / 16.0) * 8.5, sin(TAU * i / 16.0) * 10.5))
-	elif OUTLINES.has(part):
-		out = PackedVector2Array(OUTLINES[part])
-	else:
-		for p: Vector2 in OUTLINES[part.replace("right", "left")]:
-			out.append(Vector2(SIZE.x - p.x, p.y))
+	for p: Vector2 in OUTLINES[part.replace("right", "left")]:
+		out.append(Vector2(SIZE.x - p.x, p.y))
 	return out
 
 
@@ -79,7 +122,7 @@ static func _drop(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.8, 0), c + Vector2(0, -r * 1.6), c + Vector2(r * 0.8, 0)]), col)
 
 
-## Each part's name and health in a column at pos. Returns the height used.
+## Each part's name and health in a column at pos (the kit screen). Returns the height used.
 static func draw_numbers(ci: CanvasItem, body: Body, pos: Vector2, font_size := 13) -> float:
 	var font := ThemeDB.fallback_font
 	var y := pos.y

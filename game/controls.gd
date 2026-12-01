@@ -6,7 +6,7 @@ extends Node
 ##   WASD move · Shift sprint · C or Ctrl crouch · Space jump, or dodge with a direction
 ##   LMB strike (hold: heavy) · RMB guard (RMB+LMB push) · T or middle button thrust
 ##   E or F search, cut loose, open · R take everything (or turn what you drag) · Tab pack
-##   M map · O ways out · H treat your worst hurt · 1-9 quick use · Esc free the mouse, close
+##   M map · H treat your worst hurt · 1-9 quick use · Esc free the mouse, close
 ##   Q torch out or away
 ##   F1-F5 and F9: the combat arena's test keys, never bound by the player
 

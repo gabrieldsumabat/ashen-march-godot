@@ -1,29 +1,37 @@
 class_name RaidHud
 extends Control
-## The raid's HUD. Colour carries the meaning everywhere:
-##   clock       white by day, amber after dusk, red in the last two minutes
-##   compass     each exit as a tick in its state's colour; quest places in gold
-##   exits list  nearest first, green / amber / red, with why a red one is shut
+## The raid's HUD. It tells you about yourself and leaves the village to your eyes and ears: no
+## compass, no list of ways out and no log of what the parties in the village are doing. The user
+## (2026-12-01): "I want the player to discover whats going on based on their visual and sound
+## cues instead and rely on opening the map to direct themselves."
+##   clock       white, amber once the rules of dusk are on, red in the last two minutes
+##   speech      what a man near you says, under the clock, in his side's colour
+##   notice      one line on what you have just done or what has just happened to your own body
 ##   prompt      what E will do, in the colour of what it offers
-##   body        the seven parts (BodyFigure): green whole, amber hurt, red badly hurt, black
-##               ruined; drops for bleeding, a crack for a break; what is wrong beside it
-##   meters      breath, food and water: amber when low, red when empty
-##   map (M)     the parchment map: ways out in their colours, you as a red arrow
-##   messages    red threats, amber news, green good, gold quests; a dot in the faction's colour
+##   body        the seven parts as a surgeon's figure on vellum (BodyFigure): verdigris whole,
+##               ochre hurt, vermilion badly hurt, black ruined; drops for bleeding, a crack for a
+##               break; what is wrong beside it in words, hunger and thirst among them. No numbers.
+##   breath      a long bar along the bottom of the screen, the colour of vellum, vermilion when nearly spent
+##   map (M)     the parchment map: the places named, the ways out you can use (green: open,
+##               amber: at a price), where a quest wants you, and you as an arrow
 ##   enemy       the one under your crosshair, named in their faction's colour
 
-const FEED_LIFE := 9.0
-const FEED_MAX := 7
-const COMPASS_W := 640.0
-const COMPASS_FOV := 1.6
+const SPEECH_LIFE := 5.0
+const SPEECH_MOST := 2
+const NOTICE_LIFE := 6.0
 const MAP_MARK := 9.0   # pixels: the radius of a way out marked on the map
+const FIGURE_SCALE := 1.25
+const BREATH_WIDE := 520.0
+const BREATH_HIGH := 16.0
+const BREATH_FILL := Color(0.74, 0.67, 0.5)   # the bar's fill: pale vellum, as the figure's leaf is, not a bright yellow
+const USABLE: Array[String] = ["open", "conditional"]   # the states of a way out the map shows
 
 var scene: RaidScene
-var _feed: Array[Dictionary] = []
+var _speech: Array[Dictionary] = []
+var _notice := {}
 var _place := ""
 var _place_t := 0.0
 var show_map := false
-var show_exits := true
 var _map_tex: ImageTexture
 var _beat := 0.0
 
@@ -37,10 +45,16 @@ func setup(raid_scene: RaidScene) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func say(text: String, severity: String, faction: String) -> void:
-	_feed.append({"text": text, "severity": severity, "faction": faction, "t": 0.0})
-	if _feed.size() > FEED_MAX:
-		_feed.pop_front()
+## What a man near you says: shown under the clock for a few seconds, in his side's colour.
+func speak(who: String, line: String, faction: String) -> void:
+	_speech.append({"who": who, "line": line, "faction": faction, "t": 0.0})
+	if _speech.size() > SPEECH_MOST:
+		_speech.pop_front()
+
+
+## One line on what you have just done, or what has just happened to you: the latest only.
+func notice(text: String, severity := "info") -> void:
+	_notice = {"text": text, "severity": severity, "t": 0.0}
 
 
 func show_place(name: String) -> void:
@@ -50,9 +64,13 @@ func show_place(name: String) -> void:
 
 func _process(dt: float) -> void:
 	size = get_viewport_rect().size
-	for f in _feed:
-		f.t += dt
-	_feed = _feed.filter(func(f: Dictionary) -> bool: return f.t < FEED_LIFE)
+	for said in _speech:
+		said.t += dt
+	_speech = _speech.filter(func(said: Dictionary) -> bool: return said.t < SPEECH_LIFE)
+	if not _notice.is_empty():
+		_notice.t += dt
+		if _notice.t >= NOTICE_LIFE:
+			_notice = {}
 	_place_t += dt
 	_beat += dt
 	queue_redraw()
@@ -66,12 +84,10 @@ func _draw() -> void:
 	_draw_hurt(p)
 	draw_circle(size * 0.5, 2.0, Color(1, 1, 1, 0.55))
 	_draw_clock(font)
-	_draw_compass(font, p)
-	if show_exits and not show_map:
-		_draw_exits(font, p)
+	_draw_speech(font)
 	_draw_meters(font, p)
 	_draw_use(font)
-	_draw_feed(font)
+	_draw_notice(font)
 	_draw_prompt(font)
 	_draw_extraction(font)
 	_draw_enemy(font, p)
@@ -115,78 +131,56 @@ func _draw_clock(font: Font) -> void:
 	_txt(font, c + Vector2(-40, 2), "%d:%02d" % [int(left) / 60, int(left) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
 
 
-## Exits and quest places as ticks on a strip across the top, placed by bearing.
-func _draw_compass(font: Font, p: Player) -> void:
-	var y := 52.0
-	var x0 := size.x * 0.5 - COMPASS_W * 0.5
-	draw_rect(Rect2(x0, y, COMPASS_W, 18), Color(0, 0, 0, 0.35))
-	for card in [["N", Vector3(0, 0, -1)], ["E", Vector3(1, 0, 0)], ["S", Vector3(0, 0, 1)], ["W", Vector3(-1, 0, 0)]]:
-		var a := _bearing(p, p.global_position + card[1] * 100.0)
-		if absf(a) < COMPASS_FOV * 0.5:
-			_txt(font, Vector2(_compass_x(a) - 5, y + 14), card[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.TEXT_DIM)
-	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
-	for m in scene.exits:
-		var col: Color = Palette.EXIT_STATE[scene.raid.exit_state(m.exit_id, carrier).state]
-		var a := _bearing(p, m.global_position)
-		var x := _compass_x(clampf(a, -COMPASS_FOV * 0.5, COMPASS_FOV * 0.5))
-		draw_rect(Rect2(x - 2, y, 4, 18), col)
-	for z in scene.visit_targets.values():
-		var a := _bearing(p, Vector3(z.pos.x, 0, z.pos.y))
-		Icons.draw(self, "eye", Vector2(_compass_x(clampf(a, -COMPASS_FOV * 0.5, COMPASS_FOV * 0.5)), y + 9), 16.0, Palette.GOLD)
-
-
-func _bearing(p: Player, at: Vector3) -> float:
-	var local := p.global_transform.basis.inverse() * (at - p.global_position)
-	return atan2(local.x, -local.z)
-
-
-func _compass_x(angle: float) -> float:
-	return size.x * 0.5 + angle / COMPASS_FOV * COMPASS_W
-
-
-func _draw_exits(font: Font, p: Player) -> void:
-	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
-	var rows := []
-	for m in scene.exits:
-		var st: Dictionary = scene.raid.exit_state(m.exit_id, carrier)
-		rows.append({"name": m.exit_name, "state": st.state, "reason": st.reason, "d": m.global_position.distance_to(p.global_position)})
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d < b.d)
-	var x := size.x - 360.0
-	var y := 100.0
-	_txt(font, Vector2(x, y), "Ways out", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
-	for r in rows:
-		y += 22.0
-		var col: Color = Palette.EXIT_STATE[r.state]
-		draw_circle(Vector2(x + 6, y - 5), 5.0, col)
-		_txt(font, Vector2(x + 18, y), "%s  %dm" % [r.name, int(r.d)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
-		if r.state != "open":
-			y += 15.0
-			_txt(font, Vector2(x + 18, y), r.reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(col, 0.75))
-
-
+## What you know of yourself: the figure of your body on its leaf of vellum with what is wrong
+## written beside it, and your breath as a long bar along the bottom of the screen. No numbers,
+## and no bars for food and water: hunger and thirst are words beside the figure once they bite.
 func _draw_meters(font: Font, p: Player) -> void:
 	var x := 40.0
-	var y := size.y - 92.0
 	if p.body:
-		var top := size.y - 262.0
-		draw_rect(Rect2(x - 12, top - 10, 290, 162), Color(0, 0, 0, 0.42))
-		BodyFigure.draw_figure(self, p.body, Vector2(x, top), 1.0, 0.5 + 0.5 * sin(_beat * 8.0))
-		BodyFigure.draw_numbers(self, p.body, Vector2(x + 84, top + 12), 13)
-		var sy := top + 148.0
-		var states := BodyFigure.states(p.body)
-		if Burden.burdened(p.load_kg):
-			states.append(["Burdened: %d%% pace" % roundi(Burden.pace(p.load_kg) * 100.0), Palette.WARN])
-		for s in states:
-			_txt(font, Vector2(x + 300, sy - 120.0), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, s[1])
-			sy += 20.0
+		var top := size.y - 54.0 - (BodyFigure.SIZE.y + BodyFigure.MARGIN) * FIGURE_SCALE
+		var at := Vector2(x + BodyFigure.MARGIN * FIGURE_SCALE, top)
+		BodyFigure.draw_leaf(self, at, FIGURE_SCALE)
+		BodyFigure.draw_figure(self, p.body, at, FIGURE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0))
+		var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FIGURE_SCALE + 14.0
+		var sy := top + 16.0
+		_txt(font, Vector2(beside, sy), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
+		for s in _states(p):
+			sy += 22.0
+			_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, s[1])
 	else:
-		_meter(x, y - 20, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
-	_txt(font, Vector2(x, y - 8), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
-	_meter(x, y, 300, 8, p.stamina / p.max_stamina, Palette.BREATH, "")
+		_meter(x, size.y - 112.0, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
+		_txt(font, Vector2(x, size.y - 122.0), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
+	_draw_breath(p)
+	_txt(font, Vector2(x, size.y - 16), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · Q torch", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+
+
+## What is wrong with you, worst first: your wounds, then hunger and thirst, then your load.
+func _states(p: Player) -> Array:
+	var states := BodyFigure.states(p.body)
 	var v: Vitals = scene.vitals
-	_meter(x, y + 20, 140, 8, v.energy / 100.0, _vital_colour(v, "energy", Palette.ENERGY), "bowl")
-	_meter(x + 160, y + 20, 140, 8, v.water / 100.0, _vital_colour(v, "water", Palette.WATER), "flask")
-	_txt(font, Vector2(x, size.y - 30), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · O ways out · Q torch", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+	for need: Array in [["energy", "Hungry", "Starving"], ["water", "Thirsty", "Parched"]]:
+		match v.level(need[0]):
+			"low":
+				states.append([need[1], Palette.WARN])
+			"empty":
+				states.append([need[2], Palette.BAD])
+	if Burden.burdened(p.load_kg):
+		states.append(["Burdened: %d%% pace" % roundi(Burden.pace(p.load_kg) * 100.0), Palette.WARN])
+	return states
+
+
+## Your breath: a long bar along the bottom of the screen, in the middle, ruled round in ink and
+## capped at each end like the clasp of a book.
+func _draw_breath(p: Player) -> void:
+	var bar := Rect2(size.x * 0.5 - BREATH_WIDE * 0.5, size.y - 52.0, BREATH_WIDE, BREATH_HIGH)
+	var frac := clampf(p.stamina / p.max_stamina, 0.0, 1.0)
+	draw_rect(bar.grow(4.0), Color(0, 0, 0, 0.55))
+	draw_rect(bar, Color(0.16, 0.12, 0.08, 0.9))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), BREATH_FILL if frac > 0.25 else BodyFigure.BADLY)
+	draw_rect(bar.grow(4.0), BodyFigure.VELLUM_EDGE.lightened(0.25), false, 2.0)
+	for end: float in [bar.position.x - 4.0, bar.end.x + 4.0]:
+		var c := Vector2(end, bar.position.y + bar.size.y * 0.5)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 0), c + Vector2(0, -9), c + Vector2(7, 0), c + Vector2(0, 9)]), BodyFigure.VELLUM_EDGE.lightened(0.25))
 
 
 ## Binding a wound or eating takes a moment: what you are doing, and how far along.
@@ -236,8 +230,13 @@ func _draw_map(font: Font, p: Player) -> void:
 	var to_map := func(wx: float, wz: float) -> Vector2:
 		var at := o + layout.to_tile_units(Vector2(wx, wz)) * s
 		return at.clamp(o + Vector2.ONE * MAP_MARK, o + area - Vector2.ONE * MAP_MARK)
+	for z in scene.visit_targets.values():
+		Icons.draw(self, "eye", to_map.call(z.pos.x, z.pos.y), 20.0, Palette.GOLD)
 	for m in scene.exits:
-		var col: Color = Palette.EXIT_STATE[scene.raid.exit_state(m.exit_id, carrier).state]
+		var state := str(scene.raid.exit_state(m.exit_id, carrier).state)
+		if not USABLE.has(state):
+			continue   # a way out that is shut is not on the map: you find that out at it
+		var col: Color = Palette.EXIT_STATE[state]
 		var at: Vector2 = to_map.call(m.global_position.x, m.global_position.z)
 		draw_circle(at, MAP_MARK, Color(0, 0, 0, 0.55))
 		draw_circle(at, MAP_MARK - 3.0, col)
@@ -253,15 +252,6 @@ func _draw_map(font: Font, p: Player) -> void:
 	_txt(font, Vector2(me.x - 30.0, me.y + 30.0), "You", HORIZONTAL_ALIGNMENT_CENTER, 60, 14, Color("#f2e9d0"))
 
 
-func _vital_colour(v: Vitals, which: String, normal: Color) -> Color:
-	match v.level(which):
-		"empty":
-			return Palette.BAD
-		"low":
-			return Palette.WARN
-	return normal
-
-
 func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, icon: String) -> void:
 	if icon != "":
 		Icons.draw(self, icon, Vector2(x - 16, y + h * 0.5), 14.0, col)
@@ -269,15 +259,22 @@ func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, ico
 	draw_rect(Rect2(x, y, w * clampf(frac, 0.0, 1.0), h), col)
 
 
-func _draw_feed(font: Font) -> void:
-	var y := 110.0
-	for f in _feed:
-		var a := clampf((FEED_LIFE - f.t) / 1.5, 0.0, 1.0)
-		var col: Color = Palette.SEVERITY.get(f.severity, Palette.TEXT)
-		if f.faction != "":
-			draw_circle(Vector2(36, y - 5), 5.0, Color(Palette.faction(f.faction), a))
-		_txt(font, Vector2(48, y), f.text, HORIZONTAL_ALIGNMENT_LEFT, 640, 15, Color(col, a))
-		y += 24.0
+## What the men near you have just said, under the clock: the speaker, then his words.
+func _draw_speech(font: Font) -> void:
+	var y := 66.0
+	for said in _speech:
+		var a := clampf((SPEECH_LIFE - said.t) / 1.2, 0.0, 1.0)
+		var col := Palette.faction(said.faction) if said.faction != "" else Palette.TEXT
+		_txt(font, Vector2(0, y), "%s:  \u201c%s\u201d" % [said.who, said.line], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(col.lightened(0.35), a))
+		y += 26.0
+
+
+func _draw_notice(font: Font) -> void:
+	if _notice.is_empty():
+		return
+	var a := clampf((NOTICE_LIFE - float(_notice.t)) / 1.5, 0.0, 1.0)
+	var col: Color = Palette.SEVERITY.get(_notice.severity, Palette.TEXT)
+	_txt(font, Vector2(0, size.y * 0.8), str(_notice.text), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(col, a))
 
 
 func _draw_prompt(font: Font) -> void:

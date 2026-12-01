@@ -269,6 +269,43 @@ set for each stage, not by the sky, which is too dark to light anything; fires b
 eye as the dark comes down (`Flame.in_the_dark`). The rules that turn at dusk (`is_dusk`, `darkness`:
 the Drovers' Gate, bolder enemies, shorter sight) keep their own times.
 
+**The raid's HUD tells you about yourself, not about the village** (decided 2026-12-01; the user: "remove the
+compass and extracts at the top. Change the map to only show the open and conditional extracts then change
+the enemy characters to print their speech where the compass used to be and remove the log. I want the
+player to discover whats going on based on their visual and sound cues instead and rely on opening the map
+to direct themselves"). `RaidHud`:
+
+- **Gone:** the compass strip, the list of ways out (and its key, O) and the log. What the parties are doing
+  (who has seen you, who is coming for the church, which gangs have fallen on each other, the day's weather
+  and what is going round the camps) is no longer written out: `RaidDirector.say` still records it for the
+  trace, but the HUD does not show it.
+- **Speech** (`RaidDirector.speak`, `RaidHud.speak`): what a man near you says is printed under the clock in
+  his side's colour for five seconds: a party that means to fight shouts on seeing you (`Wording.SIGHTED`),
+  a wary one warns you off, a timid one pleads.
+- **Notice** (`RaidHud.notice`): one line, the latest only, on what you have just done or what has just
+  happened to your own body: a lock that wants a key, a wound, hunger, a captive cut loose.
+- **The map** shows only the ways out you can use, green for open and amber for one at a price; a way
+  that is shut is not drawn, and you find that out by going to it. Where a quest wants you is a gold eye.
+
+- **Yourself** (the user: "shift the stamina bar to the on the bottom and bigger, remove the food and water
+  and remove the numbers. Lets redo the human limbs icon to be a medieval style"): your body is a surgeon's
+  "wound man" on a leaf of vellum (`BodyFigure`): hood, belted tunic, hose and pointed shoes in brown ink,
+  each of the seven parts washed verdigris (whole), ochre (hurt), vermilion (badly hurt) or black (ruined).
+  No numbers beside it in a raid (the kit screen keeps them). Breath is one long bar along the bottom of the
+  screen, red under a quarter. Food and water have no bars: "Hungry", "Starving", "Thirsty" or "Parched" is
+  written beside the figure once it bites, with your wounds and your load.
+
+**A guard that holds is seen and heard** (`Fx.sparks`, decided 2026-12-01; the user: "add sparks which
+produce some light when blocking and a clang sound"): every blow stopped by a guard rings and throws
+sparks with a flash that lights the two men and the ground about them for a fifth of a second
+(`SPARK_LIGHT`, `SPARK_REACH`, `SPARK_LASTS`): your guard, a blow of yours on his, one man's on another's,
+and a few off the boss of a shield. Before, only your own weapon's guard and a parry did, with a flash too
+small to see by. **Only steel on steel** (`Contact`, `Fx.stopped`; the user: "If they hit wood instead of
+metal there should be a separate sound and no sparks"): a blow that lands on a shield, on the haft of an
+axe, spear, halberd, bill, poleaxe, hammer, staff or pitchfork, or that is struck with a cudgel or a staff,
+knocks (a recorded blow on wood) and throws no sparks. Not done: a guest in co-op still sees sparks on
+every block.
+
 **Finding your way in the dark** (decided 2026-12-01; the user: "add labels to the map ... make the map feel
 more alive with some of the bandits carrying torches to cast shadows and road signs. The player can also
 raise their torch with the q button"):

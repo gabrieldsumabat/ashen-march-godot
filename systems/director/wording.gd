@@ -5,6 +5,8 @@ extends RefCounted
 
 ## What a wary party says to warn you off, and what a timid one says as it backs away.
 const WARNINGS := ["That is ours. Walk on.", "Not one step nearer.", "Find your own. Go on."]
+## And what a party that means to fight shouts on seeing you.
+const SIGHTED := ["There! Take him!", "One of them, by God. On him!", "You! Stand where you are!", "He is alone. Bring him down."]
 const PLEAS := ["No quarrel. No quarrel.", "We are going. Leave it.", "Easy. Easy now."]
 
 

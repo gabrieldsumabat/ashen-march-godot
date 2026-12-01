@@ -283,6 +283,10 @@ func cheats_death() -> bool:
 	return true
 
 
+func weapon_model() -> String:
+	return sword.kind if sword else ""
+
+
 func seen_mult() -> float:
 	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0) * lerpf(1.0, TORCH_SEEN, torch_raised)
 
@@ -665,11 +669,7 @@ func on_blocked(heavy: bool) -> void:
 	var at := _guard_contact()
 	if shield_on_arm:
 		_shield_knock = minf(1.5, strength)
-		Fx.sound(self, "thud", at, 4.0 if heavy else 1.0, 0.85 if heavy else 1.0)   # wood takes it, and the boss rings
-		Fx.sound(self, "clang", at, -6.0 if heavy else -9.0, 0.9)
-	else:
-		Fx.sparks(get_parent(), at, (cam.global_position - at).normalized() + Vector3.UP * 0.4, 26 if heavy else 16)
-		Fx.sound(self, "clang", at, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
+	Fx.stopped(self, at, (cam.global_position - at).normalized() + Vector3.UP * 0.4, guard_rings(), 26 if heavy else 16, 3.0 if heavy else 0.0, 0.82 if heavy else 1.0)
 	Fx.sound(self, "thud", global_position + Vector3.UP * 1.2, -2.0 if heavy else -6.0)
 	if heavy:
 		voice("oof", -4.0)
@@ -728,14 +728,14 @@ func on_guard_broken() -> void:
 	impact_flash = 1.0
 	kick_rot += Vector2(0.09, randf_range(-0.05, 0.05))
 	jolt_v += Vector3(randf_range(-0.3, 0.3), 0.4, 1.4)
-	Fx.sound(self, "clang", _guard_contact(), 2.0, 0.75)
+	Fx.sound(self, "clang" if guard_rings() else "knock", _guard_contact(), 2.0, 0.75)
 	Fx.sound(self, "thud", global_position + Vector3.UP * 1.2, 0.0)
 	voice("pain", -2.0)
 
 
 func on_parried(_heavy: bool) -> void:
 	gain("guard", 4.0)
-	# a clean parry: a crisp knock, a bright ring, more sparks, and the head barely moves
+	# a clean parry: the head barely moves; steel on steel, a bright ring and more sparks
 	if shield_on_arm:
 		_shield_punch = 1.0
 	var side := _blow_side()
@@ -743,8 +743,7 @@ func on_parried(_heavy: bool) -> void:
 	kick_rot += Vector2(0.015, -side.x * 0.012)
 	shake = 0.3
 	var at := _guard_contact()
-	Fx.sparks(get_parent(), at, (at - cam.global_position).normalized() + Vector3.UP * 0.5, 34)
-	Fx.sound(self, "clang", at, 4.0, 1.2)
+	Fx.stopped(self, at, (at - cam.global_position).normalized() + Vector3.UP * 0.5, guard_rings(), 34, 4.0, 1.2)
 
 
 ## Where the last blow came from, in camera space (x: -1 left, +1 right; z > 0 behind).
@@ -1218,7 +1217,8 @@ func _land(h: Dictionary) -> void:
 			# steel on steel (or on plate): the blade bounces back
 			sweep.end()
 			hitstop = 0.06
-			Fx.sound(self, "clang", point, 0.0, 0.9 if result == "parry" else 1.0)
+			var rings: bool = Contact.rings_on_harness(weapon_model()) if result == "glance" else target.guard_rings()
+			Fx.stopped(self, point, (cam.global_position - point).normalized() + Vector3.UP * 0.5, rings, 22 if swing.heavy else 14, 0.0, 0.9 if result == "parry" else 1.0)
 			pose_from = placed
 			shake = 0.25
 			kick_rot += Vector2(0.03, 0.0)

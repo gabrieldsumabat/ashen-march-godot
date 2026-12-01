@@ -8,6 +8,8 @@ extends CharacterBody3D
 ## with a Body (the player) takes blows on its seven parts instead: they bleed, break and ruin.
 
 signal event(text: String)
+var met_by := ""   # the model of the weapon that last reached him (Sword.kind)
+
 signal died(who: Fighter)
 signal wounded(part: String, what: String)
 
@@ -147,6 +149,7 @@ func facing() -> Vector3:
 ## armour) or "hit". A crushing blow (an enemy's flared heavy), blocked, breaks the guard; landed, it
 ## knocks the wind out of you. Either way: no breath, staggering back.
 func receive_blow(blow: Blow) -> String:
+	met_by = blow.from.weapon_model() if blow.from else ""
 	var result := _receive(blow)
 	if blow_heard.is_valid() and result != "miss":
 		blow_heard.call(self, blow, result)
@@ -371,6 +374,17 @@ func resists_stagger(_power: float) -> bool:
 
 func on_hurt(_heavy: bool, _zone: String) -> void:
 	pass
+
+
+## The model of the weapon in his hand (Sword.kind), or "" for none known.
+func weapon_model() -> String:
+	return ""
+
+
+## Whether the blow his guard last met rang on it: steel on steel, not on a shield's boards or a
+## haft, and not struck with wood (Contact).
+func guard_rings() -> bool:
+	return Contact.rings(met_by, weapon_model(), shield_item() != null)
 
 
 func on_parried(_heavy: bool) -> void:

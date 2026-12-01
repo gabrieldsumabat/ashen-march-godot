@@ -351,10 +351,13 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	match stance:
 		0:
 			director.say("%s have seen you: they %s." % [b.called(), StrategyBook.says(b.tactic)], "threat", b.faction)
+			director.speak(Wording.sentence(b.called()), _dice.pick(Wording.SIGHTED), b.faction)
 		1:
-			director.say("%s square up to you and do not move. \"%s\"" % [b.called(), _dice.pick(Wording.WARNINGS)], "info", b.faction)
+			director.say("%s square up to you and do not move." % b.called(), "info", b.faction)
+			director.speak(Wording.sentence(b.called()), _dice.pick(Wording.WARNINGS), b.faction)
 		2:
-			director.say("%s back off with their hands wide. \"%s\"" % [b.called(), _dice.pick(Wording.PLEAS)], "info", b.faction)
+			director.say("%s back off with their hands wide." % b.called(), "info", b.faction)
+			director.speak(Wording.sentence(b.called()), _dice.pick(Wording.PLEAS), b.faction)
 	_alert_kin(b, who)
 
 

@@ -784,6 +784,10 @@ func _arm(weapon: String) -> void:
 		ShieldModel.strap(skel, shield_model)
 
 
+func weapon_model() -> String:
+	return sword.kind if sword else ""
+
+
 ## Whether he has a hand to spare for a torch (TorchBearers): his weapon takes one hand and he
 ## has no shield on the other.
 func free_hand() -> bool:
@@ -1397,7 +1401,10 @@ func _resolve_blow() -> void:
 		var r := t.receive_blow(blow)
 		came_to += 1
 		if r == "block" or r == "parry" or r == "guarddown":
-			Fx.sound(self, "clang", sword.tip_point(), 0.0)
+			if t is Player:   # your own guard throws its own sparks, from where you see it meet the blow
+				Fx.sound(self, "clang" if t.guard_rings() else "knock", sword.tip_point(), 0.0)
+			else:
+				Fx.stopped(self, sword.tip_point(), -to.normalized() + Vector3.UP * 0.5, t.guard_rings(), 22 if atk_heavy else 14)
 		elif r == "hit" or r == "guardbreak":
 			Fx.blood(get_parent(), t.global_position + Vector3.UP * 1.3, to.normalized() + Vector3.UP * 0.2, 14)
 	tally.blows += 1

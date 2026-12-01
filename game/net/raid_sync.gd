@@ -526,6 +526,7 @@ func _show_blow(p: Dictionary) -> void:
 			Fx.sound(scene, Fx.blow_on(who.armor if who else "none"), at, 0.0)
 		"block", "parry", "glance", "guarddown":
 			Fx.sound(scene, "clang", at, 0.0)
+			Fx.sparks(scene, at, Vector3.UP, 14)
 
 
 ## The fighter a wire id names: a man (0 and up) or a player's body (-(member + 1)).
@@ -594,7 +595,7 @@ func _on_opened(p: Dictionary) -> void:
 	if bool(p.ok):
 		scene.opened_by_host(str(p.container), str(p.key))
 	else:
-		scene.hud.say(str(p.why), "threat", "")
+		scene.hud.notice(str(p.why), "threat")
 
 
 # ------------------------------------------------------------------ the rest
@@ -673,7 +674,7 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 			if int(p.id) != -(Net.me + 1):
 				_show_blow(p)
 		"say":
-			scene.hud.say(str(p.text), str(p.sev), str(p.faction))
+			scene.hud.speak(str(p.who), str(p.line), str(p.faction))
 		"clock":
 			scene.raid.elapsed = clampf(float(p.t), 0.0, scene.raid.duration)
 			RaidSnapshot.take_held(scene.raid, p.held)

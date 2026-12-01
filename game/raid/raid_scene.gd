@@ -262,17 +262,11 @@ func _spawn_player() -> void:
 	player.torch_out = Args.has("--torch")
 
 
+## Nothing is told of the day's weather, of what is going round the camps or of who is held here:
+## you see the one, and find out the rest.
 func _opening_lines() -> void:
-	var start := MapDb.start_def(raid.map_id, raid.start_id)
-	hud.say("You come in by %s. Get out by a green light before dark." % start.name, "info", "")
 	if camp.mode == RunMode.HARDCORE:
-		hud.say("One life: if you fall here, your march ends.", "threat", "")
-	var wx: Dictionary = Weather.KINDS[raid.weather]
-	hud.say("%s. %s" % [wx.name, wx.text], "info", "")
-	if raid.event != "none":
-		hud.say("%s: %s" % [Weather.EVENTS[raid.event].name, Weather.EVENTS[raid.event].text], "threat", "")
-	if raid.captives.has("osric"):
-		hud.say("Osric the smith is held somewhere in the village.", "quest", "")
+		hud.notice("One life: if you fall here, your march ends.", "threat")
 
 
 # ------------------------------------------------------------------ the raid running
@@ -314,7 +308,7 @@ func _physics_process(dt: float) -> void:
 	if player.dead:
 		_finish("died")
 	elif raid.is_over():
-		hud.say("Night has fallen on you in the ruins. Nobody finds their way out in this.", "threat", "")
+		hud.notice("Night has fallen on you in the ruins. Nobody finds their way out in this.", "threat")
 		player.dead = true
 		player.on_death(null)
 		_finish("died")
@@ -349,10 +343,11 @@ func _advance_world(dt: float) -> void:
 	if sync:
 		spots = sync.player_spots()
 	director.tick(dt, spots)
-	for e in director.drain_events():
-		hud.say(e.text, e.severity, e.faction)
-		if sync:
-			Net.to_guests("say", {"text": str(e.text), "sev": str(e.severity), "faction": str(e.faction)})
+	for e in director.drain_events():   # what the parties are doing is not told: only what a man says
+		if e.has("line"):
+			hud.speak(str(e.who), str(e.line), str(e.faction))
+			if sync:
+				Net.to_guests("say", {"who": str(e.who), "line": str(e.line), "faction": str(e.faction)})
 		if _trace:
 			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
 	for b in director.drain_new_bands():
@@ -388,13 +383,13 @@ func _wait_for_party() -> void:
 		bridge.remove_player(player)
 	player.visible = false
 	player.process_mode = Node.PROCESS_MODE_DISABLED
-	hud.say("You are out, but your party is still in the ruins. The raid runs on until they are out.", "info", "")
+	hud.notice("You are out, but your party is still in the ruins. The raid runs on until they are out.", "info")
 
 
 ## A guest whose host has gone: you make your way home with what you carry.
 func host_gone() -> void:
 	if ending == "":
-		hud.say("Your host is gone. You make your way home with what you carry.", "threat", "")
+		hud.notice("Your host is gone. You make your way home with what you carry.", "threat")
 		_finish("left")
 
 
@@ -421,7 +416,7 @@ func _each_second() -> void:
 			var first := raid.record_visit(me, here)
 			var name := MapDb.zone_name(raid.map_id, here)
 			if visit_targets.has(here) and first:
-				hud.say("You stand in %s. A quest wanted you here." % name, "quest", "")
+				hud.notice("You stand in %s. A quest wanted you here." % name, "quest")
 				visit_targets.erase(here)
 			hud.show_place(name)
 
@@ -431,7 +426,7 @@ func _tell_vitals() -> void:
 	for which: String in ["energy", "water"]:
 		var empty := vitals.level(which) == "empty"
 		if empty and not _empty.get(which, false):
-			hud.say("You are starving: your breath is half what it was, and slow to come back. Eat something." if which == "energy" else "You are parched, and your limbs are weakening. Drink something.", "bad", "")
+			hud.notice("You are starving: your breath is half what it was, and slow to come back. Eat something." if which == "energy" else "You are parched, and your limbs are weakening. Drink something.", "bad")
 		_empty[which] = empty
 
 
@@ -680,8 +675,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		_begin_use(ItemUse.treat_worst(camp.loadout.carry_grids(), player.body))
 	elif e.is_action_pressed("map"):
 		hud.show_map = not hud.show_map
-	elif e.is_action_pressed("ways_out"):
-		hud.show_exits = not hud.show_exits
 	else:
 		for i in 9:
 			if e.is_action_pressed("quick_%d" % (i + 1)):
@@ -721,11 +714,11 @@ func _interact() -> void:
 	var first := not raid.container(target.id).searched if raid.container(target.id) else false
 	var res := raid.open_container(target.id, 0, camp.loadout.carrier_view(camp.coin))
 	if not res.ok:
-		hud.say(res.reason, "threat", "")
+		hud.notice(res.reason, "threat")
 		Sounds.flat(self, "lock", -6.0)
 		return
 	if res.used_key != "" and camp.loadout.use_key(res.used_key):
-		hud.say("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info", "")
+		hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info")
 		Sounds.flat(self, "lock", -4.0)
 	if first:
 		_search_first(raid.container(target.id))
@@ -741,7 +734,7 @@ func _search_first(c: RaidContainer) -> void:
 	var more := LootRoller.roll(c.kind, raid.tier, Dice.new(randi()))
 	if not more.is_empty():
 		LootRoller.fill(c.grid, [more[0]] as Array[Item])
-		hud.say("Your eye finds something more in it.", "good", "")
+		hud.notice("Your eye finds something more in it.", "good")
 
 
 ## Opening something to search it: a lid lifts on its hinge; a body or a sack is gone through by
@@ -798,13 +791,13 @@ func _refresh_gear() -> void:
 func _on_shield_split() -> void:
 	camp.loadout.unequip("shield")
 	player.load_kg = camp.loadout.total_weight()
-	hud.say("Your shield splits and falls away.", "bad", "")
+	hud.notice("Your shield splits and falls away.", "bad")
 
 
 func _on_item_used(res: Dictionary) -> void:
 	if res.ok:
 		Sounds.flat(self, str(res.get("sound", "cloth")), -6.0)
-	hud.say(str(res.text), "good" if res.ok else "info", "")
+	hud.notice(str(res.text), "good" if res.ok else "info")
 
 
 ## Binding a wound or eating takes a few breaths, as in the browser version: no blows meanwhile,
@@ -813,7 +806,7 @@ func _begin_use(found: Dictionary) -> void:
 	if not using.is_empty():
 		return
 	if not found.has("item"):
-		hud.say(str(found.why), "info", "")
+		hud.notice(str(found.why), "info")
 		return
 	var it: Item = found.item
 	using = {"item": it, "grid": found.grid, "t": 0.0, "dur": ItemUse.seconds(it) * float(player.mods.get("treat", 1.0)), "health": player.body.total()}
@@ -824,7 +817,7 @@ func _update_use(dt: float) -> void:
 	if using.is_empty():
 		return
 	if player.dead or player.body.total() < float(using.health) - 2.0 or player.phase != Player.Phase.READY:
-		hud.say("You are interrupted.", "threat", "")
+		hud.notice("You are interrupted.", "threat")
 		using = {}
 		player.busy = false
 		return
@@ -847,13 +840,13 @@ func _on_wounded(part: String, what: String) -> void:
 	var name := str(Body.NAMES[part])
 	match what:
 		"heavy_bleed":
-			hud.say("Blood is pouring from your %s. A ligature (2), or H." % name, "threat", "")
+			hud.notice("Blood is pouring from your %s. A ligature (2), or H." % name, "threat")
 		"bleed":
-			hud.say("You are bleeding from the %s. A bandage (1), or H." % name, "threat", "")
+			hud.notice("You are bleeding from the %s. A bandage (1), or H." % name, "threat")
 		"broken":
-			hud.say("Something in your %s breaks. A splint (4)." % name, "threat", "")
+			hud.notice("Something in your %s breaks. A splint (4)." % name, "threat")
 		"ruined":
-			hud.say("Your %s is ruined." % name, "threat", "")
+			hud.notice("Your %s is ruined." % name, "threat")
 
 
 func _free_captive(key: String) -> void:
@@ -888,9 +881,9 @@ func _runs_for_it(key: String, by: int) -> void:
 		route.append(ground(p.x, p.y))
 	cp.free_and_run(route)
 	if by == me:
-		hud.say("%s is free and running for the way out. Get out alive yourself to bring them home." % c.name, "quest", "")
+		hud.notice("%s is free and running for the way out. Get out alive yourself to bring them home." % c.name, "quest")
 	else:
-		hud.say("%s cut %s loose." % [Net.name_of(by), c.name], "quest", "")
+		hud.notice("%s cut %s loose." % [Net.name_of(by), c.name], "quest")
 
 
 ## A party coming in by a road is heard from that road, so you know which way trouble is coming:
@@ -980,7 +973,7 @@ func opened_by_host(container_id: String, used_key: String) -> void:
 	if c == null or ending != "" or player.dead:
 		return
 	if used_key != "" and camp.loadout.use_key(used_key):
-		hud.say("The %s turns, and stays in the lock." % ItemDb.display_name(used_key), "info", "")
+		hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(used_key), "info")
 		Sounds.flat(self, "lock", -4.0)
 	c.claimed_by = me
 	if not _searched_here.has(container_id):
@@ -1012,7 +1005,7 @@ func _update_extraction(dt: float) -> void:
 	extract_t += dt
 	if extract_t >= EXTRACT_TIME:
 		Game.party.mark_out(Game.party.host().id, "extracted")
-		hud.say("You slip out by %s." % here.exit_name, "good", "")
+		hud.notice("You slip out by %s." % here.exit_name, "good")
 		_finish("extracted")
 
 

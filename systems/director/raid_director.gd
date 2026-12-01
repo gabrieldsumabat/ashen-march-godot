@@ -554,6 +554,12 @@ func say(text: String, severity: String, faction: String) -> void:
 	events.append({"text": Wording.sentence(text), "severity": severity, "faction": faction})
 
 
+## What a man of a party says aloud, for whoever is near to hear (the HUD shows it): who, and
+## his words.
+func speak(who: String, line: String, faction: String) -> void:
+	events.append({"text": "%s: \"%s\"" % [who, line], "severity": "info", "faction": faction, "who": who, "line": line})
+
+
 func drain_events() -> Array[Dictionary]:
 	var out := events.duplicate()
 	events.clear()
