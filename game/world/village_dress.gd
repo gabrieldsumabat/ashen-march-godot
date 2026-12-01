@@ -9,6 +9,8 @@ const OPEN_SHARE := 0.4   # of the doors of houses left standing, how many were 
 
 var doors: Array[Door] = []
 var pieces: Node3D        # everything stood up, under one node
+var _leaves := {}         # Door -> the cells of the walk grid its leaf shuts, standing open
+var _ways: Array = []     # the line walked through every doorway (VillagePlan.ways_through)
 
 
 ## solid: walls, trunks and props stop whoever walks into them. sunk: buildings are set down
@@ -40,7 +42,7 @@ func _set_down(thing: Dictionary, solid: bool) -> void:
 	if str(thing.get("piece", "")) != "":
 		made = ForgedPiece.make(str(thing.piece), solid)
 	else:
-		made = (load("res://assets/polyhaven/models/%s/%s.gltf" % [thing.model, thing.model]) as PackedScene).instantiate()
+		made = ForgedPiece.scene("res://assets/polyhaven/models/%s/%s.gltf" % [thing.model, thing.model]).instantiate()
 		if solid and not str(thing.model).begins_with("shrub"):
 			ForgedPiece.make_solid(made)
 	made.position = Vector3(thing.at.x, 0, thing.at.y)
@@ -96,3 +98,143 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 						changed += 1
 						break
 	return changed
+
+
+const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights stops a man, m (a body cannot step over a thing a hand high)
+const PROBE_BODY := 0.34                 # a man's half-width, m
+const PROBE_BLOCK := 2.0                 # the ground is first looked over in squares this wide, m
+const PROBE_INDOORS := 2.5               # this near a building a shut cell is tried again a little to each side...
+const PROBE_SQUEEZE := 0.33              # ...as a man who brushes what he passes, m
+const PROBE_HOPELESS := 0.2              # where not even this much fits, no side of the cell is tried
+const DOOR_REACH := 0.9                  # a doorway is a way through from this far outside it to this far inside
+const DOOR_ROOM := 0.2                   # and this far either side of its middle
+
+
+## Where a man can stand in the village as it really stands (NavGrid): every cell is tried with a
+## body's width against the walls, furniture, fences, rocks, trunks and water that stop a walker,
+## and every doorway is a way through, its door open or shut. In and about a building a cell is
+## open if a man can brush by anywhere near its middle, so the narrow way between a bench and a
+## wall (0.8 m in the Reeve's Hall, for a body 0.68 m wide) is never lost between two cells, while
+## a gap no body fits is not taken for a way. Call it once the pieces have been in the scene for a
+## physics frame.
+func walk_grid(plan: VillagePlan) -> NavGrid:
+	var nav := NavGrid.blank(plan.half)
+	var space := pieces.get_world_3d().direct_space_state
+	var tall := PROBE_BAND.y - PROBE_BAND.x
+	var middle_y := (PROBE_BAND.x + PROBE_BAND.y) / 2.0
+	var wide := PhysicsShapeQueryParameters3D.new()
+	var block := BoxShape3D.new()
+	block.size = Vector3(PROBE_BLOCK + PROBE_BODY * 2.0, tall, PROBE_BLOCK + PROBE_BODY * 2.0)
+	wide.shape = block
+	wide.collision_mask = Fighter.LAYER_WORLD
+	var narrow := PhysicsShapeQueryParameters3D.new()
+	var body := CylinderShape3D.new()
+	body.radius = PROBE_BODY
+	body.height = tall
+	narrow.shape = body
+	narrow.collision_mask = Fighter.LAYER_WORLD
+	var squeeze := PhysicsShapeQueryParameters3D.new()
+	var turned := CylinderShape3D.new()
+	turned.radius = PROBE_SQUEEZE
+	turned.height = tall
+	squeeze.shape = turned
+	squeeze.collision_mask = Fighter.LAYER_WORLD
+	var hopeless := PhysicsShapeQueryParameters3D.new()
+	var thin := CylinderShape3D.new()
+	thin.radius = PROBE_HOPELESS
+	thin.height = tall
+	hopeless.shape = thin
+	hopeless.collision_mask = Fighter.LAYER_WORLD
+	var grounds: Array[PackedVector2Array] = []
+	for b in plan.buildings:
+		grounds.append(VillagePlan.footprint(b, PROBE_INDOORS))
+	var nudges: Array[Vector2] = []
+	for n: float in [nav.cell / 4.0, nav.cell / 2.0]:
+		nudges.append_array([Vector2(n, 0), Vector2(-n, 0), Vector2(0, n), Vector2(0, -n)])
+	var per := roundi(PROBE_BLOCK / nav.cell)
+	for by in range(0, nav.side, per):
+		for bx in range(0, nav.side, per):
+			var corner := nav.middle_of(Vector2i(bx, by)) - Vector2.ONE * nav.cell * 0.5
+			var heart := corner + Vector2.ONE * PROBE_BLOCK / 2.0
+			wide.transform = Transform3D(Basis(), Vector3(heart.x, middle_y, heart.y))
+			if not _stops(space.intersect_shape(wide, 8)):
+				continue
+			var indoors := grounds.any(func(ground: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(heart, ground))
+			for y in range(by, by + per):
+				for x in range(bx, bx + per):
+					var at := nav.middle_of(Vector2i(x, y))
+					var stopped := _stopped_at(space, narrow, at, middle_y)
+					if stopped and indoors and not _stopped_at(space, hopeless, at, middle_y):
+						for off in nudges:
+							if not _stopped_at(space, squeeze, at + off, middle_y):
+								stopped = false
+								nav.mark_tight(Vector2i(x, y))
+								break
+					if stopped:
+						nav.put(Vector2i(x, y), true)
+	_ways.clear()
+	for b in plan.buildings:
+		_ways.append_array(VillagePlan.ways_through(b, DOOR_REACH))
+	_leaves.clear()
+	true_doors(nav)
+	return nav
+
+
+## Draws the doors on a walk grid as they now stand: a shut door is a way through (a man opens it),
+## and the leaf of an open one, standing out from its jamb, is a thing to walk round. The middle
+## of every doorway stays a way through. Call it now and then: doors are opened and shut.
+func true_doors(nav: NavGrid) -> void:
+	var changed := _leaves.is_empty()
+	for door in doors:
+		if door.swing.moving() or door.swing.open == _leaves.has(door):
+			continue
+		changed = true
+		for c: Vector2i in _leaves.get(door, []):
+			nav.put(c, false)
+		_leaves.erase(door)
+		if door.swing.open:
+			var ends := door.leaf_ends()
+			_leaves[door] = nav.draw_line(ends[0], ends[1], PROBE_BODY, true)
+	if changed:
+		for way: Array in _ways:
+			nav.draw_line(way[0], way[1], DOOR_ROOM)
+
+
+## How high the floor, or what stands on it, is at each cell of a walk grid in and about every
+## building (cell -> metres), for finding floors raised a step no walker climbs
+## (MapRules.platforms). Where nothing is met below a man's waist, the cell is left out.
+func floor_heights(plan: VillagePlan, nav: NavGrid) -> Dictionary:
+	var space := pieces.get_world_3d().direct_space_state
+	var out := {}
+	for b in plan.buildings:
+		var walls := VillagePlan.footprint(b)
+		var low := Vector2(INF, INF)
+		var high := Vector2(-INF, -INF)
+		for corner in walls:
+			low = low.min(corner)
+			high = high.max(corner)
+		var from := nav.cell_of(low)
+		var to := nav.cell_of(high)
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				var at := nav.middle_of(Vector2i(x, y))
+				if not Geometry2D.is_point_in_polygon(at, walls):
+					continue
+				var ask := PhysicsRayQueryParameters3D.create(Vector3(at.x, 1.0, at.y), Vector3(at.x, -0.5, at.y), Fighter.LAYER_WORLD)
+				var hit := space.intersect_ray(ask)
+				if not hit.is_empty():
+					out[Vector2i(x, y)] = float(hit.position.y)
+	return out
+
+
+static func _stopped_at(space: PhysicsDirectSpaceState3D, probe: PhysicsShapeQueryParameters3D, at: Vector2, height: float) -> bool:
+	probe.transform = Transform3D(Basis(), Vector3(at.x, height, at.y))
+	return _stops(space.intersect_shape(probe, 8))
+
+
+## Whether anything found in a place stops a walker: a door does not (he opens it).
+static func _stops(hits: Array[Dictionary]) -> bool:
+	for hit in hits:
+		if hit.collider is StaticBody3D and not hit.collider is AnimatableBody3D:
+			return true
+	return false

@@ -497,10 +497,31 @@ def follow(obj, bone, share):
 
 def thicken(obj, thickness):
     """Gives a surface the thickness of cloth, inward, so its edges are edges and not the rim of a
-    sheet with nothing behind it."""
+    sheet with nothing behind it. Where the surface is creased sharply an even thickness throws a
+    point far off (a shell well off the skin, in the armpit): then the inner face is the outer one
+    moved straight in, point for point."""
+    tree = kdtree.KDTree(len(obj.data.vertices))
+    for v in obj.data.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=thickness)
+    if max(tree.find(v.co)[2] for v in bm.verts) > 4.0 * thickness + 0.01:
+        bm.free()
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.normal_update()
+        outer = list(bm.faces)
+        edges = [e for e in bm.edges if e.is_boundary]
+        inner = {v: bm.verts.new(v.co - v.normal * thickness, v) for v in list(bm.verts)}
+        for f in outer:
+            back = bm.faces.new([inner[v] for v in reversed(f.verts)], f)
+            for mine, theirs in zip(back.loops, reversed(f.loops)):
+                mine.copy_from(theirs)
+        for e in edges:
+            a, b = e.verts
+            bm.faces.new((a, b, inner[b], inner[a]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(obj.data)
     bm.free()

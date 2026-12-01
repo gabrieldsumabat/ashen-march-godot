@@ -122,6 +122,10 @@ def steel(name="steel", seed=13, rgb=(0.6, 0.61, 0.63)):
     scratches = _soft_noise(grain=60.0, seed=seed + 2, long=14.0)
     height = 0.8 * dents + 0.2 * scratches
     colour = np.array(rgb)[None, None, :] * (0.78 + 0.22 * stains[..., None]) * (0.93 + 0.07 * scratches[..., None])
+    # wear: rust come up in patches and specks, browner and duller than the steel round it
+    rust = np.clip((_soft_noise(grain=6.0, seed=seed + 3) - 0.62) * 5.0, 0.0, 1.0) * (0.5 + 0.5 * _soft_noise(grain=40.0, seed=seed + 4))
+    brown = np.array((0.3, 0.17, 0.09)) * float(np.mean(rgb)) / 0.61
+    colour = colour * (1.0 - 0.55 * rust[..., None]) + brown[None, None, :] * 0.55 * rust[..., None]
     return (*_pair(name, colour, height, 0.35), 0.3)
 
 
@@ -315,3 +319,19 @@ def cross():
     axis = (np.arange(100) + 0.5) / 100
     x, y = np.meshgrid(axis, axis)
     return (np.abs(x - 0.5) < 0.13) | ((np.abs(y - 0.6) < 0.1) & (np.abs(x - 0.5) < 0.42))
+
+
+def hair_strands(name, rgb, cover):
+    """Short hair lying close: fine strands running down the tile, their light and dark, and gaps
+    cut between them so its edge is ragged and skin shows through a thin beard. cover: how much of
+    the tile is hair, 0 to 1. Returns (colour with alpha, normal)."""
+    strands = _soft_noise(grain=90.0, seed=31, long=0.08)
+    clumps = _soft_noise(grain=7.0, seed=32)
+    height = 0.7 * strands + 0.3 * clumps
+    colour = np.array(rgb)[None, None, :] * (0.7 + 1.1 * strands[..., None]) * (0.85 + 0.45 * clumps[..., None])
+    thick = 0.6 * strands + 0.4 * _soft_noise(grain=18.0, seed=33)
+    alpha = np.clip((thick - np.quantile(thick, 1.0 - cover)) * 8.0 + 0.5, 0.0, 1.0)
+    img = bpy.data.images.new(name, SIZE, SIZE, alpha=True)
+    img.pixels = np.concatenate([np.clip(colour, 0, 1), alpha[..., None]], axis=-1).astype(np.float32).ravel()
+    img.pack()
+    return img, _image(name + "_n", _normal_from(height, 1.2), "Non-Color")

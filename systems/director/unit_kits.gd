@@ -99,6 +99,7 @@ const HOST_SETS := {
 const WEAR := Vector2(0.25, 0.8)
 const REACH_SPAN := Vector2(0.7, 1.3)   # how far a carried weapon stretches or shortens a man's reach
 const HARM_SPAN := Vector2(0.5, 1.6)    # and how much harder or lighter it makes his blows
+const PACE_SPAN := Vector2(0.75, 1.15)  # and how much slower or quicker he swings it
 
 
 static func has(unit: String) -> bool:
@@ -184,13 +185,14 @@ static func expected_load(unit: String) -> float:
 	return kg
 
 
-## How a weapon he carries changes a man armed for another (Raider._take_up): its reach and its
-## harm as shares of the usual weapon's, within REACH_SPAN and HARM_SPAN (his animations only stretch
-## so far).
+## How a weapon he carries changes a man armed for another (Raider._take_up): its reach, its harm
+## and how fast he swings it (a heavier weapon's blow takes longer) as shares of the usual weapon's,
+## within REACH_SPAN, HARM_SPAN and PACE_SPAN (his animations only stretch so far).
 static func fit(usual: Dictionary, carried: Dictionary) -> Dictionary:
 	var reach := float(carried.get("reach", 1.0)) / maxf(0.1, float(usual.get("reach", 1.0)))
 	var harm := float(carried.get("dmg", 1.0)) / maxf(1.0, float(usual.get("dmg", 1.0)))
-	return {"reach": clampf(reach, REACH_SPAN.x, REACH_SPAN.y), "harm": clampf(harm, HARM_SPAN.x, HARM_SPAN.y)}
+	var pace := float(usual.get("blow", 1.0)) / maxf(0.1, float(carried.get("blow", 1.0)))
+	return {"reach": clampf(reach, REACH_SPAN.x, REACH_SPAN.y), "harm": clampf(harm, HARM_SPAN.x, HARM_SPAN.y), "pace": clampf(pace, PACE_SPAN.x, PACE_SPAN.y)}
 
 
 ## The weapon a man of this kind most likely carries: what he swings and guards with.

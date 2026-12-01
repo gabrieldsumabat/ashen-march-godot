@@ -58,9 +58,16 @@ const FORGED := {
 	"pole": {"idle": "fm/pole_guard", "guard": "fm/pole_parry", "shield_guard": "fm/pole_parry",
 		"light": ["fm/pole_cut_side", "fm/pole_thrust"], "heavy": ["fm/pole_cut_high"],
 		"hit": "fm/pole_hit_body", "hit_head": "fm/pole_hit_head"},
+	"spear": {"idle": "fm/spear_guard", "guard": "fm/spear_parry", "shield_guard": "fm/spear_parry",
+		"light": ["fm/spear_thrust_high", "fm/spear_thrust_low"], "heavy": ["fm/spear_thrust_heavy"],
+		"hit": "fm/spear_hit_body", "hit_head": "fm/spear_hit_head"},
+	# a spear in one hand beside a shield: the one-handed stance and gaits ("gait"), and it only thrusts
+	"spear_shield": {"gait": "sword", "idle": "fm/sword_guard", "guard": "fm/sword_parry", "shield_guard": "fm/shield_up",
+		"light": ["fm/sword_thrust"], "heavy": ["fm/sword_lunge"],
+		"hit": "fm/hit_body", "hit_head": "fm/hit_head"},
 }
 ## Which set a weapon's model fights with, where it is not "sword"; and those that only thrust.
-const FORGED_SET := {"greatsword": "long", "longsword": "long", "estoc": "long", "halberd": "pole", "bill": "pole", "poleaxe": "pole", "staff": "pole", "fork": "pole"}
+const FORGED_SET := {"greatsword": "long", "longsword": "long", "estoc": "long", "halberd": "pole", "bill": "pole", "poleaxe": "pole", "staff": "pole", "fork": "pole", "spear": "spear"}
 const THRUSTS_ONLY := {"estoc": "fm/long_thrust", "fork": "fm/pole_thrust"}
 ## What a forged blow stands in for, where the old clip it replaces was a sweep or could not be blocked.
 const FORGED_WIDE := {"fm/pole_cut_side": -0.2, "fm/long_cut_side": -0.4}
@@ -95,7 +102,7 @@ const WARN_NEAR := 14.0
 const FALL_TIME := 0.83
 const LIE_TIME := 0.6
 const RISE_PACE := 1.3
-const RISE_TIME := 1.53 / RISE_PACE
+const RISE_TIME := MoveBook.RISE / RISE_PACE
 
 # his part in the fight
 const FLANK_FROM := 16.0       # metres: further off than this he simply comes on
@@ -104,6 +111,7 @@ const HOLD_FROM := 6.5         # where a holding man stands off
 const HOLD_CLOSE := 0.45       # m/s he closes while holding
 const WAIT_AT := 7.5
 const LINE_SPACING := 1.5      # metres between men in a line
+const FOOTWORK_WITHIN := 4.5   # this near you he is at his footwork, at a fighting pace (Burden.fight_speed); further off he may run
 const LINE_GAP := 0.3          # a line stands this far outside its reach of you
 const LINE_PACE := 0.7         # a line walks in at this share of a run
 const CAPTAIN_BEHIND := 2.4    # a captain stands this far behind his line
@@ -112,6 +120,9 @@ const HARRY_OUT := 2.5         # metres beyond his reach he falls back to
 const HARRY_PACE := 1.15       # and comes in this much quicker
 const BREAK_PACE := 1.1        # a man breaking a line comes on hard
 const ROLE_HEAVY := {"break": 0.25, "harry": 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
+
+const DODGE_PACE := 1.4        # m/s at least, stepping clear of what holds him fast (StuckWatch)
+const LOOK_AT_HIS_MAN := 0.25  # seconds between looks at whether anything stands between him and his man
 
 const RAG := [
 	# bone, child used for length, radius
@@ -130,7 +141,16 @@ static var tokens: Array = []
 static var max_attackers := 1
 ## Set by a raid: the tile map (walls he cannot see through or walk through), the light, the clock.
 static var layout: TileLayout = null
+## And where a man can stand in it, for finding his way (NavGrid): null where there are no walls.
+static var nav: NavGrid = null
 static var dusk := 0.0
+## Counted for the test runs (--trace): stretches men meant to walk and those they stood stuck
+## through (StuckWatch), blows swung, those that came to someone and those checked unswung, and
+## the microseconds spent on every man's frame (mind_us) and of that on finding ways (way_us).
+static var tally := {"stretches": 0, "stuck": 0, "blows": 0, "landed": 0, "checked": 0, "mind_us": 0, "way_us": 0}
+const WAYS_A_FRAME := 2        # ways found over the walk grid in one frame, by all the men together
+static var _ways_frame := -1
+static var _ways_found := 0
 static var raid_time := 999.0
 
 @export var parry_skill := 0.3
@@ -165,6 +185,11 @@ var gait := "fm/sword_"        # what his set's gaits are called: + "walk", "run
 var _heavy_unblockable := false   # his kind's heavy blow could not be blocked, so neither can the forged one
 var side := ""                 # whose man he is (FactionDb): his side's livery and clothes (WornDb)
 var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
+var dresser: Dresser           # puts them on him, and takes them off his corpse
+var mark := ""                 # his gang's mark, worn on a bare head (WornDb.MARKS)
+var dye := Color.WHITE         # the colour of his gang's mark and of his side's sash
+var sashed := false            # he wears that sash, unless his coat carries his side's colours itself
+var _wore: Array = []          # the slots of the kit he was given: stripped of it he is bare, not in his kind's usual
 var sweep: BladeSweep
 var shield_model: ShieldModel
 var glint: OmniLight3D
@@ -192,6 +217,10 @@ var atk_feint := false
 var atk_unblockable := false
 var atk_landed := false
 var atk_swooshed := false
+var _tip_out := 0.0            # how far from his middle his weapon's tip has come in this strike (flat, m)
+static var _reaches := {}      # move and weapon -> how far that blow was last seen to reach (BlowReach.seen)
+static var _tells := {}        # move and weapon -> seconds that blow last took from its start to its landing
+var _next_blow := {}           # the blow he means to strike next: {"anim", "heavy"}; he stands where it will reach
 var hold_left := 0.0
 var hitstop_until := 0.0
 var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
@@ -242,9 +271,12 @@ var _glance_t := randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
 var _glance_left := 0.0
 var _glance_from := 0.0
 var _glance_to := 0.0
-var _path: Array[Vector2] = []
-var _path_goal := Vector2.INF
-var _path_t := 0.0
+var route := Route.new()       # his way to where he is going, round what stands in it (NavGrid)
+var watch := StuckWatch.new()  # whether he is going nowhere
+var _dodge := Vector3.ZERO     # stuck, the way he steps to get clear...
+var _dodge_until := 0.0        # ...until then
+var _target_clear := true      # nothing stands between him and his man (looked at a few times a second)
+var _target_look := 0.0
 
 # co-op (RaidSync): a man whose mind is on another machine
 var puppet := false            # moved and posed from the wire, with no mind of his own here
@@ -322,6 +354,9 @@ func engage() -> void:
 func disengage() -> void:
 	if dead or not engaged:
 		return
+	if state == "attack":   # called off in the middle of a blow: the blow is dropped, not left hanging for when he is set on again
+		_abort_attack()
+		_set_state("idle")
 	engaged = false
 	party_sees = false
 	standoff = 0
@@ -344,8 +379,10 @@ func _follow_order(dt: float) -> void:
 		var to := order_pos - global_position
 		to.y = 0.0
 		if to.length() > 0.6:
-			v = to.normalized() * order_speed
-			_face(to, dt, 5.0)
+			var way := _way_to(order_pos)
+			v = way * order_speed
+			if way != Vector3.ZERO:
+				_face(way, dt, 5.0)
 	_idle_move(v, dt)
 	if layout:
 		_glance(dt, v == Vector3.ZERO)
@@ -493,7 +530,7 @@ func _look_about(dt: float) -> void:
 func _spot_near(at: Vector3, radius: float) -> Vector3:
 	for i in 8:
 		var p := Vector2(at.x, at.z) + Vector2(randf_range(-radius, radius), randf_range(-radius, radius))
-		if layout.walkable_at(p):
+		if _open_at(p):
 			return Vector3(p.x, at.y, p.y)
 	return at
 
@@ -550,28 +587,42 @@ static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
 			r.come_to_look(at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.35)
 
 
-## Which way to go to reach a place: straight if nothing is in the way, else round by the tile
-## map's paths (replanned now and then, and when the place moves).
+## Which way to go to reach a place: straight if nothing is in the way, else corner to corner by a
+## way found over the walk grid (Route, NavGrid): through doorways, round tables and fences.
 func _way_to(goal: Vector3) -> Vector3:
 	var here := map_pos()
-	var to := Vector2(goal.x, goal.z)
-	var step := to
-	if layout and not layout.clear_walk(here, to):
-		_path_t -= get_physics_process_delta_time()
-		if _path.is_empty() or _path_t <= 0.0 or _path_goal.distance_to(to) > 2.5:
-			_path = layout.path(here, to)
-			_path_t = randf_range(0.8, 1.1)
-			_path_goal = to
-		while _path.size() > 1 and here.distance_to(_path[0]) < 0.7:
-			_path.pop_front()
-		if _path.size() > 1 and layout.clear_walk(here, _path[1]):
-			_path.pop_front()
-		if not _path.is_empty():
-			step = _path[0]
-	else:
-		_path.clear()
+	var step := Vector2(goal.x, goal.z)
+	if nav:
+		var began := Time.get_ticks_usec()
+		step = route.next(nav, here, step, now(), Raider._may_find_a_way)
+		tally.way_us += Time.get_ticks_usec() - began
 	var d := Vector3(step.x - here.x, 0.0, step.y - here.y)
-	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
+	return d.normalized() if d.length() > 0.12 else Vector3.ZERO
+
+
+## Finding a way costs: only so many are found in a frame, and whoever asks after that keeps the
+## way he has until the next.
+static func _may_find_a_way() -> bool:
+	var frame := Engine.get_physics_frames()
+	if frame != _ways_frame:
+		_ways_frame = frame
+		_ways_found = 0
+	_ways_found += 1
+	return _ways_found <= WAYS_A_FRAME
+
+
+## Whether a man could stand at a place.
+static func _open_at(p: Vector2) -> bool:
+	if nav:
+		return nav.open_at(p)
+	return layout == null or layout.walkable_at(p)
+
+
+## The open ground nearest a place.
+static func _open_near(p: Vector2) -> Vector2:
+	if nav:
+		return nav.nearest_open(p)
+	return layout.nearest_walkable(p) if layout else p
 
 
 func _ready() -> void:
@@ -625,13 +676,21 @@ func _weapon_model() -> String:
 	return str(weapon_def.get("model", rig.get("model", T.weapon)))
 
 
+## The set of moves (FORGED) a weapon's model is fought with. A spear takes both hands unless a
+## shield is on the other arm.
+static func forged_set(weapon: String, shielded: bool) -> String:
+	var set_name := str(FORGED_SET.get(weapon, "sword"))
+	return "spear_shield" if set_name == "spear" and shielded else set_name
+
+
 ## Every man fights with the moves made from scratch, in the set his weapon is held in.
 func _take_forged_moves() -> void:
 	var weapon := _weapon_model()
+	var set_name := forged_set(weapon, shield_item() != null)
 	forged = true
-	gait = "fm/%s_" % FORGED_SET.get(weapon, "sword")
-	moves = FORGED[FORGED_SET.get(weapon, "sword")]
-	told_wide = SwingTell.tells(str(FORGED_SET.get(weapon, "sword")))
+	moves = FORGED[set_name]
+	gait = "fm/%s_" % moves.get("gait", set_name)
+	told_wide = SwingTell.tells(set_name)
 	for old: String in T.heavy:
 		_heavy_unblockable = _heavy_unblockable or UNBLOCKABLE.has(old)
 	T["idle"] = moves.idle
@@ -641,9 +700,8 @@ func _take_forged_moves() -> void:
 		T["heavy"] = moves.heavy
 
 
-## His body: a capsule to collide with, the rigged model, the forged body on it with his hair unless
-## a helm or coif covers it, and his armour (his kind's gear, or what his kit puts on him), which is
-## still the block pieces until the forged wardrobe replaces them.
+## His body: a capsule to collide with, the rigged model, and on it the forged body dressed in what
+## he wears (redress).
 func _build_body(sc: float) -> void:
 	add_collider(0.34 * sc, 1.8 * sc)
 	var built := CharacterModel.build(str(T.outfit))
@@ -653,38 +711,53 @@ func _build_body(sc: float) -> void:
 	model.rotation.y = PI  # the models face +Z, we face -Z
 	model.scale = Vector3.ONE * sc
 	add_child(model)
-	var body := WornMesh.on(skel, "body")
-	look = WornLook.of(_worn_ids(), side)
-	for piece: String in (look.pieces as Dictionary).values():
-		WornMesh.on(skel, piece)
-	WornMesh.hide_regions(body, look.hidden)
-	var in_blocks := {}   # what he wears that has no forged piece yet
-	for slot: String in look.blocks:
-		in_blocks[slot] = kit[slot]
-	if look.hair and not Armour.covers_head(in_blocks):
-		WornMesh.on(skel, "hair_short")
-	if not in_blocks.is_empty():
-		Armour.from_kit(skel, in_blocks)
+	dresser = Dresser.new(skel)
+	_wore = kit.keys()
+	redress()
 
 
-## What he wears, as slot -> item id: his kit, or with none what his kind usually wears.
+## Dresses him again in what his kit now holds: called when his looks are settled (dress_as) and
+## when something is taken off his body.
+func redress() -> void:
+	look = WornLook.of(_worn_ids(), side, mark, sashed)
+	dresser.wear(look, dye)
+	if sword:
+		sword.visible = kit.has("weapon") or not _wore.has("weapon")
+	if shield_model:
+		shield_model.visible = kit.has("shield")
+
+
+## Fallen and searched, he is seen in what was left on him. gear: slot -> Item, his body's.
+func strip_to(gear: Dictionary) -> void:
+	for slot: String in kit.keys():
+		if not gear.has(slot):
+			kit.erase(slot)
+	for slot: String in gear:
+		kit[slot] = gear[slot]
+	redress()
+
+
+## His gang's mark on a bare head and, if he is to wear one, the sash of his side, both in this
+## colour.
+func dress_as(gang_mark: String, colour: Color, with_sash := true) -> void:
+	var own := ManLook.of(speaker)   # his own hair and beard, the same wherever he is seen
+	dresser.hair_tint = own.hair
+	dresser.beard = "beard_man" if own.beard else ""
+	mark = gang_mark
+	dye = colour
+	sashed = with_sash
+	redress()
+
+
+## What he wears, as slot -> item id: his kit, or if he was never given one what his kind usually
+## wears.
 func _worn_ids() -> Dictionary:
-	if kit.is_empty():
+	if _wore.is_empty():
 		return WornDb.USUAL.get(kind, {})
 	var out := {}
 	for slot: String in kit:
 		out[slot] = (kit[slot] as Item).id
 	return out
-
-
-## Whether his coat carries his side's colours itself.
-func wears_livery() -> bool:
-	return WornDb.is_livery(str((look.get("pieces", {}) as Dictionary).get("body", "")))
-
-
-## Whether a forged piece covers his head.
-func head_forged() -> bool:
-	return (look.get("pieces", {}) as Dictionary).has("head")
 
 
 ## His weapon in his right hand, his fingers closed round the grip and the off hand on the shaft of a
@@ -730,13 +803,14 @@ func _zone(bone: String, zone: String, shape: Shape3D, offset := Vector3.ZERO) -
 
 
 ## The weapon he really carries (his kit) against his kind's usual one: it lengthens or shortens his
-## reach and makes his blows harder or lighter (UnitKits.fit).
+## reach, makes his blows harder or lighter, and quicker or slower to swing (UnitKits.fit).
 func _take_up(w: Dictionary) -> void:
 	var usual := UnitKits.main_weapon(kind)
 	if usual == "" or w.is_empty():
 		return
 	var fit := UnitKits.fit(ItemDb.def(usual), w)
 	T["reach"] = float(T.reach) * fit.reach
+	T["atk_pace"] = float(T.atk_pace) * fit.pace
 	dmg_light *= fit.harm
 	dmg_heavy *= fit.harm
 
@@ -785,6 +859,15 @@ func _play(anim: String, blend := 0.15, speed := 1.0) -> void:
 func _set_state(s: String) -> void:
 	state = s
 	state_t = 0.0
+	if s != "attack":
+		_douse()
+
+
+## The flare of a heavy blow goes out: the blow has fallen, or was never struck.
+func _douse() -> void:
+	if is_instance_valid(glint):
+		glint.queue_free()
+	glint = null
 
 
 # ------------------------------------------------------------------ reactions
@@ -799,9 +882,7 @@ func hitstop(t: float) -> void:
 func _abort_attack() -> void:
 	sweep.end()
 	ap.speed_scale = 1.0
-	if glint:
-		glint.queue_free()
-		glint = null
+	_douse()
 	Raider.release_token(self)
 	next_attack = now() + randf_range(0.8, 1.6)
 
@@ -900,8 +981,9 @@ func carried_kg() -> float:
 
 
 # ------------------------------------------------------------------ knocked down
-# Shoved by a much heavier man he goes down (Hit_Knockback lays him on his back), lies a moment,
-# then gets up (LayToIdle). Down, he can neither swing nor guard: it is your moment.
+# Shoved by a much heavier man he goes down (his set's "fall_back" lays him on his back, as it does
+# a dying man), lies a moment, then gets up (its "rise": MoveBook). Down, he can neither swing nor
+# guard: it is your moment.
 
 func shoved(result: String, dir: Vector3) -> void:
 	if result == "down":
@@ -920,7 +1002,7 @@ func _knock_down(dir: Vector3) -> void:
 	_rising = false
 	stagger_t = FALL_TIME + LIE_TIME + RISE_TIME
 	velocity += dir * float(GuardRules.SHOVE_SPEED.down)
-	_play("Hit_Knockback", 0.06, 1.0)
+	_play(gait + "fall_back", 0.06, 1.0)
 	get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if is_instance_valid(self) and not dead:
 			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
@@ -929,11 +1011,9 @@ func _knock_down(dir: Vector3) -> void:
 ## Down: falling, lying, then getting up; back on his feet he is himself again.
 func _lie(dt: float) -> void:
 	_idle_move(Vector3.ZERO, dt)
-	if ap.current_animation == "Hit_Knockback" and state_t >= FALL_TIME - 0.05:
-		ap.speed_scale = 0.0   # flat on his back
 	if not _rising and state_t >= FALL_TIME + LIE_TIME:
 		_rising = true
-		_play("LayToIdle", 0.15, 1.0)
+		_play(gait + "rise", 0.15, 1.0)
 		ap.speed_scale = RISE_PACE
 	if state_t >= FALL_TIME + LIE_TIME + RISE_TIME:
 		ap.speed_scale = 1.0
@@ -1022,6 +1102,14 @@ func _fall(push: Vector3) -> void:
 # ------------------------------------------------------------------ brain
 
 func _physics_process(dt: float) -> void:
+	var began := Time.get_ticks_usec()
+	_live(dt)
+	tally.mind_us += Time.get_ticks_usec() - began
+
+
+## One frame of him: a puppet is moved from the wire; a man of his own mind notices, thinks,
+## walks and fights.
+func _live(dt: float) -> void:
 	if puppet:
 		_puppet_step(dt)
 		return
@@ -1097,11 +1185,55 @@ func _physics_process(dt: float) -> void:
 		_pick_footwork()
 	var flanked := _on_flank()
 	var winded := stamina < max_stamina * 0.22
-	_idle_move(_role_move(dist, fwd, right, flanked, winded, dt) * SPEED, dt)
+	var away := _away_speed(fwd)
+	_look_at_his_man()
+	var step := _role_move(dist, fwd, right, flanked, winded, dt) * SPEED
+	if dist < FOOTWORK_WITHIN:
+		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, pace, load_kg), top_speed()))
+	_idle_move(step, dt)
 	var opening := target.stagger_t > 0.0
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
-	if _may_strike(dist, flanked) and not giving_ground and dist < 2.3 and (now() >= next_attack or opening) and Raider.take_token(self):
+	var will_land := _target_clear and Spacing.commits(dist, _fight_reach(), away, _tell_time(), top_speed())
+	if _may_strike(dist, flanked) and not giving_ground and will_land and (now() >= next_attack or opening) and Raider.take_token(self):
 		_start_attack()
+
+
+## How fast his man is going from him, m/s (coming at him: less than nothing).
+func _away_speed(fwd: Vector3) -> float:
+	return target.velocity.dot(fwd)
+
+
+## Whether anything stands between him and his man (a table, a wall's end): looked at a few times
+## a second. With something in the way he goes round it, and does not swing across it.
+func _look_at_his_man() -> void:
+	if nav == null or now() < _target_look:
+		return
+	_target_look = now() + LOOK_AT_HIS_MAN + route.stagger * 0.2
+	var his := target.map_pos()
+	_target_clear = nav.clear(map_pos(), his) or not nav.open_at(his)
+
+
+## The blow he means to strike next, settled before he strikes it so that he can stand where it
+## will reach: a heavy now and then (more for a breaker or a harrier; a levy has none).
+func _plan_blow() -> void:
+	var heavy := randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
+	var pool: Array = T.heavy if heavy else T.light
+	_next_blow = {"anim": str(pool[randi() % pool.size()]), "heavy": heavy}
+
+
+## How far the blow he means to strike next reaches (BlowReach): where he stands to fight, and from
+## where he commits.
+func _fight_reach() -> float:
+	if _next_blow.is_empty():
+		_plan_blow()
+	return _reach_of(str(_next_blow.anim))
+
+
+## How long that blow takes from its start to its landing: as it last took, or a guess.
+func _tell_time() -> float:
+	if _next_blow.is_empty():
+		_plan_blow()
+	return float(_tells.get(_blow_key(str(_next_blow.anim)), Spacing.TELL_GUESS))
 
 
 ## Faces the target: slowly during a wind-up and while the weapon hangs at its top, not at all once
@@ -1139,7 +1271,7 @@ func _move_done() -> float:
 ## comes fast and hard; it lands at the middle of the strike, and after it he is open for a moment.
 func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	var mv := _move_playing()
-	if mv.is_empty():
+	if not mv.has("strike"):   # no blow is playing (none began, or something else took its place): he is done swinging
 		_finish_swing()
 		return
 	var u := _move_done()
@@ -1147,9 +1279,8 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	var s_end := float(mv.strike[1]) / float(mv.length)
 	var striking := u >= w_end and u < s_end
 	ap.speed_scale = _authored_pace(mv, u, s_end, dt)
-	if striking and glint:
-		glint.queue_free()
-		glint = null
+	if striking:
+		_douse()
 	# a feint: the wind-up breaks off to bait a parry, and he comes again a moment later
 	if atk_feint and u > w_end * 0.6:
 		say("Feint")
@@ -1165,24 +1296,67 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 		Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.75 if atk_heavy else 0.9)
 	# The blow lands at the middle of the strike. (The clip is for reading the attack; the hit is
 	# decided here, as in Vermintide.)
+	if striking and not atk_landed:
+		var out := sword.tip_point() - global_position
+		_tip_out = maxf(_tip_out, Vector2(out.x, out.z).length())
 	if striking and not atk_landed and u >= (w_end + s_end) * 0.5:
 		atk_landed = true
+		_tells[_blow_key()] = state_t
 		_resolve_blow()
 	if u >= 0.9 or state_t > 4.0:
 		_finish_swing()
 	# creep in during the wind-up, step through as the blow falls
 	# (the clips swing in place and fall short otherwise)
 	var lunge := Vector3.ZERO
-	if u < w_end and dist > 1.6:
-		lunge = fwd * 1.6
-	elif striking and u < (w_end + s_end) * 0.5 and dist > 1.35:
+	var reach := _blow_reach()
+	var away := _away_speed(fwd)
+	var left := Spacing.time_left(float(_tells.get(_blow_key(), Spacing.TELL_GUESS)), u, (w_end + s_end) * 0.5)
+	if u < _peak_frac(mv) and not atk_feint and Spacing.checks(dist, reach, away, left, top_speed()):
+		_check_blow()
+		return
+	if u < w_end and dist > BlowReach.creep_to(reach):
+		lunge = fwd * Spacing.creep_speed(away, top_speed())
+	elif striking and u < (w_end + s_end) * 0.5 and dist > BlowReach.step_to(reach):
 		lunge = fwd * 5.0
 	_idle_move(lunge, dt)
 
 
-## Whoever is in reach and in front of him takes the blow: an overhead finds the head and
-## shoulders, a level cut the body.
+## His man has gone too far for the blow he is winding up (Spacing.checks): he lets it go unswung
+## and comes on, rather than cut the air a pace short of him. It costs him nothing but the moment.
+func _check_blow() -> void:
+	tally.checked += 1
+	if trace:
+		print("EV %.2f %s: checks his blow" % [now(), display_name])
+	_abort_attack()
+	next_attack = now() + randf_range(0.25, 0.5)
+	_set_state("idle")
+	_play(idle_anim, 0.15)
+	loco_anim = idle_anim
+
+
+## How far the blow he is swinging reaches.
+func _blow_reach() -> float:
+	return _reach_of(String(ap.current_animation))
+
+
+## How far a blow of his reaches: as far as it was last seen to (BlowReach), or a guess from his
+## weapon's length before he has swung it.
+func _reach_of(anim: String) -> float:
+	var length := sword.tip_point().distance_to(sword.global_position)
+	return float(_reaches.get(_blow_key(anim), BlowReach.guess(length, float(T.reach), anim.ends_with("_high"))))
+
+
+## What a blow of his is known by: the move, the weapon and his kind's reach.
+func _blow_key(anim := "") -> String:
+	return "%s %s %.2f" % [anim if anim != "" else String(ap.current_animation), _weapon_model(), float(T.reach)]
+
+
+## Whoever his weapon came to, in front of him, takes the blow (BlowReach): an overhead finds the
+## head and shoulders, a level cut the body.
 func _resolve_blow() -> void:
+	var reach := BlowReach.seen(_tip_out, float(T.reach))
+	_reaches[_blow_key()] = BlowReach.remembered(float(_reaches.get(_blow_key(), 0.0)), reach)
+	var came_to := 0
 	for f in get_tree().get_nodes_in_group("fighters"):
 		var t := f as Fighter
 		if t.dead or spares(t):
@@ -1190,7 +1364,7 @@ func _resolve_blow() -> void:
 		var to := t.global_position - global_position
 		to.y = 0.0
 		var arc: float = WIDE_MOVES.get(String(ap.current_animation), FORGED_WIDE.get(String(ap.current_animation), float(T.arc)))
-		if to.length() > float(T.reach) or facing().dot(to.normalized()) < arc:
+		if to.length() > reach or facing().dot(to.normalized()) < arc:
 			continue
 		var zone: String
 		var roll := randf()
@@ -1205,10 +1379,15 @@ func _resolve_blow() -> void:
 		blow.unblockable = atk_unblockable
 		blow.pen = float(weapon_def.get("pen", 0.0))
 		var r := t.receive_blow(blow)
+		came_to += 1
 		if r == "block" or r == "parry" or r == "guarddown":
 			Fx.sound(self, "clang", sword.tip_point(), 0.0)
 		elif r == "hit" or r == "guardbreak":
 			Fx.blood(get_parent(), t.global_position + Vector3.UP * 1.3, to.normalized() + Vector3.UP * 0.2, 14)
+	tally.blows += 1
+	tally.landed += 1 if came_to > 0 else 0
+	if trace and target and is_instance_valid(target):
+		print("BLOW %.2f %s %s reach %.2f, his man %.2f m off: %s" % [now(), display_name, ap.current_animation, reach, global_position.distance_to(target.global_position), "came to him" if came_to > 0 else "short"])
 
 
 ## After a swing he is open for a moment: no guard, slow on his feet (your turn). Then he looks
@@ -1339,11 +1518,13 @@ func _pick_footwork() -> void:
 ## gives ground; a cut leg makes him limp; he keeps clear of the men around him.
 func _role_move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool, dt: float) -> Vector3:
 	var move := Vector3.ZERO
-	var reach := float(T.reach)
+	var reach := _fight_reach()
 	if role != _role_was:
 		_role_was = role
 		push = clampf(dist, reach + 0.3, HOLD_FROM)
-	if role == "flank" and not flanked and dist < FLANK_FROM:
+	if _comes_round():
+		move = Vector3.ZERO if role == "wait" else _way_to(target.global_position) * (0.7 if role == "hold" else 1.0)
+	elif role == "flank" and not flanked and dist < FLANK_FROM:
 		move = _round_the_flank()
 	elif role == "hold" and dist > reach + 0.4:
 		push = maxf(reach + 0.3, push - HOLD_CLOSE * dt)
@@ -1364,11 +1545,11 @@ func _role_move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded
 		move = _press(dist, fwd, right)
 		if role == "captain":
 			move = move.limit_length(1.0)   # a captain comes on at a walk, never a run
-	if team.begins_with("bandits") and not boss_voice and target.guard_up and dist < float(T.reach) + 1.9 and backoff_t <= 0.0 and randf() < dt * 1.4:
+	if team.begins_with("bandits") and not boss_voice and target.guard_up and dist < reach + 1.9 and backoff_t <= 0.0 and randf() < dt * 1.4:
 		backoff_t = randf_range(0.5, 1.1)
 	if (backoff_t > 0.0 or winded) and dist < reach + 2.5:
 		move = -fwd * 0.7
-		if layout and not layout.walkable_at(Vector2(global_position.x - fwd.x * 1.2, global_position.z - fwd.z * 1.2)):
+		if not _open_at(Vector2(global_position.x - fwd.x * 1.2, global_position.z - fwd.z * 1.2)):
 			move = right * circle_dir * 0.6   # a wall at his back: round the side instead
 	move *= pace * (0.55 if leg_hurt_t > 0.0 else 1.0)
 	for f in get_tree().get_nodes_in_group("fighters"):
@@ -1380,11 +1561,21 @@ func _role_move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded
 	return move
 
 
+## Whether a wall or a table stands between him and his man, so that his part's own footwork (a
+## distance kept, a step back, a drift to one side: all measured straight through whatever is
+## there) would only walk him into it: he comes round by the way first (a waiting man stands). A
+## flanker and a man of a line go to their own places, and find their own ways there.
+func _comes_round() -> bool:
+	if _target_clear or role == "flank" or role == "line":
+		return false
+	return not (role == "captain" and line_guards > 0)
+
+
 ## Whether it is his part to strike now: the one in front whenever he can; a flanker from your side
 ## or back; a holder once he has closed to reach; a waiting man not at all; a harrier once he has
 ## come round again. Any of them when you are busy with someone else, or he is the last of them.
 func _may_strike(dist: float, flanked: bool) -> bool:
-	var reach := float(T.reach)
+	var reach := _fight_reach()
 	var busy := target.in_a_swing()
 	var alone := get_tree().get_nodes_in_group("fighters").filter(func(f): return f != self and f.team == team and not f.dead).is_empty()
 	match role:
@@ -1401,12 +1592,13 @@ func _may_strike(dist: float, flanked: bool) -> bool:
 	return true
 
 
-## He commits to a blow: a heavy now and then (more for a breaker or a harrier; a levy has none), a
-## feint by his kind, and the tell: a shout, and for a heavy a flare along the weapon
+## He commits to the blow he meant to strike (_plan_blow): a feint by his kind, and the tell: a shout, and for a heavy a flare along the weapon
 ## (Fx.heavy_glint). Its breath is paid as it falls (_attack_step), so a feint costs him nothing.
 func _start_attack() -> void:
 	raise_guard(false)   # a man swinging is open: his guard (a line's shield, held until you are in reach) comes down
-	atk_heavy = randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
+	if _next_blow.is_empty():
+		_plan_blow()
+	atk_heavy = bool(_next_blow.heavy)
 	if role == "harry":
 		harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		circle_dir = -circle_dir
@@ -1416,14 +1608,16 @@ func _start_attack() -> void:
 		hold_left = SwingTell.hang(atk_heavy, _swing_pace())
 	atk_landed = false
 	atk_swooshed = false
+	_tip_out = 0.0
 	_set_state("attack")
-	var pool: Array = T.heavy if atk_heavy else T.light
-	var anim: String = pool[randi() % pool.size()]
+	var anim := str(_next_blow.anim)
+	_next_blow = {}
 	_play(anim, 0.25, 1.0)
 	var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and _heavy_unblockable) or (atk_heavy and randf() < unblockable_chance)
 	atk_unblockable = no_block
 	voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
 	if atk_heavy:
+		_douse()
 		glint = Fx.heavy_glint(sword, no_block)
 	next_attack = now() + 99.0
 
@@ -1454,7 +1648,7 @@ func _round_the_flank() -> Vector3:
 	face.y = 0.0
 	var back := -face.normalized()
 	var side := Vector3.UP.cross(back) * circle_dir
-	var spot := target.global_position + (back * 0.8 + side * 0.6).normalized() * maxf(float(T.reach) + 1.2, FLANK_RING)
+	var spot := target.global_position + (back * 0.8 + side * 0.6).normalized() * maxf(_fight_reach() + 1.2, FLANK_RING)
 	var to := spot - global_position
 	to.y = 0.0
 	return _way_to(spot) * clampf(to.length() / 2.0, 0.4, 1.6)
@@ -1480,14 +1674,14 @@ func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vect
 func _hold_line(fwd: Vector3) -> Vector3:
 	var d := line_dir if line_dir != Vector3.ZERO else fwd
 	var side := Vector3.UP.cross(d)
-	var spot := target.global_position - d * (float(T.reach) + LINE_GAP) + side * line_slot * line_spacing
+	var spot := target.global_position - d * (_fight_reach() + LINE_GAP) + side * line_slot * line_spacing
 	return _walk_to(spot)
 
 
 ## A harrier: in quick for one blow, then out of reach and round to the other side, and in again.
 func _harry(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 	if now() < harry_until:
-		var out := -fwd if dist < float(T.reach) + HARRY_OUT else Vector3.ZERO
+		var out := -fwd if dist < _fight_reach() + HARRY_OUT else Vector3.ZERO
 		return (out + right * circle_dir).limit_length(1.3)
 	return _press(dist, fwd, right) * HARRY_PACE
 
@@ -1495,15 +1689,14 @@ func _harry(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 ## A captain: behind the middle of his line, until you come near him, or the line falls.
 func _behind_the_line(fwd: Vector3) -> Vector3:
 	var d := line_dir if line_dir != Vector3.ZERO else fwd
-	return _walk_to(target.global_position - d * (float(T.reach) + LINE_GAP + CAPTAIN_BEHIND))
+	return _walk_to(target.global_position - d * (_fight_reach() + LINE_GAP + CAPTAIN_BEHIND))
 
 
 ## Walking (never running) to a place, round walls; a place inside a wall becomes the nearest open
 ## ground.
 func _walk_to(spot: Vector3) -> Vector3:
-	if layout:
-		var open := layout.nearest_walkable(Vector2(spot.x, spot.z))
-		spot = Vector3(open.x, spot.y, open.y)
+	var open := _open_near(Vector2(spot.x, spot.z))
+	spot = Vector3(open.x, spot.y, open.y)
 	var to := spot - global_position
 	to.y = 0.0
 	if to.length() < 0.25:
@@ -1511,18 +1704,22 @@ func _walk_to(spot: Vector3) -> Vector3:
 	return _way_to(spot) * clampf(to.length() * 0.8, 0.25, 1.0)
 
 
-## Face to face: in from range round what is in the way, then the footwork at the edge of reach.
-## Waiting a turn to swing, he hangs back a little.
+## Face to face: in from range round what is in the way, then the footwork at the edge of the
+## reach of the blow he means to strike (Spacing). Waiting a turn to swing, he hangs back a little.
+## A man who backs away from him he follows straight, with no footwork, until he has him.
 func _press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 	var waiting := is_waiting()
-	var near := 3.0 if waiting else 1.9
-	var far := 3.8 if waiting else 2.6
+	var reach := _fight_reach()
+	var near := Spacing.near(reach, waiting)
+	var far := Spacing.far(reach, waiting)
 	if dist > far + 2.5:
 		return _way_to(target.global_position) * 1.6
-	if dist > far:
+	if dist > far or not _target_clear:
 		return _way_to(target.global_position)
-	if dist < near - 0.6:
+	if dist < near - Spacing.TOO_NEAR:
 		return -fwd * 0.8
+	if not waiting and _away_speed(fwd) > Spacing.BACKING and dist > reach - Spacing.SPARE:
+		return fwd * 1.6
 	match step_intent:
 		"drift":
 			return (right * circle_dir + fwd * (0.25 if dist > near else 0.0)) * step_pace
@@ -1581,6 +1778,8 @@ func top_speed() -> float:
 
 func _idle_move(v: Vector3, dt: float) -> void:
 	var before := Vector3(velocity.x, 0, velocity.z)
+	if state != "attack" and now() < _dodge_until:
+		v = _dodge * maxf(v.length(), DODGE_PACE)   # stuck: a step to get clear of what holds him
 	# weight has momentum, as yours does (Burden): a heavy man is slower to get going, to stop and
 	# to turn, and cannot run as fast, so lighter men catch him up. A blow's step-through is quick
 	# whatever he carries.
@@ -1589,6 +1788,7 @@ func _idle_move(v: Vector3, dt: float) -> void:
 		rate = maxf(rate, 14.0)
 	else:
 		v = v.limit_length(top_speed())
+	var wish := v
 	var flat := before.move_toward(v, rate * dt)
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -1604,8 +1804,66 @@ func _idle_move(v: Vector3, dt: float) -> void:
 			model.rotation.z = lean.y
 	velocity.y = -0.5 if is_on_floor() else velocity.y - 20.0 * dt
 	move_and_slide()
+	if state != "attack" and not dead:
+		_watch_step(dt, Vector3.ZERO if _at_his_footwork() else wish)
 	if state == "idle" and not dead:
 		_locomotion()
+
+
+## Whether he is in a fight, near his man with nothing between them: there he shuffles and is
+## jostled by the men beside him, and is not to be taken for a man held fast.
+func _at_his_footwork() -> bool:
+	return engaged and _target_clear and target != null and is_instance_valid(target) and global_position.distance_to(target.global_position) < FOOTWORK_WITHIN
+
+
+## Whether he is getting where he means to go (StuckWatch). Held fast, he finds his way afresh from
+## where he really stands and steps to one side, then the other, then back and round
+## (StuckWatch.way_out), until he is clear. Counted for the test runs.
+func _watch_step(dt: float, going: Vector3) -> void:
+	var before := watch.stretches
+	var held := watch.feed(dt, going.length(), map_pos())
+	tally.stretches += watch.stretches - before
+	if not held:
+		return
+	tally.stuck += 1
+	var was := route.corners.slice(0, 2)
+	var was_goal := route.goal
+	var against := _pressed_against()
+	route.forget()
+	var step := StuckWatch.step(StuckWatch.way_out(watch.in_a_row), Vector2(going.x, going.z))
+	_dodge = Vector3(step.x, 0.0, step.y)
+	_dodge_until = now() + StuckWatch.SIDESTEP_FOR
+	if watch.in_a_row >= StuckWatch.GIVE_UP and reseat():
+		watch.in_a_row = 0
+	if trace:
+		print("STUCK %.1f %s %s at (%.1f, %.1f) %d in a row, against %s, going to %s by %s" % [now(), display_name, role, global_position.x, global_position.z, watch.in_a_row, against, str(was_goal), str(was)])
+
+
+## What he is pressed against, for the trace: "a man", or the piece of the world, or "nothing".
+func _pressed_against() -> String:
+	for i in get_slide_collision_count():
+		var met := get_slide_collision(i)
+		if absf(met.get_normal().y) > 0.7:
+			continue
+		var what := met.get_collider() as Node
+		if what is Fighter:
+			return "a man"
+		return str(what.get_parent().name) if what else "something"
+	return "nothing"
+
+
+## A man who stands where no man can (in a wall he was set down in, or pushed into) is put on the
+## open ground nearest him. True if he was moved.
+func reseat() -> bool:
+	if nav == null or nav.open_at(map_pos()):
+		return false
+	var open := nav.nearest_open(map_pos())
+	if not nav.open_at(open):
+		return false
+	global_position = Vector3(open.x, global_position.y, open.y)
+	velocity = Vector3.ZERO
+	route.forget()
+	return true
 
 
 ## The walk, back-step or strafe clip for how he is actually moving, at its pace.

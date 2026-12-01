@@ -10,33 +10,28 @@
 			"nodes":[
 				0,
 				1,
-				2,
-				3
+				2
 			]
 		}
 	],
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"sword_iron"
-		},
-		{
-			"mesh":1,
 			"name":"sword_iron_round"
 		},
 		{
-			"mesh":2,
+			"mesh":1,
 			"name":"sword_leather"
 		},
 		{
-			"mesh":3,
+			"mesh":2,
 			"name":"sword_steel"
 		}
 	],
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"iron",
+			"name":"iron_round",
 			"normalTexture":{
 				"index":0
 			},
@@ -50,27 +45,13 @@
 		},
 		{
 			"doubleSided":true,
-			"name":"iron_round",
+			"name":"leather",
 			"normalTexture":{
 				"index":2
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":3
-				},
-				"metallicFactor":0.8999999761581421,
-				"roughnessFactor":0.5
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"leather",
-			"normalTexture":{
-				"index":4
-			},
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":5
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.75
@@ -80,11 +61,11 @@
 			"doubleSided":true,
 			"name":"steel",
 			"normalTexture":{
-				"index":6
+				"index":4
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":7
+					"index":5
 				},
 				"roughnessFactor":0.3199999928474426
 			}
@@ -92,7 +73,7 @@
 	],
 	"meshes":[
 		{
-			"name":"sword_iron",
+			"name":"sword_iron_round",
 			"primitives":[
 				{
 					"attributes":{
@@ -106,7 +87,7 @@
 			]
 		},
 		{
-			"name":"sword_iron_round",
+			"name":"sword_leather",
 			"primitives":[
 				{
 					"attributes":{
@@ -120,7 +101,7 @@
 			]
 		},
 		{
-			"name":"sword_leather",
+			"name":"sword_steel",
 			"primitives":[
 				{
 					"attributes":{
@@ -130,20 +111,6 @@
 					},
 					"indices":11,
 					"material":2
-				}
-			]
-		},
-		{
-			"name":"sword_steel",
-			"primitives":[
-				{
-					"attributes":{
-						"POSITION":12,
-						"NORMAL":13,
-						"TEXCOORD_0":14
-					},
-					"indices":15,
-					"material":3
 				}
 			]
 		}
@@ -172,27 +139,9 @@
 		{
 			"sampler":0,
 			"source":5
-		},
-		{
-			"sampler":0,
-			"source":6
-		},
-		{
-			"sampler":0,
-			"source":7
 		}
 	],
 	"images":[
-		{
-			"mimeType":"image/png",
-			"name":"iron_n",
-			"uri":"tex/iron_n.png"
-		},
-		{
-			"mimeType":"image/png",
-			"name":"iron",
-			"uri":"tex/iron.png"
-		},
 		{
 			"mimeType":"image/png",
 			"name":"iron_round_n",
@@ -228,73 +177,39 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":72,
+			"count":684,
 			"max":[
-				0.10300000011920929,
-				0.10500000417232513,
-				0.017000000923871994
-			],
-			"min":[
-				-0.10300000011920929,
-				0.07500000298023224,
-				-0.017000000923871994
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":1,
-			"componentType":5126,
-			"count":72,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":2,
-			"componentType":5126,
-			"count":72,
-			"type":"VEC2"
-		},
-		{
-			"bufferView":3,
-			"componentType":5123,
-			"count":108,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":4,
-			"componentType":5126,
-			"count":264,
-			"max":[
-				0.02800000086426735,
-				-0.07119999825954437,
+				0.10000000149011612,
+				0.1055000051856041,
 				0.02800000086426735
 			],
 			"min":[
-				-0.02800000086426735,
+				-0.10000000149011612,
 				-0.12300000339746475,
 				-0.02800000086426735
 			],
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":1,
 			"componentType":5126,
-			"count":264,
+			"count":684,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":2,
 			"componentType":5126,
-			"count":264,
+			"count":684,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":3,
 			"componentType":5123,
-			"count":420,
+			"count":1176,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":8,
+			"bufferView":4,
 			"componentType":5126,
 			"count":440,
 			"max":[
@@ -310,25 +225,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":5,
 			"componentType":5126,
 			"count":440,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":10,
+			"bufferView":6,
 			"componentType":5126,
 			"count":440,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":11,
+			"bufferView":7,
 			"componentType":5123,
 			"count":732,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":12,
+			"bufferView":8,
 			"componentType":5126,
 			"count":72,
 			"max":[
@@ -344,19 +259,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":13,
+			"bufferView":9,
 			"componentType":5126,
 			"count":72,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":14,
+			"bufferView":10,
 			"componentType":5126,
 			"count":72,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":15,
+			"bufferView":11,
 			"componentType":5123,
 			"count":108,
 			"type":"SCALAR"
@@ -365,98 +280,74 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":864,
+			"byteLength":8208,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":864,
-			"byteOffset":864,
+			"byteLength":8208,
+			"byteOffset":8208,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":576,
-			"byteOffset":1728,
+			"byteLength":5472,
+			"byteOffset":16416,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":216,
-			"byteOffset":2304,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":3168,
-			"byteOffset":2520,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":3168,
-			"byteOffset":5688,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":2112,
-			"byteOffset":8856,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":840,
-			"byteOffset":10968,
+			"byteLength":2352,
+			"byteOffset":21888,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":5280,
-			"byteOffset":11808,
+			"byteOffset":24240,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":5280,
-			"byteOffset":17088,
+			"byteOffset":29520,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":3520,
-			"byteOffset":22368,
+			"byteOffset":34800,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1464,
-			"byteOffset":25888,
+			"byteOffset":38320,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":864,
-			"byteOffset":27352,
+			"byteOffset":39784,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":864,
-			"byteOffset":28216,
+			"byteOffset":40648,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":29080,
+			"byteOffset":41512,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":216,
-			"byteOffset":29656,
+			"byteOffset":42088,
 			"target":34963
 		}
 	],
@@ -468,7 +359,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":29872,
+			"byteLength":42304,
 			"uri":"sword.bin"
 		}
 	]

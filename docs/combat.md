@@ -57,6 +57,48 @@ Breath is a 50-point stamina bar (built; more with Vigor).
 
 ## Enemy attacks (decided)
 
+**A blow reaches as far as the weapon is seen to (2026-12-01).** An enemy's blow lands on whoever
+his weapon's tip came to during the strike (`BlowReach`: the tip's furthest flat distance from him
+plus a body's half-width, never past his kind's reach), not on anyone inside a fixed radius: a
+sword cut reaches about 1.5 m middle to middle, a knife about 1.1 m. He creeps and steps in to
+just inside that reach. Your own weapon hits what it is drawn across out to its `view_reach`,
+which is now the furthest its drawn tip gets from the eye in its swings (sword 2.0 m, axe 1.6,
+spear 2.15), no further. A weapon heavier than his kind's usual one is swung slower
+(`UnitKits.fit().pace`), and his footwork in a fight is about your walk, slower for every kilo he
+wears (`Burden.fight_speed`).
+
+**Where he stands and when he commits (2026-12-01).** The user found the enemy swinging short
+and asked for "a full overhaul on pathing ... and their combat AI". Everything a man does about
+distance now goes by the reach of the blow he means to strike next, which he settles before he
+strikes it (`Raider._plan_blow`, `Spacing`, `tests/raid/test_spacing.gd`), not by a figure for
+his kind:
+
+- **Footwork** is done in a band from 0.35 m to 1.05 m outside that reach (a sword at about
+  1.85 to 2.55 m, a halberd at 2.6 to 3.3 m, where every kind used to stand at 1.9 to 2.6 m);
+  a man waiting his turn stands 1.5 m outside it. Holding, a line's place, a captain's, a
+  flanker's ring and a harrier's falling back are all measured from the same reach.
+- **He commits only from where the blow will land when it falls**, reckoning how far he comes on
+  while he winds up and how far his man will have gone by then: on a standing man from about
+  half a metre outside his reach, on a man backing away at a walk only from the edge of it.
+- **A man who backs away is followed at a run, not at footwork pace**: fast enough to gain a
+  metre a second on him, if he can run so fast under what he wears (a knight in plate cannot
+  catch a man walking backwards; a levy can). He winds up as he comes. Walking backwards no
+  longer makes every blow fall short; a dodge, a guard or a run still does.
+- **A blow with no hope of arriving is checked, not swung**: if during the wind-up his man has
+  got more than half a metre beyond where the blow will reach (knocked back by another man's
+  blow, or away at a run), he lets it go unswung and comes on. A last-moment sidestep or step
+  back out of reach still makes him miss: that is your dodge, and he does not take it back.
+- **He creeps to a hand inside his reach** (0.2 m, it was 0.05) while he winds up, and believes
+  a shorter reach than he knew at once but a longer one only a little: the same cut reaches
+  from 1.2 to 1.6 m from one swing to the next, and blows used to fall 2 to 5 cm short.
+- **With a table or a wall between you he does not swing across it**: he comes round first.
+- The wind-ups, the hang at the top and the fall are as they were: nothing is quicker.
+
+Measured in the arena over 2400 frames (`--passive`, `--retreat`; every blow prints `BLOW`):
+on a bot standing still 13 of 14 blows came to it before and 13 of 13 after; on a bot walking
+backward from whoever comes near, a levy never got near enough to begin a blow in 35 s before
+(and a brute swung once, short), and after, 8 of 8 and 7 of 7 blows landed.
+
 - **Pace:** "slow and deadly rather than fast chip damage."
 - **Wind-up:** every attack has one, "so the human has a chance to block before it strikes".
   Heavies glint yellow or red; landing either one breaks your guard.
@@ -153,7 +195,7 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
 - Since the first-person view was rebuilt (2026-11-30) every cut is four keys in `ViewMoves`,
   one set for each hold, and the user added two rules: a sword always swings edge first, and it
   does not turn over on its way back to the ready. `tests/view/` holds them and
-  `tools/view_report.gd` measures them; see "The first-person view, rebuilt" in
+  `tools/view_report.gd` measures them; see "First person" in
   [equipment-graphics-plan.md](equipment-graphics-plan.md).
 - The weapon and arms are drawn through a lens of their own (62 degrees), so a key's place is
   judged in that view, not the game's.

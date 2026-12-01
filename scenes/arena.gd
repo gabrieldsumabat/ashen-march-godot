@@ -1,7 +1,10 @@
 extends "res://scenes/lookdev.gd"
 ## Combat test: the look-dev world, you in first person, waves of a raider and three thralls.
 ##   -- --time=dusk|day|night   --bot (fights on its own, for automated runs)   --weapon=sword|axe|spear|greatsword
-##   --duel (one raider at a time instead of waves)
+##   --duel (one raider at a time instead of waves)   --passive (the bot stands and watches)
+##   --retreat (the bot backs away from whoever comes near: do their blows fall short?)
+## Every blow an enemy swings prints how far it reached and whether it came to its man (BLOW), and
+## every five seconds the count of them (TALLY).
 
 const HUD := preload("res://scenes/arena_hud.gd")
 
@@ -49,6 +52,8 @@ var _versus_t := 0.0
 var _formation_t := 0.0
 var _report_t := 0.0
 var _wave_began := 0.0
+var retreat := false    # --retreat: the bot never swings and backs away from whoever comes near (do their blows fall short?)
+var _tally_t := 0.0
 
 
 func _ready() -> void:
@@ -57,8 +62,9 @@ func _ready() -> void:
 	turtle = Args.has("--turtle")
 	versus = Args.text("--versus")
 	passive = Args.has("--passive") or turtle or versus != ""
+	retreat = Args.has("--retreat")
 	drill = Args.text("--drill")
-	bot = Args.has("--bot") or passive or drill != ""
+	bot = Args.has("--bot") or passive or retreat or drill != ""
 	force_heavy = Args.has("--heavy")
 	drill_only = Args.text("--only")
 	if Args.given("--slow"):
@@ -75,16 +81,8 @@ func _ready() -> void:
 	foe_shield = Args.text("--foe-shield")
 	rounds = Args.whole("--rounds", rounds)
 	rng.seed = 7
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.012
-	noise.fractal_octaves = 4
-	detail.frequency = 0.08
 	_environment()
-	_terrain()
-	_forest()
-	_grass()
-	_rocks()
-	_campfire(CLEARING)
+	_world()
 
 	player = Player.new()
 	player.bot = bot
@@ -167,11 +165,8 @@ func _spawn_wave() -> void:
 		r.shield_paint = FactionDb.shield_paint(faction, r.shirt)
 		r.shield_mark = FactionDb.shield_mark(faction)
 		add_child(r)
-		GangLooks.mark(r, style)
-		if faction == "order" and not r.wears_livery():
-			GangLooks.surcoat(r)
-		if faction == "mamluks" and not r.head_forged():
-			GangLooks.turban(r)
+		if style != "":
+			r.dress_as(str(GangStyles.style(style).get("mark", "")), GangStyles.colour(style).lightened(0.08), false)
 		# they come out of the trees in a loose arc ahead of you
 		var a := -PI * 0.5 + randf_range(-1.1, 1.1)
 		var d := 3.5 if duel else randf_range(7.0, 10.0)
@@ -220,6 +215,10 @@ func _physics_process(dt: float) -> void:
 		return
 	if bot:
 		_bot()
+	_tally_t += dt
+	if _tally_t >= 5.0:
+		_tally_t = 0.0
+		print("TALLY t=%.0f stretches %d stuck %d blows %d landed %d checked %d" % [Fighter.now(), Raider.tally.stretches, Raider.tally.stuck, Raider.tally.blows, Raider.tally.landed, Raider.tally.checked])
 	if boss:
 		_formation_t += dt
 		if _formation_t >= 1.0:
@@ -261,6 +260,9 @@ func _bot() -> void:
 	player.bot_look_at = foe.global_position + Vector3(0, 1.3, 0)
 	player.bot_has_look = true
 	var d := player.global_position.distance_to(foe.global_position)
+	if retreat:
+		_back_away(foe, d)
+		return
 	if passive:
 		player.bot_move = Vector2.ZERO
 		player.raise_guard(turtle and player.phase == Player.Phase.READY and player.stagger_t <= 0.0)
@@ -291,6 +293,25 @@ func _bot() -> void:
 		var heavy := bot_style == "heavy" or (bot_style == "mixed" and randf() < 0.2)
 		bot_release = t + (0.6 if heavy else 0.05)
 		bot_next = t + (randf_range(0.25, 0.4) if randf() < 0.6 else randf_range(0.8, 1.4))
+
+
+## --retreat: facing the nearest man, the bot walks backward from him whenever he is near, keeping
+## to the clearing (at its edge it goes round instead of out).
+func _back_away(foe: Raider, d: float) -> void:
+	player.raise_guard(false)
+	if d > 3.5:
+		player.bot_move = Vector2.ZERO
+		return
+	var away := player.global_position - foe.global_position
+	away.y = 0.0
+	away = away.normalized()
+	var out := player.global_position - fight_at
+	out.y = 0.0
+	if out.length() > 8.0 and away.dot(out.normalized()) > 0.0:
+		var round_it := Vector3.UP.cross(out.normalized())
+		away = round_it * (1.0 if round_it.dot(away) >= 0.0 else -1.0)
+	var local := player.transform.basis.inverse() * away
+	player.bot_move = Vector2(local.x, local.z)
 
 
 ## Swing the weapon's chain in place on a steady beat, so each attack can be captured cleanly:

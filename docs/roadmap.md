@@ -29,3 +29,9 @@ The build order. Each step should leave the game playable.
 The browser version's systems not ported yet: skills that grow with use, the hearth, rain butt,
 pell and boy's perch works, insurance, gleaners (sending a villager up), the boy's scavenging runs,
 saved kits, feints and yielding. Wolves and other beasts are out (2026-11-29: men only).
+
+**The graphics (2026-11-29 to 2026-12-01):** rebuilt outside this order, with the user: block
+people and the tile world replaced by a realistic forged body, wardrobe, moves, weapons and
+village. Done for everything a player sees; see
+[equipment-graphics-plan.md](equipment-graphics-plan.md). The Abbey and the Hold (step 5) will be
+built as forged villages like Dunmere, not wired up from their tile layouts.

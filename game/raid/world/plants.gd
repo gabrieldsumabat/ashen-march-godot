@@ -1,12 +1,15 @@
 class_name Plants
 extends RefCounted
-## Trees, bushes, ferns, grass and loose stones, as the browser version grew them: every tree
-## tile gets a fir, an oak or a dead tree; bushes are clumps of leaf cards; ferns grow under the
-## trees and grass clumps and tufts in the open. All drawn as MultiMeshes in chunks, each shown
-## only as near as it needs to be.
+## Trees, bushes, ferns, grass and loose stones. The trees are the forged ones (the forest
+## beyond the map's edge, and on a tile map a tree to every tree tile); bushes are clumps of leaf
+## cards; ferns grow under the trees and grass clumps and tufts in the open. All drawn as
+## MultiMeshes in chunks, each shown only as near as it needs to be.
 
 const CHUNK := 48.0
 const TREE_RANGE := 180.0
+const CLOSE_BROADLEAVES := ["oak_a", "oak_b", "ash_a", "sapling"]   # seen close, a tile map's trees are these: the forged fir is for far off
+const CLOSE_DEAD := ["dead_a", "dead_b"]
+const SHADOWED_BAND := 10.0   # the forest's first trees beyond the map's edge cast shadows; those behind them do not
 
 var parent: Node3D
 var layout: TileLayout
@@ -14,6 +17,8 @@ var rng: RandomNumberGenerator
 var weights := Vector3(0.45, 0.4, 0.15)    # fir, oak, dead
 var step := 1              # how many tiles to a 2 m square: the plants are sown by the square, whatever the tile
 var forged := false        # the map's own trees are forged and stand already: only the forest beyond the edge is grown
+var near := Vector2.ZERO   # on a tile map, where its trees are seen close
+var near_radius := INF     # and how far from there they are the whole trees: beyond, the lighter ones of the edge forest
 
 
 func _init(p: Node3D, l: TileLayout, r: RandomNumberGenerator) -> void:
@@ -31,119 +36,39 @@ func grow(ruins: Array, edge_band: float) -> void:
 	_stones()
 
 
-# ------------------------------------------------------------------ shapes
-
-func _fir(tall: bool) -> Array[ArrayMesh]:
-	var trunk := MeshKit.Geo.new()
-	var leaf := MeshKit.Geo.new()
-	var ht := 10.5 if tall else 8.0
-	var n := 8 if tall else 6
-	trunk.tube(Transform3D.IDENTITY, 0.2 + rng.randf() * 0.07, 0.05, ht, 7, 2.0, ht / 2.0, Color.WHITE, Color.WHITE)
-	for i in 7:
-		_stick(trunk, 0.5 + rng.randf() * 0.8, 0.03, 0.01, Vector3(0, 0.9 + rng.randf() * 1.9, 0), 1.2 + rng.randf() * 0.3, rng.randf() * TAU, 5)
-	for i in n:
-		var tt := float(i) / (n - 1)
-		var y0 := lerpf(2.5, ht - 1.6, tt)
-		var rr := lerpf(2.0, 0.5, pow(tt, 0.85)) * (0.88 + rng.randf() * 0.24)
-		var hh := lerpf(2.0, 1.3, tt)
-		var jitter := PackedFloat32Array()
-		var lift := PackedFloat32Array()
-		for j in 11:
-			jitter.append(0.78 + rng.randf() * 0.4)
-			lift.append((rng.randf() - 0.6) * 0.5)
-		var dk := lerpf(0.74, 1.0, tt)
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * 6.0), Vector3(0, y0, 0))
-		leaf.tube(xf, rr, rr * 0.06, hh, 11, maxf(1.0, roundf(rr * 1.5)), 1.0, Color(dk, dk, dk), Color(0.62 * dk, 0.62 * dk, 0.62 * dk), jitter, lift)
-	leaf.tube(Transform3D(Basis(), Vector3(0, ht - 0.85, 0)), 0.3, 0.0, 1.3, 7, 1.0, 1.0, Color(0.95, 0.95, 0.95), Color(0.95, 0.95, 0.95))
-	return [trunk.commit(), leaf.commit(false)]
-
-
-func _oak(tall: bool) -> Array[ArrayMesh]:
-	var trunk := MeshKit.Geo.new()
-	var leaf := MeshKit.Geo.new()
-	var th := 4.4 if tall else 3.3
-	trunk.tube(Transform3D.IDENTITY, 0.3 + rng.randf() * 0.08, 0.13, th, 7, 2.0, th / 2.0, Color.WHITE, Color.WHITE)
-	for i in 4:
-		_stick(trunk, 2.0 + rng.randf(), 0.11, 0.04, Vector3(0, th - 0.7 + rng.randf() * 0.4, 0), 0.55 + rng.randf() * 0.45, i * PI / 2 + rng.randf(), 6)
-	if tall:
-		leaf.crown(rng, 34, Vector3(0, th + 2.3, 0), Vector3(1.7, 2.4, 1.7), 2.1, 0.92)
-		leaf.crown(rng, 10, Vector3(0.5, th + 0.6, 0.3), Vector3(1.3, 0.8, 1.3), 1.8, 0.74)
-	else:
-		leaf.crown(rng, 36, Vector3(0, th + 1.5, 0), Vector3(2.6, 1.5, 2.6), 2.3, 0.92)
-		for i in 3:
-			var a := i * 2.1 + rng.randf()
-			leaf.crown(rng, 9, Vector3(cos(a) * 1.9, th + 0.5 + rng.randf() * 0.6, sin(a) * 1.9), Vector3(1.2, 0.9, 1.2), 1.9, 0.78)
-	return [trunk.commit(), leaf.commit(false)]
-
-
-func _dead() -> Array[ArrayMesh]:
-	var trunk := MeshKit.Geo.new()
-	var ht := 4.6 + rng.randf() * 1.6
-	trunk.tube(Transform3D.IDENTITY, 0.24, 0.05, ht, 6, 2.0, ht / 2.0, Color.WHITE, Color.WHITE)
-	for i in 7:
-		var y := 1.8 + rng.randf() * (ht - 2.2)
-		var yaw := rng.randf() * TAU
-		var tilt := 0.5 + rng.randf() * 0.7
-		var length := 1.0 + rng.randf() * 1.6
-		_stick(trunk, length, 0.07, 0.02, Vector3(0, y, 0), tilt, yaw, 5)
-		var ex := -sin(tilt) * length * 0.6
-		var ey := cos(tilt) * length * 0.6
-		_stick(trunk, length * 0.6, 0.03, 0.008, Vector3(ex * cos(yaw), y + ey, -ex * sin(yaw)), tilt + (rng.randf() - 0.5) * 1.2, yaw + (rng.randf() - 0.5) * 1.4, 4)
-	return [trunk.commit()]
-
-
-## A branch: a thin tube tipped over by tilt and turned by yaw, from base.
-func _stick(g: MeshKit.Geo, length: float, r0: float, r1: float, base: Vector3, tilt: float, yaw: float, segs: int) -> void:
-	var basis := Basis(Vector3.UP, yaw) * Basis(Vector3(0, 0, 1), tilt)
-	g.tube(Transform3D(basis, base), r0, r1, length, segs, 1.0, length / 2.0, Color.WHITE, Color.WHITE)
-
-
 # ------------------------------------------------------------------ placing
 
+## The forest beyond the map's edge (EdgeForest), and on a tile map a tree on every tree tile:
+## all forged trees, drawn many at once. Near a burnt house a tree is as likely dead as not.
 func _trees(ruins: Array, edge_band: float) -> void:
-	var kinds := [_fir(true), _fir(false), _oak(false), _oak(true), _dead()]
-	var trunks: Array = [[], [], [], [], []]
-	var leaves: Array = [[], [], [], [], []]
-	var spots: Array[Vector2] = []
-	for y in layout.height:
-		for x in layout.width:
-			if not forged and layout.kind(Vector2i(x, y)) == TileLayout.TREE:
-				spots.append(layout.tile_centre(Vector2i(x, y)))
+	var places := {}   # [piece, deep in the forest] -> Array[Transform3D]
+	var standing: Array[Dictionary] = EdgeForest.grow(layout.half_size(), edge_band, weights, rng)
+	if not forged:
+		for y in layout.height:
+			for x in layout.width:
+				if layout.kind(Vector2i(x, y)) != TileLayout.TREE:
+					continue
+				var t := Vector2i(x, y)
+				var dead := weights.z
+				for b in ruins:
+					var r: Rect2i = b.rect
+					if t.x > r.position.x - 5 and t.x < r.end.x + 5 and t.y > r.position.y - 5 and t.y < r.end.y + 5:
+						dead += 0.4
+						break
+				var at := layout.tile_centre(t) + Vector2(rng.randf_range(-0.35, 0.35), rng.randf_range(-0.35, 0.35))
+				var close := at.distance_to(near) < near_radius
+				var among: Array = (CLOSE_DEAD if close else EdgeForest.DEAD) if rng.randf() < dead else (EdgeForest.FIRS if not close and rng.randf() < weights.x / (weights.x + weights.y) else (CLOSE_BROADLEAVES if close else EdgeForest.BROADLEAVES))
+				standing.append({"piece": among[rng.randi() % among.size()], "at": at, "turn": rng.randf() * TAU, "scale": rng.randf_range(0.85, 1.3)})
 	var half := layout.half_size()
-	var outer := int(pow(2.0 * (half + edge_band), 2.0) / 9.0)
-	for i in outer:
-		var p := Vector2(rng.randf_range(-half - edge_band, half + edge_band), rng.randf_range(-half - edge_band, half + edge_band))
-		if absf(p.x) > half or absf(p.y) > half:
-			spots.append(p)
-	for p in spots:
-		var tile := layout.to_tile(p)
-		var dead := weights.z
-		for b in ruins:
-			var r: Rect2i = b.rect
-			if tile.x > r.position.x - 5 and tile.x < r.end.x + 5 and tile.y > r.position.y - 5 and tile.y < r.end.y + 5:
-				dead += 0.4
-				break
-		var k := 4
-		if rng.randf() >= dead:
-			if rng.randf() < weights.x / (weights.x + weights.y):
-				k = 0 if rng.randf() < 0.6 else 1
-			else:
-				k = 2 if rng.randf() < 0.6 else 3
-		var s := 0.8 + rng.randf() * 0.5
-		var at := p + Vector2(rng.randf_range(-0.35, 0.35), rng.randf_range(-0.35, 0.35))
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(at.x, 0, at.y))
-		var bark := Color(0.5, 0.46, 0.42) if k == 4 else Color(0.9 + rng.randf() * 0.3, 0.9 + rng.randf() * 0.3, 0.9 + rng.randf() * 0.3)
-		trunks[k].append([xf, bark])
-		if k < 4:
-			var autumn := k >= 2 and rng.randf() < 0.3
-			var v := 0.62 + rng.randf() * 0.36
-			var col := Color(v * 1.3, v * 1.02, v * 0.5) if autumn else (Color(v * 1.1, v * 1.2, v * 1.15) if k < 2 else Color(v * 0.95, v, v * 0.75))
-			leaves[k].append([xf, col])
-	var bark_mat := WorldTex.surface("bark")
-	for k in kinds.size():
-		_scatter(kinds[k][0], bark_mat, trunks[k], CHUNK, true, TREE_RANGE)
-		if kinds[k].size() > 1:
-			_scatter(kinds[k][1], WorldTex.foliage("fir" if k < 2 else "leaf"), leaves[k], CHUNK, true, TREE_RANGE)
+	for tree in standing:
+		var deep: bool = maxf(absf(tree.at.x), absf(tree.at.y)) > half + SHADOWED_BAND   # too far into the forest for its shadow to be seen
+		var key := [tree.piece, deep]
+		if not places.has(key):
+			var none: Array[Transform3D] = []
+			places[key] = none
+		(places[key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, float(tree.turn)).scaled(Vector3.ONE * float(tree.scale)), Vector3(tree.at.x, 0, tree.at.y)))
+	for key: Array in places:
+		ForgedPiece.scatter(parent, str(key[0]), places[key], CHUNK, TREE_RANGE, not key[1])
 
 
 func _bushes() -> void:

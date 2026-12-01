@@ -56,3 +56,14 @@ const NPC_RUN_SHARE := 0.95
 ## own pace; kg: what he wears and carries.
 static func top_speed(player_run: float, kind_pace: float, kg: float) -> float:
 	return player_run * NPC_RUN_SHARE * minf(kind_pace, 1.0) * pace(kg)
+
+
+const FIGHT_BRISK := 1.05      # the nimblest man's footwork, as a share of your walk
+const FIGHT_KG := 60.0         # in a fight every kilo tells: this many would stop him (never below SLOWEST)
+
+
+## A man's footwork in a fight, m/s: about your walk, a little brisker for a nimble kind, and slower
+## for all he wears and carries (no load is free with a man in front of you), so one in a gambeson
+## with a shield does not dance round you as a man in his shirt does.
+static func fight_speed(player_walk: float, kind_pace: float, kg: float) -> float:
+	return player_walk * minf(kind_pace, FIGHT_BRISK) * clampf(1.0 - maxf(0.0, kg) / FIGHT_KG, SLOWEST, 1.0)

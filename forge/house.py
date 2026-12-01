@@ -1016,11 +1016,15 @@ def _smithy(c, b, floor, ix, iy, eave):
 
 
 def _wreck(c, b, floor, ix, iy, eave):
-    """What came down when the roof burnt: charred timbers lying where they fell."""
+    """What came down when the roof burnt: charred timbers lying where they fell. They are a part
+    of their own ("loose"): the game lets a man walk through what lies loose on a floor, where a
+    shin-high bar he cannot step over would hold him fast."""
+    b.hang("loose", Matrix.Identity(4))
     for _ in range(max(4, int(c.length * 0.9))):
         long = b.rng.uniform(0.9, 2.4)
         turn = Matrix.Rotation(b.rng.uniform(0, math.pi), 3, "Z") @ Matrix.Rotation(b.rng.uniform(-0.25, 0.25), 3, "Y")
         b.box("timber", (long, 0.12, 0.12), (b.rng.uniform(-ix + 1.6, ix - 1.2), b.rng.uniform(-iy + 0.9, iy - 0.9), floor + b.rng.uniform(0.08, 0.3)), turn, grain=0)
+    b.hang(None, None)
 
 
 class Hovel(Cottage):

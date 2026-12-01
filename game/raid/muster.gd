@@ -57,22 +57,14 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	look(r, b.faction, b.style)
 
 
-## What marks a man as his side's: his gang's mark, the Order's surcoat, a Mamluk's turban,
-## and the sash of his side (his gang's colour for bandits).
+## What marks a man as his side's: his gang's mark on a bare head and the sash of his side (his
+## gang's colour for bandits), unless his coat is his side's livery. His side's own clothes and
+## coats are his already (WornDb: the Order's surcoat, a Mamluk's turban).
 static func look(r: Raider, faction: String, style: String) -> void:
-	GangLooks.mark(r, style)
-	if faction == "order" and not r.wears_livery():
-		GangLooks.surcoat(r)
-	if faction == "mamluks" and not r.head_forged():
-		GangLooks.turban(r)
-	if not r.wears_livery():   # a coat in his side's colours needs no sash
-		sash(r, GangStyles.colour(style) if style != "" else Palette.faction(faction))
-
-
-static func sash(r: Raider, colour: Color) -> void:
-	var cloth := Mats.flat(colour)
-	Blocky._block(r.skel, "spine_03", Vector3(0.46, 0.1, 0.3), cloth, Vector3(0, -0.02, 0), Blocky._front(r.skel))
-	Blocky._block(r.skel, "spine_03", Vector3(0.3, 0.32, 0.04), cloth, Vector3(0, -0.12, 0.15), Blocky._front(r.skel))
+	if style != "":
+		r.dress_as(str(GangStyles.style(style).get("mark", "")), GangStyles.colour(style).lightened(0.08))
+	else:
+		r.dress_as("", Palette.faction(faction))
 
 
 # ------------------------------------------------------------------ co-op (RaidSync)
@@ -130,7 +122,7 @@ static func avatar(member: int, kit: Dictionary) -> Raider:
 static func dress_avatar(r: Raider, player_name: String) -> void:
 	r.display_name = player_name
 	r.speaker = 3 + r.avatar_of
-	sash(r, Palette.player(r.avatar_of))
+	r.dress_as("", Palette.player(r.avatar_of))
 
 
 static func _rgba(c: Color) -> Array:

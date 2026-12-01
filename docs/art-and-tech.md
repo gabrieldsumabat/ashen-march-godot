@@ -2,6 +2,11 @@
 
 ## Art style (decided)
 
+- **Realistic and forged (decided 2026-11-29, done 2026-12-01).** The block people and the tile
+  world are gone: one realistic body wearing forged pieces as Mount & Blade: Warband does it,
+  forged moves, weapons, buildings, trees and props, all made beforehand by Blender scripts
+  under `forge/`. [equipment-graphics-plan.md](equipment-graphics-plan.md) is the reference for
+  how it is made. The entries below are how the style got here and are kept as history.
 - **Iteration over realism.** "The iteration is the main problem, I'd like to have automated
   iterations at the cost of more cartoonish graphics as long as the art style is consistent."
   Consistency of style matters more than fidelity.

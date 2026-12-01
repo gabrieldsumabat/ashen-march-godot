@@ -6,6 +6,9 @@ extends Node3D
 ##   --weapon=sword|axe|halberd: held in the right hand
 ##   --outfits=a+b+c,d+e: each figure's own pieces, worn as --show wears them
 ##   --show=a,b: pieces worn as the game wears them (skin and hair hidden by WornDb)   --turns=0,30,160: each figure's own turn
+##   --captive=osric: that trader bound and kneeling, as a raid shows them, and no one else
+##   --body=body_osric: whose body (default the fighting man's)   --hair=hair_osric (or --hair= for none)
+##   --shapes=mouth_open:1,smile:0.5: a face made (a trader's body has the shapes)
 ##   --pieces=a,b: also worn (files in assets/people)   --hide=torso,hips: body regions hidden (BodyRegions)
 
 var clips: PackedStringArray = ["A_TPose"]
@@ -32,6 +35,12 @@ func _ready() -> void:
 	var zoom := Args.number("--zoom", 1.0)
 	var height := Args.number("--height", 0.95)
 	_stage()
+	if Args.given("--captive"):   # a trader held bound, as a raid shows them: --captive=osric [--turn=150]
+		var held := CaptiveProp.new()
+		add_child(held)
+		held.build({"key": Args.text("--captive"), "name": Args.text("--captive").capitalize()}, false)
+		held.rotation_degrees.y = turn
+		clips = []
 	for i in clips.size():
 		var built := CharacterModel.build()
 		var root: Node3D = built[0]
@@ -40,7 +49,7 @@ func _ready() -> void:
 		root.position.x = (i - (clips.size() - 1) * 0.5) * 1.1
 		var turns := Args.list("--turns")
 		root.rotation_degrees.y = float(turns[i]) if turns.size() > i else turn
-		var body := WornMesh.on(built[1], "body")
+		var body := WornMesh.on(built[1], Args.text("--body", "body"))
 		var hidden: Array = Array(Args.list("--hide"))
 		var hair := Args.given("--show")
 		var outfits := Args.list("--outfits")
@@ -50,11 +59,16 @@ func _ready() -> void:
 			WornMesh.on(built[1], piece)
 			hidden.append_array(WornDb.PIECES[piece].hides)
 			hair = hair and bool(WornDb.PIECES[piece].get("hair", true))
-		if hair:
-			WornMesh.on(built[1], "hair_short")
+		if hair and Args.text("--hair", "hair_short") != "":
+			WornMesh.on(built[1], Args.text("--hair", "hair_short"))
 		WornMesh.hide_regions(body, hidden)
 		for piece in Args.list("--pieces"):
 			WornMesh.on(built[1], piece)
+		for shape in Args.list("--shapes"):   # a face made: "mouth_open:1,smile:0.5" on every mesh that has the shape
+			for mesh: MeshInstance3D in built[1].find_children("*", "MeshInstance3D", true, false):
+				var index := mesh.find_blend_shape_by_name(shape.get_slice(":", 0))
+				if index >= 0:
+					mesh.set_blend_shape_value(index, float(shape.get_slice(":", 1)))
 		if Args.given("--weapon"):
 			_arm(built[1], Args.text("--weapon"), clips[i].begins_with("fm/"))
 		if ap.has_animation(clips[i]):

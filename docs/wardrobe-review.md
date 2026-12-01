@@ -59,9 +59,9 @@ Line-ups of a whole slot: [heads](../shots/wardrobe/_heads.png),
 ## Known across all of them
 
 - Edges that follow the body's mesh (necklines, sleeve ends, hems of the close-fitting parts) are uneven.
-- Steel is made in code and plain: no rims, rivets or wear.
+- Steel is made in code; rust, a rolled kettle rim and rivets were added 2026-12-01.
 - Hands are bare except with the Duke's mail (gloves) and the plate harness.
-- One face and one head of hair; no beards.
+- The fighting men share one face; their hair has five shades and four in ten are bearded (2026-12-01).
 - Seen so far only in the check scene's overcast light, not in a raid.
 
 ## Review log
@@ -170,3 +170,24 @@ into the body here" (pauldron into the chest, mail through the breastplate's wai
   shoulder and is not left standing when the arm comes down.
 - *Closed helms* (bascinet, great helm) carry only the neck of the mail hood: the rest was hidden
   and showed through the steel at the cheek.
+
+## Added 2026-12-01, to review
+
+Made when the rest of the graphics were converted; none has been through review. Pictures:
+`shots/converted/people/` (`marks.png`, `order_mamluk.png`, `faces.png`, `kit_details.png`).
+
+| Piece | Worn as | What it is | Status |
+|---|---|---|---|
+| `sash` | his side's sash, over any coat that is not livery | pale cloth round the waist, knotted, dyed by the game | to review |
+| `mark_hood`, `mark_band`, `mark_cap`, `mark_scarf` | a bandit gang's mark on a bare head | hood with mantle; headband knotted behind; soft cap; scarf over nose and mouth; dyed the gang's colour | to review |
+| `turban` | a Mamluk's bare head | cloth wound round the brow and crown, an end hanging | to review |
+| `gambeson_order`, `brigandine_order` | Gambeson, Brigandine, the Order | those coats under the Order's white surcoat with its red cross | to review |
+| `wimple`, `gown_maud` | Maud | linen wimple; madder gown, linen apron | to review |
+| `headscarf`, `gown_ysolde` | Ysolde | red headscarf with a saffron band; teal gown, red sash | to review |
+| `habit` | Brother Anselm | dark wool to the ankle, cowl, rope belt, wooden cross | to review |
+| `smith_apron` | Osric | shirt under a leather apron | to review |
+| `rope_bonds` | a captive | rope round both wrists | to review |
+| `beard_man`, `beard_osric`, `beard_brand` | four men in ten; Osric; Brand | hair grown from the jaw's skin | to review |
+
+Changed on reviewed pieces the same day: rust on all steel, a rolled rim and rivets on the kettle
+hat, rivets on the nasal helm's band, leg wrappings on `hose_boots`, hems with thickness.

@@ -14,6 +14,8 @@ const TREES := ["oak_a", "oak_b", "ash_a", "oak_a", "fir_a", "fir_b", "sapling",
 const CHARRED := ["charred_a", "charred_b"]
 const SCRUB := ["shrub_02", "shrub_04", "shrub_02", "rock_moss_set_01"]
 const FENCE_LENGTH := 3.0
+const WAY_CLEAR := 6.0     # metres round a way in or out kept clear of scattered stones and shrubs
+const STONES_REACH := 4.0   # a set of mossy stones spreads this far round the place it is put
 const FIRE_REACH := 9.0   # a tree this near a burnt building burnt with it
 
 const BRIDGE_LONG := 12.0   # the forged bridge (forge/props.py), end to end
@@ -170,6 +172,17 @@ static func doorsteps(b: Dictionary) -> Array[Vector2]:
 		var middle: Vector2 = (way[0] + way[1]) / 2.0
 		var across: Vector2 = (way[1] - way[0]).normalized().orthogonal()
 		out.append(middle + across * (1.4 if across.dot(middle - (b.at as Vector2)) > 0.0 else -1.4))
+	return out
+
+
+## The line a man walks through each way into a building, from a stride outside it to a stride
+## inside: each [from, to].
+static func ways_through(b: Dictionary, stride := 1.3) -> Array:
+	var out := []
+	for way: Array in wall_runs(b).ways:
+		var middle: Vector2 = (way[0] + way[1]) / 2.0
+		var across: Vector2 = (way[1] - way[0]).normalized().orthogonal()
+		out.append([middle - across * stride, middle + across * stride])
 	return out
 
 
@@ -336,11 +349,26 @@ func _scattered(of: String, margin: float, verge: float) -> Array[Dictionary]:
 				continue
 			if of == "trees" and (in_a_field(place) or in_a_camp(place) or _by_a_store(place)):
 				continue
+			var stones := of != "trees" and str(SCRUB[pick % SCRUB.size()]).begins_with("rock")
+			if of != "trees" and _by_a_way(place, STONES_REACH if stones else 0.0):
+				continue
+			if stones and not open_ground(place, margin + STONES_REACH, verge + STONES_REACH):   # a set of stones lies wide of where it is put
+				continue
 			if of == "trees":
 				out.append({"piece": CHARRED[pick % CHARRED.size()] if scorched(place) else TREES[pick % TREES.size()], "at": place, "turn": turn, "scale": scale})
 			else:
 				out.append({"model": SCRUB[pick % SCRUB.size()], "at": place, "turn": turn, "scale": scale})
 	return out
+
+
+## Whether a place is where people come in, go out or are found (the ways in and out, the boss,
+## a captive): no stone or shrub is scattered there to be stood in or caught on. reach: how far
+## the thing lies from where it is put.
+func _by_a_way(place: Vector2, reach := 0.0) -> bool:
+	for name: String in places:
+		if place.distance_to(places[name]) < WAY_CLEAR + reach:
+			return true
+	return false
 
 
 ## Whether something to be searched lies out of doors within a few paces of a place.

@@ -12,6 +12,8 @@ extends RefCounted
 const EDGE_BAND := 26.0
 const GROUND_HALF := 420.0
 const WALL_COLLIDE_HEIGHT := 5.0
+const SETTLE_BAND := Vector2(0.3, 1.2)   # a thing to search must be clear of whatever stands between these heights, m
+const SETTLE_ROOM := 0.4                 # and have this much room round its middle, and from a wall
 
 var scene: Node3D
 var layout: TileLayout
@@ -24,6 +26,7 @@ var flames: Array = []    # [Vector3, size]
 var hills: MeshInstance3D
 var T := TileLayout.TILE  # the layout's own tile, metres
 var dress: VillageDress   # the forged village, if the map is one
+var stood := {}            # a container's id -> {kind, at, held: what is drawn of it, block: what stops a man at it or null}
 var village: VillagePlan  # and its plan
 
 
@@ -54,6 +57,10 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	w._containers()
 	var plants := Plants.new(scene, layout, rng)
 	plants.forged = village != null
+	var whole: Array = layout.data.get("env", {}).get("whole_trees_within", [])   # [x, z, metres]: beyond it a tile map's trees are the lighter ones
+	if whole.size() == 3:
+		plants.near = Vector2(whole[0], whole[1])
+		plants.near_radius = whole[2]
 	var trees: Array = layout.data.get("env", {}).get("trees", [])
 	if trees.size() == 3:
 		plants.weights = Vector3(trees[0], trees[1], trees[2])
@@ -493,32 +500,91 @@ func _props() -> void:
 	for p in layout.data.get("props", []):
 		var at := layout.to_world(Vector2(float(p.x), float(p.y)))
 		var xf := Transform3D(Basis(Vector3.UP, float(p.rot)), Vector3(at.x, 0, at.y))
-		Props.add(scene, batch, str(p.type), xf, rng, flames)
+		Props.add(scene, str(p.type), xf, rng, flames)
 		_block(str(p.type), at)
 	for f in layout.data.get("fires", []):
 		var at := layout.to_world(Vector2(float(f.x), float(f.y)))
-		Props.add(scene, batch, str(f.kind), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(at.x, 0, at.y)), rng, flames)
+		Props.add(scene, str(f.kind), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(at.x, 0, at.y)), rng, flames)
 		_block(str(f.kind), at)
 
 
 func _containers() -> void:
 	for c in map.containers:
 		var at: Vector2 = c.pos
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(at.x, 0, at.y))
-		Props.add(scene, batch, str(c.kind), xf, rng, flames)
-		_block(str(c.kind), at)
+		var held := Node3D.new()
+		held.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(at.x, 0, at.y))
+		scene.add_child(held)
+		Props.add(held, str(c.kind), Transform3D.IDENTITY, rng, flames)
+		stood[str(c.get("id", ""))] = {"kind": str(c.kind), "at": at, "held": held, "block": _block(str(c.kind), at)}
 
 
-func _block(kind: String, at: Vector2) -> void:
-	if not Props.BLOCK_RADIUS.has(kind):
-		return
+## Moves each thing to search off whatever really stands where the map put it (a table forged into
+## a hall, a rock, a wall) and out of every doorway to the nearest clear place in the same building, or out of doors if it
+## was out of doors (ContainerSpots). Call it once the world has stood for a physics frame.
+## Returns id -> where it now stands, for those that moved.
+func settle_containers() -> Dictionary:
+	var space := scene.get_world_3d().direct_space_state
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var form := CylinderShape3D.new()
+	form.height = SETTLE_BAND.y - SETTLE_BAND.x
+	probe.shape = form
+	var moved := {}
+	var taken := []
+	var ways := []
+	if village:
+		for b in village.buildings:
+			ways.append_array(VillagePlan.ways_through(b))
+	for id: String in stood:
+		var thing: Dictionary = stood[id]
+		form.radius = maxf(PropPieces.blocks(str(thing.kind)), SETTLE_ROOM)
+		var home := _building_at(thing.at)
+		var free := func(place: Vector2) -> bool:
+			if _building_at(place, -SETTLE_ROOM if home >= 0 else SETTLE_ROOM) != home:
+				return false
+			if ContainerSpots.in_a_way(place, PropPieces.blocks(str(thing.kind)), ways):
+				return false
+			probe.transform = Transform3D(Basis(), Vector3(place.x, (SETTLE_BAND.x + SETTLE_BAND.y) / 2.0, place.y))
+			for hit: Dictionary in space.intersect_shape(probe, 8):
+				var body := hit.collider as StaticBody3D
+				if body == null:
+					continue
+				if body != solid or solid.shape_owner_get_owner(solid.shape_find_owner(int(hit.shape))) != thing.block:
+					return false
+			return true
+		var at: Vector2 = ContainerSpots.settle(thing.at, taken, free)
+		taken.append(at)
+		if at == thing.at:
+			continue
+		(thing.held as Node3D).position = Vector3(at.x, 0, at.y)
+		if thing.block:
+			(thing.block as CollisionShape3D).position = Vector3(at.x, 0.8, at.y)
+		thing.at = at
+		moved[id] = at
+	return moved
+
+
+## Which of the map's buildings a place is in (its place in the list), each building's walls pushed
+## out by a margin; -1 out of doors.
+func _building_at(place: Vector2, margin := 0.0) -> int:
+	if village == null:
+		return -1
+	for i in village.buildings.size():
+		if Geometry2D.is_point_in_polygon(place, VillagePlan.footprint(village.buildings[i], margin)):
+			return i
+	return -1
+
+
+func _block(kind: String, at: Vector2) -> CollisionShape3D:
+	if PropPieces.blocks(kind) <= 0.0:
+		return null
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
-	cyl.radius = Props.BLOCK_RADIUS[kind]
+	cyl.radius = PropPieces.blocks(kind)
 	cyl.height = 1.6
 	cs.shape = cyl
 	cs.position = Vector3(at.x, 0.8, at.y)
 	solid.add_child(cs)
+	return cs
 
 
 func _fires() -> void:
@@ -530,18 +596,19 @@ func _fires() -> void:
 
 # ------------------------------------------------------------------ horizon and edges
 
-## Two ridges of far hills beyond the trees, coloured like the haze so they give a horizon.
+## Two ridges of far hills beyond the trees, long-backed and low, coloured like the haze so they
+## give a horizon.
 func _hills() -> void:
 	var g := MeshKit.Geo.new()
 	var r0 := layout.half_size() + 140.0
-	var seg := 120
+	var seg := 360
 	for ring in 2:
 		var k := 0.97 if ring == 1 else 0.8
 		for i in seg + 1:
 			var a := TAU * i / seg
 			var r := r0 + ring * 120.0
 			var kk := 1.0 + ring * 0.8
-			var top := 34.0 + 60.0 * kk * (0.5 + 0.5 * sin(a * 3.0 + kk * 9.0)) * (0.6 + 0.4 * sin(a * 7.3 + kk * 4.0)) + 12.0 * sin(a * 17.0 + kk) + 5.0 * sin(a * 41.0 + kk * 3.0)
+			var top := 24.0 + 34.0 * kk * (0.5 + 0.5 * sin(a * 3.0 + kk * 9.0)) * (0.6 + 0.4 * sin(a * 7.0 + kk * 4.0)) + 5.0 * sin(a * 13.0 + kk) + 1.5 * sin(a * 29.0 + kk * 3.0)
 			g.vertex(Vector3(cos(a) * r, -3.0, sin(a) * r), Vector3.UP, Vector2.ZERO, Color(k * 0.93, k * 0.96, k * 0.9))
 			g.vertex(Vector3(cos(a) * (r + 60.0), top, sin(a) * (r + 60.0)), Vector3.UP, Vector2.ZERO, Color(k, k, k))
 		var base := ring * (seg + 1) * 2

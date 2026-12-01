@@ -23,11 +23,8 @@ func _ready() -> void:
 		rots = Args.text("--rots").split(";")
 	time_of_day = "day"
 	rng.seed = 7
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.012
-	detail.frequency = 0.08
 	_environment()
-	_terrain()
+	_world(false)
 	var lib: AnimationLibrary = load("res://assets/anims/mixamo_lib.res")
 	for i in clips.size():
 		var built := CharacterModel.build("Male_Ranger")

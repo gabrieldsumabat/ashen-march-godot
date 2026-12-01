@@ -218,7 +218,7 @@ func equip(id: String, model := "") -> void:
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	sweep.eye = cam
 	sweep.lens = true
-	sweep.view_reach = float(wdef.get("view_reach", 2.2))
+	sweep.view_reach = float(wdef.get("view_reach", 2.0))
 	phase = Phase.READY
 	chain_i = -1
 	heavy_i = -1
@@ -297,7 +297,7 @@ func in_a_swing() -> bool:
 func swing_seen() -> Dictionary:
 	if phase != Phase.WINDUP:
 		return {}
-	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": float(wdef.get("view_reach", 2.2))}
+	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": float(wdef.get("view_reach", 2.0))}
 
 
 ## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing
@@ -842,7 +842,7 @@ func _learn_by_living(dt: float) -> void:
 ## What you may turn this frame: all you like at rest; in a swing, as fast as GuardRules.turn_rate
 ## lets the blow carry you round.
 func _turn_budget(dt: float) -> void:
-	var rate := GuardRules.turn_rate(_turn_kind(), _turn_part(), float(wdef.get("view_reach", 2.2)))
+	var rate := GuardRules.turn_rate(_turn_kind(), _turn_part(), float(wdef.get("view_reach", 2.0)))
 	_turn_left = rate * dt if rate < INF else INF
 	_tilt_left = _turn_left
 

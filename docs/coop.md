@@ -37,7 +37,7 @@ written (`game/net/`, `systems/party/`); what it left out is listed below.
    joins mid-raid gets the same, with the men already standing, and comes in at the host's way in.
 2. **Players** (each way, 20 a second, unreliable): position, facing, look, velocity, crouching,
    guard, the swing (phase, cut, heavy), dead; their weapon, shield and armour when they change.
-   Other players are block bodies in their own kit with a sash in their colour, walking and
+   Other players are the forged man in their own kit with a sash in their colour, walking and
    strafing by their velocity and swinging with the enemies' authored moves for their weapon. On the
    host each guest is a **remote player**: a Fighter on your side that enemies see, hear, read the
    wind-ups of, shove and strike, exactly as they do you.

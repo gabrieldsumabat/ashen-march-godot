@@ -1,22 +1,17 @@
 class_name CaptiveProp
 extends Node3D
-## A trader kept bound (only traders are held): a block body like the men who took them, hunched
-## low with rope on the wrists, rocking a little; now and then they call out if you are near ("Over
+## A trader kept bound (only traders are held): themselves as their portrait shows them (Faces),
+## on their knees with rope round their wrists, rocking a little; now and then they call out if you are near ("Over
 ## here!"). Cut loose, the rope parts, they thank you, get to their feet and run for the nearest way
 ## out on their own; bring yourself out alive and they come home to the cellar. A pale blue pip
 ## marks them; one a quest wants is gold.
 
-const ROPE := Color(0.66, 0.56, 0.36)
 const RUN_SPEED := 3.4
 const RUN := "fm/ease_run"      # running unarmed (MoveBook)
 const TURN_RATE := 8.0
-const LOOK := {"skin": Color(0.62, 0.47, 0.38), "shirt": Color(0.66, 0.6, 0.48), "sleeve": Color(0.6, 0.54, 0.43),
-	"pants": Color(0.3, 0.25, 0.19), "boots": Color(0.2, 0.15, 0.11), "hair": Color(0.32, 0.22, 0.14), "belt": Color(0.24, 0.18, 0.11)}
-## Getting up off the ground (LayToIdle) passes through a low, hunched crouch with the hands
-## together in front: held there, it is a captive on their knees; played on, they stand.
-const RISE := "LayToIdle"
-const HUNCHED_AT := 0.84
-const STAND_TIME := 0.55       # seconds from the crouch to on their feet and running
+const KNEEL := "fm/ease_kneel"  # sat back on their heels, wrists crossed before them
+const RISE := "fm/ease_rise"    # and up from there
+const RISE_PACE := 1.6
 const VOICE_PITCH := 1.06
 const CALL_NEAR := 15.0        # metres: they call out to you when you are this near
 const CALL_EVERY := Vector2(8.0, 16.0)
@@ -32,7 +27,8 @@ var _stand_left := 0.0
 var _call_t := 0.0
 var _body: Node3D
 var _ap: AnimationPlayer
-var _cuffs: Array[Node] = []
+var _dresser: Dresser
+var _wear := {}
 var _rock: Tween
 
 
@@ -43,20 +39,16 @@ func build(c: Dictionary, wanted: bool) -> void:
 	_body = built[0]
 	_body.rotation.y = PI   # the models face +Z; we face -Z
 	add_child(_body)
-	var skel: Skeleton3D = built[1]
-	Blocky.hide_skins(_body)
-	Blocky.body(skel, LOOK)
+	var look := Faces.look_of(key)
+	_dresser = Dresser.new(built[1], str(look.body))
+	_dresser.hair = str(look.hair)
+	_dresser.beard = str(look.beard)
+	_wear = (look.wear as Dictionary).duplicate()
+	_wear["bonds"] = "rope_bonds"
+	_dresser.wear(WornLook.seen_in(_wear))
 	_ap = built[2]
-	if _ap.has_animation(RISE):
-		_ap.play(RISE)
-		_ap.seek(HUNCHED_AT, true)
-		_ap.speed_scale = 0.0
-	for hand in ["hand_l", "hand_r"]:
-		var cuff := BoneAttachment3D.new()
-		cuff.bone_name = hand
-		skel.add_child(cuff)
-		Mats.box(Vector3(0.11, 0.06, 0.11), ROPE, Vector3(0, -0.02, 0), cuff)
-		_cuffs.append(cuff)
+	if _ap.has_animation(KNEEL):
+		_ap.play(KNEEL)
 	_rock = create_tween().set_loops()
 	_rock.tween_property(_body, "rotation:x", 0.05, 1.6).set_trans(Tween.TRANS_SINE)
 	_rock.tween_property(_body, "rotation:x", -0.02, 1.6).set_trans(Tween.TRANS_SINE)
@@ -83,19 +75,24 @@ func free_and_run(route: Array[Vector3]) -> void:
 	for p in route:
 		length += at.distance_to(p)
 		at = p
-	_run_limit = length / RUN_SPEED + STAND_TIME + 15.0
+	_run_limit = length / RUN_SPEED + _stand_time() + 15.0
 	_rock.kill()
 	_body.rotation.x = 0.0
-	for cuff in _cuffs:
-		cuff.queue_free()
-	_cuffs.clear()
+	_wear.erase("bonds")
+	_dresser.wear(WornLook.seen_in(_wear))
 	var mouth := global_position + Vector3.UP * 1.1
 	Sounds.at(get_parent(), "rope_cut", mouth, -2.0, 20.0)
 	get_tree().create_timer(0.3).timeout.connect(func() -> void:
 		if is_instance_valid(self):
 			Sounds.at(get_parent(), "v_warrior_thanks", global_position + Vector3.UP * 1.5, -2.0, 30.0, VOICE_PITCH))
-	_ap.speed_scale = 1.6
-	_stand_left = STAND_TIME
+	if _ap.has_animation(RISE):
+		_ap.play(RISE, 0.1, RISE_PACE)
+	_stand_left = _stand_time()
+
+
+## Seconds from their knees to on their feet and running.
+func _stand_time() -> float:
+	return MoveBook.length(RISE.trim_prefix("fm/")) / RISE_PACE
 
 
 func _process(dt: float) -> void:

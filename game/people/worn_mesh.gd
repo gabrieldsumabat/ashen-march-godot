@@ -100,6 +100,8 @@ static func _drawn(from: BaseMaterial3D) -> Material:
 	if kind.ends_with("_cut"):
 		from.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		from.alpha_scissor_threshold = 0.35
+		from.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE   # a soft edge to hair, not a saw's
+		from.alpha_antialiasing_edge = 0.3
 		from.cull_mode = BaseMaterial3D.CULL_DISABLED
 	elif kind.ends_with("_open"):
 		from.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -16,8 +16,10 @@ extends RefCounted
 ## Going about (walking, running, stepping back and to either side) is not keyed by hand: each
 ## set's gaits are made from its stance (GAITS, _gait), so a man walks holding his weapon as he
 ## stands with it. They are "<set>_walk", "_run", "_back", "_strafe_l" and "_strafe_r".
-## There are three sets: "sword_" (one hand, with or without a shield), "long_" (a sword in both
-## hands) and "pole_" (a polearm, the left hand up the haft).
+## There are four fighting sets: "sword_" (one hand, with or without a shield), "long_" (a sword in
+## both hands), "pole_" (a polearm, the left hand up the haft) and "spear_" (a spear in both hands,
+## which only thrusts); and "ease_" for people who are not fighting. Every set also has
+## "_fall_back" and "_fall_front" (FALLS: dying, or knocked down) and "_rise" (getting up again).
 
 const FPS := 30.0
 ## Degrees a cut's true edge may be off the way its blade travels while it can land (edge_off).
@@ -106,6 +108,49 @@ const STANCES := {
 		"hips": Vector3(-0.02, -0.11, -0.02), "chest_turn": Vector3(4, 14, 0), "head_turn": Vector3(-4, 22, 0),
 		"grip": Vector3(-0.3, 1.3, 0.22), "point": Vector3(0.9, 0.35, 0.22),
 		"elbow_r": Vector3(-0.8, -0.5, -0.2), "elbow_l": Vector3(0.8, -0.5, 0.0),
+	},
+	# a spear in both hands, levelled: the right hand over the shaft back by the hip, the left under
+	# it half a metre up, the point at the foe's chest
+	"spear": {
+		"from": "sword",
+		"hips_turn": Vector3(6, -36, 0), "chest_turn": Vector3(8, 8, 0), "head_turn": Vector3(-8, 28, 0),
+		"grip": Vector3(-0.26, 1.02, -0.08), "point": Vector3(0.34, 0.1, 0.93), "off_hand": 0.5,
+		"elbow_r": Vector3(-0.6, -0.3, -0.7), "elbow_l": Vector3(0.6, -0.8, 0.0),
+	},
+	# the shaft thrown up across the body, its point high to the left, to take a blow on the wood
+	"spear_parry": {
+		"from": "spear",
+		"hips": Vector3(-0.02, -0.11, -0.02), "chest_turn": Vector3(4, 14, 0), "head_turn": Vector3(-4, 22, 0),
+		"grip": Vector3(-0.3, 1.28, 0.2), "point": Vector3(0.88, 0.4, 0.24),
+		"elbow_r": Vector3(-0.8, -0.5, -0.2), "elbow_l": Vector3(0.8, -0.5, 0.0),
+	},
+	# a captive on his knees: sat back on his heels, the wrists bound together before his belly,
+	# the back bent and the head down
+	"ease_kneel": {
+		"from": "ease",
+		"hips": Vector3(0.0, -0.6, -0.06), "hips_turn": Vector3(8, 0, 0), "chest_turn": Vector3(22, 0, 0), "head_turn": Vector3(18, 0, 0),
+		"foot_l": Vector3(0.12, 0.05, -0.28), "toe_l": 4.0, "heel_l": 72.0, "foot_r": Vector3(-0.12, 0.05, -0.28), "toe_r": 4.0, "heel_r": 72.0,
+		"grip": Vector3(-0.02, 0.5, 0.26), "point": Vector3(0.25, -0.35, 0.9), "elbow_r": Vector3(-0.8, -0.5, -0.3),
+		"hand_l": Vector3(0.02, 0.5, 0.2), "roll_l": 80.0, "elbow_l": Vector3(0.8, -0.5, -0.3),
+	},
+	# standing easy with the arms folded on the chest
+	"ease_fold": {
+		"from": "ease",
+		"hips": Vector3(0.01, -0.02, 0.0), "hips_turn": Vector3(-2, 0, 0), "chest_turn": Vector3(-2, 0, 0),
+		"grip": Vector3(0.06, 1.2, 0.17), "point": Vector3(0.64, 0.76, -0.07), "edge": Vector3(0.61, -0.45, 0.65), "elbow_r": Vector3(-0.6, -0.8, 0.1),
+		"hand_l": Vector3(-0.03, 1.25, 0.2), "fingers_l": Vector3(-0.95, 0.2, -0.2), "palm_l": Vector3(0, -0.2, -1), "elbow_l": Vector3(0.6, -0.8, 0.1),
+	},
+	# standing with the hands at the belt
+	"ease_belt": {
+		"from": "ease",
+		"grip": Vector3(-0.16, 1.08, 0.15), "point": Vector3(0.33, 0.77, -0.54), "edge": Vector3(0.93, -0.16, 0.34), "elbow_r": Vector3(-1.0, -0.2, -0.3),
+		"hand_l": Vector3(0.17, 1.12, 0.12), "fingers_l": Vector3(-0.5, -0.8, 0.3), "palm_l": Vector3(0, 0, -1), "elbow_l": Vector3(1.0, -0.2, -0.3),
+	},
+	# standing with the right hand lifted before the chest as if showing something
+	"ease_show": {
+		"from": "ease",
+		"chest_turn": Vector3(2, -6, 0), "head_turn": Vector3(2, -8, 0),
+		"grip": Vector3(-0.2, 1.15, 0.36), "point": Vector3(-0.72, 0.22, 0.56), "edge": Vector3(0.65, -0.01, 0.77), "elbow_r": Vector3(-0.5, -0.8, -0.3),
 	},
 }
 
@@ -589,6 +634,186 @@ const MOVES := {
 			{"t": 0.7, "back": true},
 		],
 	},
+	# ------------------------------------------------------------------ a spear in both hands
+	"spear_guard": {
+		"stance": "spear", "length": 2.8, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 1.4, "hips": Vector3(-0.02, -0.1, 0.005), "chest_turn": Vector3(10, 8, 0), "grip": Vector3(-0.26, 1.035, -0.08)},
+			{"t": 2.8, "back": true},
+		],
+	},
+	# the thrust at the face: the spear drawn back along its own line past the hip, then driven up
+	# and out with the body behind it, the shaft running through the left hand
+	"spear_thrust_high": {
+		"stance": "spear", "length": 1.25, "strike": [0.4, 0.58], "thrust": true, "keep_edge": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.32, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.07), "hips_turn": Vector3(4, -46, 0), "chest_turn": Vector3(6, -6, 0), "head_turn": Vector3(-6, 50, 0),
+				"grip": Vector3(-0.36, 1.1, -0.3), "point": Vector3(0.3, 0.16, 0.94),
+				"elbow_r": Vector3(-0.5, -0.2, -0.9), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.38, "ease": "linear", "foot_l": Vector3(0.14, 0.04, 0.38)},
+			{"t": 0.46, "ease": "in",
+				"hips": Vector3(0.0, -0.14, 0.17), "hips_turn": Vector3(10, -14, 0), "chest_turn": Vector3(12, 14, 0), "head_turn": Vector3(-16, 0, 0),
+				"heel_r": 30.0, "foot_l": Vector3(0.14, 0, 0.46),
+				"grip": Vector3(0.0, 1.1, 0.32), "point": Vector3(0.08, 0.2, 0.98), "off_hand": 0.3,
+				"elbow_r": Vector3(-0.2, 0.2, -1.0)},
+			{"t": 0.6, "grip": Vector3(0.0, 1.095, 0.33)},
+			{"t": 1.25, "back": true},
+		],
+	},
+	# the thrust at the belly and thigh: the same, sunk on the front knee with the point dipped
+	"spear_thrust_low": {
+		"stance": "spear", "length": 1.25, "strike": [0.4, 0.58], "thrust": true, "keep_edge": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.32, "ease": "out",
+				"hips": Vector3(-0.04, -0.11, -0.07), "hips_turn": Vector3(4, -46, 0), "chest_turn": Vector3(8, -6, 0), "head_turn": Vector3(-4, 50, 0),
+				"grip": Vector3(-0.36, 1.0, -0.3), "point": Vector3(0.3, 0.0, 0.95),
+				"elbow_r": Vector3(-0.5, -0.2, -0.9), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.38, "ease": "linear", "foot_l": Vector3(0.14, 0.04, 0.38)},
+			{"t": 0.46, "ease": "in",
+				"hips": Vector3(0.0, -0.2, 0.18), "hips_turn": Vector3(12, -14, 0), "chest_turn": Vector3(18, 14, 0), "head_turn": Vector3(-14, 0, 0),
+				"heel_r": 30.0, "foot_l": Vector3(0.14, 0, 0.48),
+				"grip": Vector3(-0.12, 0.96, 0.4), "point": Vector3(0.1, -0.2, 0.97), "off_hand": 0.3,
+				"elbow_r": Vector3(-0.6, -0.5, -0.5)},
+			{"t": 0.6, "grip": Vector3(-0.12, 0.955, 0.41)},
+			{"t": 1.25, "back": true},
+		],
+	},
+	# the driven thrust: the whole body coiled back over the right foot with the spear drawn far
+	# behind the hip, a long step, and the spear run out to the end of both arms
+	"spear_thrust_heavy": {
+		"stance": "spear", "length": 1.7, "strike": [0.62, 0.84], "thrust": true, "keep_edge": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.5, "ease": "out",
+				"hips": Vector3(-0.07, -0.13, -0.13), "hips_turn": Vector3(2, -56, 0), "chest_turn": Vector3(4, -14, 0), "head_turn": Vector3(-4, 68, 0),
+				"grip": Vector3(-0.28, 1.08, -0.38), "point": Vector3(0.24, 0.1, 0.96), "off_hand": 0.6,
+				"elbow_r": Vector3(-0.5, -0.1, -0.9), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.6, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.42)},
+			{"t": 0.7, "ease": "in",
+				"hips": Vector3(0.02, -0.19, 0.24), "hips_turn": Vector3(12, -6, 0), "chest_turn": Vector3(16, 20, 0), "head_turn": Vector3(-18, -12, 0),
+				"heel_r": 38.0, "foot_l": Vector3(0.14, 0, 0.58),
+				"grip": Vector3(0.06, 1.04, 0.46), "point": Vector3(0.03, 0.1, 1.0), "off_hand": 0.24,
+				"elbow_r": Vector3(-0.6, 0.2, -1.0)},
+			{"t": 0.88, "grip": Vector3(0.06, 1.035, 0.47)},
+			{"t": 1.7, "back": true},
+		],
+	},
+	"spear_parry": {
+		"stance": "spear", "length": 0.3, "ends": "spear_parry",
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.26, "ease": "out", "to": "spear_parry"},
+		],
+	},
+	"spear_parry_hit": {
+		"stance": "spear_parry", "length": 0.5,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.08, "ease": "out",
+				"hips": Vector3(-0.03, -0.14, -0.07), "chest_turn": Vector3(-4, 10, 0), "head_turn": Vector3(2, 22, 0),
+				"grip": Vector3(-0.3, 1.18, 0.12)},
+			{"t": 0.5, "back": true},
+		],
+	},
+	"spear_hit_head": {
+		"stance": "spear", "length": 0.65,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.1, "ease": "out",
+				"hips": Vector3(-0.04, -0.1, -0.09), "chest_turn": Vector3(-10, -4, 6), "head_turn": Vector3(-16, 10, 10),
+				"grip": Vector3(-0.3, 0.98, -0.14)},
+			{"t": 0.65, "back": true},
+		],
+	},
+	"spear_hit_body": {
+		"stance": "spear", "length": 0.7,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.12, "ease": "out",
+				"hips": Vector3(-0.02, -0.14, -0.07), "chest_turn": Vector3(24, 12, 0), "head_turn": Vector3(8, 20, 0),
+				"grip": Vector3(-0.27, 0.96, -0.1)},
+			{"t": 0.7, "back": true},
+		],
+	},
+	# a spear in one hand beside a shield, or any one-handed thrust meant to end it: drawn far back
+	# past the hip, then a long step behind the point
+	"sword_lunge": {
+		"stance": "sword", "length": 1.5, "strike": [0.56, 0.76], "thrust": true, "keep_edge": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.44, "ease": "out",
+				"hips": Vector3(-0.06, -0.12, -0.11), "hips_turn": Vector3(4, -50, 0), "chest_turn": Vector3(6, -14, 0), "head_turn": Vector3(-6, 62, 0),
+				"grip": Vector3(-0.42, 1.12, -0.16), "point": Vector3(0.16, 0.1, 1.0),
+				"elbow_r": Vector3(-0.4, -0.2, -0.9),
+				"hand_l": Vector3(0.16, 1.22, 0.44), "foot_l": Vector3(0.14, 0, 0.3)},
+			{"t": 0.54, "ease": "linear", "foot_l": Vector3(0.14, 0.05, 0.42)},
+			{"t": 0.63, "ease": "in",
+				"hips": Vector3(0.01, -0.18, 0.22), "hips_turn": Vector3(12, -6, 0), "chest_turn": Vector3(16, 28, 0), "head_turn": Vector3(-18, -20, 0),
+				"heel_r": 36.0, "foot_l": Vector3(0.14, 0, 0.56),
+				"grip": Vector3(-0.08, 1.22, 0.92), "point": Vector3(0.04, 0.1, 1.0),
+				"elbow_r": Vector3(-1.0, 0.4, -0.8),
+				"hand_l": Vector3(0.34, 1.0, 0.0)},
+			{"t": 0.8, "grip": Vector3(-0.08, 1.215, 0.93)},
+			{"t": 1.5, "back": true},
+		],
+	},
+	# ------------------------------------------------------------------ people who are not fighting
+	# a captive kneeling bound, rocking a little as he breathes
+	"ease_kneel": {
+		"stance": "ease_kneel", "length": 3.4, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 1.7, "hips": Vector3(0.0, -0.6, -0.05), "chest_turn": Vector3(26, 0, 0), "head_turn": Vector3(22, 0, 0),
+				"grip": Vector3(-0.02, 0.49, 0.27), "hand_l": Vector3(0.02, 0.49, 0.21)},
+			{"t": 3.4, "back": true},
+		],
+	},
+	# cut loose: the left foot is set down in front, he pushes up off the right knee and stands
+	"ease_rise": {
+		"stance": "ease_kneel", "length": 1.1, "ends": "ease",
+		"keys": [
+			{"t": 0.0},
+			{"t": 0.3, "ease": "out",
+				"hips": Vector3(0.0, -0.5, 0.0), "hips_turn": Vector3(14, 0, 0), "chest_turn": Vector3(24, 0, 0), "head_turn": Vector3(-10, 0, 0),
+				"foot_l": Vector3(0.14, 0.0, 0.26), "heel_l": 0.0,
+				"grip": Vector3(-0.2, 0.62, 0.3), "hand_l": Vector3(0.2, 0.62, 0.32)},
+			{"t": 0.7, "ease": "inout",
+				"hips": Vector3(0.0, -0.2, 0.08), "hips_turn": Vector3(12, 0, 0), "chest_turn": Vector3(14, 0, 0), "head_turn": Vector3(-6, 0, 0),
+				"foot_r": Vector3(-0.12, 0.02, -0.12), "heel_r": 30.0,
+				"grip": Vector3(-0.27, 0.86, 0.14), "hand_l": Vector3(0.27, 0.86, 0.14)},
+			{"t": 1.1, "to": "ease"},
+		],
+	},
+	"ease_fold": {
+		"stance": "ease_fold", "length": 4.0, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 2.0, "hips": Vector3(0.014, -0.024, 0.003), "chest_turn": Vector3(0, 0, 0), "head_turn": Vector3(1, 3, 0),
+				"grip": Vector3(0.06, 1.21, 0.175), "hand_l": Vector3(-0.03, 1.26, 0.205)},
+			{"t": 4.0, "back": true},
+		],
+	},
+	"ease_belt": {
+		"stance": "ease_belt", "length": 3.6, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 1.8, "hips": Vector3(-0.012, -0.024, 0.003), "chest_turn": Vector3(4, 0, 0), "head_turn": Vector3(0, -3, 0)},
+			{"t": 3.6, "back": true},
+		],
+	},
+	"ease_show": {
+		"stance": "ease_show", "length": 4.4, "loop": true,
+		"keys": [
+			{"t": 0.0},
+			{"t": 1.2, "grip": Vector3(-0.19, 1.18, 0.39), "chest_turn": Vector3(4, -8, 0), "head_turn": Vector3(4, -12, 0)},
+			{"t": 2.6, "grip": Vector3(-0.21, 1.14, 0.35), "hips": Vector3(0.0, -0.026, 0.004), "head_turn": Vector3(0, -4, 0)},
+			{"t": 4.4, "back": true},
+		],
+	},
 }
 
 ## How a man goes about. step: metres a foot travels on the ground each stride; time: seconds for
@@ -604,7 +829,7 @@ const GAITS := {
 	"strafe_r": {"step": 0.36, "time": 0.56, "lift": 0.05, "way": Vector2(-1, 0), "square": 0.0, "sink": -0.01, "lean": 0.0, "swing": 0.0},
 }
 ## The stance each set goes about in, and the one it runs in where that differs.
-const GAIT_SETS := {"sword": {}, "long": {}, "pole": {}, "ease": {"run": "ease_run"}}
+const GAIT_SETS := {"sword": {}, "long": {}, "pole": {}, "spear": {}, "ease": {"run": "ease_run"}}
 
 ## How a man dies, from any stance: the keys of his fall and the stance he is left lying in. The
 ## game plays "<set>_fall_back" when the blow came from in front of him and "_fall_front" when it
@@ -639,6 +864,9 @@ const FALLS := {
 	]},
 }
 
+## Seconds a man knocked down takes to get up ("<set>_rise") when the move plays at its own speed.
+const RISE := 1.53
+
 ## Controls that travel on a curve through their keys (the rest go straight from key to key).
 const CURVED := ["grip", "hand_l", "hips"]
 
@@ -663,9 +891,40 @@ static func _gaits() -> Dictionary:
 				_made["%s_%s" % [set_name, gait]] = _gait(str(GAIT_SETS[set_name].get(gait, set_name)), GAITS[gait])
 			for fall: String in FALLS:
 				_made["%s_%s" % [set_name, fall]] = (FALLS[fall] as Dictionary).merged({"stance": set_name})
+			if set_name != "ease":   # nobody at ease is knocked down; "ease_rise" is a captive getting off his knees
+				_made["%s_rise" % set_name] = _rise(set_name)
+		_made["spear_advance"] = (MOVES.pole_advance as Dictionary).merged({"stance": "spear"}, true)
 		_made["ease_stand"] = {"stance": "ease", "length": 3.0, "loop": true, "keys": [
 			{"t": 0.0}, {"t": 1.5, "hips": Vector3(0.0, -0.026, 0.004), "chest_turn": Vector3(4, 0, 0)}, {"t": 3.0, "back": true}]}
 	return _made
+
+
+## Getting up after being knocked onto his back ("<set>_fall_back" laid him there, weapon still
+## in his right hand): he sits up off his left hand, gets his feet under him, and comes up through
+## a crouch into his stance, the left hand going back to the weapon last.
+static func _rise(set_name: String) -> Dictionary:
+	var up := stance(set_name)
+	var held := float(up.off_hand) != 0.0
+	return {"stance": "down_back", "length": RISE, "ends": set_name, "keys": [
+		{"t": 0.0},
+		{"t": 0.42, "ease": "out",
+			"hips": Vector3(0.0, -0.7, -0.42), "hips_turn": Vector3(-30, -6, 0), "chest_turn": Vector3(26, 0, 0), "head_turn": Vector3(10, 6, 0),
+			"foot_l": Vector3(0.18, 0.0, 0.14), "heel_l": 0.0, "foot_r": Vector3(-0.2, 0.0, 0.02), "heel_r": 0.0,
+			"grip": Vector3(-0.42, 0.34, -0.2), "point": Vector3(0.2, 0.25, 0.9), "elbow_r": Vector3(-0.8, 0.0, -0.5),
+			"hand_l": Vector3(0.38, 0.1, -0.62), "roll_l": 0.0, "elbow_l": Vector3(0.6, 0.2, -0.7)},
+		{"t": 0.86, "ease": "inout",
+			"hips": Vector3(0.0, -0.42, -0.08), "hips_turn": Vector3(30, -12, 0), "chest_turn": Vector3(24, 4, 0), "head_turn": Vector3(-22, 10, 0),
+			"foot_l": Vector3(0.16, 0.0, 0.2), "foot_r": Vector3(-0.19, 0.0, -0.14), "heel_r": 24.0,
+			"grip": (up.grip as Vector3) + Vector3(0.0, -0.32, 0.08), "point": up.point, "elbow_r": up.elbow_r,
+			"hand_l": Vector3(0.3, 0.5, 0.26), "roll_l": 60.0, "elbow_l": Vector3(0.7, -0.4, -0.5)},
+		{"t": 1.25, "ease": "inout",
+			"hips": (up.hips as Vector3) + Vector3(0.0, -0.07, 0.0), "hips_turn": up.hips_turn, "chest_turn": up.chest_turn, "head_turn": up.head_turn,
+			"foot_l": up.foot_l, "foot_r": up.foot_r, "toe_l": up.toe_l, "toe_r": up.toe_r, "heel_r": 0.0,
+			"grip": up.grip, "point": up.point,
+			"hand_l": ((up.grip as Vector3) + Vector3(0.14, 0.0, 0.12)) if held else (up.hand_l as Vector3), "roll_l": up.roll_l, "elbow_l": up.elbow_l,
+			"off_hand": 0.0},
+		{"t": RISE, "to": set_name},
+	]}
 
 
 ## A gait as a looping move in a stance: each foot is on the ground for half the cycle, carried

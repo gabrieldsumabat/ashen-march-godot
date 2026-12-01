@@ -22,7 +22,7 @@ static func for_item(item: Item, paint := Color(0, 0, 0, 0), mark := "") -> Shie
 
 func _init(s := "round", paint := Color("6b4a2b"), mark := "") -> void:
 	shape = s if ABOVE.has(s) else "round"
-	var forged: Node3D = (load("res://assets/gear/shield_%s.gltf" % shape) as PackedScene).instantiate()
+	var forged: Node3D = ForgedPiece.scene("res://assets/gear/shield_%s.gltf" % shape).instantiate()
 	for part: Node in forged.find_children("*", "MeshInstance3D", true, false):
 		var piece := part as MeshInstance3D
 		var at := piece.transform

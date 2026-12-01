@@ -159,10 +159,14 @@ class Smith:
 # ---------------------------------------------------------------------- the parts of a sword
 
 def hilt(s, cross_at, cross_wide, grip_from, pommel_at, pommel=0.03, grip="leather"):
-    """A cross, a grip bound in leather and a pommel: the cross a bar thickening to its ends."""
-    s.block("iron", (cross_wide, 0.03, 0.022), (0, 0, cross_at))
+    """A cross, a grip bound in leather and a pommel: the cross a round bar drawn down from a
+    swell at the blade to a knob at each end."""
+    s.rod("iron_round", (-0.02, 0, cross_at), (0.02, 0, cross_at), 0.0155, 0.0155, 10)
     for side in (-1.0, 1.0):
-        s.block("iron", (0.03, 0.034, 0.03), (side * (cross_wide / 2.0 - 0.012), 0, cross_at))
+        end = side * cross_wide / 2.0
+        s.rod("iron_round", (side * 0.02, 0, cross_at), (end - side * 0.016, 0, cross_at), 0.0155, 0.009, 10)
+        s.rod("iron_round", (end - side * 0.016, 0, cross_at), (end - side * 0.008, 0, cross_at), 0.009, 0.0125, 10)
+        s.rod("iron_round", (end - side * 0.008, 0, cross_at), (end, 0, cross_at), 0.0125, 0.0105, 10)
     top = cross_at - 0.011
     # a grip is what a hand closes on: an inch and a quarter thick at its swell, no more
     s.turned(grip, [(grip_from, 0.0135), (grip_from + (top - grip_from) * 0.35, 0.0165), (top - 0.02, 0.015), (top, 0.0135)], 10, squash=0.85)

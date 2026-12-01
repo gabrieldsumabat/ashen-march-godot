@@ -2,10 +2,11 @@ class_name WornDb
 extends RefCounted
 ## The forged pieces people wear (assets/people/<piece>.glb, made by forge/wardrobe.py) and which
 ## items show as which piece. One piece a slot: a layered look (mail under a tabard) is one piece.
-##   slot:   head, body or legs
+##   slot:   head, body or legs; "sash" for the sash of a man's side, "bonds" for a captive's rope
 ##   hides:  the body regions under it (BodyRegions), so skin never shows through
-##   hair:   false if it covers the hair
+##   hair:   false if it covers the hair (and with it a beard, unless "beard" says otherwise)
 ##   livery: it carries its side's colours itself, so no sash goes over it
+##   dyed:   forged pale and dyed by the game in the wearer's colour (his gang's, his side's)
 
 const _COAT := ["torso", "upper_arms", "hips"]
 const _SLEEVED := ["torso", "upper_arms", "forearms", "hips"]
@@ -19,16 +20,29 @@ const PIECES := {
 	"bascinet": {"slot": "head", "hides": [], "hair": false},
 	"great_helm": {"slot": "head", "hides": [], "hair": false},
 	"turban_helm": {"slot": "head", "hides": [], "hair": false},
+	"turban": {"slot": "head", "hides": []},
+	"mark_hood": {"slot": "head", "hides": [], "hair": false, "dyed": true},
+	"mark_band": {"slot": "head", "hides": [], "dyed": true},
+	"mark_cap": {"slot": "head", "hides": [], "dyed": true},
+	"mark_scarf": {"slot": "head", "hides": [], "dyed": true, "beard": false},
+	"wimple": {"slot": "head", "hides": [], "hair": false},
+	"headscarf": {"slot": "head", "hides": [], "hair": false},
 	"tunic_plain": {"slot": "body", "hides": _SLEEVED},
+	"gown_maud": {"slot": "body", "hides": _SLEEVED},
+	"gown_ysolde": {"slot": "body", "hides": _SLEEVED},
+	"habit": {"slot": "body", "hides": _SLEEVED},
+	"smith_apron": {"slot": "body", "hides": _SLEEVED},
 	"tunic_host": {"slot": "body", "hides": _SLEEVED, "livery": true},
 	"tunic_order": {"slot": "body", "hides": _SLEEVED, "livery": true},
 	"tunic_mamluk": {"slot": "body", "hides": _SLEEVED, "livery": true},
 	"gambeson": {"slot": "body", "hides": _SLEEVED},
+	"gambeson_order": {"slot": "body", "hides": _SLEEVED, "livery": true},
 	"leather_jack": {"slot": "body", "hides": _SLEEVED},
 	"mail_plain": {"slot": "body", "hides": _COAT},
 	"mail_tabard_duke": {"slot": "body", "hides": _HARNESS, "livery": true},
 	"mail_surcoat_order": {"slot": "body", "hides": _COAT, "livery": true},
 	"brigandine": {"slot": "body", "hides": _COAT},
+	"brigandine_order": {"slot": "body", "hides": _COAT, "livery": true},
 	"lamellar_coat": {"slot": "body", "hides": _COAT},
 	"plate_harness": {"slot": "body", "hides": _HARNESS},
 	"trousers_shoes": {"slot": "legs", "hides": _LEGS},
@@ -36,6 +50,8 @@ const PIECES := {
 	"padded_chausses": {"slot": "legs", "hides": _LEGS},
 	"mail_chausses": {"slot": "legs", "hides": _LEGS},
 	"plate_greaves": {"slot": "legs", "hides": _LEGS},
+	"sash": {"slot": "sash", "hides": [], "dyed": true},
+	"rope_bonds": {"slot": "bonds", "hides": []},
 }
 
 ## item id -> side -> the piece it shows as on that side's men ("": any side with none of its own).
@@ -47,9 +63,9 @@ const WORN := {
 	"great_helm": {"": "great_helm"},
 	"turban_helm": {"": "turban_helm"},
 	"leather_jack": {"": "leather_jack"},
-	"gambeson": {"": "gambeson"},
+	"gambeson": {"": "gambeson", "order": "gambeson_order"},
 	"mail_hauberk": {"": "mail_plain", "host": "mail_tabard_duke", "order": "mail_surcoat_order"},
-	"brigandine": {"": "brigandine"},
+	"brigandine": {"": "brigandine", "order": "brigandine_order"},
 	"lamellar_coat": {"": "lamellar_coat"},
 	"plate_harness": {"": "plate_harness"},
 	"padded_chausses": {"": "padded_chausses"},
@@ -63,8 +79,11 @@ const CLOTHES := {
 	"": {"body": "tunic_plain", "legs": "trousers_shoes"},
 	"host": {"body": "tunic_host", "legs": "hose_boots"},
 	"order": {"body": "tunic_order"},
-	"mamluks": {"body": "tunic_mamluk"},
+	"mamluks": {"body": "tunic_mamluk", "head": "turban"},
 }
+
+## A bandit gang's mark (GangStyles "mark") -> what its men wear on a bare head, in its colour.
+const MARKS := {"hood": "mark_hood", "band": "mark_band", "cap": "mark_cap", "scarf": "mark_scarf"}
 
 ## What a kind wears when he has been given no kit of his own (the arena's plain waves).
 const USUAL := {
@@ -85,3 +104,7 @@ static func clothes_for(side: String, slot: String) -> String:
 
 static func is_livery(piece: String) -> bool:
 	return bool((PIECES.get(piece, {}) as Dictionary).get("livery", false))
+
+
+static func is_dyed(piece: String) -> bool:
+	return bool((PIECES.get(piece, {}) as Dictionary).get("dyed", false))

@@ -1,17 +1,26 @@
 class_name BodyFigure
 extends RefCounted
-## The body drawn as the browser version drew it: seven parts on a figure, each coloured by how
+## The body as a man's outline in seven parts, where the browser version drew them, each coloured by how
 ## whole it is (green whole, amber hurt, red badly hurt, black ruined), with a red drop on a
 ## bleeding part and a white crack on a broken one; beside it each part's health in numbers, and
 ## the body's state (bleeding, fracture, in pain) in its warning colours.
 
-## Where each part sits on a 68 × 141 figure (the browser's own layout).
+## Where each part sits on a 68 × 141 figure (the browser's own layout): its marks are placed by
+## these; OUTLINES is what is drawn.
 const RECTS := {
 	"head": Rect2(24, 0, 20, 22), "chest": Rect2(16, 26, 36, 30), "belly": Rect2(18, 58, 32, 22),
 	"left_arm": Rect2(2, 26, 11, 50), "right_arm": Rect2(55, 26, 11, 50),
 	"left_leg": Rect2(17, 83, 15, 58), "right_leg": Rect2(36, 83, 15, 58),
 }
 const SIZE := Vector2(68, 141)
+## Each part's outline on that figure. An arm and a leg are given for the figure's left; the right
+## ones are their mirror (_outline).
+const OUTLINES := {
+	"chest": [Vector2(29, 21), Vector2(39, 21), Vector2(41, 26), Vector2(52, 29), Vector2(54, 36), Vector2(51, 45), Vector2(50, 57), Vector2(18, 57), Vector2(17, 45), Vector2(14, 36), Vector2(16, 29), Vector2(27, 26)],
+	"belly": [Vector2(18, 59), Vector2(50, 59), Vector2(51, 70), Vector2(52, 81), Vector2(34, 83), Vector2(16, 81), Vector2(17, 70)],
+	"left_arm": [Vector2(13, 31), Vector2(8, 34), Vector2(5, 46), Vector2(4, 60), Vector2(2, 72), Vector2(2, 79), Vector2(6, 81), Vector2(9, 73), Vector2(12, 60), Vector2(14, 46)],
+	"left_leg": [Vector2(16, 84), Vector2(33, 86), Vector2(32, 101), Vector2(31, 113), Vector2(30, 129), Vector2(31, 137), Vector2(27, 141), Vector2(19, 141), Vector2(20, 128), Vector2(18, 112), Vector2(16, 97)],
+}
 const HEAVY_BLEED := Color("#ff4a3a")
 const BLEED := Color("#d0483a")
 const FRACTURE := Color("#d0a03a")
@@ -34,10 +43,14 @@ static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, 
 	for part in Body.PARTS:
 		var r: Rect2 = RECTS[part]
 		var rr := Rect2(pos + r.position * scale, r.size * scale)
-		ci.draw_rect(rr, part_colour(body, part))
-		ci.draw_rect(rr, Color(0, 0, 0, 0.6), false, 1.0)
+		var edge := _outline(part)
+		for i in edge.size():
+			edge[i] = pos + edge[i] * scale
+		ci.draw_colored_polygon(edge, part_colour(body, part))
+		edge.append(edge[0])
+		ci.draw_polyline(edge, Color(0, 0, 0, 0.6), 1.0, true)
 		if body.heavy[part]:
-			ci.draw_rect(rr.grow(1.5), Color(HEAVY_BLEED, 0.5 + 0.5 * pulse), false, 2.5)
+			ci.draw_polyline(edge, Color(HEAVY_BLEED, 0.5 + 0.5 * pulse), 2.5, true)
 		if body.light[part] > 0 or body.heavy[part]:
 			var c := rr.position + Vector2(rr.size.x * 0.5, rr.size.y * 0.35)
 			_drop(ci, c, 3.5 * scale, HEAVY_BLEED if body.heavy[part] else BLEED)
@@ -45,6 +58,20 @@ static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, 
 			var a := rr.position + Vector2(rr.size.x * 0.2, rr.size.y * 0.55)
 			var b := rr.position + Vector2(rr.size.x * 0.8, rr.size.y * 0.62)
 			ci.draw_polyline(PackedVector2Array([a, (a + b) * 0.5 + Vector2(0, -4 * scale), b]), Color(0.95, 0.92, 0.85), 1.5)
+
+
+## A part's outline on the figure: the head an oval, a right limb the left one's mirror.
+static func _outline(part: String) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if part == "head":
+		for i in 16:
+			out.append(Vector2(34, 10.5) + Vector2(cos(TAU * i / 16.0) * 8.5, sin(TAU * i / 16.0) * 10.5))
+	elif OUTLINES.has(part):
+		out = PackedVector2Array(OUTLINES[part])
+	else:
+		for p: Vector2 in OUTLINES[part.replace("right", "left")]:
+			out.append(Vector2(SIZE.x - p.x, p.y))
+	return out
 
 
 static func _drop(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:

@@ -53,6 +53,15 @@ func middle() -> Vector3:
 	return block.get_child(0).global_position if block else global_position
 
 
+## The two ends of the leaf on the ground, where it now stands.
+func leaf_ends() -> Array[Vector2]:
+	var shape := block.get_child(0) as CollisionShape3D
+	var size := (shape.shape as BoxShape3D).size
+	var stands := shape.global_transform
+	var along := stands.basis.x * size.x / 2.0 if size.x >= size.z else stands.basis.z * size.z / 2.0
+	return [Vector2(stands.origin.x - along.x, stands.origin.z - along.z), Vector2(stands.origin.x + along.x, stands.origin.z + along.z)]
+
+
 ## The door a thing that was hit belongs to (its block was hit), or null.
 static func of(hit: Object) -> Door:
 	return (hit as Node).get_parent() as Door if hit is AnimatableBody3D else null

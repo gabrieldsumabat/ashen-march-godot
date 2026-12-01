@@ -1,6 +1,6 @@
 # Ashen March: status
 
-Last updated 2026-11-27.
+Last updated 2026-12-01.
 
 The design docs in `docs/` describe what the game is meant to become; this file says what
 exists today. [docs/systems.md](docs/systems.md) explains how the code is organised.
@@ -18,9 +18,10 @@ and set out when the journey's three needs are met.
 
 ### The five systems (see docs/systems.md)
 
-- **Raid:** Dunmere is the browser version's tile map, exactly (240 m across: 17 buildings, 89
-  containers, 8 zones, 8 exits), built in 3D from its tiles with the browser's Poly Haven
-  textures and models; its loot is rolled fresh each raid. Exits open by rule: the boss road always, one rolled road, and a
+- **Raid:** Dunmere is a medieval street village laid out off any grid (25 buildings, 101
+  containers, 8 zones, 8 exits): forged timber and stone buildings, whole and burnt, with true
+  walls and doors that open, forged trees, fences, props and loot containers, a stream crossed
+  by bridges; its loot is rolled fresh each raid. Exits open by rule: the boss road always, one rolled road, and a
   toll, a key, dusk or wearing no heavy armour for the rest. The light fails from day to dusk to
   night over the raid's 18 minutes. Hunger and thirst drain.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
@@ -86,7 +87,7 @@ and set out when the journey's three needs are met.
 
 ### Tests
 
-771 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
+950 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
 compiles every script in the project.
 
 ### The code (tidied 2026-11-27)
@@ -146,23 +147,62 @@ plays:
 ### Enemies
 
 Six types share one skeleton: levy, thrall, marauder, raider, halberdier, knight. In a raid they
-belong to the director's parties and wear their faction's coloured sash; they walk their orders
+belong to the director's parties and wear their side's livery or its sash, a bandit his gang's
+mark (a hood, headband, cap or scarf in its colour); each is the forged man in what his kit
+holds, his hair one of five shades, four in ten bearded. They walk their orders
 watching as the browser version's men did: they see only where they look and never through a
 wall, grow sure of you over a moment, come to look at what they half see or hear, and search
 where they lost you. Once sure, a bold party fights in its tactic's roles (dealt afresh each
 second, two or three swinging at once); a wary one warns you off; a timid one gives ground.
 Bandits back away from a raised guard. A blocked blow shoves you back and stuns you for about
-half a second. Bodies ragdoll and can be searched.
+half a second. A man falls by a forged move and lies as it ends; his body can be searched, and
+what is taken off it (helm, coat, legs, weapon, shield) is gone from the body you see.
 
 ### Art
 
-The browser version's world, block people (decided 2026-11-26). The raid world uses the browser
-version's Poly Haven photographs and models and its own drawn textures: blended ground, rubble
-and timber-framed daub walls, thatch, fir and oak trees, ferns and grass. People and your
-first-person arms are still blocks. About 140 fps on the RTX 4080 in the village.
+Everything seen is forged (2026-11-29 to 2026-12-01; [docs/equipment-graphics-plan.md](docs/equipment-graphics-plan.md)
+is the reference): made beforehand by Blender scripts under `forge/`, never drawn in blocks.
+- **People:** one realistic body (MakeHuman, on the game's skeleton) wearing forged pieces, one
+  a slot, 40 in all with each side's livery; your own arms in first person are the same body in
+  the sleeves of what you wear. The five traders are people of their own, with faces that
+  speak, blink and take a mood, in their portraits and when held bound in a raid.
+- **Motion:** every move a fighter makes is forged from keyed poses (`MoveBook`): four weapon
+  sets (one-handed, two-handed sword, polearm, spear) with guards, blows, parries, gaits, falls
+  and getting up; a captive's kneel; the traders' calm idles.
+- **Weapons and shields:** all 18 weapon kinds and 4 shields, forged.
+- **World:** forged buildings, trees, fences, props, loot containers, tents, gallows, fires and
+  exit posts on photographed ground (Poly Haven, CC0); the combat arena is a clearing in the
+  same wood.
+- **UI:** the item pictures are drawn as the browser version drew them; the body on the HUD is a
+  man's outline in seven parts.
+
+The pieces added on 2026-12-01 await review ([docs/wardrobe-review.md](docs/wardrobe-review.md)).
 
 ## Known issues
 
+- **Enemy pathing and combat AI (overhauled 2026-12-01, not yet played by the user).** Men find
+  their way over a walk grid drawn from the real walls, furniture, fences and trunks (`NavGrid`,
+  `Route`), notice when they are stuck and step clear (`StuckWatch`), and space themselves and
+  commit by the reach their next blow really has (`Spacing`); see "Enemy pathing" in
+  [docs/systems.md](docs/systems.md) and "Where he stands and when he commits" in
+  [docs/combat.md](docs/combat.md). What is left:
+  - Seven or more men after one player through a single door still jostle: 4 to 10 in a
+    hundred of their walking stretches are spent stuck there (it was 23 to 30), mostly against
+    each other and for one stretch (0.6 s) at a time.
+  - A man chasing someone who backs away winds up on the run, sliding in his swing's pose:
+    there is no running-attack move yet.
+  - The walk grid takes about 0.8 s to draw, two frames into a raid.
+  - `sh tools/check_map.sh dunmere` (the rules every map must keep, `MapRules`) finds one thing
+    still broken: the chapel's altar step is 0.16 m high, which no walker climbs (nor you,
+    without a jump). Men go round it. It wants lowering under 0.1 m in `forge/house.py` and the
+    chapel forging again. The mill's and the chapel's containers were moved in the village's
+    json to pass the other rules.
+  - Cost, headless, by the clock: a quiet raid is 2.8 ms a frame all told (the men's own
+    thinking and walking 0.8 ms, finding ways 0.08 ms); nine men fighting you in the hall
+    6.2 ms (3.1 ms and 0.11 ms). Godot's own "physics process" monitor reads many times that in
+    a headless run and is not to be trusted there.
+  - A party fighting another party (`--versus`) still has a third of its blows fall short:
+    their men step back from each other's blows as they should, but nobody has tuned it.
 - **Demo:**
   - Only Dunmere is built in 3D; the Abbey's and the Hold's layouts are exported to `data/maps/`
     but not wired up yet.
@@ -170,7 +210,6 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
   - Lighting is tuned by captures only: the forest floor is dim under the trees.
   - Parties clash often around the green, where looters and patrols meet: in one test five
     enemies fell to each other in the first 40 seconds. Untuned.
-  - Enemies fighting you chase you in a straight line and can catch on walls inside buildings.
   - Hits to the head from behind are brutal (a Host halberdier took 94 health): the arena's
     tuning, not yet checked against raid pacing.
   - No sound for the new UI and props.
@@ -179,6 +218,9 @@ first-person arms are still blocks. About 140 fps on the RTX 4080 in the village
     fights between parties play in 3D only near a player; tested with two copies on one machine,
     not yet across a network.
   - The HUD's hints name the keys as they were made, not as rebound.
+  - Not yet played by hand since the graphics were converted: stripping a body in a raid,
+    co-op, a man knocked down getting up, walking the arena's wood.
+  - Close up, hair and beards have ragged cut-out edges; the firs are flat cards.
 - **Swings:** the sword's `diag_r`, `right` and `right_heavy`, and most other weapons' cuts,
   still use the older pattern, where the blade turns a lot through the cut. The fist turns up to
   39° a frame after the impact on the rebuilt swings. Some wind-ups put a large forearm near the
@@ -217,7 +259,7 @@ the next steps for each. Also waiting: rebuilding the remaining cuts like `diag_
 Or Host co-op and Join co-op on the main menu. A guest needs a campaign of their own (New game
 first, with `--save=guest`); `--go-up` makes the host go up as soon as someone joins.
 
-**The combat arena** (the old test scene):
+**The combat arena** (the test scene):
 
 ```powershell
 & "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path . res://scenes/arena.tscn -- --time=day --weapon=sword

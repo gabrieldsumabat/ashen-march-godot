@@ -79,6 +79,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 
 func _exit_tree() -> void:
 	Raider.layout = null
+	Raider.nav = null
 
 
 func spawn(b: Warband) -> void:
@@ -92,8 +93,7 @@ func spawn(b: Warband) -> void:
 			list.append(null)
 			continue
 		var at: Vector2 = b.pos + FORMATION[i % FORMATION.size()]
-		if Raider.layout:
-			at = Raider.layout.nearest_walkable(at)   # nobody starts inside a wall
+		at = Raider._open_near(at)   # nobody starts inside a wall
 		var r := Muster.man(b, i, _dice, director.host.kit_stage())
 		r.target = nearest_player(_ground(at))
 		r.engaged = false
@@ -216,7 +216,8 @@ func _forget_freed() -> void:
 			_pips.erase(who)
 
 
-## Walk to the director's order: the leader goes to the destination, the rest keep formation.
+## Walk to the director's order: the leader goes to the destination, the rest keep formation,
+## each by his own way round what stands between (a slot inside a wall is the open ground by it).
 func _walk(b: Warband, list: Array) -> void:
 	if _work_bodies(b, list):
 		return
@@ -224,7 +225,7 @@ func _walk(b: Warband, list: Array) -> void:
 	if leader == null:
 		return
 	var heading := leader.global_transform.basis
-	var waypoint := _next_waypoint(b, leader)
+	var waypoint := b.dest if Raider.nav else _next_waypoint(b, leader)   # on a walk grid each man finds his own way (Raider._way_to)
 	for i in list.size():
 		var r: Raider = list[i]
 		if r == null or r.dead:
@@ -282,7 +283,8 @@ func _work_bodies(b: Warband, list: Array) -> bool:
 	return true
 
 
-## The leader walks a route round walls and trees (the tile map), replanned when the order changes.
+## On a map with no walk grid the leader walks a route round walls and trees (the tile map),
+## replanned when the order changes.
 func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
 	var here := leader.map_pos()
 	var plan: Dictionary = _routes.get(b.id, {})

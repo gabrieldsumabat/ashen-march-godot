@@ -8,9 +8,12 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 
 | Folder | What is in it |
 |---|---|
-| `systems/<raid, quests, director, campaign, items, party, settings, common>/` | The rules, pure logic, tested headless |
-| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (block meshes), `fx.gd`, `controls.gd` (the keys), audio |
-| `game/fighters/` | Fighter, Player, Raider, a `Blow` between them, their block bodies and armour, the authored moves |
+| `systems/<raid, quests, director, campaign, items, party, people, world, view, settings, common>/` | The rules, pure logic, tested headless |
+| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (collision shapes and plain meshes), `fx.gd`, `controls.gd` (the keys), audio |
+| `game/fighters/` | Fighter, Player, Raider, a `Blow` between them (`blocky.gd`, `armour.gd` and `authored_moves.gd` are the old block people and clips, no longer used by the game) |
+| `game/people/`, `systems/people/`, `systems/items/worn_*.gd` | How people look: `Dresser` (the forged body and what is worn on it, put on and taken off), `WornMesh`, `WornDb` and `WornLook` (which item shows as which forged piece), `ManLook` (a man's own hair and beard), `Faces` and `FaceLife` (the traders' bodies, clothes and living faces), `Portrait`; `moves/` the forged moves (`MoveBook`, `PoseRig`) |
+| `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
+| `forge/` | The Blender scripts that make everything seen, run beforehand: `body.py`, `people.py`, `wardrobe.py`, `arms.py`, `house.py`, `tree.py`, `props.py`, `goods.py` |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
 | `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn; `Stroke`, how a blow falls, follows through and is brought back |
 | `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
@@ -22,7 +25,8 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 for map facts; `RaidLaunch.begin` to start a raid from a campaign; `Warband.of` and `follow` to
 make a party; `QuestGoal.of(kind)` for what an objective counts and says; `TraderService.make` for
 a trader's panel; `Muster.man` and `dress` to give a party bodies; `Blow` to strike a man;
-`Loadout.pick_up` to take something up; `Shapes` for block meshes and a fighter's collision
+`Loadout.pick_up` to take something up; `Dresser` and `WornLook` to dress anyone in forged
+pieces; `ForgedPiece.make` to stand a forged thing in the world; `Shapes` for a fighter's collision
 shapes, `Fighter.add_collider` for the capsule he stands in; `Fighter.now` (game time, never the
 wall clock) and `map_pos`; `Args` for any command-line option; `UiKit.act` for a button you may
 or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rolled quest's shape.
@@ -33,14 +37,18 @@ or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rol
 - **Test names say the rule:** `when_<situation>_then_<outcome>`, with a comment only when the
   reason isn't obvious.
 - **No generalized comments.** A class gets a short header saying what it is for; code says the rest.
+- **Check a map:** `sh tools/check_map.sh <map id>` holds a built map to the rules every map must
+  keep (`MapRules`: see "The rules a map must keep").
 - **Run the tests:** `sh tools/test.sh` (all) or `sh tools/test.sh <filter>`. A script error
   inside a test fails it, and one test compiles every script in the project.
 
 ## 1. Raid System: `systems/raid/`
 
-The map is static; the loot is dynamic. A built map is the browser version's tile map, exactly
-(decided 2026-11-26): 120 × 120 tiles of 2 m, exported from the browser game to
-`data/maps/<id>.json`.
+The map is static; the loot is dynamic. Dunmere is a village laid out off any grid
+(`data/villages/dunmere.json`, read by `VillagePlan` in `systems/world/`; since 2026-11-30): its
+forged walls are what stops a walker, and a half-metre grid is drawn from it (`VillageGrid`) only
+for paths, sight and sound. The browser version's tile maps (`data/maps/<id>.json`, 120 × 120
+tiles of 2 m) remain for the maps not yet rebuilt as villages.
 
 | File | What it does |
 |---|---|
@@ -50,6 +58,9 @@ The map is static; the loot is dynamic. A built map is the browser version's til
 | `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places the traders still held (only traders are ever captive), picks the weather and the day's event |
 | `raid_state.gd` | The raid in progress: the clock, dusk and the sky's turn (`sky()`), exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
 | `footwork.gd` | How a man moves about you between blows: a short intention (hold, drift, dart in, give ground, rush), kept for a beat |
+| `spacing.gd` | Where a man stands to fight and when he commits, by the reach of the blow he means to strike: the band he does his footwork in, whether a blow begun now will have arrived when it falls, how fast he follows a man who backs away, when he checks a blow |
+| `blow_reach.gd` | How far a blow reaches: as far as the weapon's tip was seen to go, and what he takes it to be next time |
+| `stuck_watch.gd` | Notices a man who means to walk and is going nowhere, and says which way he steps to get clear |
 
 **Starting a raid** (`systems/campaign/raid_launch.gd`, `RaidLaunch.begin`): the one way a raid
 begins, from the camp and from the raid scene run on its own. It rolls the raid for the campaign
@@ -94,9 +105,10 @@ legs slow you, arms slow your blows and guard. Wounds go home with you and mend 
 night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
 
 **3D side:** `game/raid/raid_scene.gd` (`RaidScene`) runs the raid. `game/raid/world/` builds the
-map from its tiles as the browser version drew it: `tile_world.gd` (ground, walls, roofs, windows,
-doors, water, props, fires, hills, collision), `plants.gd` (trees, bushes, ferns, grass, stones,
-drawn in chunks), `props.gd`, `world_tex.gd` (textures and materials), `mesh_kit.gd`,
+map: `tile_world.gd` (the ground, water and hills, and for a village the forged buildings, trees,
+fences and props stood up by `VillageDress`; a tile map's walls and roofs drawn as the browser
+version drew them), `plants.gd` (grass, ferns, stones, and the forged forest beyond the map's
+edge), `props.gd` (each container and prop as its forged piece, `PropPieces`), `world_tex.gd` (textures and materials), `mesh_kit.gd`,
 `raid_sky.gd` (the sky, sun and air through the raid), and the shaders.
 `container_prop.gd`, `exit_marker.gd` and `captive_prop.gd` are the glowing markers.
 
@@ -155,8 +167,8 @@ visits count even if you die; getting out and rescues count only if you get out.
 faces from `trader_face.gd`). What a trader does besides barter is a panel of its own in `ui/camp/services/` (`TraderService.make`), named in the trader's entry: a
 new service is one panel and one word in `TraderDb`.
 
-**Next steps:** more quests per trader and story beats that change the world; the animated faces
-(merged 2026-11-27, `game/people/`); the camp crafting and upgrades from the browser version.
+**Next steps:** more quests per trader and story beats that change the world (the traders' faces
+are their own forged heads since 2026-12-01: `Faces`, `FaceLife`, `Portrait`); the camp crafting and upgrades from the browser version.
 
 ## 3. Director System: `systems/director/`
 
@@ -208,7 +220,8 @@ the Duke's Host", and stays open; never the road you came in by) or walk between
 (`FactionDb.drill`), they beat a bandit party off the map more often than not (58 to 75% against
 new gangs). The Host starts strong and grows every day; every man it loses on a map, to anyone,
 drains it there, and half of that goes to the gangs and the Order on that map. Every man's kit is
-drawn on him (`Armour.from_kit`): his helm or coif, mail, brigandine, plates or leather.
+drawn on him as forged pieces (`WornLook`, `Dresser`): his helm or coif, mail, brigandine, plates
+or leather, in his side's livery where it has one.
 
 **The Order of the White Hart** (decided 2026-11-26): keeps the church (a zone with id "church") and
 nothing else: every party holds a post around it, none walk or arrive by road, and they never run.
@@ -346,8 +359,101 @@ awareness over a moment: past a third he comes to look ("huh?"), at full he has 
 shouts, and men of his side within 24 m come to look too. Footfalls carry 2 m crouched, 9 m
 walking, 22 m running, and can make him all but sure; only sight makes him sure. A fallen comrade
 he sees within 12 m brings him to the body, shouting, to search round it. Blows are heard 30 m off.
-In a fight he goes round walls by the tile map's paths; if he loses sight of you he runs to where
-you were for 16 s, then searches four or five corners within 12 m, and gives up ("hmph").
+If he loses sight of you he runs to where you were for 16 s, then searches four or five corners
+within 12 m, and gives up ("hmph").
+
+**Enemy pathing** (2026-12-01; `systems/world/nav_grid.gd`, `route.gd`,
+`systems/raid/stuck_watch.gd`). The user found "the AI keeps getting stuck in the terrain" in the
+forged village. Men no longer steer over the tile grid:
+
+- **The walk grid** (`NavGrid`): a cell to a quarter of a metre over the whole map, open where a
+  man's middle can be. Two frames into a raid `VillageDress.walk_grid` tries every cell near
+  anything solid with a body's width (0.34 m, from 0.12 m to 1.6 m up: a body cannot step over
+  a thing a hand high) against the real colliders: walls, tables and benches, fences, rocks,
+  trunks, deep water, containers. In and about a building a shut cell is tried again a little to
+  each side, so a gap a body just fits (0.8 m between a bench and the wall in the Reeve's Hall)
+  is never lost between two cells. Every doorway is a way through whether its door is open or
+  shut (a man throws a shut one open), and the leaf of an open door is drawn where it stands
+  and redrawn each second as doors are used (`true_doors`). A few cells walled off together are
+  a pocket, shut the first time anyone asks for a way into one. Dunmere's grid is one piece:
+  every building can be walked into (`tests/world/test_nav_grid.gd` holds that for the plan).
+- **A way** is found over the cells by Godot's A* and handed back as a handful of corners
+  (under 1 ms for a way out of the hall and round it); no more than two are found in a frame by
+  all the men together. `Route` keeps one man's way: straight while nothing is in the way
+  (looked at four times a second), else corner to corner, found afresh every second and a half
+  or when the place he is going to moves.
+- **Everyone uses it**: a party's leader walking to the director's order, the men keeping
+  formation behind him (a slot inside a wall is the open ground beside it), a man going to look
+  or searching, and every part in a fight. A part's footwork (a distance kept, a step back, a
+  drift) is measured straight through whatever stands there, so with something between him and
+  his man he first comes round by the way (`Raider._comes_round`).
+- **Stuck** (`StuckWatch`): a man who means to walk at 1.25 m/s or more and in 0.6 s comes less
+  than a quarter of the way is stuck: he forgets his way, finds one afresh from where he really
+  stands, and steps to one side, then the other, then back and round. Stuck five times running
+  where no man can stand (set down in a wall, wedged between a buttress and a door) he is put on
+  the open ground beside it; men the director sets down in a wall at the start are moved at
+  once (one of the Order's guards stood in the chapel's east wall every raid). At his footwork
+  beside his man he is not watched: he is only being jostled.
+- **Containers keep out of doorways** (`ContainerSpots.in_a_way`, `VillagePlan.ways_through`):
+  a barrel the map put behind the hall's door stood in it, and nobody could get in or out.
+- **Checking it**: `--hunt=45` sets every man within 45 m on you and keeps telling him where
+  you are; with `--trace` each stuck man prints where he stands and against what (`STUCK`), each
+  one who comes to you prints `REACHED`, and every 5 s `TALLY` counts the stretches walked and
+  stuck, the milliseconds a frame takes by the clock, and `MINDS` how much of that is the men;
+  `--navmap=x,z` prints the grid round a place. Headless, a quiet raid costs 2.8 ms a frame all
+  told (the men 0.8 ms, finding ways 0.08 ms) and nine men fighting you in the hall 6.2 ms (3.1
+  and 0.11).
+
+**The rules a map must keep** (2026-12-01; `systems/world/map_rules.gd`,
+`tests/world/test_map_rules.gd`). The user asked for "rulesets over one off fixes so we can use
+it to build the other maps": what was found wrong in Dunmere is now a rule held against any map,
+so the next one is put right in its data or its forged pieces, not patched in the game.
+`sh tools/check_map.sh <map id>` stands the map up as a raid does (the same scene with
+`--rules`), draws its walk grid from what really stands there, prints every `RULE` broken with
+where, and leaves with 1 if any is.
+
+| Rule | What it holds | What broke it in Dunmere | Where it is put right |
+|---|---|---|---|
+| `ways_in` | Every way into every building can be walked through, from the ground outside to the floor inside | A barrel behind the hall's door | The village's json (`containers`, `set_down`), or the piece's furnishing in `forge/house.py` |
+| `rooms` | No part of a floor of 4 m² or more is cut off | Four containers and a forged store's goods in the little mill | The same |
+| `squeezes` | No building is entered only by brushing past something (a doorway itself is never a squeeze) | The mill, past a chest by its door | The same |
+| `searchable` | Everything that can be searched can be come up to within 1.6 m, from its own side of the wall | The chapel's chest and desk on its altar step; the mill's sack | The container's `spot` in the json |
+| `places` | Every way in and out, the boss's place, each captive, guard post, patrol turning point and where the roads meet has open ground within 1 m | Nothing | The village's `places` and `posts` |
+| `platforms` | No floor is raised a step of 0.1 to 0.6 m that no walker climbs | The chapel's altar step, 0.16 m (**still broken**: it wants lowering to under 0.1 m in `forge/house.py` `_church`, and the chapel forged again) | The forge |
+
+Rules kept as a map is built, for every map, with no check needed:
+
+- **Things to search settle** off whatever really stands where the map put them, 0.9 m from each
+  other, and clear of every doorway by a body's width (`ContainerSpots`, `TileWorld.settle_containers`).
+- **Nobody is set down where no man can stand**: a party's men are stood on the open ground
+  nearest their places, and again once the walk grid is drawn (`Raider._open_near`, `reseat`).
+- **A doorway is a way through** whatever stands beside it, and a door's open leaf is a thing to
+  walk round where it stands (`VillageDress.walk_grid`, `true_doors`).
+
+What the forge must keep for the rules to pass (a body is 0.68 m across and cannot step up 0.1 m):
+floors within 0.1 m of the ground outside; a door 1 m wide or more; 0.8 m or more between a
+wall and what stands along it wherever a man must pass, and never furniture within a stride of
+the inside of a door; nothing standing in a doorway.
+
+**Building another map**: lay it out as a village (`data/villages/<id>.json`, read by
+`VillagePlan`) and name it in `MapDb.MAPS` with `"village"`; `sh tools/test.sh map_rules` holds
+its plan to the rules a plan alone can be held to (ways in, rooms, places and containers against
+the walls as the plan draws them: add the map to
+`when_dunmere_is_laid_out_then_its_plan_keeps_the_rules_a_plan_can_be_held_to`); then
+`sh tools/check_map.sh <id>` holds the stood-up map, furniture and all, to all six, and
+`--hunt=45 --trace` shows where men still stick. The browser version's tile maps (the Abbey, the
+Hold) have no walk grid until they are villages: on them men walk straight.
+
+Measured over 1800 frames with `--still --hunt=45` (stuck stretches of those walked; the watch
+was made stricter along the way, so the "before" figures are on a looser rule, by which the
+half-finished work already stood at 3 of 291 behind the hall):
+
+| Where you stand | Before | After |
+|---|---|---|
+| A raid left alone, 900 frames | 23 of 180 | 0 or 1 of 160 |
+| In the yard behind the Reeve's Hall (`--at=28,-46`) | 85 of 353 | 3 of 286 |
+| Inside the hall (`--at=28,-37`) | 114 of 381, nobody reached you | 11 to 16 of 280, four or five reached you |
+| In the burnt stables (`--at=40,-21`) | 80 of 349 | 12 to 26 of 250 |
 
 **Blocking** (`systems/raid/guard_rules.gd`): a blocked blow lands like a hit, as in
 Vermintide: you are shoved back and stunned for about half a second (longer for a heavy or a
@@ -466,7 +572,7 @@ one goes to the host's man (`hit`), a man's blow on a guest's avatar to that gue
 answers with how their guard took it. Containers have one searcher at a time; a guest asks the host
 and sends back what is left. The bridge hunts every player (`WarbandBridge.players`, the nearest
 minded), and credits each kill to whoever struck it. A host out first waits for the party. Fallen
-bodies lie the same everywhere: the host's ragdoll is the one that counts, its bones sent while it
+bodies lie the same everywhere: the host's fallen man is the one that counts, his bones sent while he
 falls and once when it lies still (`Raider.corpse_pose`, `take_corpse`); a guest who drops in finds
 the bodies already lying where they fell (`"fallen"` in the raid).
 

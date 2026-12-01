@@ -176,3 +176,9 @@ func when_a_side_has_its_own_shields_and_line_then_faction_db_says() -> void:
 	expect_false(FactionDb.shield_paint("order", Color.RED) == Color.RED, "the Order's are white")
 	expect_near(FactionDb.line_spacing("order", 1.5), 1.15, 0.001)
 	expect_near(FactionDb.line_spacing("host", 1.5), 1.5, 0.001)
+
+
+func when_an_enemy_carries_a_heavier_weapon_then_he_swings_it_slower() -> void:
+	expect(UnitKits.fit(ItemDb.def("hatchet"), ItemDb.def("war_hammer")).pace < 1.0)
+	expect(UnitKits.fit(ItemDb.def("arming_sword"), ItemDb.def("seax")).pace > 1.0)
+	expect_near(UnitKits.fit(ItemDb.def("seax"), ItemDb.def("halberd")).pace, UnitKits.PACE_SPAN.x, 0.001)

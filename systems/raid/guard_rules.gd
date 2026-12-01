@@ -209,7 +209,7 @@ const TURN := {
 	"light": {"windup": 8.0, "strike": 4.5, "recover": 7.0},
 	"heavy": {"windup": 2.5, "strike": 1.0, "recover": 3.0},
 }
-const TURN_REACH := 2.2        # weapons reaching further than this (view_reach, m) turn slower in proportion
+const TURN_REACH := 2.0        # weapons reaching further than this (view_reach, m) turn slower in proportion
 
 
 ## How fast you can turn, rad/s, in this kind of blow ("light", "heavy") and part of it ("windup",

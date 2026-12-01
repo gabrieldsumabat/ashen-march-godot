@@ -29,6 +29,7 @@ var _searched_here := {}   # a guest: containers you have gone through yourself 
 var vitals := Vitals.new()
 var using := {}            # an item being used: {"item", "grid", "t", "dur", "health"}
 var props := {}            # container id -> ContainerProp
+var _corpses := {}         # a body's container id -> the fallen Raider it is
 var exits: Array[ExitMarker] = []
 var captive_props := {}    # captive key -> CaptiveProp
 var wanted := {}           # item ids active quests want
@@ -55,6 +56,11 @@ var _test_free := false
 var _test_pause := false
 var _test_swing := false
 var _test_watch := false
+var _test_hunt := 0.0
+var _hunt_reached := {}   # Raider -> seconds he took to come to you
+var _frame_ms := 0.0      # --trace: the time from each physics frame to the next, summed (run headless, that is all a frame costs)
+var _frames := 0
+var _frame_began := 0
 var _swing_t := 0.0
 
 
@@ -64,6 +70,11 @@ var _swing_t := 0.0
 ## --trace prints every party every five seconds, --smite fells the nearest enemy every 4 s, --map
 ## opens the map, --free cuts the nearest captive loose, --pause opens the Esc menu; in co-op --watch
 ## turns you to the nearest other player and --swing strikes every second and a half (with --still).
+## --hunt=metres: every man within that far of you is set on you and told each second where you are
+## (for checking how they find their way to you); with --trace each prints when he reaches you,
+## every man who stands stuck prints where and against what (STUCK), and every five seconds the
+## count of it all is printed (TALLY, MINDS). --navmap=x,z prints the walk grid round a place.
+## --rules checks the map against the rules every map must keep (MapRules) and leaves.
 func _read_test_args() -> void:
 	_test_at = Args.vec2("--at")
 	_test_face = Args.number("--face", 0.0)
@@ -79,6 +90,7 @@ func _read_test_args() -> void:
 	_test_pause = Args.has("--pause")
 	_test_swing = Args.has("--swing")
 	_test_watch = Args.has("--watch")
+	_test_hunt = Args.number("--hunt", 0.0)
 
 
 func _ready() -> void:
@@ -92,6 +104,7 @@ func _ready() -> void:
 	rng.seed = raid.seed_value
 	sky = RaidSky.build(self, raid.weather)
 	_read_test_args()
+	Raider.nav = null   # the last raid's walk grid: this one draws its own (_true_the_grid)
 	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
 	if world.dress:
 		_true_the_grid.call_deferred()
@@ -278,6 +291,8 @@ func _physics_process(dt: float) -> void:
 				_end_raid()
 		return
 	_advance_world(dt)
+	if _trace:
+		_time_frame()
 	vitals.tick(dt * (2.0 if player.sprinting else 1.0), player.body.ruined("belly"))
 	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.recovery(player.load_kg)
 	player.max_stamina = player.full_breath * vitals.breath_cap_mult()   # starving: half your breath
@@ -384,6 +399,10 @@ func host_gone() -> void:
 
 func _each_second() -> void:
 	_tell_vitals()
+	if _test_hunt > 0.0:
+		_hunt()
+	if Raider.nav and world.dress:
+		world.dress.true_doors(Raider.nav)
 	if _trace and int(raid.elapsed) % 5 == 0:
 		_print_trace()
 	if _test_smite and int(raid.elapsed) % 4 == 0:
@@ -420,6 +439,8 @@ func _print_trace() -> void:
 	if director == null:
 		return
 	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
+	print("MINDS %.2f ms a frame for every man's thinking and walking, of it %.2f ms finding ways" % [Raider.tally.mind_us / 1000.0 / Engine.get_physics_frames(), Raider.tally.way_us / 1000.0 / Engine.get_physics_frames()])
+	print("TALLY t=%.0f stretches %d stuck %d blows %d landed %d checked %d, %.2f ms a frame all told, %d reached you" % [raid.elapsed, Raider.tally.stretches, Raider.tally.stuck, Raider.tally.blows, Raider.tally.landed, Raider.tally.checked, _frame_ms / maxf(_frames, 1), _hunt_reached.size()])
 	for b in director.bands:
 		if b.is_gone():
 			continue
@@ -432,6 +453,37 @@ func _print_trace() -> void:
 				var to := player.global_position - r.global_position
 				var facing := rad_to_deg(r.facing().angle_to(Vector3(to.x, 0, to.z)))
 				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, Raider.dusk, false, false, Raider.raid_time), str(r.sees_point(player.global_position)), Raider.dusk, Raider.raid_time, " (on your flank)" if r._on_flank() else ""])
+
+
+## --trace: how long this physics frame took, by the clock, from the one before it; the first
+## seconds (the world standing up, the walk grid drawn) are left out.
+func _time_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if raid.elapsed > 3.0 and _frame_began > 0:
+		_frame_ms += (now - _frame_began) / 1000.0
+		_frames += 1
+	_frame_began = now
+
+
+## --hunt: every man within reach of you is set on you, and knows where you are.
+func _hunt() -> void:
+	if bridge == null:
+		return
+	for b: Warband in director.bands:
+		for r in bridge.members(b):
+			var off := r.global_position.distance_to(player.global_position)
+			if off > _test_hunt:
+				continue
+			r.friendly = false
+			r.standoff = 0
+			r.retarget(player)
+			r.engage()
+			r.last_seen = player.global_position
+			r.lost_t = 0.0
+			if off < 3.0 and not _hunt_reached.has(r):
+				_hunt_reached[r] = raid.elapsed
+				if _trace:
+					print("REACHED %.0f %s" % [raid.elapsed, r.display_name])
 
 
 func _smite_nearest() -> void:
@@ -459,12 +511,76 @@ func _refresh_exits() -> void:
 
 # ------------------------------------------------------------------ interacting
 
-## Once the forged village has stood for a moment, the grid drawn from its plan is corrected by
-## what really stands in it (VillageDress.correct): raiders then walk round a table as they do a wall.
+## Once the world has stood for a moment, whatever can be searched is moved off anything that
+## really stands where the map put it and out of every doorway (TileWorld.settle_containers: no
+## barrel inside a bench, none in the hall's door), the grid drawn from a village's plan is
+## corrected by what really stands in it (VillageDress.correct), and the grid men find their way
+## over is drawn from the walls, furniture, fences and trunks themselves (VillageDress.walk_grid,
+## about 0.8 s): raiders then walk round a table as they do a wall, and in at the doors. A man the
+## director set down inside a wall is stood on the open ground beside it.
 func _true_the_grid() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var moved := world.settle_containers()
+	for id: String in moved:
+		var at: Vector2 = moved[id]
+		if raid.container(id):
+			raid.container(id).pos = at
+		if props.has(id):
+			(props[id] as Node3D).global_position = ground(at.x, at.y)
+	if world.dress == null:
+		return
 	world.dress.correct(MapDb.layout(raid.map_id), MapDb.village(raid.map_id))
+	var began := Time.get_ticks_msec()
+	Raider.nav = world.dress.walk_grid(MapDb.village(raid.map_id))
+	var moved_men := 0
+	for f in get_tree().get_nodes_in_group("fighters"):
+		if f is Raider and (f as Raider).reseat():
+			moved_men += 1
+	if _trace:
+		print("NAV drawn in %d ms: %d of %d cells shut; %d men stood where no man can, and were moved" % [Time.get_ticks_msec() - began, Raider.nav.shut.count(1), Raider.nav.shut.size(), moved_men])
+	if Args.given("--navmap"):
+		_print_nav(Args.vec2("--navmap"))
+	if Args.has("--rules"):
+		_check_rules()
+
+
+## --rules: the map as it stands is held to the rules every map must keep (MapRules): each thing
+## that breaks one is printed (RULE), then how many, and the game is left, with 1 if any did.
+func _check_rules() -> void:
+	var plan := MapDb.village(raid.map_id)
+	var stood := []
+	for c: RaidContainer in raid.containers.values():
+		stood.append({"id": c.id, "pos": c.pos})
+	var broken := MapRules.check(Raider.nav, plan, MapRules.places_of(raid.map), stood, world.dress.floor_heights(plan, Raider.nav))
+	for b in broken:
+		print("RULE %-10s at (%.1f, %.1f): %s" % [b.rule, b.at.x, b.at.y, b.text])
+	print("RULES %s: %d broken, of %d buildings, %d things to search and %d places" % [raid.map_id, broken.size(), plan.buildings.size(), stood.size(), MapRules.places_of(raid.map).size()])
+	get_tree().quit(1 if not broken.is_empty() else 0)
+
+
+## --navmap=x,z: the walk grid for 12 m round a place, a letter to a cell ('#' shut, '.' open, 'o'
+## on the way from the place to you), and how long that way took to find.
+func _print_nav(middle: Vector2) -> void:
+	var nav := Raider.nav
+	var began := Time.get_ticks_usec()
+	var way := nav.path(middle, player.map_pos())
+	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), NavGrid.length(middle, way), str(nav.reached), Time.get_ticks_usec() - began])
+	began = Time.get_ticks_usec()
+	nav.path(middle, player.map_pos())
+	print("WAY again: %d us" % (Time.get_ticks_usec() - began))
+	var on_way := {}
+	var here := middle
+	for p in way:
+		for i in 60:
+			on_way[nav.cell_of(here.lerp(p, i / 60.0))] = true
+		here = p
+	var c := nav.cell_of(middle)
+	for y in range(c.y - 48, c.y + 49):
+		var row := ""
+		for x in range(c.x - 48, c.x + 49):
+			row += "o" if on_way.has(Vector2i(x, y)) else ("." if nav.open(Vector2i(x, y)) else "#")
+		print(row)
 
 
 ## A door in reach that he is looking at, or null.
@@ -649,6 +765,7 @@ func _open_window(c: RaidContainer) -> void:
 
 func _on_loot_closed(c: RaidContainer) -> void:
 	_refresh_gear()
+	_strip_corpse(c)
 	if bridge and c and c.kind != "body" and c.grid.count("gilded_casket") == 0 and camp.loadout.all_items().any(func(it: Item) -> bool: return it.id == "gilded_casket"):
 		bridge.casket_lifted(player.map_pos())
 	if c and sync and not sync.host:
@@ -812,11 +929,40 @@ func _on_body_dropped(container_id: String) -> void:
 		_add_prop(c, false)
 
 
+## A body that has been searched is seen in what was left on it: the fallen man it is loses what
+## was taken off him.
+func _strip_corpse(c: RaidContainer) -> void:
+	if c == null or c.kind != "body":
+		return
+	var fallen: Variant = _corpses.get(c.id)
+	if typeof(fallen) != TYPE_OBJECT or not is_instance_valid(fallen):
+		fallen = _fallen_at(c.pos)
+		_corpses[c.id] = fallen
+	if fallen != null:
+		(fallen as Raider).strip_to(c.gear)
+
+
+## The dead man lying nearest a place, if one lies within a few paces that no body has claimed.
+func _fallen_at(at: Vector2) -> Raider:
+	var nearest: Raider = null
+	var best := 3.0
+	for child in get_children():
+		if not (child is Raider) or not (child as Raider).dead or _corpses.values().has(child):
+			continue
+		var p := (child as Raider).global_position
+		var d := Vector2(p.x, p.z).distance_to(at)
+		if d < best:
+			best = d
+			nearest = child
+	return nearest
+
+
 # ------------------------------------------------------------------ co-op (RaidSync)
 
 ## A container changed elsewhere (a guest searched it, or the host told a guest of it).
 func refresh_prop(container_id: String) -> void:
 	var c := raid.container(container_id)
+	_strip_corpse(c)
 	if c and props.has(container_id):
 		(props[container_id] as ContainerProp).refresh(c, wanted)
 

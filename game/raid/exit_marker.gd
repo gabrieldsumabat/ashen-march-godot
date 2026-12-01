@@ -1,10 +1,12 @@
 class_name ExitMarker
 extends Node3D
-## A way out: a post with a lantern, a ring on the ground you stand in to leave, and the exit's
+## A way out: a forged post with an iron lantern hung from its arm, a ring on the ground you stand in to leave, and the exit's
 ## name floating above, all in the colour of its state: green open, amber open at a price, red
 ## closed. You can read your way out of a raid from a distance by colour alone.
 
 const RADIUS := 3.5
+const LANTERN := Vector3(0.7, 2.8, 0)   # where the forged lantern hangs from its post (forge/goods.py lantern_post)
+const POST_AT := Vector3(RADIUS, 0, 0)  # the post stands on the ring, its arm reaching in: the middle is where people come in and stand
 
 var exit_id := ""
 var exit_name := ""
@@ -18,14 +20,17 @@ var _label: Label3D
 func build(def: Dictionary) -> void:
 	exit_id = def.id
 	exit_name = def.name
-	Mats.box(Vector3(0.22, 3.2, 0.22), Color(0.22, 0.16, 0.11), Vector3(0, 1.6, 0), self)
-	Mats.box(Vector3(0.9, 0.12, 0.12), Color(0.22, 0.16, 0.11), Vector3(0.35, 3.05, 0), self)
-	_lantern = Mats.box(Vector3(0.28, 0.36, 0.28), Palette.BAD, Vector3(0.7, 2.8, 0), self)
+	var post := Node3D.new()
+	post.position = POST_AT
+	post.rotation.y = PI
+	add_child(post)
+	post.add_child(ForgedPiece.make(PropPieces.piece("exit", 0)))
+	_lantern = Mats.box(Vector3(0.17, 0.3, 0.17), Palette.BAD, LANTERN, post)   # the light in the lantern's cage
 	_light = OmniLight3D.new()
 	_light.omni_range = 9.0
 	_light.light_energy = 1.6
-	_light.position = Vector3(0.7, 2.6, 0)
-	add_child(_light)
+	_light.position = LANTERN + Vector3(0, -0.3, 0)
+	post.add_child(_light)
 	_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = RADIUS - 0.18

@@ -1,0 +1,153 @@
+extends TestCase
+
+
+## A house 8 m by 6 m in the middle of a 30 m yard, its door 1 m wide in the middle of its front
+## (south) wall, as VillagePlan describes one.
+func _house() -> Dictionary:
+	return {"id": "house", "piece": "house", "at": Vector2.ZERO, "turn": 0.0, "size": Vector2(8, 6), "thick": 0.3,
+		"openings": {"front": [["door", 4.0, 1.0]]}}
+
+
+## The yard with the house's walls drawn on it, and its doorway open.
+func _yard(b: Dictionary) -> NavGrid:
+	var nav := NavGrid.blank(15.0)
+	for run: Array in VillagePlan.wall_runs(b).walls:
+		nav.draw_line(run[0], run[1], 0.5, true)
+	for way: Array in VillagePlan.ways_through(b, 0.9):
+		nav.draw_line(way[0], way[1], 0.2)
+	return nav
+
+
+func _outside() -> Vector2:
+	return Vector2(0, 12)
+
+
+func when_a_house_has_an_open_door_then_it_breaks_no_rule() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	var ground := nav.ground_from(_outside())
+	expect(MapRules.ways_in(nav, ground, b).is_empty())
+	expect(MapRules.rooms(nav, ground, b).is_empty())
+	expect(MapRules.squeezes(nav, ground, nav.ground_from(_outside(), true), b).is_empty())
+
+
+func when_a_barrel_stands_in_the_doorway_then_the_way_in_is_blocked() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	nav.shut_box(Vector2(-0.4, 2.3), Vector2(0.4, 3.7), NavGrid.BODY)
+	var ground := nav.ground_from(_outside())
+	var broken := MapRules.ways_in(nav, ground, b)
+	expect_eq(broken.size(), 1)
+	expect(str(broken[0].text).contains("inside"), str(broken))
+	expect_false(MapRules.rooms(nav, ground, b).is_empty(), "and its whole floor is cut off")
+
+
+func when_a_wall_cuts_a_room_off_then_its_floor_cannot_be_walked_to() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	nav.draw_line(Vector2(-1.5, -3), Vector2(-1.5, 3), 0.4, true)
+	var broken := MapRules.rooms(nav, nav.ground_from(_outside()), b)
+	expect_eq(broken.size(), 1)
+	expect((broken[0].at as Vector2).x < -1.5, "the room to the west: %s" % str(broken[0].at))
+
+
+func when_a_small_gap_behind_a_chest_is_cut_off_then_it_is_not_a_room() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	nav.draw_line(Vector2(-3.4, -1.6), Vector2(-2.6, -1.6), 0.3, true)
+	nav.draw_line(Vector2(-2.6, -1.6), Vector2(-2.6, -2.6), 0.3, true)
+	expect(MapRules.rooms(nav, nav.ground_from(_outside()), b).is_empty())
+
+
+func when_the_only_way_in_is_past_a_bench_then_it_is_a_squeeze() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	for c in nav.draw_line(Vector2(-1.0, 2.2), Vector2(1.0, 2.2), 0.3, true):
+		nav.put(c, false)
+		nav.mark_tight(c)
+	var ground := nav.ground_from(_outside())
+	var easy := nav.ground_from(_outside(), true)
+	expect(MapRules.ways_in(nav, ground, b).is_empty(), "a man can get in")
+	expect_eq(MapRules.squeezes(nav, ground, easy, b).size(), 1, "but only by brushing past")
+
+
+func when_a_chest_stands_by_open_floor_then_it_can_be_searched() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	nav.shut_box(Vector2(2.0, -2.0), Vector2(2.6, -1.4), NavGrid.BODY)
+	expect(MapRules.searchable(nav, nav.ground_from(_outside()), [{"id": "chest", "pos": Vector2(2.3, -1.7)}], [b]).is_empty())
+
+
+func when_a_chest_is_walled_in_then_it_cannot_be_searched() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	nav.draw_line(Vector2(-1.5, -3), Vector2(-1.5, 3), 0.4, true)
+	var broken := MapRules.searchable(nav, nav.ground_from(_outside()), [{"id": "chest", "pos": Vector2(-3.4, 0)}], [b])
+	expect_eq(broken.size(), 1, "the yard is a pace away through the wall, and does not count")
+	if not broken.is_empty():
+		expect(str(broken[0].text).contains("chest"))
+
+
+func when_a_guards_post_is_inside_a_wall_then_it_is_not_open_ground() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	var ground := nav.ground_from(_outside())
+	var places := [{"what": "a guard's post", "at": Vector2(4, 0)}, {"what": "where the roads meet", "at": _outside()}]
+	var broken := MapRules.places_open(nav, ground, places)
+	expect(broken.is_empty(), "a post in the wall has open ground a pace from it: %s" % str(broken))
+	nav.shut_box(Vector2(2, -2), Vector2(6, 2), 0.0)
+	broken = MapRules.places_open(nav, nav.ground_from(_outside()), places)
+	expect_eq(broken.size(), 1, "one in the middle of a block of stone has none")
+
+
+func when_a_floor_is_raised_a_step_then_it_is_a_platform_no_walker_climbs() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	var heights := {}
+	for c in MapRules._floor(nav, b):
+		heights[c] = 0.18 if nav.middle_of(c).x < -1.5 else 0.02
+	var broken := MapRules.platforms(nav, heights, b)
+	expect_eq(broken.size(), 1)
+	expect(str(broken[0].text).contains("0.16"), str(broken[0].text))
+
+
+func when_a_bench_and_a_table_stand_on_a_floor_then_they_are_not_platforms() -> void:
+	var b := _house()
+	var nav := _yard(b)
+	var heights := {}
+	for c in MapRules._floor(nav, b):
+		var at := nav.middle_of(c)
+		heights[c] = 0.02
+		if absf(at.y) < 0.15 and absf(at.x) < 1.5:
+			heights[c] = 0.47
+		if absf(at.y - 1.0) < 0.4 and absf(at.x) < 1.5:
+			heights[c] = 0.8
+	expect(MapRules.platforms(nav, heights, b).is_empty())
+
+
+func when_a_map_is_asked_for_its_places_then_every_way_in_out_and_post_is_among_them() -> void:
+	var places := MapRules.places_of(MapDb.get_map("dunmere"))
+	var whats := places.map(func(p: Dictionary) -> String: return str(p.what))
+	expect(whats.any(func(w: String) -> bool: return w.ends_with("(start)")))
+	expect(whats.any(func(w: String) -> bool: return w.ends_with("(exit)")))
+	expect_has(whats, "the boss's place")
+	expect_has(whats, "a guard's post")
+
+
+func when_dunmere_is_laid_out_then_its_plan_keeps_the_rules_a_plan_can_be_held_to() -> void:
+	var plan := MapDb.village("dunmere")
+	var nav := NavGrid.of_layout(MapDb.layout("dunmere"), NavGrid.CELL, 0.34)
+	for b in plan.buildings:
+		for way: Array in VillagePlan.ways_through(b, 0.9):
+			nav.draw_line(way[0], way[1], 0.2)
+	var ground := nav.ground_from(plan.hub)
+	var broken: Array[Dictionary] = []
+	for b in plan.buildings:
+		broken.append_array(MapRules.ways_in(nav, ground, b))
+		broken.append_array(MapRules.rooms(nav, ground, b))
+	broken.append_array(MapRules.places_open(nav, ground, MapRules.places_of(MapDb.get_map("dunmere"))))
+	var stood := []
+	for c in plan.containers():
+		stood.append({"id": "%s in %s" % [c.kind, c.building], "pos": c.pos})
+	broken.append_array(MapRules.searchable(nav, ground, stood, plan.buildings))
+	expect(broken.is_empty(), "\n".join(broken.map(func(f: Dictionary) -> String: return "%s at %s: %s" % [f.rule, str(f.at), f.text])))

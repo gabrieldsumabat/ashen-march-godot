@@ -42,6 +42,7 @@ ORDER_WHITE = (0.66, 0.64, 0.58)
 ORDER_RED = (0.45, 0.06, 0.05)
 MAMLUK_YELLOW = (0.62, 0.46, 0.13)
 BLACK = (0.03, 0.03, 0.03)
+PALE = (0.74, 0.72, 0.66)   # cloth the game dyes: a sash, a gang's hood (WornDb "dyed")
 
 
 class Smith:
@@ -98,8 +99,14 @@ class Smith:
             return cloth_of(textures.leather_photo, rgb, roughness=0.65)
         if key.startswith("linen_"):
             rgb = {"linen_undyed": UNDYED, "linen_host": HOST_RED, "linen_order": ORDER_WHITE, "linen_mamluk": MAMLUK_YELLOW,
-                   "linen_turban": (0.72, 0.69, 0.6), "linen_shirt": (0.5, 0.46, 0.38)}[key]
+                   "linen_turban": (0.72, 0.69, 0.6), "linen_shirt": (0.5, 0.46, 0.38), "linen_pale": PALE, "linen_wimple": (0.7, 0.66, 0.56), "linen_maud": (0.36, 0.12, 0.09),
+                   "linen_ysolde": (0.07, 0.27, 0.27), "linen_scarf": (0.5, 0.08, 0.07), "linen_saffron": (0.72, 0.5, 0.1),
+                   "linen_rope": (0.4, 0.32, 0.2)}[key]
             return cloth_of(textures.cloth_photo, "rough_linen", rgb, 0.25, roughness=0.95)
+        if key == "wool_habit":
+            return cloth_of(textures.cloth_photo, "caban", (0.12, 0.1, 0.08), 0.3, roughness=0.95)
+        if key == "wood":
+            return cloth_of(textures.leather_photo, (0.3, 0.2, 0.1), roughness=0.8)
         if key == "wool_brown":
             return cloth_of(textures.cloth_photo, "caban", (0.3, 0.24, 0.17), 0.3, roughness=0.95)
         if key == "wool_stripe":
@@ -154,7 +161,10 @@ class Smith:
         """A skirt hung from the trunk's outline. ease: metres off it at a height; folds: how deep."""
         rows = [self.out.ring(z, lambda a, z=z: ease(z) + folds * _fold(a, z), count=count)
                 for z in _steps(top, bottom, 0.03)]
-        return self.loft(name, rows, stuff, hangs=True, stiff=stiff)
+        made = self.loft(name, rows, stuff, hangs=True, stiff=stiff)
+        cloth.thicken(made, 0.004)   # a hem is an edge with cloth behind it
+        cloth.dress(made, self.stuff(stuff)[0])
+        return made
 
     def lathe(self, name, profile, stuff, deep=1.2):
         material, metres = self.stuff(stuff)
@@ -175,7 +185,7 @@ class Smith:
 
     # -------------------------------------------------------------- the head
 
-    def hood(self, stuff, ease=0.017, helmed=False):
+    def hood(self, stuff, ease=0.017, helmed=False, oval=False):
         """A hood from the crown down round the head, beneath the chin (bare, as the whole face is:
         an opening cut in it), widening down the neck into its mantle: the same surface carried on
         all round over the shoulders, the chest and the back, on top of whatever is worn there. To
@@ -203,6 +213,9 @@ class Smith:
 
         def in_the_face(c):
             ahead = math.atan2(-(c.y - axis[1]), c.x - axis[0])   # a quarter turn is straight ahead
+            if oval:   # a wimple frames the face in a curve, where a coif is cut square
+                middle = (chin - 0.012 + top - 0.07) / 2.0
+                return ((c.z - middle) / (top - 0.07 - middle)) ** 2 + ((ahead - math.pi / 2) / 0.86) ** 2 < 1.0
             return chin - 0.012 < c.z < top - 0.078 and abs(ahead - math.pi / 2) < 0.8
 
         if not helmed:
@@ -284,15 +297,16 @@ class Smith:
         shirt = self.shell("mail_shirt", lambda region, c: region in ("torso", "upper_arms") or (region == "neck" and c.z < TABARD_TOP), stand_off, "mail", smooth=3, drape=0.012)
         return [shirt, self.skirt("mail_skirt", 1.1, 0.62, _mail_ease, "mail")]
 
-    def tabard(self, linen):
+    def tabard(self, linen, off=0.021):
         """Cloth laid on mail: above the belt the mail's own shape a little further out, over the
-        shoulders as two straps and open from the armpit up; below it a skirt in folds to the knee."""
+        shoulders as two straps and open from the armpit up; below it a skirt in folds to the knee. off: how far it lies off the
+        skin: 0.021 on mail, more on a thicker coat."""
         upper = cloth.shell(self.man, self.game, "tabard_upper",
                             lambda region, c: (region == "torso" and not (abs(c.x) > 0.165 and c.z > 1.33)) or (region == "neck" and c.z < TABARD_TOP),
-                            0.021, smooth=4)
-        cloth.hang(upper, self.out, 0.021)
+                            off, smooth=4)
+        cloth.hang(upper, self.out, off)
         cloth.flat_uv(upper)
-        rows = [self.out.ring(z, lambda a, z=z: _tabard_stand_off(z) + 0.034 * _fold(a, z), count=96)
+        rows = [self.out.ring(z, lambda a, z=z: _tabard_stand_off(z) + off - 0.021 + 0.034 * _fold(a, z), count=96)
                 for z in _steps(1.075, 0.5, 0.025)]
         lower = cloth.loft("tabard_skirt", rows, closed=True)
         cloth.weights_from_body(lower, self.man, hang=HANG, hang_below=0.93, mid_blend=0.035)
@@ -404,13 +418,13 @@ class Smith:
             parts.append(cop)
         return parts
 
-    def belt(self, stuff="leather_belt", wide=0.03):
-        """A plain belt with its buckle."""
+    def belt(self, stuff="leather_belt", wide=0.03, out=0.0):
+        """A plain belt with its buckle. out: metres further off the body than over a tunic."""
         middle = 1.052
         rows = [self.out.ring(z, extra) for z, extra in
-                ((middle + wide + 0.006, 0.03), (middle + wide, 0.04), (middle - wide, 0.04), (middle - wide - 0.006, 0.03))]
+                ((middle + wide + 0.006, 0.03 + out), (middle + wide, 0.04 + out), (middle - wide, 0.04 + out), (middle - wide - 0.006, 0.03 + out))]
         belt = self.loft("belt", rows, stuff)
-        buckle = self.block("buckle", self.out.ring(middle, 0.043)[AHEAD] + Vector((0, -0.004, 0)), (0.055, 0.012, wide * 2 + 0.02), "steel")
+        buckle = self.block("buckle", self.out.ring(middle, 0.043 + out)[AHEAD] + Vector((0, -0.004, 0)), (0.055, 0.012, wide * 2 + 0.02), "steel")
         return [belt, buckle]
 
     def sword_belt(self):
@@ -542,15 +556,26 @@ def _legging_ease(z):
 
 # ---------------------------------------------------------------------- the head pieces
 
+def _rivets(s, radius, z, count, stuff="black_steel"):
+    """A row of rivet heads round a helm, where its plates are joined."""
+    out = []
+    for k in range(count):
+        a = 2 * math.pi * (k + 0.5) / count
+        at = s.crown + Vector((radius * math.cos(a), radius * 1.2 * math.sin(a), 0.0))
+        at.z = z
+        out.append(s.block("rivet", at, (0.009, 0.009, 0.009), stuff, bone="Head", bevel=0.45))
+    return out
+
+
 def coif_padded(s):
     return s.hood("quilt_linen", ease=0.014)
 
 
 def kettle_coif(s):
     brim = s.top - 0.07   # down to the brow, the eyes clear under it
-    hat = s.lathe("kettle_hat", [(0.19, brim - 0.01), (0.125, brim + 0.006), (0.11, brim + 0.03), (0.104, brim + 0.075),
+    hat = s.lathe("kettle_hat", [(0.186, brim - 0.006), (0.19, brim - 0.012), (0.194, brim - 0.008), (0.191, brim - 0.002), (0.125, brim + 0.006), (0.11, brim + 0.03), (0.104, brim + 0.075),
                                  (0.086, brim + 0.115), (0.05, brim + 0.138), (0.0, brim + 0.144)], "steel")
-    return s.hood("mail") + [hat]
+    return s.hood("mail") + [hat] + _rivets(s, 0.113, brim + 0.024, 10)
 
 
 def nasal_helm(s):
@@ -559,7 +584,7 @@ def nasal_helm(s):
     cap = s.lathe("nasal_cap", [(0.106, rim), (0.108, rim + 0.012), (0.1, rim + 0.06), (0.078, rim + 0.11), (0.04, rim + 0.15), (0.0, rim + 0.165)], "steel")
     band = s.lathe("nasal_band", [(0.111, rim - 0.004), (0.113, rim + 0.01), (0.109, rim + 0.022)], "black_steel")
     nasal = s.block("nasal", Vector((0.0, s.head_y - 0.132, rim - 0.04)), (0.026, 0.01, 0.1), "steel", bone="Head")
-    return s.hood("quilt_linen", ease=0.014) + [cap, band, nasal]
+    return s.hood("quilt_linen", ease=0.014) + [cap, band, nasal] + _rivets(s, 0.1135, rim + 0.009, 8, "steel")
 
 
 def bascinet(s):
@@ -735,14 +760,193 @@ def plate_harness(s):
     return s.mail_shirt() + [s.cuirass()] + s.fauld() + s.pauldrons() + s.arm_harness()
 
 
+def gambeson_order(s):
+    """The Order's gambeson: the quilted coat under their white surcoat."""
+    linen = s.arms("arms_order", ORDER_WHITE, ORDER_WHITE, ORDER_RED, textures.cross(), (0.36, 0.6, 0.64, 0.92))
+    return s.coat("gambeson", "quilt_linen", 0.02, 0.6, _coat_ease(0.03, 0.05), folds=0.012) + s.tabard(linen, off=0.034) + s.belt(out=0.016)
+
+
+def brigandine_order(s):
+    """The Order's brigandine: the riveted coat and mail sleeves under their white surcoat."""
+    linen = s.arms("arms_order", ORDER_WHITE, ORDER_WHITE, ORDER_RED, textures.cross(), (0.36, 0.6, 0.64, 0.92))
+    sleeves = s.shell("mail_sleeves", lambda region, c: region == "upper_arms", 0.012, "mail")
+    return ([sleeves] + s.coat("brigandine", "brigandine", 0.024, 0.8, _coat_ease(0.034, 0.02), sleeves="none", smooth=4)
+            + s.tabard(linen, off=0.038) + s.belt(out=0.02))
+
+
+# ---------------------------------------------------------------------- what marks a man's side
+
+def _round_the_head(s, name, bands, stuff="linen_pale", points=None, thick=0.004):
+    """Cloth wound round the head, moving with it alone. bands: (height, metres off the head)
+    from the top ring down."""
+    axis = (0.0, s.head_y)
+    rows = [cloth.ring_at(s.skull if points is None else points, z, axis, ease) for z, ease in bands]
+    material, metres = s.stuff(stuff)
+    part = cloth.loft(name, rows, closed=True, straight=True)
+    cloth.rigid(part, "Head")
+    cloth.thicken(part, thick)
+    cloth.scale_uv(part, metres)
+    cloth.dress(part, material)
+    return part
+
+
+def _tails(s, name, at, lengths, stuff="linen_pale", bone="Head"):
+    """The two loose ends of a knot, hanging from it."""
+    parts = [s.block(name + "_knot", at, (0.05, 0.035, 0.04), stuff, bone=bone, bevel=0.4)]
+    for k, length in enumerate(lengths):
+        lean = Matrix.Rotation(math.radians(-10 + 22 * k), 3, "Y") @ Matrix.Rotation(math.radians(12), 3, "X")
+        parts.append(s.block(name + "_end", at + Vector((0.012 * (2 * k - 1), 0.012, -length / 2 - 0.01)), (0.034, 0.007, length), stuff, bone=bone, turn=lean))
+    return parts
+
+
+def sash(s):
+    """A sash wound round the waist outside whatever he wears, knotted toward his left hip, its two
+    ends hanging. Pale: the game dyes it his side's colour."""
+    rows = [s.out.ring(z, extra) for z, extra in ((1.118, 0.046), (1.112, 0.055), (1.06, 0.058), (1.008, 0.055), (1.002, 0.046))]
+    band = s.loft("sash", rows, "linen_pale")
+    cloth.thicken(band, 0.004)
+    cloth.dress(band, s.stuff("linen_pale")[0])
+    at = AHEAD + 7
+    knot_at = s.out.ring(1.06, 0.07)[at]
+    turn = Matrix.Rotation(2 * math.pi * (at + 0.5) / 48 - 1.5 * math.pi, 3, "Z")
+    parts = [band, s.block("sash_knot", knot_at, (0.06, 0.03, 0.06), "linen_pale", turn=turn, bevel=0.4)]
+    for k, length in enumerate((0.3, 0.22)):
+        hang = s.out.ring(1.04 - length / 2, 0.072 + 0.01 * k)[at + k]
+        parts.append(s.block("sash_end", hang, (0.05, 0.007, length), "linen_pale", turn=turn))
+    return parts
+
+
+def mark_hood(s):
+    """A gang's hood: cloth over the head and shoulders, the face bare."""
+    return s.hood("linen_pale", ease=0.02)
+
+
+def mark_band(s):
+    """A gang's headband: a strip of cloth round the brow, knotted behind."""
+    brow = s.top - 0.07
+    band = _round_the_head(s, "headband", ((brow + 0.02, 0.01), (brow + 0.015, 0.017), (brow - 0.015, 0.017), (brow - 0.02, 0.01)))
+    back = cloth.ring_at(s.skull, brow, (0.0, s.head_y), 0.03)[BEHIND]
+    return [band] + _tails(s, "headband", back, (0.13, 0.1))
+
+
+def mark_cap(s):
+    """A gang's cap: soft cloth, full and flat on the crown, close round the brow."""
+    axis = (0.0, s.head_y)
+    rim = s.top - 0.06
+    brow = cloth.ring_at(s.skull, rim, axis, 0.016)
+
+    def drawn(share, z):
+        return [Vector((axis[0] + (p.x - axis[0]) * share, axis[1] + (p.y - axis[1]) * share + 0.012 * (1.0 - share), z)) for p in brow]
+
+    material, metres = s.stuff("linen_pale")
+    cap = cloth.loft("cap", [drawn(0.08, s.top + 0.034), drawn(0.6, s.top + 0.034), drawn(1.0, s.top + 0.026), drawn(1.2, s.top + 0.008),
+                             drawn(1.2, rim + 0.03), drawn(1.06, rim + 0.016), brow], closed=True, straight=True)
+    cloth.rigid(cap, "Head")
+    cloth.thicken(cap, 0.004)
+    cloth.scale_uv(cap, metres)
+    cloth.dress(cap, material)
+    return [cap]
+
+
+def mark_scarf(s):
+    """A gang's scarf: cloth tied over the nose and mouth and round the back of the head."""
+    high = s.top - 0.148
+    bands = [(high, 0.006)] + [(z, 0.012) for z in _steps(high - 0.012, s.chin - 0.012, 0.02)] + [(s.chin - 0.03, 0.008)]
+    scarf = _round_the_head(s, "scarf", bands, points=s.jaw)
+    back = cloth.ring_at(s.jaw, high - 0.03, (0.0, s.head_y), 0.026)[BEHIND]
+    return [scarf] + _tails(s, "scarf", back, (0.11, 0.08))
+
+
+def turban(s):
+    """A cloth wound round the brow and over the crown, one end hanging behind."""
+    brow = s.top - 0.07
+    wrap = s.lathe("turban", [(0.104, brow - 0.014), (0.132, brow + 0.0), (0.14, brow + 0.026), (0.128, brow + 0.052), (0.1, brow + 0.058)], "linen_turban")
+    crown = s.lathe("turban_crown", [(0.104, brow + 0.05), (0.094, brow + 0.085), (0.058, brow + 0.108), (0.0, brow + 0.114)], "linen_turban")
+    tail = s.block("turban_tail", Vector((0.05, s.head_y + 0.13, brow - 0.08)), (0.05, 0.008, 0.17), "linen_turban", bone="Head",
+                   turn=Matrix.Rotation(math.radians(10), 3, "X"))
+    return [wrap, crown, tail]
+
+
+def rope_bonds(s):
+    """Rope wound round both wrists."""
+    wrist = abs(s.game.at["hand_l"].x)
+    return [s.shell("bonds", lambda region, c: region in ("forearms", "hands") and wrist - 0.05 < abs(c.x) < wrist + 0.012, 0.008, "linen_rope", smooth=1)]
+
+
+# ---------------------------------------------------------------------- what the traders wear
+
+def _apron(s, stuff, top=1.36, hem=0.8, half=5):
+    """An apron: a panel down the front from the breast to the thigh, tied at the waist."""
+    rows = [s.out.ring(z, 0.034 if z > 1.0 else 0.05 + 0.1 * (1.0 - z), span=(AHEAD - half, AHEAD + half)) for z in _steps(top, hem, 0.04)]
+    material, metres = s.stuff(stuff)
+    panel = cloth.loft("apron", rows, closed=False)
+    cloth.weights_from_body(panel, s.man, hang=HANG, hang_below=0.93, mid_blend=0.035)
+    cloth.thicken(panel, 0.004)
+    cloth.scale_uv(panel, metres)
+    cloth.dress(panel, material)
+    ties = s.loft("apron_ties", [s.out.ring(z, 0.036) for z in (1.075, 1.045)], stuff)
+    return [panel, ties]
+
+
+def wimple(s):
+    """A goodwife's wimple: linen over the head and round the face, down onto the shoulders."""
+    return s.hood("linen_wimple", ease=0.013, oval=True)
+
+
+def headscarf(s):
+    """A pedlar's headscarf: red cloth over the head and shoulders, a saffron band at the brow."""
+    brow = s.top - 0.062
+    band = _round_the_head(s, "scarf_band", ((brow + 0.014, 0.022), (brow + 0.01, 0.027), (brow - 0.01, 0.027), (brow - 0.014, 0.022)), stuff="linen_saffron")
+    return s.hood("linen_scarf", ease=0.015, oval=True) + [band]
+
+
+def gown_maud(s):
+    """A madder-red gown under a linen apron."""
+    return s.coat("gown", "linen_maud", 0.012, 0.3, _coat_ease(0.022, 0.07), folds=0.035, smooth=2) + _apron(s, "linen_wimple")
+
+
+def gown_ysolde(s):
+    """A teal gown, a red sash at the waist."""
+    return s.coat("gown", "linen_ysolde", 0.012, 0.3, _coat_ease(0.022, 0.07), folds=0.035, smooth=2) + s.belt("linen_scarf", wide=0.035)
+
+
+def habit(s):
+    """A monk's habit: dark wool to the ankle, its cowl lying round the neck, a rope at the waist
+    and a wooden cross on the breast."""
+    cowl = s.hood("wool_habit", ease=0.02)[1]
+    chest = s.out.ring(1.3, 0.05)[AHEAD]
+    cross = [s.block("cross_post", chest, (0.016, 0.01, 0.075), "wood", bone=CHEST_BONE),
+             s.block("cross_bar", chest + Vector((0.0, 0.0, 0.016)), (0.05, 0.01, 0.016), "wood", bone=CHEST_BONE)]
+    return s.coat("habit", "wool_habit", 0.014, 0.16, _coat_ease(0.024, 0.06), folds=0.03, smooth=2) + s.belt("linen_rope", wide=0.011) + [cowl] + cross
+
+
+def smith_apron(s):
+    """A smith's shirt with a leather apron over it."""
+    return s.coat("shirt", "linen_shirt", 0.011, 0.66, _coat_ease(0.02, 0.04), folds=0.02, smooth=2) + _apron(s, "leather_jack", top=1.38, hem=0.76)
+
+
 # ---------------------------------------------------------------------- the legs pieces
 
 def trousers_shoes(s):
     return [s.seat("wool_brown")] + s.trouser_legs("wool_brown", _trouser_ease, bottom=0.16) + [s.boots(top=0.2)]   # down into the shoes
 
 
+def _leg_wraps(s, heights=(0.37, 0.42, 0.47, 0.52)):
+    """Strips of cloth wound round each leg above the boot, holding the trouser close."""
+    parts = []
+    for sign in (1.0, -1.0):
+        leg = cloth.points_of(s.man, s.game, ("thighs", "calves"))
+        leg = leg[leg[:, 0] * sign > 0.0]
+        for k, z in enumerate(heights):
+            tilt = 0.012 * (1 if k % 2 else -1)   # each turn crosses the one below
+            rows = [[p + Vector((0.0, 0.0, tilt * math.sin(2 * math.pi * i / 24))) for i, p in enumerate(cloth.ring_at(leg, z + dz, (sign * cloth.LEG_X, cloth.BODY_Y), ease, count=24))]
+                    for dz, ease in ((0.02, 0.028), (0.014, 0.034), (-0.014, 0.034), (-0.02, 0.028))]
+            parts.append(s.loft("leg_wrap", rows, "linen_shirt", straight=True, side="left" if sign > 0 else "right"))
+    return parts
+
+
 def hose_boots(s):
-    return [s.seat("wool_stripe")] + s.trouser_legs("wool_stripe", _trouser_ease) + [s.boots()]
+    return [s.seat("wool_stripe")] + s.trouser_legs("wool_stripe", _trouser_ease) + [s.boots()] + _leg_wraps(s)
 
 
 def padded_chausses(s):
@@ -788,6 +992,21 @@ PIECES = {
     "padded_chausses": ("legs", padded_chausses),
     "mail_chausses": ("legs", mail_chausses),
     "plate_greaves": ("legs", plate_greaves),
+    "gambeson_order": ("body", gambeson_order),
+    "brigandine_order": ("body", brigandine_order),
+    "turban": ("head", turban),
+    "mark_hood": ("head", mark_hood),
+    "mark_band": ("head", mark_band),
+    "mark_cap": ("head", mark_cap),
+    "mark_scarf": ("head", mark_scarf),
+    "wimple": ("head", wimple),
+    "headscarf": ("head", headscarf),
+    "gown_maud": ("body", gown_maud),
+    "gown_ysolde": ("body", gown_ysolde),
+    "habit": ("body", habit),
+    "smith_apron": ("body", smith_apron),
+    "sash": ("sash", sash),
+    "rope_bonds": ("bonds", rope_bonds),
 }
 # The road is on his boots and his hem: (colour, none above, most below, how much).
 DIRT = {"head": None, "body": (MUD, 0.98, 0.52, 0.85), "legs": (MUD, 0.62, 0.05, 0.8)}
@@ -801,7 +1020,7 @@ def main(out_dir, only):
         if only and name not in only:
             continue
         piece = cloth.joined(make(smith), name)
-        cloth.shade(piece, [piece, man], mud=DIRT[slot])
+        cloth.shade(piece, [piece, man], mud=DIRT.get(slot))
         body_forge.skin_to_game(piece, armature)
         print("FORGE %s (%s): %d vertices, %d faces" % (name, slot, len(piece.data.vertices), len(piece.data.polygons)))
         body_forge.export([piece], armature, os.path.join(out_dir, name + ".glb"))

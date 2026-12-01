@@ -60,3 +60,12 @@ func when_he_is_in_mail_and_you_are_light_then_you_run_him_down() -> void:
 
 func when_his_kind_is_nimble_then_he_is_no_fleeter_than_you() -> void:
 	expect_near(Burden.top_speed(Player.RUN, 1.15, 0.0), Burden.top_speed(Player.RUN, 1.0, 0.0), 0.001)
+
+
+func when_a_man_fights_in_a_gambeson_with_a_shield_then_his_footwork_is_slower_than_your_walk() -> void:
+	expect(Burden.fight_speed(3.0, 1.08, 9.0) < 3.0)
+	expect(Burden.fight_speed(3.0, 1.08, 9.0) < Burden.fight_speed(3.0, 1.08, 2.0), "and slower than a man's in his shirt")
+
+
+func when_a_nimble_man_fights_in_his_shirt_then_his_footwork_is_barely_brisker_than_your_walk() -> void:
+	expect(Burden.fight_speed(3.0, 1.3, 0.0) <= 3.0 * Burden.FIGHT_BRISK + 0.001)

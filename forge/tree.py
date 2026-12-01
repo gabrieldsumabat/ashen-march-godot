@@ -169,6 +169,9 @@ class Broadleaf:
     depth = 3             # limbs upon limbs
     wood = "bark"
     leaf = "leaf"         # or None: bare
+    leaf_size = 1.0       # its sprays, against an oak's seen close
+    sprays = 3            # how many at each twig's end
+    sides = (8, 6, 4)     # how round the trunk, a bough and a twig are
     seed = 1
 
 
@@ -183,17 +186,17 @@ def broadleaf(c, g):
             end = at + way * long / steps
             r0 = thick * (1.0 - 0.45 * step / steps)
             r1 = thick * (1.0 - 0.45 * (step + 1) / steps)
-            g.limb(c.wood, at, end, r0, r1, 8 if depth == 0 else 6 if depth == 1 else 4)
+            g.limb(c.wood, at, end, r0, r1, c.sides[min(depth, 2)])
             at = end
             share = (step + 1) / steps
             if depth < c.depth and share > (0.45 if depth == 0 else 0.3):
                 for _ in range(2 if depth == 0 or step == steps - 1 else 1):
                     grow(at, _aside(way, c.spread * rng.uniform(0.7, 1.15), rng.uniform(0, math.tau)), long * c.reach * rng.uniform(0.8, 1.1), r1 * 0.62, depth + 1)
             if c.leaf and depth >= c.depth - 1 and share > 0.3:
-                for _ in range(3 if depth == c.depth else 1):
-                    size = rng.uniform(0.55, 0.85)
+                for _ in range(c.sprays if depth == c.depth else 1):
+                    size = rng.uniform(0.55, 0.85) * c.leaf_size
                     turn = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(-1.1, 1.1), 3, "X")
-                    g.card(c.leaf, at + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(-0.1, 0.35))), turn @ Vector((size, 0, 0)), turn @ Vector((0, 0, size)))
+                    g.card(c.leaf, at + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(-0.1, 0.35))) * c.leaf_size, turn @ Vector((size, 0, 0)), turn @ Vector((0, 0, size)))
 
     grow(Vector((0, 0, -0.1)), Vector((0, 0, 1)), c.height, c.girth, 0)
     for k in range(5):   # the roots spreading at the foot
@@ -253,6 +256,11 @@ TREES = {
     "charred_b": (broadleaf, _kind(Broadleaf, seed=53, leaf=None, wood="char", height=3.6, depth=2, reach=0.6)),
     "fir_a": (fir, _kind(Fir, seed=61)),
     "fir_b": (fir, _kind(Fir, seed=67, height=8.0, girth=0.16)),
+    # the same trees for the forest beyond a map's edge, seen from far off and in their thousands: fewer limbs, larger sprays
+    "oak_far": (broadleaf, _kind(Broadleaf, seed=71, depth=2, leaf_size=2.3, sprays=4, sides=(6, 4, 3))),
+    "oak_far_b": (broadleaf, _kind(Broadleaf, seed=73, height=5.4, girth=0.32, spread=0.85, depth=2, leaf_size=2.3, sprays=4, sides=(6, 4, 3))),
+    "ash_far": (broadleaf, _kind(Broadleaf, seed=79, height=6.2, girth=0.2, spread=0.6, reach=0.66, leaf="leaf_turned", depth=2, leaf_size=2.1, sprays=4, sides=(6, 4, 3))),
+    "dead_far": (broadleaf, _kind(Broadleaf, seed=83, leaf=None, height=5.0, spread=0.8, depth=2, sides=(6, 4, 3))),
 }
 
 

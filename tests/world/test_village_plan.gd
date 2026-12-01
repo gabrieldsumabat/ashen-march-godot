@@ -78,3 +78,22 @@ func when_a_fence_comes_to_a_road_then_a_way_through_is_left() -> void:
 func when_a_thing_is_set_down_then_it_stands_clear_of_every_building() -> void:
 	var plan := VillagePlan.load_plan("dunmere")
 	expect_eq(plan.props().size(), plan.set_down.size(), "nothing was set down inside a house")
+
+
+func when_scrub_is_scattered_then_none_lies_where_people_come_in_or_go_out() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	expect(plan.scrub().size() > 20, "stones and shrubs about the village")
+	for thing in plan.scrub():
+		for name: String in plan.places:
+			var clear := VillagePlan.WAY_CLEAR + (VillagePlan.STONES_REACH if str(thing.model).begins_with("rock") else 0.0)
+			expect(thing.at.distance_to(plan.places[name]) >= clear, "%s by %s" % [thing.model, name])
+
+
+func when_a_building_has_a_door_then_the_way_through_it_runs_from_outside_to_inside() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	var hall := plan.building("hall")
+	var ways := VillagePlan.ways_through(hall)
+	expect_eq(ways.size(), VillagePlan.wall_runs(hall).ways.size(), "one for each way in")
+	for way: Array in ways:
+		var inside := VillagePlan.footprint(hall)
+		expect(Geometry2D.is_point_in_polygon(way[0], inside) != Geometry2D.is_point_in_polygon(way[1], inside), "one end in, one end out: %s" % str(way))

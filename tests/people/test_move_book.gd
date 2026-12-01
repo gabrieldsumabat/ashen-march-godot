@@ -119,3 +119,76 @@ func when_a_man_falls_then_he_drops_faster_and_faster_until_he_lands() -> void:
 			before = now
 		for i in range(1, drops.size()):
 			expect(drops[i] > drops[i - 1] * 0.8, "%s frame %d: he drops %.1f cm after %.1f" % [move, i + 1, drops[i] * 100.0, drops[i - 1] * 100.0])
+
+
+func when_a_set_of_moves_is_given_to_a_fighter_then_every_move_it_names_is_in_the_book() -> void:
+	var known := MoveBook.names()
+	for set_name: String in Raider.FORGED:
+		var moves: Dictionary = Raider.FORGED[set_name]
+		var named: Array = [moves.idle, moves.guard, moves.shield_guard, moves.hit, moves.hit_head] + (moves.light as Array) + (moves.heavy as Array)
+		var gait := "fm/%s_" % moves.get("gait", set_name)
+		for going: String in ["walk", "run", "back", "strafe_l", "strafe_r", "fall_back", "fall_front", "rise"]:
+			named.append(gait + going)
+		for move: String in named:
+			expect(known.has(move.trim_prefix("fm/")), "%s: %s" % [set_name, move])
+
+
+func when_a_spear_is_thrust_then_its_point_is_driven_forward_along_its_own_line() -> void:
+	var rig := PoseRig.new()
+	for move: String in ["spear_thrust_high", "spear_thrust_low", "spear_thrust_heavy"]:
+		var drawn := _spear(rig, move, MoveBook.top_of(move))
+		var landed := _spear(rig, move, MoveBook.lands_at(move))
+		var driven: Vector3 = landed.origin - drawn.origin
+		expect(driven.z > 0.5, "%s: the hand goes %.2f m forward" % [move, driven.z])
+		expect(rad_to_deg(driven.angle_to(landed.basis.y)) < 30.0, "%s: driven %.0f degrees off its own line" % [move, rad_to_deg(driven.angle_to(landed.basis.y))])
+		expect(landed.basis.y.z > 0.9, "%s: the point is at the foe" % move)
+
+
+func when_a_spear_is_driven_hard_then_it_goes_further_than_a_quick_thrust() -> void:
+	var rig := PoseRig.new()
+	var quick := _spear(rig, "spear_thrust_high", MoveBook.lands_at("spear_thrust_high")).origin.z - _spear(rig, "spear_thrust_high", MoveBook.top_of("spear_thrust_high")).origin.z
+	var hard := _spear(rig, "spear_thrust_heavy", MoveBook.lands_at("spear_thrust_heavy")).origin.z - _spear(rig, "spear_thrust_heavy", MoveBook.top_of("spear_thrust_heavy")).origin.z
+	expect(hard > quick + 0.1, "hard %.2f m, quick %.2f m" % [hard, quick])
+
+
+func when_a_man_is_knocked_down_then_he_gets_up_from_his_back_into_his_own_stance() -> void:
+	for set_name: String in ["sword", "long", "pole", "spear"]:
+		var rise := set_name + "_rise"
+		expect_near(MoveBook.length(rise), MoveBook.RISE, 0.001)
+		expect((MoveBook.controls_at(rise, 0.0).hips as Vector3).y < -0.8, "%s begins on the ground" % rise)
+		expect_eq(MoveBook.move_of(rise).ends, set_name)
+		var before := (MoveBook.controls_at(rise, 0.0).hips as Vector3).y
+		for f in range(1, int(MoveBook.RISE * MoveBook.FPS) + 1):
+			var now := (MoveBook.controls_at(rise, f / MoveBook.FPS).hips as Vector3).y
+			expect(now > before - 0.01, "%s frame %d: he sinks again" % [rise, f])
+			before = now
+
+
+func when_a_captive_kneels_then_his_wrists_are_together_before_him_and_his_knees_are_on_the_ground() -> void:
+	var rig := PoseRig.new()
+	var pose := rig.solve(MoveBook.controls_at("ease_kneel", 0.0))
+	var wrists := pose[rig.bone("hand_l")].origin.distance_to(pose[rig.bone("hand_r")].origin)
+	expect(wrists < 0.14, "the wrists are %.2f m apart" % wrists)
+	for side: String in ["l", "r"]:
+		expect(pose[rig.bone("calf_" + side)].origin.y < 0.12, "the %s knee is %.2f m up" % [side, pose[rig.bone("calf_" + side)].origin.y])
+	expect_eq(MoveBook.move_of("ease_rise").ends, "ease")
+
+
+func when_people_stand_about_then_each_way_of_standing_is_a_slow_loop() -> void:
+	for move: String in ["ease_stand", "ease_fold", "ease_belt", "ease_show", "ease_kneel"]:
+		var m := MoveBook.move_of(move)
+		expect(bool(m.get("loop", false)), move)
+		expect(float(m.length) >= 3.0, "%s lasts %.1f s" % [move, float(m.length)])
+
+
+## Where the spear is at a time in a move: its grip, and its blade along +Y.
+func _spear(rig: PoseRig, move: String, t: float) -> Transform3D:
+	var hand := rig.solve(MoveBook.controls_at(move, t))[rig.bone("hand_r")]
+	return Transform3D(hand.basis * PoseRig.SEAT, hand * PoseRig.SEAT_AT)
+
+
+func when_a_move_is_not_a_blow_then_it_has_no_strike_for_a_swing_to_wait_on() -> void:
+	for move: String in ["sword_walk", "sword_guard", "hit_body", "pole_parry", "spear_rise"]:
+		expect_false(MoveBook.move_of(move).has("strike"), move)
+	for move: String in ["sword_cut_high", "long_cut_side", "pole_thrust", "spear_thrust_heavy", "sword_lunge"]:
+		expect(MoveBook.move_of(move).has("strike"), move)
