@@ -8,7 +8,7 @@ extends Fighter
 ##   Recovery can be cancelled into guard or a dodge; the next chain blow can start during it. A
 ##   guard held through a blow comes up as the blow is spent.
 ##   Space: dodge sideways/back when moving that way (chained dodges get shorter), otherwise jump.
-##   Shift (held): sprint. Ctrl: crouch. Q: last weapon. F1-F4: test weapons. Breath: swings, blocks
+##   Shift (held): sprint. Ctrl: crouch. Q: torch. F5: last weapon. F1-F4: test weapons. Breath: swings, blocks
 ##   and pushes spend it (GuardRules).
 
 signal shield_split   # your shield split on a blow: the raid takes it out of your kit
@@ -55,6 +55,9 @@ const STRIKE_WEIGHT := 0.9    # the cut itself is quick
 const RECOVER_WEIGHT := 1.5   # and it takes a moment to bring the weight back under control
 
 # the weapon in your hands, in view (ViewModel: where it is held and how it moves is ViewMoves)
+const TORCH_UP := 4.5         # a torch comes up in a little under a quarter of a second
+const TORCH_DOWN := 9.0       # and is out of the way of a blow or a guard in half that
+const TORCH_SEEN := 1.5       # how much further off you are seen with a torch held up
 const SHIELD_PUNCH := 0.14    # metres your shield goes out to meet a blow in a parry
 const SHIELD_KNOCK := 0.07    # metres a blow knocks it back toward you
 const SETTLE_TIME := 0.12
@@ -78,8 +81,10 @@ var free_kg := 0.0              # load your strength makes nothing of
 var full_breath := GuardRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
 var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): it slows you (Burden)
 var weapon_item: Item = null  # the weapon you carry; its stats scale the rig's blows
+var torch_out := false          # you have your torch out (Q): it is held up whenever your left hand is free for it
+var torch_raised := 0.0         # how far up it is, 0 (away) to 1 (held up)
 var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
-var arena_controls := true   # F1-F4, Q and F9 restart: the combat test's keys, off in a raid
+var arena_controls := true   # F1-F5 and F9 restart: the combat test's keys, off in a raid
 var frozen := false          # a window is open: no looking, moving or fighting
 var busy := false            # binding a wound or eating: no blows, no guard
 var bot := false             # the arena's bot plays you
@@ -279,7 +284,30 @@ func cheats_death() -> bool:
 
 
 func seen_mult() -> float:
-	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0)
+	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0) * lerpf(1.0, TORCH_SEEN, torch_raised)
+
+
+## Takes your torch out, or puts it away (Q). Out, it is held up in your left hand whenever that
+## hand is free: always beside a weapon held in one hand, and at the ready with a weapon held in
+## two or with a shield, coming down for a blow or a guard and up again after.
+func toggle_torch() -> void:
+	torch_out = not torch_out
+
+
+func _torch_wanted() -> bool:
+	if not torch_out or dead:
+		return false
+	if hold == ViewHold.ONE_HAND and shield_on_arm == null:
+		return true
+	return phase == Phase.READY and not guard_up and guard_blend < 0.05
+
+
+## Brings the torch up or down a step, taking it into the hand as it starts up and giving the
+## hand back as it comes to rest.
+func _carry_torch(dt: float) -> void:
+	var wanted := _torch_wanted()
+	torch_raised = move_toward(torch_raised, 1.0 if wanted else 0.0, dt * (TORCH_UP if wanted else TORCH_DOWN))
+	view.light_torch(torch_raised > 0.0)
 
 
 func is_crouched() -> bool:
@@ -384,6 +412,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		release_attack()
 	elif e.is_action_pressed("guard"):
 		cancel_into_guard()
+	elif e.is_action_pressed("torch"):
+		toggle_torch()
 	elif arena_controls and e.is_action_pressed("swap_last") and phase == Phase.READY and last_weapon != "":
 		equip(last_weapon)
 	elif arena_controls and phase == Phase.READY and _weapon_key(e) != "":
@@ -1012,6 +1042,7 @@ func _swing(dt: float) -> void:
 	_shield_punch = move_toward(_shield_punch, 0.0, dt * 5.0)
 	_shield_knock = move_toward(_shield_knock, 0.0, dt * 6.0)
 	var u := clampf(phase_t / phase_len, 0.0, 1.0)
+	_carry_torch(dt)
 	if phase != Phase.READY:
 		guard_blend = 0.0   # the guard eases up again from wherever the hands are, never snaps
 	match phase:
@@ -1211,7 +1242,9 @@ func _apply_pose(to: Dictionary) -> void:
 	var turn := Basis.IDENTITY.rotated(Vector3.FORWARD, -jolt.x * 2.0).rotated(Vector3.RIGHT, jolt.z * 1.5).orthonormalized()
 	var about_grip := Transform3D(Basis.IDENTITY, grip + bob + jolt) * Transform3D(turn, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -grip)
 	var size := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
-	view.pose(ViewMoves.nudged(to, about_grip), _shield_place(), size.x / maxf(size.y, 1.0))
+	var torch_place := ViewMoves.torch(torch_raised)
+	torch_place.origin += bob * 1.4
+	view.pose(ViewMoves.nudged(to, about_grip), _shield_place(), size.x / maxf(size.y, 1.0), torch_place, torch_raised, cam.fov)
 
 
 ## Ease out with an overshoot of strength s (0 = none): goes a little past 1 and settles.

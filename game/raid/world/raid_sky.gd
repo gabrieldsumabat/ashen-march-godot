@@ -1,15 +1,23 @@
 class_name RaidSky
 extends Node
-## The raid's sky, sun and air, moved through the raid as the light fails (RaidState.sky): day
-## until halfway, dusk by two-thirds, near-night at the end, dimmed and fogged by the day's weather.
-## The sun stands in the south-west, as in the browser version, so the faces you see coming in from
-## the south are lit.
+## The raid's sky and air, moved through the raid as the light fails (RaidState.sky). You go up at
+## dusk to scavenge, so a raid begins in the blue hour, the sun already down: cold blue shadow
+## everywhere, a last glow along the horizon, and fires and lit doorways the things you steer by.
+## From there it falls to night, the weather dimming and fogging it. The user chose this of four
+## looks shown (2026-12-01): "more shadowy and dark to represent the theme of the player going up
+## at dusk to scavenge".
+##
+## The one light in the sky is what is left of it after sunset and then the moon, high in the
+## south-west so the faces you see coming in from the south are lit. The shadows are filled with
+## shade (a colour of their own), not with the sky's own light: a sky this dark lights nothing.
+## flames: how much brighter a fire burns to the eye as the dark comes down.
 
 const SUN_YAW := -59.0
 const SKY := {
-	"day": {"top": Color(0.3, 0.4, 0.52), "horizon": Color(0.6, 0.63, 0.62), "sun": Color(1.0, 0.9, 0.76), "energy": 1.05, "pitch": -30.0, "fog": 0.009, "ambient": 0.5},
-	"dusk": {"top": Color(0.2, 0.25, 0.38), "horizon": Color(0.95, 0.6, 0.38), "sun": Color(1.0, 0.66, 0.4), "energy": 1.5, "pitch": -11.0, "fog": 0.022, "ambient": 0.45},
-	"night": {"top": Color(0.03, 0.04, 0.07), "horizon": Color(0.12, 0.1, 0.14), "sun": Color(0.55, 0.65, 0.95), "energy": 0.2, "pitch": -30.0, "fog": 0.03, "ambient": 0.22},
+	"dusk": {"top": Color(0.06, 0.09, 0.18), "horizon": Color(0.4, 0.32, 0.36), "haze": Color(0.14, 0.16, 0.22), "sun": Color(0.55, 0.62, 0.85), "energy": 0.8, "pitch": -30.0,
+		"fog": 0.012, "shade": Color(0.22, 0.28, 0.45), "ambient": 0.9, "exposure": 1.25, "saturation": 0.8, "contrast": 1.1, "flames": 1.6},
+	"night": {"top": Color(0.012, 0.018, 0.045), "horizon": Color(0.07, 0.075, 0.12), "haze": Color(0.045, 0.055, 0.085), "sun": Color(0.5, 0.6, 0.9), "energy": 0.3, "pitch": -42.0,
+		"fog": 0.016, "shade": Color(0.15, 0.2, 0.37), "ambient": 0.4, "exposure": 1.2, "saturation": 0.7, "contrast": 1.12, "flames": 2.0},
 }
 
 var env: Environment
@@ -30,14 +38,13 @@ static func build(parent: Node3D, weather_kind: String) -> RaidSky:
 	s.env = Environment.new()
 	s.env.background_mode = Environment.BG_SKY
 	s.env.sky = sky
-	s.env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	s.env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	s.env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	s.env.tonemap_exposure = 1.35
 	s.env.glow_enabled = true
 	s.env.glow_intensity = 0.7
 	s.env.glow_bloom = 0.08
 	s.env.ssao_enabled = true
-	s.env.ssao_intensity = 1.2
+	s.env.ssao_intensity = 2.2
 	s.env.volumetric_fog_enabled = true
 	s.env.volumetric_fog_albedo = Color(0.5, 0.54, 0.54)
 	s.env.volumetric_fog_anisotropy = 0.7
@@ -47,8 +54,6 @@ static func build(parent: Node3D, weather_kind: String) -> RaidSky:
 	s.env.fog_aerial_perspective = 0.6
 	s.env.fog_sky_affect = 0.3
 	s.env.adjustment_enabled = true
-	s.env.adjustment_saturation = 0.85
-	s.env.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = s.env
 	parent.add_child(we)
@@ -61,8 +66,8 @@ static func build(parent: Node3D, weather_kind: String) -> RaidSky:
 	return s
 
 
-## Sets the sky for this moment of the raid (RaidState.sky). Returns the horizon's colour, which the
-## world's distant ground fades into.
+## Sets the sky for this moment of the raid (RaidState.sky). Returns the colour of the haze, which
+## the world's distant ground fades into.
 func apply(at: Dictionary) -> Color:
 	var a: Dictionary = SKY[at.from]
 	var b: Dictionary = SKY[at.to]
@@ -77,6 +82,11 @@ func apply(at: Dictionary) -> Color:
 	sun.light_energy = lerpf(a.energy, b.energy, t) * float(wx.sun)
 	sun.rotation_degrees.x = lerpf(a.pitch, b.pitch, t)
 	env.volumetric_fog_density = lerpf(a.fog, b.fog, t) * float(wx.fog)
-	env.ambient_light_energy = lerpf(a.ambient, b.ambient, t) * float(wx.sky_light)
-	env.fog_light_color = sky_mat.sky_horizon_color
-	return sky_mat.sky_horizon_color
+	env.ambient_light_color = (a.shade as Color).lerp(b.shade, t)
+	env.ambient_light_energy = lerpf(a.ambient, b.ambient, t)
+	env.tonemap_exposure = lerpf(a.exposure, b.exposure, t)
+	env.adjustment_saturation = lerpf(a.saturation, b.saturation, t)
+	env.adjustment_contrast = lerpf(a.contrast, b.contrast, t)
+	env.fog_light_color = (a.haze as Color).lerp(b.haze, t)
+	Flame.in_the_dark = lerpf(a.flames, b.flames, t)
+	return env.fog_light_color

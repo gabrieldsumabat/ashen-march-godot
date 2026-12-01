@@ -108,6 +108,9 @@ func spawn(b: Warband) -> void:
 		r.noticed.connect(_on_noticed.bind(b.id))
 		r.provoked.connect(_on_provoked.bind(b.id))
 		list.append(r)
+	var spare: Array = list.map(func(man: Variant) -> bool: return man != null and (man as Raider).free_hand())
+	for i in TorchBearers.pick(spare):
+		(list[i] as Raider).carry_torch()
 	bodies[b.id] = list
 	spawned.emit(b)
 

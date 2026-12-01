@@ -259,6 +259,7 @@ func _spawn_player() -> void:
 		player.global_position = ground(_test_at.x, _test_at.y) + Vector3(0, 0.2, 0)
 		player.yaw = deg_to_rad(_test_face)
 	player.bot = _test_still
+	player.torch_out = Args.has("--torch")
 
 
 func _opening_lines() -> void:

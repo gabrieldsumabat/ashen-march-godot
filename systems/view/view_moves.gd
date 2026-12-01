@@ -177,6 +177,12 @@ const SHIELD := {
 	"raised": {"grip": Vector3(-0.29, -0.235, -0.48), "face": Vector3(-0.15, -0.6, -0.8), "up": Vector3(0.45, 1.0, 0.0)},
 }
 const RIM_OVER := 0.45   # metres a raised shield's top may stand above where its grip is held
+## A torch in the left hand. Only the torch is drawn: the fist that holds it is under the view,
+## and the torch stands up from the bottom of the screen on the left to end at the middle of its
+## height, so that it lights what is ahead without standing in front of it (the user, 2026-12-01:
+## "just draw the torch and no hand? The torch can extend upwards into the middle of the screen").
+## low: where it comes up from and goes down to. shaft: the way it stands.
+const TORCH := {"low": Vector3(-0.3, -1.0, -0.36), "raised": Vector3(-0.3, -0.42, -0.5), "shaft": Vector3(0.0, 0.95, -0.31)}
 const WHIP := 0.45       # how far the blade lags the hand early in a cut, then whips through (Stroke)
 
 static var _arms := {}
@@ -214,6 +220,15 @@ static func shield(raised: float, above: float) -> Transform3D:
 	var low := _shield_at(SHIELD.low, above)
 	var high := _shield_at(SHIELD.raised, above)
 	return Transform3D(Basis(low.basis.get_rotation_quaternion().slerp(high.basis.get_rotation_quaternion(), raised)), low.origin.lerp(high.origin, raised))
+
+
+## Where a torch is: under the view (raised 0) to held up (1), its grip at the frame's origin and
+## its shaft up the frame's +y.
+static func torch(raised: float) -> Transform3D:
+	var up := (TORCH.shaft as Vector3).normalized()
+	var across := up.cross(Vector3.BACK).normalized()
+	var eased := raised * raised * (3.0 - 2.0 * raised)
+	return Transform3D(Basis(across, up, across.cross(up)), (TORCH.low as Vector3).lerp(TORCH.raised, eased))
 
 
 ## The way the blade is travelling at one key of a cut: from where it pointed before to where it

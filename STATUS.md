@@ -192,11 +192,10 @@ The pieces added on 2026-12-01 await review ([docs/wardrobe-review.md](docs/ward
   - A man chasing someone who backs away winds up on the run, sliding in his swing's pose:
     there is no running-attack move yet.
   - The walk grid takes about 0.8 s to draw, two frames into a raid.
-  - `sh tools/check_map.sh dunmere` (the rules every map must keep, `MapRules`) finds one thing
-    still broken: the chapel's altar step is 0.16 m high, which no walker climbs (nor you,
-    without a jump). Men go round it. It wants lowering under 0.1 m in `forge/house.py` and the
-    chapel forging again. The mill's and the chapel's containers were moved in the village's
-    json to pass the other rules.
+  - `sh tools/check_map.sh dunmere` (the rules every map must keep, `MapRules`) finds nothing
+    broken. To get there the chapel's altar step was lowered from 0.16 m to 0.08 m
+    (`forge/house.py` `ALTAR_STEP`, the chapel forged again), the altar that can be searched set
+    back from the step's edge, and the mill's containers moved along its free wall.
   - Cost, headless, by the clock: a quiet raid is 2.8 ms a frame all told (the men's own
     thinking and walking 0.8 ms, finding ways 0.08 ms); nine men fighting you in the hall
     6.2 ms (3.1 ms and 0.11 ms). Godot's own "physics process" monitor reads many times that in

@@ -103,6 +103,12 @@ func to_world(tile_units: Vector2) -> Vector2:
 	return Vector2((tile_units.x - width * 0.5) * tile, (tile_units.y - height * 0.5) * tile)
 
 
+## World metres to tile units, by the layout's own tile: where a place falls on a picture of the
+## grid drawn a tile to a unit (the map on M).
+func to_tile_units(place: Vector2) -> Vector2:
+	return place / tile + Vector2(width, height) * 0.5
+
+
 func tile_centre(t: Vector2i) -> Vector2:
 	return to_world(Vector2(t.x + 0.5, t.y + 0.5))
 

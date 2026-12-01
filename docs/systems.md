@@ -260,6 +260,34 @@ another, or he is the last); hold stands off at 6.5 m and closes 0.45 m a second
 reach; past four men the rest wait out of it (but for a rush). The parts are dealt afresh each
 second. Two or three may swing at once, by tactic.
 
+**The light** (`RaidState.sky`, `RaidSky`, decided 2026-12-01): you go up at dusk to scavenge, so a raid
+begins in the blue hour with the sun already down: cold blue shade, a last glow on the horizon, and
+fires and lit doorways the things you steer by. That holds for the first 30% of the raid, then night
+comes on steadily and has fallen by 90%. The user chose it from four looks shown (last light, sun
+gone, ashen, ember): "I like B the most. Can do start at B". Shadows are filled with a shade colour
+set for each stage, not by the sky, which is too dark to light anything; fires burn brighter to the
+eye as the dark comes down (`Flame.in_the_dark`). The rules that turn at dusk (`is_dusk`, `darkness`:
+the Drovers' Gate, bolder enemies, shorter sight) keep their own times.
+
+**Finding your way in the dark** (decided 2026-12-01; the user: "add labels to the map ... make the map feel
+more alive with some of the bandits carrying torches to cast shadows and road signs. The player can also
+raise their torch with the q button"):
+
+- **The map** (M) places you and every way out by the layout's own tile (`TileLayout.to_tile_units`: a
+  village's grid is half-metre tiles, not the old 2 m), and names each part of the village (`VillagePlan.zones`).
+- **Signposts** (`RoadSigns`, `SignPost`): one stands beside every place where roads meet inside the village,
+  with a board along each road that leaves it naming where that road leads: a way out, or a part of the
+  village. A road that only runs on into another is followed to where that one leads. Dunmere has seven.
+  The lettering is lit like everything else, so at night you read a sign by torchlight.
+- **Torch-bearers** (`TorchBearers`, `TorchArm`, `Torch`): one man of every party carries a lit torch, and a
+  party of five or more a second, if it has a man with a hand to spare (a one-handed weapon and no
+  shield). His left arm is brought up after his move has posed him, so he fights with it in his hand. The
+  torch casts shadows for an eye within 30 m of it and goes out when he dies.
+- **Your torch** (Q, `Player.toggle_torch`): out, it is held up on your left whenever that hand is free (only the  torch is drawn, standing up from the bottom of the screen to the middle of its height; the arm is not):
+  always beside a one-handed weapon, and at the ready with a two-handed weapon or a shield, coming down for
+  a blow or a guard and up again after. Held up, you are seen half as far again (`Player.TORCH_SEEN`). The
+  arena's "last weapon" test key moved from Q to F5. Not done: other players in co-op do not see your torch.
+
 **Told before it falls** (`SwingTell`, decided 2026-12-01): a blow with a greatsword or a polearm
 is gathered up to the top of a wide wind-up (0.4 s light, 0.5 heavy), hangs there (0.12, 0.2 s) and
 falls in 0.16 s; the gathering and hanging together last 0.5 to 0.75 s whatever the man's pace. The
@@ -410,16 +438,16 @@ it to build the other maps": what was found wrong in Dunmere is now a rule held 
 so the next one is put right in its data or its forged pieces, not patched in the game.
 `sh tools/check_map.sh <map id>` stands the map up as a raid does (the same scene with
 `--rules`), draws its walk grid from what really stands there, prints every `RULE` broken with
-where, and leaves with 1 if any is.
+where, and leaves with 1 if any is. Dunmere breaks none.
 
 | Rule | What it holds | What broke it in Dunmere | Where it is put right |
 |---|---|---|---|
 | `ways_in` | Every way into every building can be walked through, from the ground outside to the floor inside | A barrel behind the hall's door | The village's json (`containers`, `set_down`), or the piece's furnishing in `forge/house.py` |
 | `rooms` | No part of a floor of 4 m² or more is cut off | Four containers and a forged store's goods in the little mill | The same |
 | `squeezes` | No building is entered only by brushing past something (a doorway itself is never a squeeze) | The mill, past a chest by its door | The same |
-| `searchable` | Everything that can be searched can be come up to within 1.6 m, from its own side of the wall | The chapel's chest and desk on its altar step; the mill's sack | The container's `spot` in the json |
+| `searchable` | Everything that can be searched can be come up to within 1.6 m, from its own side of the wall | The chapel's chest and desk on its altar step, and its altar across the way up to the step; the mill's sack | The container's `spot` in the json |
 | `places` | Every way in and out, the boss's place, each captive, guard post, patrol turning point and where the roads meet has open ground within 1 m | Nothing | The village's `places` and `posts` |
-| `platforms` | No floor is raised a step of 0.1 to 0.6 m that no walker climbs | The chapel's altar step, 0.16 m (**still broken**: it wants lowering to under 0.1 m in `forge/house.py` `_church`, and the chapel forged again) | The forge |
+| `platforms` | No floor is raised a step of 0.1 to 0.6 m that no walker climbs | The chapel's altar step, 0.16 m: now 0.08 m (`forge/house.py` `ALTAR_STEP`) | The forge |
 
 Rules kept as a map is built, for every map, with no check needed:
 

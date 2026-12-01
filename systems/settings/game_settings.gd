@@ -43,6 +43,7 @@ const BINDINGS := [
 	["map", "Map", [KEY_M]],
 	["ways_out", "Ways out", [KEY_O]],
 	["treat", "Treat your worst hurt", [KEY_H]],
+	["torch", "Torch out or away", [KEY_Q]],
 	["quick_1", "Bandage", [KEY_1]],
 	["quick_2", "Ligature", [KEY_2]],
 	["quick_3", "Salve or poultice", [KEY_3]],

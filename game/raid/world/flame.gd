@@ -2,13 +2,23 @@ class_name Flame
 extends Node3D
 ## A fire's flame: two crossed cards of moving light and a flickering warm light.
 
+static var in_the_dark := 1.0   # how much brighter every fire burns to the eye as the light fails (RaidSky)
+
+var dim := 1.0   # how far it is let burn, 0 to 1: a torch coming up or going down
+
 var _light: OmniLight3D
 var _base_energy := 1.0
 var _phase := randf() * 9.0
 
 
+## A fire of a size, at a place in the world.
 func setup(at: Vector3, size: float) -> void:
 	global_position = at
+	build(size)
+
+
+## The flame and its light, of a size, wherever this node is.
+func build(size: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = WorldTex.shader("flame")
 	mat.set_shader_parameter("noise", WorldTex.drawn("cloud"))
@@ -32,6 +42,19 @@ func setup(at: Vector3, size: float) -> void:
 	add_child(_light)
 
 
+## Gives it a light of its own strength and reach, whatever its size, casting shadows for an eye
+## within so many metres of it (a torch: small, bright and carried about).
+func burn(energy: float, reach: float, shadows_within: float) -> void:
+	_base_energy = energy
+	_light.omni_range = reach
+	_light.shadow_enabled = true
+	_light.distance_fade_enabled = true
+	_light.distance_fade_begin = shadows_within * 2.0
+	_light.distance_fade_shadow = shadows_within
+	_light.distance_fade_length = 10.0
+
+
 func _process(dt: float) -> void:
 	_phase += dt
-	_light.light_energy = _base_energy * (0.85 + 0.1 * sin(_phase * 9.0) + 0.05 * sin(_phase * 23.0))
+	_light.light_energy = _base_energy * in_the_dark * dim * (0.85 + 0.1 * sin(_phase * 9.0) + 0.05 * sin(_phase * 23.0))
+	scale = Vector3.ONE * maxf(dim, 0.001)

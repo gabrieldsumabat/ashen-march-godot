@@ -4,6 +4,7 @@ extends RefCounted
 ## captives, and what each party member has done. Built by RaidSetup; the host owns it.
 
 const DUSK_SHARE := 0.6   # dusk falls 60% of the way through the raid
+const NIGHT_FALLS: Array[float] = [0.3, 0.9]   # the shares of the raid between which the sky goes from the blue hour to night
 
 var map_id: String
 var map: Dictionary
@@ -48,18 +49,13 @@ func darkness() -> float:
 	return clampf((elapsed / maxf(1.0, duration) - 0.45) / 0.4, 0.0, 1.0)
 
 
-## The sky through the raid, as two of "day", "dusk" and "night" and how far between them (0 the
-## first, 1 the second): day until nearly halfway, then turning to dusk by about two thirds, dusk
-## until the last part, then going to night.
+## The sky through the raid, as "dusk" and "night" and how far between them (0 the first, 1 the
+## second). You go up at dusk, so a raid begins with the sun already down: the blue hour holds for
+## the first part of it, then night comes on steadily and has fallen a little before the end.
+## (The rules that turn at dusk, is_dusk and darkness, keep their own times.)
 func sky() -> Dictionary:
 	var k := elapsed / maxf(1.0, duration)
-	if k < 0.45:
-		return {"from": "day", "to": "dusk", "t": 0.0}
-	if k < 0.62:
-		return {"from": "day", "to": "dusk", "t": (k - 0.45) / 0.17}
-	if k < 0.85:
-		return {"from": "dusk", "to": "dusk", "t": 0.0}
-	return {"from": "dusk", "to": "night", "t": clampf((k - 0.85) / 0.15, 0.0, 1.0)}
+	return {"from": "dusk", "to": "night", "t": clampf((k - NIGHT_FALLS[0]) / (NIGHT_FALLS[1] - NIGHT_FALLS[0]), 0.0, 1.0)}
 
 
 func is_over() -> bool:

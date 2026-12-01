@@ -35,6 +35,15 @@ static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> 
 	return dress
 
 
+## Stands a signpost at every meeting of roads (RoadSigns). named: the places an arm may name,
+## each {"name", "at"}.
+func stand_signs(plan: VillagePlan, named: Array) -> void:
+	for post: Dictionary in RoadSigns.posts(plan, named):
+		var sign := SignPost.make(post.arms)
+		sign.position = Vector3(post.at.x, 0.0, post.at.y)
+		pieces.add_child(sign)
+
+
 ## A tree, a length of fence or a prop where the plan has it: a forged piece, or one of the
 ## photographed models.
 func _set_down(thing: Dictionary, solid: bool) -> void:
@@ -102,6 +111,7 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 
 const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights stops a man, m (a body cannot step over a thing a hand high)
 const PROBE_BODY := 0.34                 # a man's half-width, m
+const PROBE_EXACT := 0.001               # the probes touch only what they reach: a shape's usual 4 cm of give would make a low step (an altar's, 0.1 m up) a wall
 const PROBE_BLOCK := 2.0                 # the ground is first looked over in squares this wide, m
 const PROBE_INDOORS := 2.5               # this near a building a shut cell is tried again a little to each side...
 const PROBE_SQUEEZE := 0.33              # ...as a man who brushes what he passes, m
@@ -131,18 +141,21 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	var body := CylinderShape3D.new()
 	body.radius = PROBE_BODY
 	body.height = tall
+	body.margin = PROBE_EXACT
 	narrow.shape = body
 	narrow.collision_mask = Fighter.LAYER_WORLD
 	var squeeze := PhysicsShapeQueryParameters3D.new()
 	var turned := CylinderShape3D.new()
 	turned.radius = PROBE_SQUEEZE
 	turned.height = tall
+	turned.margin = PROBE_EXACT
 	squeeze.shape = turned
 	squeeze.collision_mask = Fighter.LAYER_WORLD
 	var hopeless := PhysicsShapeQueryParameters3D.new()
 	var thin := CylinderShape3D.new()
 	thin.radius = PROBE_HOPELESS
 	thin.height = tall
+	thin.margin = PROBE_EXACT
 	hopeless.shape = thin
 	hopeless.collision_mask = Fighter.LAYER_WORLD
 	var grounds: Array[PackedVector2Array] = []

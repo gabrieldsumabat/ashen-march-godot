@@ -30,6 +30,17 @@ var stood := {}            # a container's id -> {kind, at, held: what is drawn 
 var village: VillagePlan  # and its plan
 
 
+## The places a signpost may name: every part of the village with a name, and every way out.
+func _named_places() -> Array:
+	var named: Array = []
+	for zone: Dictionary in village.zones:
+		named.append({"name": zone.name, "at": zone.pos})
+	for way: Dictionary in map.get("exits", []):
+		if village.places.has(str(way.id)):
+			named.append({"name": way.name, "at": village.places[str(way.id)]})
+	return named
+
+
 static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: RandomNumberGenerator) -> TileWorld:
 	var w := TileWorld.new()
 	w.scene = scene
@@ -45,6 +56,7 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 		w.roofed = layout.data.get("roofed", {})
 		w._ground()
 		w.dress = VillageDress.build(scene, village, true, true)
+		w.dress.stand_signs(village, w._named_places())
 		w._collide_deep_water()
 		w._streams()
 	else:

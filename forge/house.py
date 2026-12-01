@@ -969,12 +969,15 @@ def _barn(c, b, floor, ix, iy, eave):
         b.box("timber", (0.04, 0.5, 0.04), (x0 - math.tan(lean) * (reach - z), -iy + 1.0, floor + z), grain=1)
 
 
+ALTAR_STEP = 0.08         # a floor raised 0.1 m or more is a step no walker in the game climbs (MapRules.platforms)
+
+
 def _church(c, b, floor, ix, iy, eave):
     """An altar on its step at the east end, benches either side of the way up to it, a font by
-    the door."""
-    b.box("flags", (2.6, c.width - 1.2, 0.16), (-ix + 1.3, 0.0, floor + 0.08))
-    b.box("blocks", (0.8, 1.7, 0.95), (-ix + 0.9, 0.0, floor + 0.16 + 0.475))
-    b.box("blocks", (0.95, 1.9, 0.1), (-ix + 0.9, 0.0, floor + 0.16 + 1.0))
+    the door. The step is low enough to walk onto."""
+    b.box("flags", (2.6, c.width - 1.2, ALTAR_STEP), (-ix + 1.3, 0.0, floor + ALTAR_STEP / 2.0))
+    b.box("blocks", (0.8, 1.7, 0.95), (-ix + 0.9, 0.0, floor + ALTAR_STEP + 0.475))
+    b.box("blocks", (0.95, 1.9, 0.1), (-ix + 0.9, 0.0, floor + ALTAR_STEP + 1.0))
     x = -ix + 3.6
     while x < ix - 2.6:
         for side in (-1.0, 1.0):

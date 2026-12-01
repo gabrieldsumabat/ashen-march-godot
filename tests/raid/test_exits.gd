@@ -71,14 +71,14 @@ func when_the_key_is_already_turned_here_then_its_gate_is_open_without_it() -> v
 	expect_eq(r.result_for(0, "extracted", "undercroft_tunnel").key_used, "")
 
 
-func when_the_raid_runs_on_then_the_sky_goes_from_day_to_dusk_to_night() -> void:
+func when_the_raid_runs_on_then_the_sky_goes_from_dusk_to_night() -> void:
 	var r := _raid()
 	var at := func(share: float) -> Dictionary:
 		r.elapsed = r.duration * share
 		return r.sky()
-	expect_eq(at.call(0.2), {"from": "day", "to": "dusk", "t": 0.0}, "day")
-	var turning: Dictionary = at.call(0.535)
-	expect(turning.from == "day" and turning.to == "dusk" and absf(float(turning.t) - 0.5) < 0.01, "halfway to dusk")
-	expect_eq(at.call(0.7), {"from": "dusk", "to": "dusk", "t": 0.0}, "dusk")
-	var late: Dictionary = at.call(1.0)
-	expect(late.to == "night" and is_equal_approx(float(late.t), 1.0), "night by the end")
+	expect_eq(at.call(0.0), {"from": "dusk", "to": "night", "t": 0.0}, "a raid begins at dusk")
+	expect_eq(at.call(0.25), {"from": "dusk", "to": "night", "t": 0.0}, "and dusk holds a while")
+	var turning: Dictionary = at.call(0.6)
+	expect(turning.from == "dusk" and turning.to == "night" and absf(float(turning.t) - 0.5) < 0.01, "halfway to night")
+	expect(is_equal_approx(float(at.call(0.92).t), 1.0), "night has fallen before the end")
+	expect(is_equal_approx(float(at.call(1.0).t), 1.0), "and it stays night")

@@ -87,6 +87,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.bot = bot
 	add_child(player)
+	player.torch_out = Args.has("--torch")
 	player.global_position = ground(fight_at.x, fight_at.z + 3.0) + Vector3(0, 0.1, 0)
 	player.equip(start_weapon)
 	player.load_kg = Args.number("--load", player.load_kg)
@@ -165,6 +166,8 @@ func _spawn_wave() -> void:
 		r.shield_paint = FactionDb.shield_paint(faction, r.shirt)
 		r.shield_mark = FactionDb.shield_mark(faction)
 		add_child(r)
+		if Args.has("--torches") and r.free_hand():
+			r.carry_torch()
 		if style != "":
 			r.dress_as(str(GangStyles.style(style).get("mark", "")), GangStyles.colour(style).lightened(0.08), false)
 		# they come out of the trees in a loose arc ahead of you

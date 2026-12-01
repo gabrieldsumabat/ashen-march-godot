@@ -7,7 +7,8 @@ extends Node
 ##   LMB strike (hold: heavy) · RMB guard (RMB+LMB push) · T or middle button thrust
 ##   E or F search, cut loose, open · R take everything (or turn what you drag) · Tab pack
 ##   M map · O ways out · H treat your worst hurt · 1-9 quick use · Esc free the mouse, close
-##   F1-F4, Q and F9: the combat arena's test keys, never bound by the player
+##   Q torch out or away
+##   F1-F5 and F9: the combat arena's test keys, never bound by the player
 
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Left mouse", MOUSE_BUTTON_RIGHT: "Right mouse", MOUSE_BUTTON_MIDDLE: "Middle mouse",
 	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down", MOUSE_BUTTON_XBUTTON1: "Mouse 4", MOUSE_BUTTON_XBUTTON2: "Mouse 5"}
@@ -18,7 +19,7 @@ func _ready() -> void:
 	for b in GameSettings.BINDINGS:
 		first[b[0]] = b[2]
 	use_keys(first)
-	_key("swap_last", KEY_Q)
+	_key("swap_last", KEY_F5)
 	_key("weapon_1", KEY_F1)
 	_key("weapon_2", KEY_F2)
 	_key("weapon_3", KEY_F3)

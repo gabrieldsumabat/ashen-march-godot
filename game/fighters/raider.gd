@@ -176,6 +176,7 @@ var shield_mark := ""                   # and its device (ShieldModel)
 # his body
 var model: Node3D
 var skel: Skeleton3D
+var torch_arm: TorchArm   # the torch he carries and the arm that holds it up, if he carries one
 var ap: AnimationPlayer
 var sword: Sword
 var forged := false            # he fights with the moves made from scratch (FORGED)
@@ -781,6 +782,21 @@ func _arm(weapon: String) -> void:
 	if sh:
 		shield_model = ShieldModel.for_item(sh, shield_paint, shield_mark)
 		ShieldModel.strap(skel, shield_model)
+
+
+## Whether he has a hand to spare for a torch (TorchBearers): his weapon takes one hand and he
+## has no shield on the other.
+func free_hand() -> bool:
+	return forged and skel != null and shield_item() == null and Raider.forged_set(_weapon_model(), false) == "sword"
+
+
+## Gives him a torch to carry in his left hand, lit. It goes out when he dies.
+func carry_torch() -> void:
+	if torch_arm or skel == null:
+		return
+	torch_arm = TorchArm.new()
+	skel.add_child(torch_arm)
+	died.connect(func(_who: Fighter) -> void: torch_arm.put_out())
 
 
 ## Where a blow can land on him: head, chest, belly, arms and legs, on their bones.

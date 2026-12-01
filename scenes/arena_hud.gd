@@ -59,5 +59,5 @@ func _draw() -> void:
 			draw_string(font, Vector2(x + 380, 50), raider.last_event, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
 	draw_string(font, Vector2(sz.x - 200, 30), "Felled: %d" % kills, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
 	draw_string(font, Vector2(40, sz.y - 26),
-		"LMB: attack (hold: heavy)   RMB: block   RMB+LMB: push   Space+A/D/S: dodge   Space: jump   Shift (hold): run   Ctrl: crouch   Q: last weapon   F1-F4: sword / axe / spear / greatsword   F9: restart",
+		"LMB: attack (hold: heavy)   RMB: block   RMB+LMB: push   Space+A/D/S: dodge   Space: jump   Shift (hold): run   Ctrl: crouch   Q: torch   F5: last weapon   F1-F4: sword / axe / spear / greatsword   F9: restart",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.85, 0.85, 0.6))

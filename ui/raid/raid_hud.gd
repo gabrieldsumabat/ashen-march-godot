@@ -16,6 +16,7 @@ const FEED_LIFE := 9.0
 const FEED_MAX := 7
 const COMPASS_W := 640.0
 const COMPASS_FOV := 1.6
+const MAP_MARK := 9.0   # pixels: the radius of a way out marked on the map
 
 var scene: RaidScene
 var _feed: Array[Dictionary] = []
@@ -185,7 +186,7 @@ func _draw_meters(font: Font, p: Player) -> void:
 	var v: Vitals = scene.vitals
 	_meter(x, y + 20, 140, 8, v.energy / 100.0, _vital_colour(v, "energy", Palette.ENERGY), "bowl")
 	_meter(x + 160, y + 20, 140, 8, v.water / 100.0, _vital_colour(v, "water", Palette.WATER), "flask")
-	_txt(font, Vector2(x, size.y - 30), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · O ways out", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+	_txt(font, Vector2(x, size.y - 30), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · O ways out · Q torch", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
 
 
 ## Binding a wound or eating takes a moment: what you are doing, and how far along.
@@ -213,7 +214,7 @@ func _draw_map(font: Font, p: Player) -> void:
 			for tx in layout.width:
 				img.set_pixel(tx, ty, Color(MAP_COLOURS[layout.kind(Vector2i(tx, ty))]))
 		_map_tex = ImageTexture.create_from_image(img)
-	var s := floorf(minf(size.x, size.y) * 0.82 / layout.width)
+	var s := minf(size.x, size.y) * 0.82 / layout.width
 	var area := Vector2(layout.width, layout.height) * s
 	var o := (size - area) * 0.5
 	draw_rect(Rect2(o - Vector2(14, 14), area + Vector2(28, 28)), Color("#c2b186"))
@@ -224,16 +225,32 @@ func _draw_map(font: Font, p: Player) -> void:
 		var w := font.get_string_size(str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_rect(Rect2(at - Vector2(w * 0.5 + 3, 11), Vector2(w + 6, 15)), Color(0.76, 0.69, 0.53, 0.8))
 		draw_string(font, at - Vector2(w * 0.5, -1), str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#2e2416"))
+	var village := MapDb.village(scene.raid.map_id)
+	if village:
+		for zone: Dictionary in village.zones:
+			var at := o + layout.to_tile_units(zone.pos) * s
+			var w := font.get_string_size(str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_rect(Rect2(at - Vector2(w * 0.5 + 4, 12), Vector2(w + 8, 17)), Color(0.76, 0.69, 0.53, 0.82))
+			draw_string(font, at - Vector2(w * 0.5, -1), str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#2e2416"))
 	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
-	var to_map := func(wx: float, wz: float) -> Vector2: return o + (Vector2(wx, wz) / TileLayout.TILE + Vector2(layout.width, layout.height) * 0.5) * s
+	var to_map := func(wx: float, wz: float) -> Vector2:
+		var at := o + layout.to_tile_units(Vector2(wx, wz)) * s
+		return at.clamp(o + Vector2.ONE * MAP_MARK, o + area - Vector2.ONE * MAP_MARK)
 	for m in scene.exits:
 		var col: Color = Palette.EXIT_STATE[scene.raid.exit_state(m.exit_id, carrier).state]
 		var at: Vector2 = to_map.call(m.global_position.x, m.global_position.z)
-		draw_arc(at, s * 2.4, 0, TAU, 24, col.darkened(0.3), 3.0)
-		_txt(font, at + Vector2(-60, -s * 3.2), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, col.darkened(0.2))
+		draw_circle(at, MAP_MARK, Color(0, 0, 0, 0.55))
+		draw_circle(at, MAP_MARK - 3.0, col)
+		var above := at.y - o.y > 40.0
+		var left := clampf(at.x - 110.0, o.x, o.x + area.x - 220.0)
+		_txt(font, Vector2(left, at.y - MAP_MARK - 6.0 if above else at.y + MAP_MARK + 15.0), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, 220, 14, col)
 	var me: Vector2 = to_map.call(p.global_position.x, p.global_position.z)
 	var fwd := Vector2(-sin(p.yaw), -cos(p.yaw))
-	draw_colored_polygon(PackedVector2Array([me + fwd * 10, me + fwd.rotated(2.5) * 7, me + fwd.rotated(-2.5) * 7]), Color("#a01f14"))
+	var arrow := func(long: float, wide: float) -> PackedVector2Array:
+		return PackedVector2Array([me + fwd * long, me + fwd.rotated(2.5) * wide, me - fwd * wide * 0.3, me + fwd.rotated(-2.5) * wide])
+	draw_colored_polygon(arrow.call(19.0, 15.0), Color(0, 0, 0, 0.8))
+	draw_colored_polygon(arrow.call(15.0, 11.0), Color("#f2e9d0"))
+	_txt(font, Vector2(me.x - 30.0, me.y + 30.0), "You", HORIZONTAL_ALIGNMENT_CENTER, 60, 14, Color("#f2e9d0"))
 
 
 func _vital_colour(v: Vitals, which: String, normal: Color) -> Color:

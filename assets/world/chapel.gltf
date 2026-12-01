@@ -280,7 +280,7 @@
 			]
 		},
 		{
-			"name":"door0_m95_iron.008",
+			"name":"door0_m95_iron",
 			"primitives":[
 				{
 					"attributes":{
@@ -294,7 +294,7 @@
 			]
 		},
 		{
-			"name":"door0_m95_planks.008",
+			"name":"door0_m95_planks",
 			"primitives":[
 				{
 					"attributes":{
@@ -477,7 +477,7 @@
 			"count":48,
 			"max":[
 				5.949999809265137,
-				0.2800000011920929,
+				0.19999998807907104,
 				3.1500000953674316
 			],
 			"min":[

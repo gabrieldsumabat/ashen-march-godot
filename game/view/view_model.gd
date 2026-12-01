@@ -25,6 +25,9 @@ var grip: Node3D                # the weapon's place: the weapon is its child
 var weapon: Sword
 var shield_at: Node3D           # the shield's place
 var shield: ShieldModel
+var torch_at: Node3D            # the torch's place
+var torch: Torch                # the torch in your left hand, while it is out
+var torch_flame: Flame          # its flame: drawn where the torch's head is seen to be, not through the lens
 var arms := {}                  # side -> ArmBones
 var solved := {}                # side -> what its arm last came to (ViewArm.solve)
 var radii := ViewHold.USUAL.duplicate()
@@ -55,6 +58,9 @@ func _init() -> void:
 	shield_at = Node3D.new()
 	shield_at.name = "ShieldAt"
 	add_child(shield_at)
+	torch_at = Node3D.new()
+	torch_at.name = "TorchAt"
+	add_child(torch_at)
 	dress({})
 
 
@@ -122,21 +128,53 @@ func carry(carried: ShieldModel) -> void:
 	_show_arms()
 
 
+## Takes a torch out in the left hand, lit, or puts it away (false). The torch is drawn and the
+## arm that holds it is not: that hand leaves whatever it held (the weapon's handle, or the
+## shield's bar, the shield slung out of sight) and goes back to it when the torch is away.
+func light_torch(out: bool) -> void:
+	if out == (torch != null):
+		return
+	if out:
+		torch = Torch.new()
+		torch_at.add_child(torch)
+		_through_lens(torch)
+		torch_flame = Torch.flame(true)
+		add_child(torch_flame)
+	else:
+		torch.queue_free()
+		torch_flame.queue_free()
+		torch = null
+		torch_flame = null
+	if shield and is_instance_valid(shield):
+		shield.visible = not out
+	_show_arms()
+
+
 ## Puts the weapon where it is this frame, and the shield, and works the arms back from them.
 ## placed: the weapon placed (ViewMoves), in the eye's frame. shield_place: likewise. aspect: how
-## wide the view is for its height, for what counts as seen.
-func pose(placed: Dictionary, shield_place := Transform3D.IDENTITY, aspect := ViewHold.VIEW_ASPECT) -> void:
+## wide the view is for its height, for what counts as seen. torch_place: where the torch is, if
+## it is out; lit: how far it burns (0 to 1); camera_fov: the game's own field of view, for where
+## its flame is seen to be.
+func pose(placed: Dictionary, shield_place := Transform3D.IDENTITY, aspect := ViewHold.VIEW_ASPECT, torch_place := Transform3D.IDENTITY, lit := 1.0, camera_fov := ViewHold.VIEW_FOV) -> void:
 	grip.transform = placed.at
 	solved = ViewHold.arms_on(hold, placed, radii, arms, ViewHold.VIEW_FOV, aspect)
-	if shield and is_instance_valid(shield):
+	if torch:
+		torch_at.transform = torch_place
+		solved.erase("l")
+		torch_flame.position = ViewHold.seen_at(torch_place * Torch.head(), camera_fov)
+		torch_flame.dim = lit
+	elif shield and is_instance_valid(shield):
 		shield_at.transform = shield_place
 		solved["l"] = ViewHold.arm_on_shield(shield_place, arms, ViewHold.VIEW_FOV, aspect)
 	for side: String in solved:
 		_place(side, solved[side])
 
 
-## Whether a side's arm is in use: holding the weapon, or the shield.
+## Whether a side's arm is in use and drawn: holding the weapon or the shield. The left arm is
+## not while a torch is out.
 func holds(side: String) -> bool:
+	if side == "l" and torch != null:
+		return false
 	return ViewHold.hands(hold).has(side) or (side == "l" and shield != null and is_instance_valid(shield))
 
 

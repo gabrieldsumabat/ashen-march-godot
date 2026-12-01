@@ -23,6 +23,13 @@ func when_a_tile_is_turned_into_metres_and_back_then_it_is_the_same_tile() -> vo
 		expect_eq(layout.to_tile(layout.tile_centre(t)), t)
 
 
+func when_a_place_is_put_on_a_fine_grid_then_it_is_placed_by_that_grids_own_tile() -> void:
+	var fine := TileLayout.blank("fine", 360, 0.5)
+	expect_eq(fine.to_tile_units(Vector2.ZERO), Vector2(180, 180), "the middle of the map")
+	expect_eq(fine.to_tile_units(Vector2(2.0, 85.0)), Vector2(184, 350), "a way in at the south edge is at the picture's edge")
+	expect_eq(fine.to_world(fine.to_tile_units(Vector2(-66.0, 54.0))), Vector2(-66.0, 54.0), "and back again")
+
+
 func when_the_map_edge_is_checked_then_it_is_a_ring_of_trees() -> void:
 	expect_eq(layout.kind(Vector2i(0, 50)), TileLayout.TREE)
 	expect_eq(layout.kind(Vector2i(119, 50)), TileLayout.TREE)
