@@ -138,9 +138,9 @@ func when_a_gang_grows_then_its_parties_are_bigger_and_its_boss_tougher() -> voi
 		big += gang.party_units(Dice.new(i)).size()
 	expect(big > small)
 	gang.renown = 0
-	var weak := gang.boss_hp_mult()
+	var weak := gang.boss_size()
 	gang.renown = 9
-	expect(gang.boss_hp_mult() > weak)
+	expect(gang.boss_size() > weak)
 
 
 func when_a_brute_is_armed_then_he_carries_an_axe_a_hammer_or_a_club() -> void:
@@ -159,3 +159,11 @@ func when_gangs_are_made_then_no_name_is_used_twice() -> void:
 			for n in [x.boss] + x.lieutenants:
 				expect_false(names.has(n), "%s twice (seed %d)" % [n, s])
 				names[n] = true
+
+
+func when_a_gang_is_new_then_its_boss_has_a_bosss_body_and_at_most_it_grows_by_three_fifths() -> void:
+	var gang: Gang = Gang.new()
+	gang.renown = 0
+	expect_near(gang.boss_size(), 1.0, 0.001)
+	gang.renown = 999
+	expect_near(gang.boss_size(), 1.6, 0.001)

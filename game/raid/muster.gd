@@ -29,15 +29,18 @@ static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
 ## campaign's gang he belongs to, or null.
 static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	var rank := "man"
+	var size := 0.75 if b.fever else 1.0
 	r.speaker = hash([b.id, i])
 	if i == 0 and b.leader_rank in ["boss", "captain"]:
 		rank = "boss"
+		if gang and b.leader_rank == "boss":
+			size *= gang.boss_size()
 		r.display_name = b.title
 		r.boss_voice = b.leader_rank == "boss"
 	elif i == 0 and b.title != "":
 		rank = "lieutenant"
 		r.display_name = b.title
-	r.grow_body(rank, 0.75 if b.fever else 1.0)
+	r.grow_body(rank, size)
 	if i == 0 and b.leader_rank != "":
 		r.harden(b.leader_rank)
 	if b.style != "":
