@@ -271,3 +271,20 @@ func when_a_body_goes_over_the_wire_then_its_hurts_come_back_the_same() -> void:
 	expect_near(seen.fraction("left_arm"), b.fraction("left_arm"), 0.001)
 	seen.take_shares([])
 	expect_near(seen.fraction("left_arm"), b.fraction("left_arm"), 0.001, "a short list is left alone")
+
+
+func when_a_cut_does_less_than_10_then_it_never_bleeds() -> void:
+	var b := Body.new()
+	expect(b.wound("left_arm", 9.9, "cut", Sure.new()).is_empty())
+	expect_eq(b.bleeding(), Vector2i.ZERO)
+
+
+func when_a_cut_does_10_to_20_then_it_may_bleed_but_never_heavily() -> void:
+	var b := Body.new()
+	expect_eq(b.wound("chest", 19.9, "cut", Sure.new()), ["bleed"] as Array[String])
+	expect_false(b.heavy.chest)
+
+
+func when_a_cut_does_20_or_more_then_it_may_bleed_heavily() -> void:
+	var b := Body.new()
+	expect("heavy_bleed" in b.wound("chest", 20.0, "cut", Sure.new()))

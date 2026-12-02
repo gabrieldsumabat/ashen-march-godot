@@ -13,6 +13,10 @@ const NAMES := {"head": "head", "chest": "chest", "belly": "belly", "left_arm": 
 const LIGHT_BLEED_PER_SECOND := 0.3
 const HEAVY_BLEED_PER_SECOND := 1.05
 const MAX_LIGHT_BLEEDS := 2
+## A cut or thrust can open a bleed only if this much of it got through the armour to the part: a
+## light bleed from 10, a heavy one from 20. Chips through plate never bleed a knight out.
+const BLEED_FROM := 10.0
+const HEAVY_BLEED_FROM := 20.0
 const SURGERY_KEEPS := 0.85
 const LEG_SLOW := 0.25         # each bad leg takes this much off the pace
 const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
@@ -99,10 +103,10 @@ func wound(part: String, amount: float, kind: String, dice: Dice) -> Array[Strin
 	if was_whole and hp[part] <= 0.0 and part in LIMBS + ["belly"]:
 		out.append("ruined")
 	if kind != "blunt":
-		if amount > 18.0 and not heavy[part] and dice.chance((amount - 14.0) / 55.0):
+		if amount >= HEAVY_BLEED_FROM and not heavy[part] and dice.chance((amount - 14.0) / 55.0):
 			heavy[part] = true
 			out.append("heavy_bleed")
-		elif amount > 6.0 and light[part] < MAX_LIGHT_BLEEDS and dice.chance(amount / 48.0):
+		elif amount >= BLEED_FROM and light[part] < MAX_LIGHT_BLEEDS and dice.chance(amount / 48.0):
 			light[part] += 1
 			out.append("bleed")
 	elif part in LIMBS and amount > 12.0 and not broken[part] and dice.chance(0.36):
