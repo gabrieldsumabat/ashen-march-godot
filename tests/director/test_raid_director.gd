@@ -113,8 +113,8 @@ func when_the_clock_runs_then_new_parties_arrive_by_the_roads() -> void:
 
 func when_little_time_is_left_then_no_more_parties_arrive() -> void:
 	var d := _director(12, 1)
-	d.raid.advance(d.raid.duration - RaidDirector.ARRIVALS_STOP + 1.0)
-	d._next_arrival = 0.0
+	d.raid.advance(d.raid.duration - RaidArrivals.STOP + 1.0)
+	d.arrivals.next_in = 0.0
 	var before := d.bands.size()
 	d.step()
 	expect_eq(d.bands.size(), before)
@@ -132,7 +132,7 @@ func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> v
 	b.post = b.pos
 	d.add(a)
 	d.add(b)
-	d.raid.advance(RaidDirector.INFIGHT_AFTER)
+	d.raid.advance(OffMapFights.AFTER)
 	for i in 60:
 		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
 	expect(a.is_gone() != b.is_gone(), "exactly one party survives")
@@ -162,7 +162,7 @@ func when_populated_then_hostile_parties_start_apart() -> void:
 		for a in d.bands:
 			for b in d.bands:
 				if a != b and a.objective_kind() != "guard" and b.objective_kind() != "guard" and FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
-					expect(a.pos.distance_to(b.pos) >= RaidDirector.INFIGHT_RANGE, "seed %d: %s and %s start %.1fm apart" % [s, a.faction, b.faction, a.pos.distance_to(b.pos)])
+					expect(a.pos.distance_to(b.pos) >= OffMapFights.RANGE, "seed %d: %s and %s start %.1fm apart" % [s, a.faction, b.faction, a.pos.distance_to(b.pos)])
 
 
 func when_hostile_parties_meet_near_a_player_then_the_director_leaves_the_fight_to_the_scene() -> void:
@@ -306,7 +306,7 @@ func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
 	b.pos = d.hub() + Vector2(40, 0)
 	d.bands.append(a)
 	d.bands.append(b)
-	d.raid.elapsed = RaidDirector.INFIGHT_AFTER + 1.0
+	d.raid.elapsed = OffMapFights.AFTER + 1.0
 	expect_eq(d.bandits.nearest_rival(a), b)
 	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
 	d.step()

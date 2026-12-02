@@ -36,7 +36,7 @@ func step() -> void:
 
 ## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
 func after_moves() -> void:
-	if d.raid.elapsed < RaidDirector.INFIGHT_AFTER:
+	if d.raid.elapsed < OffMapFights.AFTER:
 		return
 	for b in d.bands:
 		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in ["leave", "feud"] or b.in_hall:

@@ -29,7 +29,7 @@ func when_the_order_comes_then_every_party_holds_a_post_by_the_church() -> void:
 func when_parties_arrive_by_road_then_none_are_the_order() -> void:
 	var d := _director(4)
 	for i in 30:
-		var b := d._roll_band(true)
+		var b := d.roller.roll_band(true)
 		expect(b == null or b.faction != "order", "roll %d came by road as the Order" % i)
 
 

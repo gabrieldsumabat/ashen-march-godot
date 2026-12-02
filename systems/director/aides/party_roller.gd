@@ -1,0 +1,132 @@
+class_name PartyRoller
+extends DirectorAide
+## Rolls the parties from the campaign's faction presence: the ones on the map when you arrive and
+## the ones that come in later.
+
+const SPAWN_APART := 20.0     # hostile parties don't start on top of each other
+
+var _next_band_no := 1
+var _wants := {}                      # bandit band number -> what it came for
+
+
+## The parties already on the map when you arrive: more on harder maps and for bigger parties.
+func populate() -> void:
+	for p in d.parts:
+		p.begin()
+	var free_posts := d.dice.shuffled(d.post_points())
+	var count := 3 + d.raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
+	if d.raid.event == "muster":
+		count += 1
+	for i in count:
+		var b := roll_band()
+		if b == null:
+			continue
+		if b.objective_kind() == "guard" and b.post == Vector2.ZERO:
+			if free_posts.is_empty():
+				var strategy := "patrol_line" if b.faction != "bandits" else "scavenge"
+				b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
+			else:
+				b.post = free_posts.pop_back()
+		if b.objective_kind() == "gate":
+			b.gate = d.free_gate(b)
+			if b.gate != "":
+				b.post = d.gate_post(b.gate)
+		b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
+		d.add(b)
+	for p in d.parts:
+		p.setup()
+	if d.raid.event == "fever":
+		for b in d.bands:
+			b.fever = true
+		d.say("Camp fever is going round their camps: everyone you meet up here is weaker today.", "good", "")
+
+
+## arriving: a party coming in by a road (never the Order, who keep their church).
+func roll_band(arriving := false) -> Warband:
+	var factions := []
+	var weights := []
+	for f in d.presence:
+		if arriving and f == "order":
+			continue
+		if f in FactionDb.CHURCH_SIDES and (d.church.holder != "" or f == "mamluks"):
+			continue   # they come to the church, and only there (RaidChurch)
+		if float(d.presence[f]) > 0.0 and not _templates(f).is_empty():
+			factions.append(f)
+			weights.append(float(d.presence[f]))
+	var faction: Variant = d.dice.pick_weighted(factions, weights)
+	if faction == null:
+		return null
+	return make_band(str(faction))
+
+
+## A party of a faction, from one of its templates for this tier (it grows for a co-op party as it is
+## added). Bandits come from the gangs unless a template is asked for. A church side keeps the church
+## (RaidChurch.keep) unless it comes against it (assault).
+func make_band(faction: String, template_id := "", assault := false) -> Warband:
+	if faction == "bandits" and template_id == "" and d.bandits.has_gangs():
+		return d.bandits.make_band()
+	var templates := _templates(faction)
+	if templates.is_empty():
+		return null
+	var t: Dictionary = {}
+	for cand in templates:
+		if cand.id == template_id:
+			t = cand
+	if t.is_empty():
+		t = d.dice.pick_weighted(templates, templates.map(func(x: Dictionary) -> float: return x.weight))
+	var b := Warband.of(faction, t.units)
+	b.template = t.id
+	b.aggression = int(FactionDb.FACTIONS[faction].aggression)
+	var strategy := StrategyBook.choose(faction, b.units, d.dice)
+	b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
+	if faction == "bandits":
+		b.band_no = new_band_no()
+	b.want = _want_for(b)
+	if faction in FactionDb.CHURCH_SIDES and not assault and not d.church.keep(b):
+		return null
+	return b
+
+
+## The next bandit band number.
+func new_band_no() -> int:
+	var no := _next_band_no
+	_next_band_no += 1
+	return no
+
+
+## A patrol anchor clear of any hostile party, if one can be found in a few tries.
+func _spawn_point(b: Warband) -> Vector2:
+	var p := Vector2.ZERO
+	for attempt in 8:
+		p = d.clamp_to_map(d.dice.pick(d.patrol_points()) + Vector2(d.dice.range_f(-6, 6), d.dice.range_f(-6, 6)))
+		var clear := true
+		for o in d.bands:
+			if FactionDb.are_hostile(b.faction, o.faction, b.band_no, o.band_no) and o.pos.distance_to(p) < SPAWN_APART:
+				clear = false
+		if clear:
+			return p
+	return p
+
+
+func _templates(faction: String) -> Array:
+	var out := []
+	for t in FactionDb.FACTIONS.get(faction, {}).get("templates", []):
+		if d.raid.tier < int(t.tiers[0]) or d.raid.tier > int(t.tiers[1]):
+			continue
+		if faction == "host" and not d.host.sends(t):
+			continue
+		if t.units.all(func(u: String) -> bool: return d.can_build(u)):
+			out.append(t)
+	return out
+
+
+## Every bandit band comes for one thing; parties of the same band share it.
+func _want_for(b: Warband) -> String:
+	var wants: Array = FactionDb.FACTIONS[b.faction].wants
+	if wants.is_empty():
+		return ""
+	if b.band_no >= 0:
+		if not _wants.has(b.band_no):
+			_wants[b.band_no] = d.dice.pick(wants)
+		return _wants[b.band_no]
+	return str(d.dice.pick(wants))
