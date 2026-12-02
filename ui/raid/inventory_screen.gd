@@ -28,10 +28,7 @@ var _changes_seen := -1   # the container's changes when last built: a party str
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.02, 0.82)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	add_child(UiKit.dim(Palette.DIM_SCREEN))
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:

@@ -195,6 +195,31 @@ static func field(text: String, hint := "", px := TextSize.BODY) -> LineEdit:
 	return e
 
 
+## A dimmed layer over the whole screen: what stands over it is all there is to look at.
+static func dim(shade: Color) -> ColorRect:
+	var d := ColorRect.new()
+	d.color = shade
+	d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return d
+
+
+## A dimmed screen with a panel of the given width (and least height) in its middle, edged in
+## `edge`: put what it says into `panel`.
+class Modal:
+	extends ColorRect
+	var panel: PanelContainer
+
+	func _init(shade: Color, edge: Color, width: float, height := 0.0) -> void:
+		color = shade
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var center := CenterContainer.new()
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(center)
+		panel = UiKit.panel(Palette.PANEL, edge)
+		panel.custom_minimum_size = Vector2(width, height)
+		center.add_child(panel)
+
+
 static func hbox(gap := UiSpace.GAP) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", gap)

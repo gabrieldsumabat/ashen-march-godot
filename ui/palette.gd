@@ -27,6 +27,12 @@ const COLD := Color("6f9cc4")
 
 const HEALTH := Color("a8302a")
 
+## What a screen is dimmed with while something stands over it: the deeper, the more it is the only thing to look at.
+const DIM_LIGHT := Color(0, 0, 0, 0.6)              # the pause menu over a world still to be seen
+const DIM_MODAL := Color(0, 0, 0, 0.72)             # an overlay in the camp or the main menu
+const DIM_DEEP := Color(0, 0, 0, 0.78)              # the settings
+const DIM_SCREEN := Color(0.02, 0.02, 0.02, 0.82)   # the inventory, which fills the screen itself
+
 const FACTIONS := {
 	"host": Color("c0392b"),
 	"bandits": Color("d07a2a"),

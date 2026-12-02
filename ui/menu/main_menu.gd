@@ -10,6 +10,7 @@ extends Control
 
 const BUTTON_SIZE := Vector2(340, 54)
 const CARD_SIZE := Vector2(300, 160)
+const OVERLAY_WIDTH := 620.0
 
 var _overlay: Control
 var _mode := RunMode.SOFTCORE    # the run a new game would be
@@ -300,18 +301,11 @@ func _mode_card(m: String) -> Button:
 
 func _open_overlay(title: String, title_col: Color) -> VBoxContainer:
 	_close_overlay()
-	_overlay = ColorRect.new()
-	(_overlay as ColorRect).color = Color(0, 0, 0, 0.72)
-	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_overlay)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_overlay.add_child(center)
-	var p := UiKit.panel(Palette.PANEL, title_col)
-	p.custom_minimum_size = Vector2(620, 0)
-	center.add_child(p)
+	var modal := UiKit.Modal.new(Palette.DIM_MODAL, title_col, OVERLAY_WIDTH)
+	_overlay = modal
+	add_child(modal)
 	var v := UiKit.vbox(UiSpace.ROOMY)
-	p.add_child(v)
+	modal.panel.add_child(v)
 	v.add_child(UiKit.label(title, TextSize.OVERLAY, title_col))
 	return v
 

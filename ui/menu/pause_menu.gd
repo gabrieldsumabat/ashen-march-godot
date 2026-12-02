@@ -5,6 +5,8 @@ extends Control
 
 signal resumed
 
+const WIDTH := 380.0
+
 var pauses := false
 var in_raid := false
 var _settings: SettingsScreen
@@ -29,18 +31,10 @@ func _ready() -> void:
 	if pauses and is_inside_tree():
 		get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var p := UiKit.panel(Palette.PANEL, Palette.EMBER)
-	p.custom_minimum_size = Vector2(380, 0)
-	center.add_child(p)
+	var modal := UiKit.Modal.new(Palette.DIM_LIGHT, Palette.EMBER, WIDTH)
+	add_child(modal)
 	var v := UiKit.vbox(UiSpace.ROOMY)
-	p.add_child(v)
+	modal.panel.add_child(v)
 	var title := UiKit.label("Paused" if pauses else "ASHEN MARCH", TextSize.OVERLAY, Palette.EMBER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
