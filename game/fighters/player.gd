@@ -104,6 +104,7 @@ var pitch := 0.0
 var crouching := false
 var sprinting := false
 var winded := false
+var _run_spent := false         # you ran your breath out and have not let go of Shift since (runs)
 var walk_vel := Vector3.ZERO
 var dodge_vel := Vector3.ZERO
 var dodge_t := 0.0
@@ -962,8 +963,8 @@ func _move(dt: float) -> void:
 
 
 ## Crouching, or running with Shift. Winded, as in the browser version: run your breath out and you
-## walk until it is back past WINDED_UNTIL (no stutter between running and walking while Shift is
-## held); Second Wind gives half of it back once a raid.
+## walk until it is back past WINDED_UNTIL and you have let go of Shift (no stutter between running
+## and walking while it is held); Second Wind gives half of it back once a raid.
 func _run_or_walk() -> void:
 	crouching = (not bot) and not frozen and Input.is_action_pressed("crouch")
 	var wants_run := (not bot) and not frozen and not crouching and not busy and not guard_up and phase == Phase.READY and Input.is_action_pressed("sprint") and _wish_dir().length() > 0.1
@@ -973,9 +974,19 @@ func _run_or_walk() -> void:
 		say("Second wind")
 	if stamina <= 0.0:
 		winded = true
+		_run_spent = true
 	elif stamina > WINDED_UNTIL:
 		winded = false
-	sprinting = wants_run and not winded
+	if not Input.is_action_pressed("sprint"):
+		_run_spent = false
+	sprinting = Player.runs(wants_run, winded, _run_spent)
+
+
+## Whether you run: Shift held and moving, not winded, and Shift let go since you last ran your
+## breath out. Held through being winded, it does not start you running again the moment a little
+## breath is back (which only ran it out again, and kept it there).
+static func runs(wants_run: bool, is_winded: bool, spent_since: bool) -> bool:
+	return wants_run and not is_winded and not spent_since
 
 
 ## How fast you go this frame: crouched, walking or running, slowed by your load (Burden), by binding

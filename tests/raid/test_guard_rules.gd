@@ -300,3 +300,10 @@ func when_a_man_has_less_breath_than_a_blow_costs_then_he_cannot_begin_it() -> v
 	expect(GuardRules.can_swing(cost, cost))
 	expect_false(GuardRules.can_swing(cost - 0.1, cost))
 	expect(GuardRules.swing_cost(11.0, true) > cost, "a heavy wants more")
+
+
+func when_you_run_your_breath_out_holding_shift_then_you_do_not_run_again_until_you_let_go() -> void:
+	expect(Player.runs(true, false, false), "fresh: you run")
+	expect_false(Player.runs(true, true, true), "winded: you walk")
+	expect_false(Player.runs(true, false, true), "breath back but Shift still held since: still walking")
+	expect(Player.runs(true, false, false), "let go and pressed again: you run")
