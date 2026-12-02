@@ -20,6 +20,15 @@ func when_the_searcher_releases_it_then_another_can_open_it() -> void:
 	expect(r.open_container("c2_sack", 1, NOBODY).ok)
 
 
+func when_a_searcher_leaves_the_raid_then_whatever_they_held_is_free_for_the_rest() -> void:
+	var r := _raid()
+	r.open_container("c2_sack", 1, NOBODY)
+	expect(r.open_container("hall_sack", 0, NOBODY).ok, "another holds the hall sack")
+	expect_eq(r.release_all(1), ["c2_sack"] as Array[String], "what the one who left had in hand")
+	expect(r.open_container("c2_sack", 2, NOBODY).ok, "the sack free again")
+	expect_eq(r.container("hall_sack").claimed_by, 0, "another's claim untouched")
+
+
 func when_locked_and_no_key_is_carried_then_it_will_not_open() -> void:
 	var res := _raid().open_container("strongroom_coffer", 0, NOBODY)
 	expect_false(res.ok)

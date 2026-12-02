@@ -109,10 +109,14 @@ func avatar(member: int) -> Raider:
 	return r
 
 
-## A member is out of the raid: their avatar goes (unless their body stays where they fell), and
-## their late updates, which travel unreliably behind the word that they left, no longer bring it back.
+## A member is out of the raid: whatever they were searching is free again (host), their avatar
+## goes (unless their body stays where they fell), and their late updates, which travel unreliably
+## behind the word that they left, no longer bring it back.
 func leave(member: int, body_stays := false) -> void:
 	_left[member] = true
+	if sync.host:
+		for id in sync.scene.raid.release_all(member):
+			sync.scene.refresh_prop(id)
 	if not body_stays:
 		drop_avatar(member)
 

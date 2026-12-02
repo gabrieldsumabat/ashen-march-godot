@@ -165,6 +165,17 @@ func release_container(container_id: String, member_id: int) -> void:
 		c.claimed_by = -1
 
 
+## A member is out of the raid: every container they had their hands in is free for the rest.
+## Returns those containers.
+func release_all(member_id: int) -> Array[String]:
+	var freed: Array[String] = []
+	for c: RaidContainer in containers.values():
+		if c.claimed_by == member_id:
+			c.claimed_by = -1
+			freed.append(c.id)
+	return freed
+
+
 ## A body left where someone fell, searchable like any container.
 ## A man fallen: what was in his pockets (items) and what he wore (gear, slot -> Item).
 func add_body(at: Vector2, items: Array[Item], label: String, gear := {}) -> String:

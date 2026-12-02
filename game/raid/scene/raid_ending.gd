@@ -34,13 +34,13 @@ func finish(outcome: String) -> void:
 	if scene.ending != "":
 		return
 	scene.ending = outcome
+	if scene.loot.visible:
+		scene.loot.close()   # first: what you leave in it reaches the host before the word that you are out
 	if scene.sync:
 		scene.sync.tell_out(outcome, scene.extract_exit)
 	Sounds.music(scene, "sting_out" if outcome == "extracted" else "sting_dead", STING_DB)
 	_end_t = 0.0
 	scene.player.frozen = true
-	if scene.loot.visible:
-		scene.loot.close()
 
 
 ## The raid is over for you: home to the camp (or, a guest, to your own camp).
