@@ -277,7 +277,7 @@ func _bot() -> void:
 	for f in foes:
 		var r := f as Raider
 		if r.state == "attack" and r.ap.current_animation_position / maxf(r.ap.current_animation_length, 0.01) > 0.2 and t > bot_guard_until:
-			if r.atk_heavy:
+			if r.blows.heavy:
 				if not r.has_meta("bot_dodged"):
 					r.set_meta("bot_dodged", true)
 					player.dodge(player.transform.basis.x * (1.0 if randf() < 0.5 else -1.0))

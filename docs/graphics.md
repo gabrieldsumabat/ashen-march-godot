@@ -105,7 +105,7 @@ it, the arm is solved back to the shoulder, and the wrist is held to what a wris
   elbow before the hand when a weapon points behind.
 - Do not rework a move the user has not faulted.
 - A swing waits on its move's "strike": anything that puts another move on a man in the "attack"
-  state must take him out of it (`Raider.disengage` drops the blow; `_attack_step` ends the swing
+  state must take him out of it (`Raider.disengage` drops the blow; `RaiderBlows.step` ends the swing
   if no blow is playing). A man called off mid-swing once stood stuck with his flare lit and an
   error every frame, which showed as heavy lag. `tools/check_forged_moves.gd` lists any move a
   set names that the baked library lacks.

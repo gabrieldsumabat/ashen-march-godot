@@ -5,7 +5,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var raider: Script = load("res://game/fighters/raider.gd")
+	var raider: Script = load("res://game/fighters/raider/raider.gd")
 	var book: Script = load("res://game/people/moves/move_book.gd")
 	var lib: AnimationLibrary = load("res://assets/anims/forged_lib.res")
 	var sets: Dictionary = raider.get("FORGED")

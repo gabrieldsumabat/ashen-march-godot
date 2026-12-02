@@ -1,0 +1,263 @@
+class_name RaiderRoles
+extends RefCounted
+## A man's part in the fight, as the browser version's squads had it (raid-ai.js, squad): the
+## parts are dealt out each second (the bridge), and each is its own way of fighting, not only a
+## way of waiting a turn.
+##   press    comes at you face to face
+##   flank    goes wide round to your side or back, and strikes only from there (or when you are
+##            busy with another, or he is the last)
+##   hold     stands off and closes a pace at a time, and strikes only once he is in reach
+##   wait     hangs back out of it until a part falls to him
+##   line     walks in shoulder to shoulder with his line (Formation) and holds just outside reach
+##   harry    in quick for one blow, then out and round, and in again
+##   break    comes on hard at a line
+##   captain  stands behind the middle of his line until you come near or it falls
+## And a party not set on blood (standoff): it faces you, keeps its distance and warns you off.
+
+const FLANK_FROM := 16.0       # metres: further off than this he simply comes on
+const FLANK_RING := 3.2        # how wide he goes round
+const FLANKED_COS := -0.15     # behind the line of your shoulders by this much, he is on your flank
+const HOLD_FROM := 6.5         # where a holding man stands off
+const HOLD_CLOSE := 0.45       # m/s he closes while holding
+const WAIT_AT := 7.5
+const LINE_GAP := 0.3          # a line stands this far outside its reach of you
+const LINE_PACE := 0.7         # a line walks in at this share of a run
+const CAPTAIN_BEHIND := 2.4    # a captain stands this far behind his line
+const HARRY_OUT := 2.5         # metres beyond his reach a harrier falls back to
+const HARRY_PACE := 1.15       # and comes in this much quicker
+const BREAK_PACE := 1.1        # a man breaking a line comes on hard
+const KEEP_FLIP := Vector2(1.5, 3.5)   # seconds a man keeping his distance drifts one way
+const ELBOW_ROOM := 1.3        # metres he keeps from the men around him
+const BANDIT_BACKS_OFF := 1.4  # a second, the chance a bandit faced by a raised guard gives ground
+const GIVE_GROUND_FOR := Vector2(0.5, 1.1)
+
+const WARY_KEEP := 7.8         # where a wary man stands off you
+const TIMID_KEEP := 11.5       # and a timid one
+const TIMID_RUN := 4.7         # press a timid man this close and he runs for it
+const TIMID_RUNS_FOR := Vector2(5.0, 8.0)
+const OUTSTAYED := 9.0         # seconds a wary man stands you within WARN_NEAR before he has had enough
+const WARN_NEAR := 14.0
+const TAUNTS := 0.3            # a second, the chance he calls out a warning
+
+var man: Raider
+var _role_was := ""
+
+
+func _init(raider: Raider) -> void:
+	man = raider
+
+
+## Where his part in the fight takes him this frame (in Raider.SPEED): pressing, flanking, holding
+## off, walking in with his line, harrying; a bandit faced by a raised guard, or anyone short of
+## breath, gives ground; a cut leg makes him limp; he keeps clear of the men around him.
+func move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool, dt: float) -> Vector3:
+	var reach := man.blows.next_reach()
+	if man.role != _role_was:
+		_role_was = man.role
+		man.push = clampf(dist, reach + 0.3, HOLD_FROM)
+	var step := _part_step(dist, fwd, right, flanked, reach, dt)
+	if _bandit_backs_off(dist, reach, dt):
+		man.backoff_t = randf_range(GIVE_GROUND_FOR.x, GIVE_GROUND_FOR.y)
+	if (man.backoff_t > 0.0 or winded) and dist < reach + 2.5:
+		step = _give_ground(fwd, right)
+	step *= man.pace * (man.body.pace_mult() if man.body else 1.0)
+	return step + _elbow_room()
+
+
+func _part_step(dist: float, fwd: Vector3, right: Vector3, flanked: bool, reach: float, dt: float) -> Vector3:
+	var role := man.role
+	if _comes_round():
+		return Vector3.ZERO if role == "wait" else man.ways.toward(man.target.global_position) * (0.7 if role == "hold" else 1.0)
+	if role == "flank" and not flanked and dist < FLANK_FROM:
+		return _round_the_flank()
+	if role == "hold" and dist > reach + 0.4:
+		man.push = maxf(reach + 0.3, man.push - HOLD_CLOSE * dt)
+		return _keep_at(man.push, dist, fwd, right)
+	if role == "wait":
+		return _keep_at(WAIT_AT, dist, fwd, right)
+	if role == "line":
+		if man.shield_model and man.state == "idle":
+			man.raise_guard(dist > reach + 0.5)   # behind the shield until he is in reach
+		return _hold_line(fwd).limit_length(LINE_PACE)   # a steady walk in, never a run
+	if role == "harry":
+		return _harry(dist, fwd, right)
+	if role == "break":
+		return press(dist, fwd, right) * BREAK_PACE
+	if role == "captain" and man.line_guards > 0 and dist > reach + 0.6:
+		return _behind_the_line(fwd)
+	var step := press(dist, fwd, right)
+	return step.limit_length(1.0) if role == "captain" else step   # a captain comes on at a walk
+
+
+## A bandit faced by a raised guard, near enough, now and then gives ground.
+func _bandit_backs_off(dist: float, reach: float, dt: float) -> bool:
+	return man.team.begins_with("bandits") and not man.boss_voice and man.target.guard_up and dist < reach + 1.9 and man.backoff_t <= 0.0 and randf() < dt * BANDIT_BACKS_OFF
+
+
+## Backing away; with a wall at his back, round the side instead.
+func _give_ground(fwd: Vector3, right: Vector3) -> Vector3:
+	var behind := man.global_position - fwd * 1.2
+	if not RaiderWays.open_at(Vector2(behind.x, behind.z)):
+		return right * man.circle_dir * 0.6
+	return -fwd * 0.7
+
+
+## He keeps clear of the men around him (but his man).
+func _elbow_room() -> Vector3:
+	var out := Vector3.ZERO
+	for f in man.get_tree().get_nodes_in_group("fighters"):
+		if f != man and f != man.target and not f.dead:
+			var away: Vector3 = man.global_position - f.global_position
+			away.y = 0.0
+			if away.length() < ELBOW_ROOM:
+				out += away.normalized() * (ELBOW_ROOM - away.length()) * 1.5
+	return out
+
+
+## Whether a wall or a table stands between him and his man, so that his part's own footwork (a
+## distance kept, a step back, a drift to one side: all measured straight through whatever is
+## there) would only walk him into it: he comes round by the way first (a waiting man stands). A
+## flanker and a man of a line go to their own places, and find their own ways there.
+func _comes_round() -> bool:
+	if man.target_clear or man.role == "flank" or man.role == "line":
+		return false
+	return not (man.role == "captain" and man.line_guards > 0)
+
+
+## Whether it is his part to strike now: the one in front whenever he can; a flanker from your side
+## or back; a holder once he has closed to reach; a waiting man not at all; a harrier once he has
+## come round again. Any of them when you are busy with someone else, or he is the last of them.
+func may_strike(dist: float, flanked: bool) -> bool:
+	var reach := man.blows.next_reach()
+	var busy := man.target.in_a_swing()
+	var alone := man.get_tree().get_nodes_in_group("fighters").filter(func(f): return f != man and f.team == man.team and not f.dead).is_empty()
+	match man.role:
+		"wait":
+			return alone
+		"hold", "line":
+			return dist <= Spacing.far(reach, false) or busy or alone   # at his post, near enough to step in
+		"captain":
+			return dist <= reach + 0.5 or man.line_guards == 0 or alone
+		"flank":
+			return flanked or busy or alone
+		"harry":
+			return Fighter.now() >= man.harry_until
+	return true
+
+
+## Whether he is at his man's side or back: behind the line of his shoulders.
+func on_flank() -> bool:
+	if man.target == null:
+		return false
+	var to_me := man.global_position - man.target.global_position
+	to_me.y = 0.0
+	var face := man.target.facing()
+	face.y = 0.0
+	return to_me.length() > 0.01 and face.normalized().dot(to_me.normalized()) < FLANKED_COS
+
+
+## Going wide round to your back (on his side of you), by the ways round walls.
+func _round_the_flank() -> Vector3:
+	var face := man.target.facing()
+	face.y = 0.0
+	var back := -face.normalized()
+	var side := Vector3.UP.cross(back) * man.circle_dir
+	var spot := man.target.global_position + (back * 0.8 + side * 0.6).normalized() * maxf(man.blows.next_reach() + 1.2, FLANK_RING)
+	var to := spot - man.global_position
+	to.y = 0.0
+	return man.ways.toward(spot) * clampf(to.length() / 2.0, 0.4, 1.6)
+
+
+## Standing off at a distance, drifting from side to side.
+func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vector3:
+	_flip_now_and_then()
+	if dist > range_m + 6.0:
+		return man.ways.toward(man.target.global_position) * 1.5
+	var drift := right * man.circle_dir * 0.35
+	if dist > range_m + 0.6:
+		return man.ways.toward(man.target.global_position) * 0.7 + drift
+	if dist < range_m - 0.6:
+		return -fwd * 0.6 + drift
+	return drift
+
+
+func _flip_now_and_then() -> void:
+	if Fighter.now() > man.circle_flip:
+		man.circle_flip = Fighter.now() + randf_range(KEEP_FLIP.x, KEEP_FLIP.y)
+		man.circle_dir = -man.circle_dir
+
+
+## In his place in the line (Formation): shoulder to shoulder with the others, walking in together
+## to just outside his reach, then holding there. Never a run.
+func _hold_line(fwd: Vector3) -> Vector3:
+	var d := man.line_dir if man.line_dir != Vector3.ZERO else fwd
+	var side := Vector3.UP.cross(d)
+	var spot := man.target.global_position - d * (man.blows.next_reach() + LINE_GAP) + side * man.line_slot * man.line_spacing
+	return man.ways.walk_to(spot)
+
+
+## A harrier: in quick for one blow, then out of reach and round to the other side, and in again.
+func _harry(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
+	if Fighter.now() < man.harry_until:
+		var out := -fwd if dist < man.blows.next_reach() + HARRY_OUT else Vector3.ZERO
+		return (out + right * man.circle_dir).limit_length(1.3)
+	return press(dist, fwd, right) * HARRY_PACE
+
+
+## A captain: behind the middle of his line, until you come near him, or the line falls.
+func _behind_the_line(fwd: Vector3) -> Vector3:
+	var d := man.line_dir if man.line_dir != Vector3.ZERO else fwd
+	return man.ways.walk_to(man.target.global_position - d * (man.blows.next_reach() + LINE_GAP + CAPTAIN_BEHIND))
+
+
+## Face to face: in from range round what is in the way, then the footwork at the edge of the
+## reach of the blow he means to strike (Spacing). Waiting a turn to swing, he hangs back a little.
+## A man who backs away from him he follows straight, with no footwork, until he has him.
+func press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
+	var waiting := man.is_waiting()
+	var reach := man.blows.next_reach()
+	var near := Spacing.near(reach, waiting)
+	var far := Spacing.far(reach, waiting)
+	if dist > far + 2.5:
+		return man.ways.toward(man.target.global_position) * 1.6
+	if dist > far or not man.target_clear:
+		return man.ways.toward(man.target.global_position)
+	if dist < near - Spacing.TOO_NEAR:
+		return -fwd * 0.8
+	if not waiting and man.away_speed(fwd) > Spacing.BACKING and dist > reach - Spacing.SPARE:
+		return fwd * 1.6
+	var pace := man.step_pace
+	match man.step_intent:
+		"drift":
+			return (right * man.circle_dir + fwd * (0.25 if dist > near else 0.0)) * pace
+		"in":
+			return fwd * 0.8 * pace if dist > near - 0.2 else right * man.circle_dir * 0.4
+		"out":
+			return -fwd * 0.6 * pace
+		"rush":
+			return fwd * pace if dist > near - 0.3 else Vector3.ZERO
+	return Vector3.ZERO
+
+
+## Seen you, but not set on blood (standoff): he faces you, keeps his distance, drifts and warns
+## you off. A wary man has had enough if you crowd him or will not go away; a timid one runs if
+## you press him.
+func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
+	man.warn_t += dt
+	if man.standoff == 1 and (dist < man.crowd or (man.warn_t > OUTSTAYED and dist < WARN_NEAR)):
+		man.provoked.emit(man)
+		return
+	if man.standoff == 2 and dist < TIMID_RUN and man.backoff_t <= 0.0:
+		man.backoff_t = randf_range(TIMID_RUNS_FOR.x, TIMID_RUNS_FOR.y)
+		man.voice("fear")
+	if randf() < dt * TAUNTS:
+		man.voice("taunt", -3.0)
+	_flip_now_and_then()
+	if man.backoff_t > 0.0:
+		var way := man.ways.toward(man.global_position - fwd * 6.0)   # running for it: he faces the way he runs
+		man.turn_to(way, dt, 8.0)
+		man.walk(way * Raider.SPEED * 1.4, dt)
+		return
+	var keep := WARY_KEEP if man.standoff == 1 else TIMID_KEEP
+	var s := -0.75 if dist < keep - 1.0 else (0.5 if dist > keep + 2.5 else 0.0)
+	man.walk((right * man.circle_dir * 0.2 + fwd * s) * Raider.SPEED * man.pace, dt)

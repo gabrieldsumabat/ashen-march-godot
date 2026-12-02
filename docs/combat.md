@@ -70,7 +70,7 @@ wears (`Burden.fight_speed`).
 **Where he stands and when he commits (2026-12-01).** The user found the enemy swinging short
 and asked for "a full overhaul on pathing ... and their combat AI". Everything a man does about
 distance now goes by the reach of the blow he means to strike next, which he settles before he
-strikes it (`Raider._plan_blow`, `Spacing`, `tests/raid/combat/test_spacing.gd`), not by a figure for
+strikes it (`RaiderBlows.plan`, `Spacing`, `tests/raid/combat/test_spacing.gd`), not by a figure for
 his kind:
 
 - **Footwork** is done in a band from 0.35 m to 1.05 m outside that reach (a sword at about

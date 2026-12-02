@@ -10,7 +10,7 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 |---|---|
 | `systems/<raid, quests, director, campaign, items, party, people, world, view, settings, common>/` | The rules, pure logic, tested headless |
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (a fighter's collision shapes), `fx.gd`, `controls.gd` (the keys), audio |
-| `game/fighters/` | Fighter, Player, Raider, a `Blow` between them; `CharacterModel` builds the skeleton every person stands on, with the forged moves |
+| `game/fighters/` | Fighter, Player, a `Blow` between them; `raider/` the enemy (`Raider` and its parts: senses, ways, blows, defence, roles, outfit, puppet, corpse); `CharacterModel` builds the skeleton every person stands on, with the forged moves |
 | `game/people/`, `systems/people/`, `systems/items/worn_*.gd` | How people look: `Dresser` (the forged body and what is worn on it, put on and taken off), `WornMesh`, `WornDb` and `WornLook` (which item shows as which forged piece), `ManLook` (a man's own hair and beard), `Faces` and `FaceLife` (the traders' bodies, clothes and living faces), `Portrait`; `moves/` the forged moves (`MoveBook`, `PoseRig`) |
 | `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
 | `forge/` | The Blender scripts that make everything seen, run beforehand: `body.py`, `people.py`, `wardrobe.py`, `arms.py`, `house.py`, `tree.py`, `props.py`, `goods.py` |
@@ -259,7 +259,7 @@ close you can come before it commits, and how easily it breaks.
 | flank | one presses, two flank, the rest hold | 2 | works round you |
 | skirmish | one holds, the rest flank | 2 | circles; breaks easily |
 
-**Roles** (`game/fighters/raider.gd`, as the browser version's squads): press comes at you face to face;
+**Roles** (`RaiderRoles` in `game/fighters/raider/`, as the browser version's squads): press comes at you face to face;
 flank goes wide round to your side or back and strikes only from there (or when you are busy with
 another, or he is the last); hold stands off at 6.5 m and closes 0.45 m a second, striking only in
 reach; past four men the rest wait out of it (but for a rush). The parts are dealt afresh each
@@ -414,7 +414,7 @@ a fire because it is lit; they go where their objectives take them.
 is gathered up to the top of a wide wind-up (0.4 s light, 0.5 heavy), hangs there (0.12, 0.2 s) and
 falls in 0.16 s; the gathering and hanging together last 0.5 to 0.75 s whatever the man's pace. The
 raider plays the move's keyed wind-up and fall at whatever pace takes those times
-(`Raider._told_pace`); one-handed blows keep their own.
+(`RaiderBlows._told_pace`); one-handed blows keep their own.
 
 **Saving his life** (`DefenceOdds`): a man who sees your blow coming gets his guard up by his skill,
 harder the more he is hurt, or steps back out of reach; badly hurt he gives ground more and swings
@@ -536,7 +536,7 @@ forged village. Men no longer steer over the tile grid:
   formation behind him (a slot inside a wall is the open ground beside it), a man going to look
   or searching, and every part in a fight. A part's footwork (a distance kept, a step back, a
   drift) is measured straight through whatever stands there, so with something between him and
-  his man he first comes round by the way (`Raider._comes_round`).
+  his man he first comes round by the way (`RaiderRoles._comes_round`).
 - **Stuck** (`StuckWatch`): a man who means to walk at 1.25 m/s or more and in 0.6 s comes less
   than a quarter of the way is stuck: he forgets his way, finds one afresh from where he really
   stands, and steps to one side, then the other, then back and round. Stuck five times running
