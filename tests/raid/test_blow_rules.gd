@@ -131,3 +131,21 @@ func when_an_enemy_is_hit_hard_enough_then_he_bleeds_like_you() -> void:
 class Sure extends Dice:
 	func chance(_p: float) -> bool:
 		return true
+
+
+func when_a_blade_crosses_a_part_first_then_that_part_takes_the_blow() -> void:
+	for part in Body.PARTS:
+		var r := Raider.new()
+		r.grow_body()
+		var blow := Blow.new(null, 10.0, "chest")
+		blow.part = part
+		expect_eq(r._part_struck(blow), part, "never sent elsewhere at random")
+		r.free()
+
+
+func when_a_blow_does_not_know_its_part_then_it_lands_by_its_zone() -> void:
+	var r := Raider.new()
+	r.grow_body()
+	expect_eq(r._part_struck(Blow.new(null, 10.0, "head")), "head")
+	expect(r._part_struck(Blow.new(null, 10.0, "leg")).ends_with("_leg"))
+	r.free()

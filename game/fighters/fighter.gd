@@ -220,7 +220,7 @@ func _beaten_down(blow: Blow) -> String:
 	on_guard_broken()
 	var through := blow.damage * GuardRules.through_beaten(is_player_side())
 	if through > 0.0:
-		_take(through, blow.zone, blow.from, false, blow.kind, blow.pen)
+		_take(through, blow.zone, blow.from, false, blow.kind, blow.pen, _part_struck(blow) if body else "")
 	if not dead:
 		stagger(BEATEN_STAGGER)
 	return "guardbreak" if through > 0.0 else "guarddown"
@@ -234,7 +234,7 @@ func _struck(blow: Blow, front: bool) -> String:
 	if not front:
 		mult *= 1.5   # caught from behind with no guard up
 		say("From behind")
-	var part := body_part(blow.zone, blow.from) if body else ""
+	var part := _part_struck(blow) if body else ""
 	var glances := false
 	if body:
 		glances = BlowRules.glances_worn(_armour_stops(part, blow.kind, blow.pen), blow.heavy, blow.kind)
@@ -359,8 +359,14 @@ func sync_health() -> void:
 	health = max_health * body.total() / body.total_max()
 
 
-## Which of the seven parts a blow to a hit zone lands on. Arms and legs are on the side the
-## blow came from; a blow at the chest sometimes takes the arm instead.
+## The part a blow lands on: the one the blade crossed first, if it is known, else by its zone.
+func _part_struck(blow: Blow) -> String:
+	return blow.part if blow.part in Body.PARTS else body_part(blow.zone, blow.from)
+
+
+## Which of the seven parts a blow to a hit zone lands on, where the part itself is not known (an
+## enemy's blow is aimed at a zone). Arms and legs are on the side the blow came from; a blow at
+## the chest sometimes takes the arm instead.
 func body_part(zone: String, from: Fighter) -> String:
 	var side := "left"
 	if from:

@@ -1188,6 +1188,7 @@ func _land(h: Dictionary) -> void:
 	var unaware := target is Raider and not (target as Raider).engaged and (target as Raider).awareness < Senses.SUSPECT
 	var harm: float = swing.dmg * falloff * ((1.0 + float(mods.get("backstab", 0.0))) if unaware else 1.0)
 	var blow := Blow.new(self, harm, h.zone)
+	blow.part = str(h.get("part", ""))
 	blow.heavy = staggers or swing.heavy
 	blow.kind = str(swing.get("type", "cut"))
 	blow.stagger_power = swing.stagger

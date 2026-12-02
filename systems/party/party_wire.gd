@@ -35,7 +35,7 @@ const BOX := {"id": "id", "kind": "id", "x": "float", "z": "float", "lock": "id"
 const CAPTIVE := {"key": "id", "id": "id", "name": "text", "x": "float", "z": "float", "by": "int"}
 const HELD := {"exit": "id", "by": "id"}
 const BLOW := {"man": "int", "zone": "id", "dmg": "float", "heavy": "bool", "crushing": "bool", "unblockable": "bool",
-	"kind": "id", "stagger": "float", "pen": "float"}
+	"kind": "id", "stagger": "float", "pen": "float", "part": "text"}
 
 const KINDS := {
 	# the session

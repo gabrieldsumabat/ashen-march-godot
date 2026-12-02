@@ -92,7 +92,8 @@ func _view_hits(space: PhysicsDirectSpaceState3D, prev: PackedVector3Array, cur:
 			_record(space.intersect_ray(q), found)
 
 
-## Returns [{fighter, zone, point}] for new contacts this frame.
+## Returns [{fighter, zone, part, point}] for new contacts this frame: the first part of each man
+## the weapon crossed.
 func step(space: PhysicsDirectSpaceState3D) -> Array:
 	var found: Array = []
 	if not active:
@@ -124,4 +125,4 @@ func _record(r: Dictionary, found: Array) -> void:
 	if f == owner_fighter or f.dead or _hit.has(f):
 		return
 	_hit[f] = true
-	found.append({"fighter": f, "zone": area.get_meta("zone"), "point": r.position})
+	found.append({"fighter": f, "zone": area.get_meta("zone"), "part": str(area.get_meta("part", "")), "point": r.position})

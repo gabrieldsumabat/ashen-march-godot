@@ -147,3 +147,10 @@ func when_a_fallen_body_is_sent_then_every_bone_comes_back() -> void:
 func when_a_man_has_no_body_then_his_pose_still_goes_over() -> void:
 	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "", "t": 0.0, "sp": 1.0, "g": false, "hp": 1.0, "parts": []}
 	expect(PartyWire.decode(PartyWire.encode("men", {"poses": [pose]})).ok)
+
+
+func when_a_blow_goes_over_the_wire_then_the_part_it_crossed_goes_with_it() -> void:
+	var p := {"man": 3, "zone": "arm", "dmg": 20.0, "heavy": false, "crushing": false, "unblockable": false, "kind": "cut", "stagger": 0.6, "pen": 0.0, "part": "left_arm"}
+	var res := PartyWire.decode(PartyWire.encode("hit", p))
+	expect(res.ok)
+	expect_eq(res.payload.part, "left_arm")

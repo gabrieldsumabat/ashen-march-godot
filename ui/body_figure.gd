@@ -14,6 +14,8 @@ const RECTS := {
 	"left_leg": Rect2(15, 88, 17, 50), "right_leg": Rect2(36, 88, 17, 50),
 }
 const SIZE := Vector2(68, 141)
+## A man facing you: each side's part is drawn where the other's is on your own figure.
+const MIRROR := {"left_arm": "right_arm", "right_arm": "left_arm", "left_leg": "right_leg", "right_leg": "left_leg"}
 ## Each part's outline on that figure. An arm and a leg are given for the figure's left; the right
 ## ones are their mirror (_outline). The head is a hood with its peak; the belly the tunic's skirt.
 const OUTLINES := {
@@ -72,11 +74,14 @@ static func draw_leaf(ci: CanvasItem, pos: Vector2, scale: float) -> void:
 
 
 ## Draws the figure at pos, scaled. pulse: a 0..1 beat for the heavy-bleed outline.
-static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, pulse := 0.0) -> void:
-	for part in Body.PARTS:
-		var r: Rect2 = RECTS[part]
+## facing: the figure is a man facing you (an enemy), so his left is drawn on your right; without
+## it, your own body, whose left is on your left.
+static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, pulse := 0.0, facing := false) -> void:
+	for drawn in Body.PARTS:
+		var part: String = MIRROR.get(drawn, drawn) if facing else drawn
+		var r: Rect2 = RECTS[drawn]
 		var rr := Rect2(pos + r.position * scale, r.size * scale)
-		var edge := _outline(part)
+		var edge := _outline(drawn)
 		for i in edge.size():
 			edge[i] = pos + edge[i] * scale
 		ci.draw_colored_polygon(edge, part_colour(body, part))

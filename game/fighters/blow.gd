@@ -6,6 +6,7 @@ extends RefCounted
 var from: Fighter
 var damage := 0.0
 var zone := "chest"          # head, chest, stomach, arm or leg
+var part := ""               # the Body part the blade crossed first, when it is known (BladeSweep); "": by the zone
 var heavy := false           # a heavy (or a blow that staggers like one)
 var crushing := false        # an enemy's flared heavy: it breaks any guard but a big shield's
 var kind := "cut"            # cut, pierce or blunt (BlowRules)

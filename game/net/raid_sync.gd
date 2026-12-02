@@ -394,7 +394,7 @@ func _forget_lost() -> void:
 ## guest's body (on the host) to that guest ("struck").
 func _on_puppet_struck(target: Raider, blow: Blow) -> void:
 	var p := {"man": 0, "zone": blow.zone, "dmg": blow.damage, "heavy": blow.heavy, "crushing": blow.crushing,
-		"unblockable": blow.unblockable, "kind": blow.kind, "stagger": blow.stagger_power, "pen": blow.pen}
+		"unblockable": blow.unblockable, "kind": blow.kind, "stagger": blow.stagger_power, "pen": blow.pen, "part": blow.part}
 	if target.avatar_of >= 0:
 		if host and blow.from is Raider:
 			p.man = (blow.from as Raider).net_id
@@ -418,6 +418,7 @@ static func _blow(from: Fighter, p: Dictionary) -> Blow:
 	blow.heavy = bool(p.heavy)
 	blow.crushing = bool(p.crushing)
 	blow.unblockable = bool(p.unblockable)
+	blow.part = str(p.get("part", "")) if str(p.get("part", "")) in Body.PARTS else ""
 	blow.kind = str(p.kind) if str(p.kind) in ["cut", "pierce", "blunt"] else "cut"
 	blow.stagger_power = clampf(float(p.stagger), -1.0, 5.0)
 	blow.pen = clampf(float(p.pen), 0.0, 1.0)

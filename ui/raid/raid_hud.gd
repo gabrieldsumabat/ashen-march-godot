@@ -339,7 +339,7 @@ func _draw_enemy(font: Font, p: Player) -> void:
 	if best.body == null:
 		return
 	BodyFigure.draw_leaf(self, at, FOE_SCALE)
-	BodyFigure.draw_figure(self, best.body, at, FOE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0))
+	BodyFigure.draw_figure(self, best.body, at, FOE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0), true)
 	var sy := at.y + 16.0
 	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + 14.0
 	for s in BodyFigure.states(best.body):

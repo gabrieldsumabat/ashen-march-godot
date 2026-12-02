@@ -830,22 +830,24 @@ func carry_torch() -> void:
 
 
 ## Where a blow can land on him: head, chest, belly, arms and legs, on their bones.
+## His hit zones, on his bones: each knows the Body part it is, his own left or right.
 func _add_hit_zones() -> void:
-	_zone("Head", "head", Shapes.ball_shape(0.14))
-	_zone("spine_03", "chest", Shapes.capsule_shape(0.2, 0.5))
-	_zone("spine_01", "stomach", Shapes.capsule_shape(0.19, 0.4))
+	_zone("Head", "head", "head", Shapes.ball_shape(0.14))
+	_zone("spine_03", "chest", "chest", Shapes.capsule_shape(0.2, 0.5))
+	_zone("spine_01", "stomach", "belly", Shapes.capsule_shape(0.19, 0.4))
 	for s in ["l", "r"]:
-		_zone("upperarm_" + s, "arm", Shapes.capsule_shape(0.07, 0.34), Vector3(0, 0.14, 0))
-		_zone("lowerarm_" + s, "arm", Shapes.capsule_shape(0.06, 0.3), Vector3(0, 0.13, 0))
-		_zone("thigh_" + s, "leg", Shapes.capsule_shape(0.1, 0.46), Vector3(0, 0.2, 0))
-		_zone("calf_" + s, "leg", Shapes.capsule_shape(0.08, 0.44), Vector3(0, 0.2, 0))
+		var side := "left" if s == "l" else "right"
+		_zone("upperarm_" + s, "arm", side + "_arm", Shapes.capsule_shape(0.07, 0.34), Vector3(0, 0.14, 0))
+		_zone("lowerarm_" + s, "arm", side + "_arm", Shapes.capsule_shape(0.06, 0.3), Vector3(0, 0.13, 0))
+		_zone("thigh_" + s, "leg", side + "_leg", Shapes.capsule_shape(0.1, 0.46), Vector3(0, 0.2, 0))
+		_zone("calf_" + s, "leg", side + "_leg", Shapes.capsule_shape(0.08, 0.44), Vector3(0, 0.2, 0))
 
 
-func _zone(bone: String, zone: String, shape: Shape3D, offset := Vector3.ZERO) -> void:
+func _zone(bone: String, zone: String, part: String, shape: Shape3D, offset := Vector3.ZERO) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = bone
 	skel.add_child(att)
-	make_hitbox(att, zone, shape, Transform3D(Basis(), offset))
+	make_hitbox(att, zone, shape, Transform3D(Basis(), offset)).set_meta("part", part)
 
 
 ## The weapon he really carries (his kit) against his kind's usual one: it lengthens or shortens his
