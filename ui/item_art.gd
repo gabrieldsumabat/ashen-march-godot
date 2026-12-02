@@ -77,13 +77,13 @@ static func tooltip(item: Item, offer := "") -> Control:
 	return p
 
 
-## What a weapon's blows are made of, the most first: "Cut 75% · Pierce 25%".
-static func _mix_line(mix: Dictionary) -> String:
+## A weapon's damage, kind by kind, the most first: "23 cut · 8 pierce".
+static func _damage_line(harm: float, mix: Dictionary) -> String:
 	var kinds := mix.keys()
 	kinds.sort_custom(func(a: String, b: String) -> bool: return float(mix[a]) > float(mix[b]))
 	var parts := PackedStringArray()
 	for k: String in kinds:
-		parts.append("%s %d%%" % [k.capitalize(), roundi(float(mix[k]) * 100.0)])
+		parts.append("%d %s" % [roundi(harm * float(mix[k])), k])
 	return " · ".join(parts)
 
 
@@ -93,8 +93,8 @@ static func tooltip_text(item: Item, offer := "") -> String:
 	var lines: Array[String] = []
 	lines.append("[b][color=#%s]%s[/color][/b]   [color=#%s]%s[/color]" % [_hex(Palette.value_tier(item.value()).lightened(0.25)), item.display_name(), _hex(Palette.TEXT_DIM), str(KIND.get(cat, "Goods")).to_upper()])
 	if cat == "weapon" and d.has("dmg"):
-		lines.append("Harm %d · reach %.1f m · a blow every %.2fs" % [int(d.dmg), float(d.reach), float(d.blow)])
-		lines.append(_mix_line(BlowRules.mix_of(d)))
+		lines.append("Damage %s" % _damage_line(float(d.dmg), BlowRules.mix_of(d)))
+		lines.append("Reach %.1f m · a blow every %.2fs" % [float(d.reach), float(d.blow)])
 		lines.append_array(_weapon_breath(d))
 		var extra := PackedStringArray()
 		if d.get("two_hand", false):

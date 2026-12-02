@@ -12,8 +12,8 @@ func _wearing(weapon: String, body: String) -> Loadout:
 func when_a_weapon_is_hovered_then_its_harm_reach_and_pace_are_shown() -> void:
 	ItemArt.wearing = null
 	var text := ItemArt.tooltip_text(Item.make("arming_sword"))
-	expect(text.contains("Harm 31 · reach 1.9 m · a blow every 0.67s"), text)
-	expect(text.contains("Cut 75% · Pierce 25%"), "what its blows are made of: " + text)
+	expect(text.contains("Damage 23 cut · 8 pierce"), text)
+	expect(text.contains("Reach 1.9 m · a blow every 0.67s"), text)
 	expect(text.contains("parries cost no breath"), text)
 
 
