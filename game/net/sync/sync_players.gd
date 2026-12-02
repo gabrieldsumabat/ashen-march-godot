@@ -10,6 +10,7 @@ const LOOK_SLOTS := ["weapon", "head", "body", "legs"]
 
 var sync: RaidSync
 var last_heard := {}    # host: member -> game time their state last came
+var _left := {}         # members out of the raid (got out, fell or dropped): what still comes from them is late
 var _swing_n := 0
 var _last_phase := 0
 var _my_look := ""
@@ -49,7 +50,7 @@ func guests_up() -> bool:
 
 func send_player() -> void:
 	var p := sync.scene.player
-	if p == null or not p.visible:
+	if p == null or not p.visible or sync.scene.ending != "":
 		return
 	var phase := int(p.phase)
 	if (phase == Player.Phase.WINDUP and _last_phase != Player.Phase.WINDUP) or (phase == Player.Phase.STRIKE and _last_phase == Player.Phase.READY):
@@ -108,6 +109,14 @@ func avatar(member: int) -> Raider:
 	return r
 
 
+## A member is out of the raid: their avatar goes (unless their body stays where they fell), and
+## their late updates, which travel unreliably behind the word that they left, no longer bring it back.
+func leave(member: int, body_stays := false) -> void:
+	_left[member] = true
+	if not body_stays:
+		drop_avatar(member)
+
+
 func drop_avatar(member: int) -> void:
 	var r: Raider = RaidSync.living(sync.avatars.get(member))
 	sync.avatars.erase(member)
@@ -118,7 +127,7 @@ func drop_avatar(member: int) -> void:
 
 
 func on_player(member: int, p: Dictionary) -> void:
-	if member == Net.me:
+	if member == Net.me or _left.has(member):
 		return
 	var fresh := not sync.avatars.has(member)
 	var r := avatar(member)
@@ -131,7 +140,7 @@ func on_player(member: int, p: Dictionary) -> void:
 
 
 func on_look(member: int, p: Dictionary) -> void:
-	if member == Net.me:
+	if member == Net.me or _left.has(member):
 		return
 	sync.looks[member] = p
 	var r: Raider = RaidSync.living(sync.avatars.get(member))

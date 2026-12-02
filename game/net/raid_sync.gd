@@ -204,7 +204,7 @@ func _on_message(member: int, kind: String, p: Dictionary) -> void:
 			if host:
 				Net.to_guests("look", look, true, member)
 		"gone":
-			players.drop_avatar(int(p.member))
+			players.leave(int(p.member))
 			if host:
 				Net.to_guests("gone", p, true, member)
 		"out":
@@ -275,6 +275,7 @@ func _on_out(member: int, p: Dictionary) -> void:
 	if not host:
 		return
 	Game.party.mark_out(member, str(p.outcome))
+	players.leave(member, str(p.outcome) == "died")
 	var r: Raider = living(avatars.get(member))
 	if str(p.outcome) == "died" and r:
 		r.puppet_dies()
@@ -282,7 +283,6 @@ func _on_out(member: int, p: Dictionary) -> void:
 		Net.to_guests("died", {"id": RaidSync.body_id(member), "x": r.global_position.x, "z": r.global_position.z}, true, member)
 		host_men.player_fell(RaidSync.body_id(member), r)
 	else:
-		players.drop_avatar(member)
 		Net.to_guests("gone", {"member": member}, true, member)
 
 
