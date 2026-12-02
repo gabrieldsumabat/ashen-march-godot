@@ -33,7 +33,7 @@ const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdie
 
 ## His rank: his kind's, one more for a lieutenant, the most for a boss or a captain.
 static func of(kind: String, leader_rank := "") -> int:
-	if leader_rank in ["boss", "captain"]:
+	if leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
 		return MOST
 	var n := int(BY_KIND.get(kind, 3))
 	if leader_rank != "":

@@ -66,14 +66,14 @@ func when_a_barter_is_made_then_a_fair_deal_counts_it() -> void:
 	c.day = 3
 	c.quests.done["y_tallies"] = true
 	var q := QuestDb.find("y_fair_deal")
-	expect_eq(c.quests.state(q, c), "active")
+	expect_eq(c.quests.state(q, c), QuestState.ACTIVE)
 	for o in Market.offers(c):
 		if o.trader == "maud" and o.item == "bread" and o.pay == "barter":
 			for id in o.price:
 				c.stash.add(Item.make(id, int(o.price[id])))
 			expect(Market.take(o, c))
 			break
-	expect_eq(c.quests.state(q, c), "ready")
+	expect_eq(c.quests.state(q, c), QuestState.READY)
 
 
 func when_the_new_kinds_are_read_then_they_follow_the_camp() -> void:

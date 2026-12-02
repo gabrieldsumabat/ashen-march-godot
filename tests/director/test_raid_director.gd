@@ -18,8 +18,8 @@ func when_populated_then_the_boss_holds_his_hall() -> void:
 	var d := _director()
 	var boss := d.bands.filter(func(b: Warband) -> bool: return b.boss_id == "black_tom")
 	expect_eq(boss.size(), 1)
-	expect_eq(boss[0].objective_kind(), "guard")
-	expect_eq(boss[0].aggression, 3)
+	expect_eq(boss[0].objective_kind(), GuardObjective.KIND)
+	expect_eq(boss[0].aggression, Aggression.SAVAGE)
 
 
 func when_populated_twice_from_one_seed_then_the_parties_match() -> void:
@@ -29,15 +29,15 @@ func when_populated_twice_from_one_seed_then_the_parties_match() -> void:
 
 
 func when_a_faction_has_no_presence_then_none_of_its_parties_appear() -> void:
-	var d := _director(4, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0})
+	var d := _director(4, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 0.0})
 	for b in d.bands:
 		if b.boss_id == "":
-			expect_eq(b.faction, "host")
+			expect_eq(b.faction, FactionDb.HOST)
 
 
 func when_the_scene_cannot_build_a_unit_then_no_party_uses_it() -> void:
 	var raid := _raid()
-	var d := RaidDirector.new(raid, {"bandits": 1.0, "host": 0.5}, Dice.new(1), 1, ["levy", "marauder", "raider", "halberdier", "knight"])
+	var d := RaidDirector.new(raid, {FactionDb.BANDITS: 1.0, FactionDb.HOST: 0.5}, Dice.new(1), 1, ["levy", "marauder", "raider", "halberdier", "knight"])
 	d.populate()
 	for b in d.bands:
 		expect_lacks(b.units, "thrall")
@@ -46,14 +46,14 @@ func when_the_scene_cannot_build_a_unit_then_no_party_uses_it() -> void:
 func when_a_guard_party_is_set_up_then_it_stands_on_a_post() -> void:
 	var d := _director(6)
 	for b in d.bands:
-		if b.objective_kind() == "guard":
+		if b.objective_kind() == GuardObjective.KIND:
 			expect_eq(b.pos, b.post)
 
 
 ## The Host learns of a kill only by a horn: from one who saw you, or found the body (HostNotice).
 func when_a_player_kills_one_of_the_host_unseen_then_nobody_comes() -> void:
-	var d := _director(7, 1, {"host": 1.0, "bandits": 0.0, "order": 0.0})
-	var victim := _first(d, func(b: Warband) -> bool: return b.faction == "host" and b.boss_id == "")
+	var d := _director(7, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 0.0})
+	var victim := _first(d, func(b: Warband) -> bool: return b.faction == FactionDb.HOST and b.boss_id == "")
 	var at := Vector2(10, 10)
 	d.report_death(victim.id, victim.units.size() - 1, true, at)
 	for i in 30:
@@ -62,20 +62,20 @@ func when_a_player_kills_one_of_the_host_unseen_then_nobody_comes() -> void:
 
 
 func when_bandits_are_killed_then_nobody_comes_looking() -> void:
-	var d := _director(7, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
-	var victim := _first(d, func(b: Warband) -> bool: return b.faction == "bandits" and b.boss_id == "")
+	var d := _director(7, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
+	var victim := _first(d, func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS and b.boss_id == "")
 	d.report_death(victim.id, 0, true, Vector2(10, 10))
 	for i in 30:
 		d.tick(1.0, FAR_AWAY)
-	expect(d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "hunt").is_empty())
+	expect(d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == HuntObjective.KIND).is_empty())
 
 
 func when_an_elite_falls_in_a_skirmishing_party_then_the_fodder_usually_break() -> void:
 	var broke := 0
 	for s in 20:
-		var d := RaidDirector.new(_raid(s), {"bandits": 1.0}, Dice.new(s))
-		var b := d.make_band("bandits", "bravos")
-		b.tactic = "skirmish"
+		var d := RaidDirector.new(_raid(s), {FactionDb.BANDITS: 1.0}, Dice.new(s))
+		var b := d.make_band(FactionDb.BANDITS, "bravos")
+		b.tactic = StrategyBook.SKIRMISH
 		d.add(b)
 		d.report_death(b.id, 0, true, Vector2.ZERO)
 		if b.breaking:
@@ -88,7 +88,7 @@ func when_a_party_is_breaking_then_it_makes_for_a_way_out() -> void:
 	var b := _first(d, func(x: Warband) -> bool: return x.boss_id == "")
 	b.breaking = true
 	d.step()
-	expect_eq(b.objective_kind(), "leave")
+	expect_eq(b.objective_kind(), LeaveObjective.KIND)
 
 
 func when_dusk_falls_then_every_party_grows_bolder() -> void:
@@ -97,7 +97,7 @@ func when_dusk_falls_then_every_party_grows_bolder() -> void:
 	d.raid.advance(d.raid.dusk_at())
 	d.step()
 	for i in d.bands.size():
-		expect_eq(d.bands[i].aggression, mini(3, before[i] + 1))
+		expect_eq(d.bands[i].aggression, mini(Aggression.SAVAGE, before[i] + 1))
 	expect(d.drain_events().any(func(e: Dictionary) -> bool: return str(e.text).contains("bolder")))
 
 
@@ -121,11 +121,11 @@ func when_little_time_is_left_then_no_more_parties_arrive() -> void:
 
 
 func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> void:
-	var d := RaidDirector.new(_raid(), {"host": 1.0}, Dice.new(2))
-	var a := d.make_band("host", "household")
-	var b := d.make_band("bandits", "pickers")
-	a.set_objective("guard")
-	b.set_objective("guard")
+	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
+	var a := d.make_band(FactionDb.HOST, "household")
+	var b := d.make_band(FactionDb.BANDITS, "pickers")
+	a.set_objective(GuardObjective.KIND)
+	b.set_objective(GuardObjective.KIND)
 	a.pos = Vector2(-50, 50)
 	a.post = a.pos
 	b.pos = Vector2(-48, 50)
@@ -139,11 +139,11 @@ func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> v
 
 
 func when_the_raid_has_just_begun_then_parties_do_not_fight_yet() -> void:
-	var d := RaidDirector.new(_raid(), {"host": 1.0}, Dice.new(2))
-	var a := d.make_band("host", "household")
-	var b := d.make_band("bandits", "pickers")
-	a.set_objective("guard")
-	b.set_objective("guard")
+	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
+	var a := d.make_band(FactionDb.HOST, "household")
+	var b := d.make_band(FactionDb.BANDITS, "pickers")
+	a.set_objective(GuardObjective.KIND)
+	b.set_objective(GuardObjective.KIND)
 	a.pos = Vector2(-50, 50)
 	a.post = a.pos
 	b.pos = Vector2(-48, 50)
@@ -161,16 +161,16 @@ func when_populated_then_hostile_parties_start_apart() -> void:
 		var d := _director(s)
 		for a in d.bands:
 			for b in d.bands:
-				if a != b and a.objective_kind() != "guard" and b.objective_kind() != "guard" and FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
+				if a != b and a.objective_kind() != GuardObjective.KIND and b.objective_kind() != GuardObjective.KIND and FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
 					expect(a.pos.distance_to(b.pos) >= OffMapFights.RANGE, "seed %d: %s and %s start %.1fm apart" % [s, a.faction, b.faction, a.pos.distance_to(b.pos)])
 
 
 func when_hostile_parties_meet_near_a_player_then_the_director_leaves_the_fight_to_the_scene() -> void:
-	var d := RaidDirector.new(_raid(), {"host": 1.0}, Dice.new(2))
-	var a := d.make_band("host", "picket")
-	var b := d.make_band("bandits", "pickers")
-	a.set_objective("guard")
-	b.set_objective("guard")
+	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
+	var a := d.make_band(FactionDb.HOST, "picket")
+	var b := d.make_band(FactionDb.BANDITS, "pickers")
+	a.set_objective(GuardObjective.KIND)
+	b.set_objective(GuardObjective.KIND)
 	a.pos = Vector2(0, 0)
 	a.post = a.pos
 	b.pos = Vector2(2, 0)
@@ -182,14 +182,14 @@ func when_hostile_parties_meet_near_a_player_then_the_director_leaves_the_fight_
 
 
 func when_two_parties_of_one_bandit_band_meet_then_they_do_not_fight() -> void:
-	expect_false(FactionDb.are_hostile("bandits", "bandits", 1, 1))
-	expect(FactionDb.are_hostile("bandits", "bandits", 1, 2))
-	expect_false(FactionDb.are_hostile("host", "host", 1, 2))
+	expect_false(FactionDb.are_hostile(FactionDb.BANDITS, FactionDb.BANDITS, 1, 1))
+	expect(FactionDb.are_hostile(FactionDb.BANDITS, FactionDb.BANDITS, 1, 2))
+	expect_false(FactionDb.are_hostile(FactionDb.HOST, FactionDb.HOST, 1, 2))
 
 
 func when_a_party_is_engaged_then_its_objective_waits() -> void:
 	var d := _director(13)
-	var b := _first(d, func(x: Warband) -> bool: return x.objective_kind() == "patrol")
+	var b := _first(d, func(x: Warband) -> bool: return x.objective_kind() == PatrolObjective.KIND)
 	if b == null:
 		return
 	b.pos = Vector2(0, 0)
@@ -200,8 +200,8 @@ func when_a_party_is_engaged_then_its_objective_waits() -> void:
 
 
 func when_parties_carry_bandits_then_parties_of_one_band_share_what_they_want() -> void:
-	var d := RaidDirector.new(_raid(), {"bandits": 1.0}, Dice.new(4))
-	var a := d.make_band("bandits")
+	var d := RaidDirector.new(_raid(), {FactionDb.BANDITS: 1.0}, Dice.new(4))
+	var a := d.make_band(FactionDb.BANDITS)
 	expect_ne(a.want, "")
 	expect_has(FactionDb.FACTIONS.bandits.wants, a.want)
 
@@ -226,22 +226,22 @@ func _party_of(d: RaidDirector, faction: String) -> Warband:
 
 
 func when_one_party_kills_a_man_of_another_then_the_chronicle_names_who_did_it() -> void:
-	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0})
-	var host := _party_of(d, "host")
-	var bandits := _party_of(d, "bandits")
+	var d := _director(4, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
+	var host := _party_of(d, FactionDb.HOST)
+	var bandits := _party_of(d, FactionDb.BANDITS)
 	d.report_death(host.id, 0, false, host.pos, bandits.id)
 	var e: Dictionary = d.chronicle[d.chronicle.size() - 1]
 	expect_eq(e.kind, "death")
-	expect_eq(e.faction, "host")
+	expect_eq(e.faction, FactionDb.HOST)
 	expect_eq(e.by, bandits.who())
 	d.report_death(bandits.id, 0, true, bandits.pos)
 	expect_eq(d.chronicle[d.chronicle.size() - 1].by, "player")
 
 
 func when_two_parties_fight_it_out_off_map_then_every_death_is_chronicled() -> void:
-	var d := _director(4, 1, {"host": 1.0, "bandits": 1.0, "order": 0.0})
-	var a := _party_of(d, "host")
-	var b := _party_of(d, "bandits")
+	var d := _director(4, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
+	var a := _party_of(d, FactionDb.HOST)
+	var b := _party_of(d, FactionDb.BANDITS)
 	var winner := d.resolve_fight(a, b)
 	var loser := b if winner == a else a
 	var losers := d.chronicle.filter(func(e: Dictionary) -> bool: return e.who == loser.who() and e.by == winner.who())
@@ -250,10 +250,10 @@ func when_two_parties_fight_it_out_off_map_then_every_death_is_chronicled() -> v
 
 
 func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> void:
-	var d := _director(4, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
-	var b := _party_of(d, "bandits")
+	var d := _director(4, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
+	var b := _party_of(d, FactionDb.BANDITS)
 	b.haul = 3
-	b.set_objective("leave")
+	b.set_objective(LeaveObjective.KIND)
 	for i in 200:
 		b.objective.step(b, d)
 		b.pos = b.pos.move_toward(b.dest, 5.0)
@@ -265,7 +265,7 @@ func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> vo
 
 
 func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its_own() -> void:
-	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
+	var d := _director(6, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	for b in d.bands:
 		expect(b.gang_id >= 0, "every bandit party is a gang's")
 		expect_eq(b.band_no, b.gang_id)
@@ -279,26 +279,26 @@ func when_black_tom_is_dead_then_his_successor_holds_the_hall() -> void:
 	var raid := _raid(3)
 	var gangs := Gangs.fresh(Dice.new(3))
 	var tom := gangs.hall_holder()
-	gangs.apply([{"kind": "death", "faction": "bandits", "who": tom.who(), "unit": "raider", "rank": "boss", "name": Gangs.BLACK_TOM, "by": "player"}], Dice.new(1))
+	gangs.apply([{"kind": "death", "faction": FactionDb.BANDITS, "who": tom.who(), "unit": "raider", "rank": LeaderRank.BOSS, "name": Gangs.BLACK_TOM, "by": "player"}], Dice.new(1))
 	var d := RaidDirector.new(raid, MapDb.get_map("dunmere").presence, Dice.new(3))
 	d.bandits.gangs = gangs
 	d.populate()
-	var hall := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "guard" and b.leader_rank == "boss")
+	var hall := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == GuardObjective.KIND and b.leader_rank == LeaderRank.BOSS)
 	expect_eq(hall.size(), 1)
 	expect_eq(hall[0].title, tom.boss)
 	expect_eq(hall[0].boss_id, tom.who())
 
 
 func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
-	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
+	var d := _director(6, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	var g := d.bandits.gangs.list[1]
 	g.grudges.append("player")
 	for i in 6:
-		expect_eq(d.bandits.make_gang_band(g).aggression, 3)
+		expect_eq(d.bandits.make_gang_band(g).aggression, Aggression.SAVAGE)
 
 
 func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
-	var d := _director(6, 1, {"host": 0.0, "bandits": 1.0, "order": 0.0})
+	var d := _director(6, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	var a := d.bandits.make_gang_band(d.bandits.gangs.list[1])
 	var b := d.bandits.make_gang_band(d.bandits.gangs.list[2])
 	d.bandits.gangs.list[1].grudges.append(d.bandits.gangs.list[2].who())
@@ -310,22 +310,22 @@ func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
 	expect_eq(d.bandits.nearest_rival(a), b)
 	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
 	d.step()
-	expect(a.objective_kind() == "feud" or a.is_gone(), a.objective_kind())
+	expect(a.objective_kind() == FeudObjective.KIND or a.is_gone(), a.objective_kind())
 
 
 func when_a_party_sees_you_then_its_mood_says_whether_it_fights_warns_or_backs_off() -> void:
-	var b := Warband.of("bandits", ["thrall"])
-	b.aggression = 2
+	var b := Warband.of(FactionDb.BANDITS, ["thrall"])
+	b.aggression = Aggression.BOLD
 	expect_eq(b.stance(false, []), 0, "bold: it fights")
-	b.aggression = 1
+	b.aggression = Aggression.WARY
 	expect_eq(b.stance(false, []), 1, "wary: it warns you off")
 	expect_eq(b.stance(true, []), 0, "given cause, it fights")
-	b.aggression = 0
+	b.aggression = Aggression.TIMID
 	expect_eq(b.stance(false, []), 2, "timid: it backs off")
-	b.faction = "order"
-	expect_eq(b.stance(false, ["order"]), 0, "a side hostile to you sets on you")
+	b.faction = FactionDb.THE_ORDER
+	expect_eq(b.stance(false, [FactionDb.THE_ORDER]), 0, "a side hostile to you sets on you")
 
 
 func when_a_party_commits_then_the_log_says_how_it_comes_on() -> void:
-	expect_eq(StrategyBook.says("line"), "close up and come on in a line")
-	expect_eq(StrategyBook.says("harry"), "come on", "a tactic with no words of its own")
+	expect_eq(StrategyBook.says(StrategyBook.LINE), "close up and come on in a line")
+	expect_eq(StrategyBook.says(StrategyBook.HARRY), "come on", "a tactic with no words of its own")

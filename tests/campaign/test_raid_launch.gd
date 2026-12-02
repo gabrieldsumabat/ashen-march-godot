@@ -3,13 +3,13 @@ extends TestCase
 
 func when_a_raid_is_launched_then_its_director_knows_what_the_campaign_knows() -> void:
 	var c := Campaign.new_game(3)
-	c.standing.deed("order", 40)
+	c.standing.deed(FactionDb.THE_ORDER, 40)
 	c.world.notice.level = 40.0
 	var l := RaidLaunch.begin(c, "dunmere", "south_ford", 11)
 	expect(l.director.bandits.gangs == c.world.gangs, "the campaign's gangs")
 	expect(l.director.host.notice == c.world.notice, "the Host's notice of you")
-	expect("order" in l.director.lets_be, "the Order lets you be")
-	expect_false("mamluks" in l.director.lets_be)
+	expect(FactionDb.THE_ORDER in l.director.lets_be, "the Order lets you be")
+	expect_false(FactionDb.MAMLUKS in l.director.lets_be)
 	expect_false(l.director.bands.is_empty(), "populated")
 	expect_eq(l.raid.start_id, "south_ford")
 
@@ -27,9 +27,9 @@ func when_the_church_is_not_fought_over_then_the_casket_is_not_there() -> void:
 	var c := Campaign.new_game(3)
 	var quiet := RaidLaunch.begin(c, "dunmere", "south_ford", 11)
 	expect(quiet.raid.spent.has("gilded_casket"), "nobody fights over Dunmere's church on day 1")
-	var fought := RaidLaunch.begin(c, "dunmere", "south_ford", 11, {"church_holder": "order"})
+	var fought := RaidLaunch.begin(c, "dunmere", "south_ford", 11, {"church_holder": FactionDb.THE_ORDER})
 	expect_false(fought.raid.spent.has("gilded_casket"), "it lies in the church while they fight for it")
-	expect_eq(fought.director.church.holder, "order")
+	expect_eq(fought.director.church.holder, FactionDb.THE_ORDER)
 
 
 func when_options_are_given_then_the_raid_follows_them() -> void:

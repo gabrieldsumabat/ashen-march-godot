@@ -2,11 +2,12 @@ class_name HuntObjective
 extends Objective
 ## Hurries to where something happened (one of theirs killed) and then searches around it.
 
+const KIND := "hunt"
 const SEARCH_TIME := 45.0
 
 
 func _init() -> void:
-	kind = "hunt"
+	kind = KIND
 
 
 func step(band: Warband, _dir: RaidDirector) -> void:
@@ -15,4 +16,4 @@ func step(band: Warband, _dir: RaidDirector) -> void:
 		return
 	if band.arrived():
 		band.search_left = SEARCH_TIME
-		band.set_objective("patrol")
+		band.set_objective(PatrolObjective.KIND)

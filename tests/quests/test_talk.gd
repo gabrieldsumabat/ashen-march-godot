@@ -30,7 +30,7 @@ func when_the_larder_is_short_then_maud_speaks_of_it() -> void:
 
 func when_you_were_carried_home_then_the_healer_speaks_once_he_is_here() -> void:
 	var c := _camp()
-	c.last_outcome = "died"
+	c.last_outcome = RaidOutcome.DIED
 	expect_eq(Talk.greeting(c).who, "maud", "no healer yet: Maud")
 	c.quests.done["m_ransom_anselm"] = true
 	expect_eq(Talk.greeting(c).who, "anselm")

@@ -6,10 +6,10 @@ const FIELD := Vector2(10, 10)
 
 ## A raid with one party of the Host that has just won a fight at FIELD, where two men lie: one in
 ## mail with a sword, one with only his pockets.
-func _won(objective := "patrol") -> Array:
+func _won(objective := PatrolObjective.KIND) -> Array:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {"host": 1.0}, Dice.new(21))
-	var b := d.make_band("host")
+	var d := RaidDirector.new(raid, {FactionDb.HOST: 1.0}, Dice.new(21))
+	var b := d.make_band(FactionDb.HOST)
 	b.set_objective(objective)
 	b.pos = FIELD
 	d.add(b)
@@ -31,7 +31,7 @@ func _run(d: RaidDirector, seconds: int) -> void:
 func when_a_party_wins_a_fight_then_it_strips_the_dead_before_anything_else() -> void:
 	var s := _won()
 	var b: Warband = s[1]
-	expect_eq(b.objective_kind(), "strip")
+	expect_eq(b.objective_kind(), StripObjective.KIND)
 
 
 func when_the_dead_are_stripped_then_it_goes_piece_by_piece_and_the_best_first() -> void:
@@ -50,7 +50,7 @@ func when_the_bodies_are_bare_then_it_leaves_with_what_it_took() -> void:
 	var b: Warband = s[1]
 	_run(s[0], 40)
 	expect(b.loot.size() >= 3, "%d pieces" % b.loot.size())
-	expect(b.objective_kind() == "leave" or b.left, b.objective_kind())
+	expect(b.objective_kind() == LeaveObjective.KIND or b.left, b.objective_kind())
 
 
 func when_it_can_carry_no_more_then_it_leaves_the_rest_on_the_bodies() -> void:
@@ -79,23 +79,23 @@ func when_a_body_holds_a_quest_piece_then_the_strippers_leave_it() -> void:
 
 
 func when_the_party_holds_a_post_then_it_goes_back_to_it_after() -> void:
-	var s := _won("guard")
+	var s := _won(GuardObjective.KIND)
 	var b: Warband = s[1]
 	_run(s[0], 60)
-	expect_eq(b.objective_kind(), "guard")
+	expect_eq(b.objective_kind(), GuardObjective.KIND)
 	expect(b.loot.size() > 0)
 
 
 func when_a_fight_is_settled_far_off_then_the_winner_strips_the_field() -> void:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {"host": 1.0, "bandits": 1.0}, Dice.new(4))
-	var a := d.make_band("host")
-	var c := d.make_band("bandits")
+	var d := RaidDirector.new(raid, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 1.0}, Dice.new(4))
+	var a := d.make_band(FactionDb.HOST)
+	var c := d.make_band(FactionDb.BANDITS)
 	a.pos = Vector2(-40, -40)
 	c.pos = Vector2(-45, -40)
 	d.add(a)
 	d.add(c)
 	var winner := d.resolve_fight(a, c)
-	expect_eq(winner.objective_kind(), "strip")
+	expect_eq(winner.objective_kind(), StripObjective.KIND)
 	expect_eq(winner.strip_at, (c if winner == a else a).pos)
 

@@ -23,7 +23,7 @@ var casket_with := ""          # "", "order" or "mamluks": where Brother Anselm 
 func holder(map_id: String) -> String:
 	if not power.has(map_id):
 		return ""
-	return "order" if float(power[map_id]) >= 0.0 else "mamluks"
+	return FactionDb.THE_ORDER if float(power[map_id]) >= 0.0 else FactionDb.MAMLUKS
 
 
 ## A contest begins (or goes on) at a map where both sides are.
@@ -42,7 +42,7 @@ func advance_day(dice: Dice, place_name: Callable) -> Array[String]:
 	for map_id in power.keys():
 		var before := holder(map_id)
 		var p := float(power[map_id]) * (1.0 - REVERT)
-		var lean := LEAN * p - (FURY if casket_with == "order" else 0.0)
+		var lean := LEAN * p - (FURY if casket_with == FactionDb.THE_ORDER else 0.0)
 		p += SHIFT if dice.chance(clampf(0.5 + lean, 0.1, 0.9)) else -SHIFT
 		power[map_id] = clampf(p, -1.0, 1.0)
 		var after := holder(map_id)
@@ -58,14 +58,14 @@ func apply(map_id: String, chronicle: Array) -> void:
 	var p := float(power[map_id])
 	for e: Dictionary in chronicle:
 		if e.kind == "clash":
-			p += SHIFT if e.winner == "order" else -SHIFT
+			p += SHIFT if e.winner == FactionDb.THE_ORDER else -SHIFT
 		elif e.kind == "death" and e.faction in FactionDb.CHURCH_SIDES:
-			p += -MAN if e.faction == "order" else MAN
+			p += -MAN if e.faction == FactionDb.THE_ORDER else MAN
 	power[map_id] = clampf(p, -1.0, 1.0)
 
 
 static func changed_hands(now_holding: String, place: String) -> String:
-	if now_holding == "mamluks":
+	if now_holding == FactionDb.MAMLUKS:
 		return "The Sultan's men have driven the White Hart out of %s. Its brothers fall back and gather again." % place
 	return "The Order of the White Hart has taken back %s. The Sultan's men camp in sight of it." % place
 

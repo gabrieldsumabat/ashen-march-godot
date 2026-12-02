@@ -4,6 +4,7 @@ extends Objective
 ## physic), then leaves the map with it. So what is missing from a place tells you who has been
 ## through it, and a looting band can beat you to the good loot.
 
+const KIND := "loot"
 const WORK_TIME := 8.0
 const TAKE_PER_VISIT := 3
 const MAX_HAUL := 3
@@ -11,12 +12,12 @@ const TELL_RANGE := 40.0
 
 
 func _init() -> void:
-	kind = "loot"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
 	if band.haul >= MAX_HAUL:
-		band.set_objective("leave")
+		band.set_objective(LeaveObjective.KIND)
 		return
 	var target := dir.raid.container(band.target_container)
 	if target and not _worth_it(target, band):
@@ -28,7 +29,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 			return
 		target = _pick(band, dir)
 		if target == null:
-			band.set_objective("leave" if band.haul > 0 else "patrol")
+			band.set_objective(LeaveObjective.KIND if band.haul > 0 else "patrol")
 			return
 		band.target_container = target.id
 		band.work = 0.0

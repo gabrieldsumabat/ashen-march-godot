@@ -133,7 +133,7 @@ static func roll(unit: String, dice: Dice, overrides := {}) -> Dictionary:
 ## A faction's kit for one of its men, over his kind's (FACTION_KITS; the Duke's Host by his class and
 ## how well it knows you, host_kit): slot -> choices.
 static func faction_kit(faction: String, unit: String, host_stage := 0) -> Dictionary:
-	if faction == "host":
+	if faction == FactionDb.HOST:
 		return host_kit(unit, host_stage)
 	return FACTION_KITS.get(faction, {}).get(unit, {})
 
@@ -143,9 +143,9 @@ static func faction_kit(faction: String, unit: String, host_stage := 0) -> Dicti
 ## in mail and a helm, a lieutenant in a helm (index: his place in the party, 0 its leader).
 static func overrides(b: Warband, unit: String, index: int, host_stage := 0) -> Dictionary:
 	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit, host_stage)
-	if index == 0 and b.leader_rank in ["boss", "captain"]:
+	if index == 0 and b.leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
 		kit = kit.merged(BOSS_KIT, true)
-	elif index == 0 and b.leader_rank == "lieutenant":
+	elif index == 0 and b.leader_rank == LeaderRank.LIEUTENANT:
 		kit = kit.merged(LIEUTENANT_KIT, true)
 	return kit
 

@@ -6,6 +6,7 @@ extends Objective
 ## leaves by the nearest way out, or goes back to the post it holds (Warband.after_strip). What it
 ## cannot carry stays on the bodies, and you can snatch a piece while they work.
 
+const KIND := "strip"
 const PIECE_TIME := 2.5        # seconds a man takes to get a piece off a body
 const CARRY_KG := 12.0         # what one man carries away
 const CARRY_PIECES := 4
@@ -14,7 +15,7 @@ const TELL_RANGE := 40.0
 
 
 func _init() -> void:
-	kind = "strip"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
@@ -102,5 +103,5 @@ func _done(band: Warband, dir: RaidDirector) -> void:
 	if band.after_strip != "":
 		band.set_objective(band.after_strip)
 	else:
-		band.set_objective("leave")
+		band.set_objective(LeaveObjective.KIND)
 	band.after_strip = ""

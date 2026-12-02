@@ -5,13 +5,14 @@ extends Objective
 ## it is settled on paper (RaidDirector.resolve_fight). Either way, once one side is beaten both pull
 ## back (RaidDirector.after_fight). An empty church is simply looked over, and they go.
 
+const KIND := "assault"
 const RALLY_FROM := 30.0       # metres from the church they gather
 const RALLY_WAIT := 8.0        # seconds they take to form up
 const CLOSE := 10.0            # this near the holders, it comes to blows
 
 
 func _init() -> void:
-	kind = "assault"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:

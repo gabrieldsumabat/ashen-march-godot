@@ -59,15 +59,15 @@ func _arrive(b: Warband, announcement: String) -> void:
 	if way.is_empty():
 		return
 	b.pos = way.pos
-	if b.objective_kind() == "guard":
-		b.follow("patrol_line", "line", "patrol")
-	b.aggression = maxi(b.aggression, 2 if b.faction != "bandits" else 1)
+	if b.objective_kind() == GuardObjective.KIND:
+		b.adopt(StrategyBook.PATROL_LINE)
+	b.aggression = maxi(b.aggression, Aggression.BOLD if b.faction != FactionDb.BANDITS else Aggression.WARY)
 	d.add(b)
 	d.new_bands.append(b)
 	if announcement == "":
 		if d.bandits.hunts_you(b):
 			announcement = "Voices near %s: %s are up here, and they are looking for you." % [Wording.mid(way.name), b.called()]
-		elif b.objective_kind() == "loot":
+		elif b.objective_kind() == LootObjective.KIND:
 			announcement = "Voices near %s: %s have come up, looking for %s%s." % [Wording.mid(way.name), b.called(), FactionDb.seeking(b.want), _making_for(b.want)]
 		else:
 			announcement = "A horn near %s: more of %s are coming in." % [Wording.mid(way.name), b.called()]

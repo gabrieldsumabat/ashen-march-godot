@@ -24,13 +24,11 @@ func step() -> void:
 	_alarm = {}
 	var best: Warband = null
 	for b in d.bands:
-		if b.is_gone() or b.faction != faction or b.engaged or b.objective_kind() == "guard" or b.boss_id != "":
+		if b.is_gone() or b.faction != faction or b.engaged or b.objective_kind() == GuardObjective.KIND or b.boss_id != "":
 			continue
 		if best == null or b.pos.distance_to(at) < best.pos.distance_to(at):
 			best = b
 	if best == null:
 		return
-	best.set_objective("hunt")
-	best.hunt_point = at
-	best.aggression = 3
+	best.send_hunting(at)
 	d.say("A horn, short and angry: %s know one of theirs is down, and where." % FactionDb.called(faction), "threat", faction)

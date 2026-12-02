@@ -24,6 +24,13 @@ const STAGES := [["unknown", 0.0], ["armed", 15.0], ["watched", 35.0], ["hunted"
 const WATCH_EVERY := 15.0      # past watched, one more way out held for each this much
 const POWER := 0.6             # the Host's weight on a map at full notice, over its usual
 const HUNT_MOST := 6
+const HUNT_BASE: Array[String] = ["raider", "marauder", "levy"]
+const HUNT_MORE_MARAUDERS_AT := 2   # breaks and escapes at which each addition to the hunting party comes
+const HUNT_HALBERDIER_AT := 3        # (the halberdier takes the marauder's place)
+const HUNT_KNIGHT_AT := 4
+const HUNT_MORE_RAIDERS_AT := 5
+const FULL_NOTICE := 100.0
+const CAPTAIN_NAME_TRIES := 40
 const CAPTAIN_MOST := 7
 
 const FIRST := ["Aldo", "Bertram", "Corwin", "Drogo", "Everard", "Fulke", "Gerard", "Hamon", "Lambert", "Osbert",
@@ -78,14 +85,14 @@ func hunts() -> bool:
 ## The hunting party, stronger with every break and every raid you got away from it.
 func hunt_units() -> Array[String]:
 	var n := breaks + escapes
-	var units: Array[String] = ["raider", "marauder", "levy"]
-	if n >= 2:
+	var units: Array[String] = HUNT_BASE.duplicate()
+	if n >= HUNT_MORE_MARAUDERS_AT:
 		units.append("marauder")
-	if n >= 3:
+	if n >= HUNT_HALBERDIER_AT:
 		units[1] = "halberdier"
-	if n >= 4:
+	if n >= HUNT_KNIGHT_AT:
 		units.append("knight")
-	if n >= 5:
+	if n >= HUNT_MORE_RAIDERS_AT:
 		units.append("raider")
 	return units.slice(0, HUNT_MOST)
 
@@ -116,7 +123,7 @@ func captain_units() -> Array[String]:
 
 
 func power_bonus() -> float:
-	return POWER * level / 100.0
+	return POWER * level / FULL_NOTICE
 
 
 ## What a raid did. kills: the Host's men you killed ({"unit", "rank"}); witnesses: its men who saw you
@@ -126,7 +133,7 @@ func after_raid(kills: Array, witnesses: int, broke_through: bool, died: bool, h
 	var before := stage_index()
 	for k: Dictionary in kills:
 		var share := float(k.get("share", 1.0))   # a co-op party's kills weigh their share (PartyScale)
-		if str(k.get("rank", "")) == "captain":
+		if str(k.get("rank", "")) == LeaderRank.CAPTAIN:
 			level += KILL_CAPTAIN
 		elif FactionDb.is_elite(str(k.get("unit", ""))):
 			level += KILL_ELITE * share
@@ -174,7 +181,7 @@ func _new_name(dice: Dice) -> String:
 	if not used.has(FIRST_CAPTAIN):
 		used[FIRST_CAPTAIN] = true
 		return FIRST_CAPTAIN
-	for i in 40:
+	for i in CAPTAIN_NAME_TRIES:
 		var n := "Ser %s %s" % [dice.pick(FIRST), dice.pick(LAST)]
 		if not used.has(n):
 			used[n] = true

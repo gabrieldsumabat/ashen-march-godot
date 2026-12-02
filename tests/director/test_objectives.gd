@@ -3,7 +3,7 @@ extends TestCase
 const NOBODY: Array[Vector2] = [Vector2(69, 69)]
 
 
-func _setup(objective: String, faction := "bandits") -> Array:
+func _setup(objective: String, faction := FactionDb.BANDITS) -> Array:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
 	var d := RaidDirector.new(raid, {faction: 1.0}, Dice.new(21))
 	var b := d.make_band(faction)
@@ -20,7 +20,7 @@ func _run(d: RaidDirector, seconds: int) -> void:
 
 
 func when_a_looting_band_works_a_container_then_it_takes_only_what_it_came_for() -> void:
-	var s := _setup("loot")
+	var s := _setup(LootObjective.KIND)
 	var b: Warband = s[1]
 	b.want = "food"
 	var taken: Array = []   # what it carried at its fullest, before it got away with it
@@ -45,7 +45,7 @@ func when_a_container_is_rifled_then_its_wanted_items_are_gone_but_the_rest_stay
 
 
 func when_a_player_is_searching_a_container_then_looters_pass_it_by() -> void:
-	var s := _setup("loot")
+	var s := _setup(LootObjective.KIND)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "food"
@@ -56,7 +56,7 @@ func when_a_player_is_searching_a_container_then_looters_pass_it_by() -> void:
 
 
 func when_a_band_has_its_haul_then_it_leaves_the_map() -> void:
-	var s := _setup("loot")
+	var s := _setup(LootObjective.KIND)
 	var b: Warband = s[1]
 	b.haul = LootObjective.MAX_HAUL
 	_run(s[0], 200)
@@ -64,18 +64,18 @@ func when_a_band_has_its_haul_then_it_leaves_the_map() -> void:
 
 
 func when_a_band_hunts_then_it_hurries_to_the_spot_and_searches_around_it() -> void:
-	var s := _setup("hunt", "host")
+	var s := _setup(HuntObjective.KIND, FactionDb.HOST)
 	var b: Warband = s[1]
 	b.hunt_point = Vector2(30, 30)
 	_run(s[0], 2)
 	expect_near(b.speed, Warband.HURRY, 0.001)
 	_run(s[0], 40)
-	expect_eq(b.objective_kind(), "patrol")
+	expect_eq(b.objective_kind(), PatrolObjective.KIND)
 	expect(b.search_left > 0.0)
 
 
 func when_a_guard_is_pulled_off_its_post_then_it_walks_back() -> void:
-	var s := _setup("guard", "host")
+	var s := _setup(GuardObjective.KIND, FactionDb.HOST)
 	var b: Warband = s[1]
 	b.post = Vector2(10, 4)
 	_run(s[0], 20)
@@ -83,7 +83,7 @@ func when_a_guard_is_pulled_off_its_post_then_it_walks_back() -> void:
 
 
 func when_a_patrol_runs_then_it_visits_its_anchors() -> void:
-	var s := _setup("patrol", "host")
+	var s := _setup(PatrolObjective.KIND, FactionDb.HOST)
 	var b: Warband = s[1]
 	var start := b.pos
 	_run(s[0], 90)
@@ -92,11 +92,11 @@ func when_a_patrol_runs_then_it_visits_its_anchors() -> void:
 
 func when_an_unknown_objective_is_asked_for_then_it_falls_back_to_patrol() -> void:
 	# push_error is expected here, so this test checks the fallback without the error logger
-	expect_eq(PatrolObjective.new().kind, "patrol")
+	expect_eq(PatrolObjective.new().kind, PatrolObjective.KIND)
 
 
 func when_a_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
-	var s := _setup("loot")
+	var s := _setup(LootObjective.KIND)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "iron"
@@ -108,7 +108,7 @@ func when_a_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
 
 
 func when_a_band_comes_for_silver_then_it_makes_first_for_the_church() -> void:
-	var s := _setup("loot")
+	var s := _setup(LootObjective.KIND)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "silver"

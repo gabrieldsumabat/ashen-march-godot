@@ -43,7 +43,7 @@ func when_a_hardcore_run_has_fallen_then_it_is_remembered_not_continued() -> voi
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
-	r.outcome = "died"
+	r.outcome = RaidOutcome.DIED
 	c.apply_raid_result(r)
 	var m := _menu_with(c)
 	expect_lacks(_buttons(m), "Continue")
@@ -68,7 +68,7 @@ func when_a_new_game_is_asked_then_both_ways_to_play_are_offered_and_softcore_is
 func when_a_hardcore_run_has_just_fallen_then_the_menu_tells_how_it_ended() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	var r := RaidResult.new()
-	r.outcome = "died"
+	r.outcome = RaidOutcome.DIED
 	c.apply_raid_result(r)
 	var saved: Campaign = Game.campaign
 	Game.campaign = c

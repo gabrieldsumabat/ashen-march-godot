@@ -3,8 +3,7 @@ extends RefCounted
 ## The factions, the units they field, the party templates they send, and the bosses.
 ## Every faction is hostile to every other and to the player. Bandit bands are their own: two
 ## bands that meet will fight.
-##   aggression: 0 timid, 1 wary (warns you off, fights if you close in), 2 bold (fights on
-##               sight), 3 savage (never breaks). Blood and dusk raise it.
+##   aggression: an Aggression level, raised by blood and dusk
 ##   wants:      what the faction's looting bands come for (see WANTS)
 ##   drill:      times its strength when a fight is settled off the map (drilled men win more often)
 ##   livery:     the colour its men wear
@@ -23,8 +22,13 @@ const UNITS := {
 	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
 }
 
+const HOST := "host"
+const BANDITS := "bandits"
+const THE_ORDER := "order"
+const MAMLUKS := "mamluks"
+
 const FACTIONS := {
-	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": 2, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
+	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": Aggression.BOLD, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
 		# what it sends follows how far you have made it notice you (HostNotice "notice", mostly the men
 		# of it you kill): a levy or two roaming at first; its squads once it is armed against you; its
@@ -37,7 +41,7 @@ const FACTIONS := {
 			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5, "notice": "watched"},
 			{"id": "household", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0, "notice": "hunted"},
 		]},
-	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": 1, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
+	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": Aggression.WARY, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
 		"templates": [
 			{"id": "pickers", "units": ["thrall", "levy"], "tiers": [1, 3], "weight": 3.0},
@@ -45,13 +49,13 @@ const FACTIONS := {
 			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": 1, "answers_alarm": false, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
+	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "answers_alarm": false, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
 			{"id": "brothers", "units": ["halberdier", "raider", "marauder"], "tiers": [1, 3], "weight": 2.0},
 		]},
-	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": 1, "answers_alarm": false, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
+	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "answers_alarm": false, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
 		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
 		"templates": [
 			{"id": "harriers", "units": ["raider", "thrall", "thrall"], "tiers": [1, 3], "weight": 2.0},
@@ -61,9 +65,9 @@ const FACTIONS := {
 		]},
 }
 
-const ORDER := ["host", "bandits", "order", "mamluks"]
+const ORDER := [HOST, BANDITS, THE_ORDER, MAMLUKS]
 ## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
-const CHURCH_SIDES := ["order", "mamluks"]
+const CHURCH_SIDES := [THE_ORDER, MAMLUKS]
 
 ## What a looting band takes, by what it came for, and the kinds of place it goes through for it,
 ## first where it is surest to be (LootTables.PLACES: where the village kept such things).

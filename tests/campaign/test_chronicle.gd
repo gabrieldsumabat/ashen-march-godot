@@ -29,7 +29,7 @@ func when_a_trader_is_brought_home_then_the_chronicle_says_so() -> void:
 	var c := Campaign.new_game(1)
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
-	r.outcome = "extracted"
+	r.outcome = RaidOutcome.EXTRACTED
 	r.exit_id = "old_road"
 	r.freed = [{"id": "osric", "name": "Osric the smith"}]
 	c.apply_raid_result(r)

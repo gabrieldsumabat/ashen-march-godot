@@ -30,7 +30,7 @@ var pos := Vector2.ZERO
 var dest := Vector2.ZERO
 var has_dest := false
 var speed := WALK
-var aggression := 1
+var aggression := Aggression.WARY
 var engaged := false
 var breaking := false        # morale gone: making for the nearest way out
 var left := false            # walked off the map
@@ -67,11 +67,12 @@ func add_man(unit: String) -> void:
 	alive.append(true)
 
 
-## A strategy, the tactic it fights by and the objective it moves by, set together.
-func follow(strategy_id: String, tactic_id: String, objective_kind_id: String) -> void:
+## Takes up a strategy: the objective and tactic StrategyBook names for it, or the tactic given when
+## this party deliberately fights another way.
+func adopt(strategy_id: String, tactic_override := "") -> void:
 	strategy = strategy_id
-	tactic = tactic_id
-	set_objective(objective_kind_id)
+	tactic = tactic_override if tactic_override != "" else StrategyBook.tactic_of(strategy_id)
+	set_objective(StrategyBook.objective_of(strategy_id))
 
 
 func set_objective(kind: String) -> void:
@@ -82,6 +83,13 @@ func set_objective(kind: String) -> void:
 
 func objective_kind() -> String:
 	return objective.kind if objective else ""
+
+
+## Sends it to hunt where something happened, as savage as it gets.
+func send_hunting(at: Vector2) -> void:
+	set_objective(HuntObjective.KIND)
+	hunt_point = at
+	aggression = Aggression.SAVAGE
 
 
 func send(to: Vector2, pace: float) -> void:
@@ -129,7 +137,7 @@ func roles() -> Array[String]:
 ## A party's leader who stays behind its line: a named leader, or the Order's first man (a knight
 ## or a sergeant), whose brothers always fight as a line before him. -1 for none.
 func captain() -> int:
-	return 0 if (title != "" or faction == "order") and units.size() > 1 and not alive.is_empty() and alive[0] else -1
+	return 0 if (title != "" or faction == FactionDb.THE_ORDER) and units.size() > 1 and not alive.is_empty() and alive[0] else -1
 
 
 func engage_range() -> float:
@@ -139,9 +147,9 @@ func engage_range() -> float:
 ## How it meets you once it has seen you: 0 it fights; 1 it warns you off (wary); 2 it gives ground
 ## (timid). Given cause (provoked), or of a side that sets on you on sight (hostile_sides), it fights.
 func stance(provoked: bool, hostile_sides: Array) -> int:
-	if provoked or aggression >= 2 or faction in hostile_sides:
+	if provoked or aggression >= Aggression.BOLD or faction in hostile_sides:
 		return 0
-	return 1 if aggression == 1 else 2
+	return 1 if aggression == Aggression.WARY else 2
 
 
 ## How messages name the party: "Black Tom's men", its gang ("the Gallows Lot"), or its faction.

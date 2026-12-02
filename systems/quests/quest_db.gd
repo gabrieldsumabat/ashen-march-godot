@@ -104,13 +104,15 @@ const QUESTS := [
 		"text": "They made me shoe their horses with a rope round my neck. Kill five of the Host, anywhere. For every nail I drove for them.",
 		"objectives": [{"kind": "kill", "faction": "host", "n": 5}], "reward": {"items": [["iron_ingot", 2], ["leather", 1]]}},
 ]
+## The first step of the path: a save made before it existed counts it done once you have got out alive.
+const FIRST_STEP := "m_first_light"
 ## The guided path, in order: the camp's "Next step" is the first of these not done and not
 ## locked. Each step teaches one thing just as you need it ("teaches").
-const PATH := ["m_first_light", "m_mouths", "m_teeth", "m_free_osric", "y_tallies", "y_fair_deal", "o_forge", "o_bench",
+const PATH := [FIRST_STEP, "m_mouths", "m_teeth", "m_free_osric", "y_tallies", "y_fair_deal", "o_forge", "o_bench",
 	"m_ransom_anselm", "a_physic", "m_black_tom", "b_steel", "b_colours", "o_frame", "o_wheels", "y_route",
 	"a_ledger", "m_provisions", "m_road_south"]
 ## Steps added to the path after saves were made: a save past them counts them done (QuestLog.catch_up).
-const ADDED_STEPS := ["m_first_light", "y_fair_deal", "o_bench", "o_frame"]
+const ADDED_STEPS := [FIRST_STEP, "y_fair_deal", "o_bench", "o_frame"]
 
 
 static func find(quest_id: String) -> Dictionary:

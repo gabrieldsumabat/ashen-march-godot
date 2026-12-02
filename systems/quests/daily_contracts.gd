@@ -16,7 +16,7 @@ static func roll(camp: Campaign, dice: Dice) -> Array:
 	var out := []
 	var maps := MapDb.open_maps(camp.journey.cart_stage)
 	var map_id: String = maps[camp.day % maps.size()]
-	var faction := camp.world.strongest_on(map_id, ["host", "bandits", "order"])
+	var faction := camp.world.strongest_on(map_id, [FactionDb.HOST, FactionDb.BANDITS, FactionDb.THE_ORDER])
 	if faction != "":
 		var n := dice.range_i(2, 4)
 		out.append({"id": "d%d_hunt" % camp.day, "by": "maud", "daily": true, "name": "Thin Them Out",

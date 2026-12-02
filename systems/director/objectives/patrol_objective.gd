@@ -3,11 +3,12 @@ extends Objective
 ## Walks from anchor to anchor with a pause at each. After a hunt it searches around the spot
 ## it was sent to instead (search_left counts down).
 
+const KIND := "patrol"
 const SEARCH_RADIUS := 14.0
 
 
 func _init() -> void:
-	kind = "patrol"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:

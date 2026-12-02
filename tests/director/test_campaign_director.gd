@@ -17,29 +17,29 @@ func _kills(n: int, faction: String) -> RaidResult:
 
 func when_the_campaign_starts_then_each_map_holds_its_usual_factions() -> void:
 	var w := _world()
-	expect_near(w.strength("dunmere", "bandits"), 0.7, 0.0001)
-	expect_near(w.strength("dunmere", "order"), 0.0, 0.0001)
+	expect_near(w.strength("dunmere", FactionDb.BANDITS), 0.7, 0.0001)
+	expect_near(w.strength("dunmere", FactionDb.THE_ORDER), 0.0, 0.0001)
 
 
 func when_you_kill_a_faction_on_a_map_then_it_weakens_there() -> void:
 	var w := _world()
-	w.on_raid(_kills(5, "bandits"), 0)
-	expect(w.strength("dunmere", "bandits") < 0.7)
-	expect_near(w.strength("abbey", "bandits"), 0.25, 0.0001, "other maps are untouched")
+	w.on_raid(_kills(5, FactionDb.BANDITS), 0)
+	expect(w.strength("dunmere", FactionDb.BANDITS) < 0.7)
+	expect_near(w.strength("abbey", FactionDb.BANDITS), 0.25, 0.0001, "other maps are untouched")
 
 
 func when_days_pass_then_a_thinned_faction_recovers() -> void:
 	var w := _world()
-	w.on_raid(_kills(10, "bandits"), 0)
-	var low := w.strength("dunmere", "bandits")
+	w.on_raid(_kills(10, FactionDb.BANDITS), 0)
+	var low := w.strength("dunmere", FactionDb.BANDITS)
 	for d in range(2, 8):
 		w.advance_day(d)
-	expect(w.strength("dunmere", "bandits") > low)
+	expect(w.strength("dunmere", FactionDb.BANDITS) > low)
 
 
 func when_a_map_is_searched_then_less_is_left_and_it_refills_overnight() -> void:
 	var w := _world()
-	w.on_raid(_kills(0, "host"), 20)
+	w.on_raid(_kills(0, FactionDb.HOST), 20)
 	var low := w.abundance_of("dunmere")
 	expect(low < 1.0)
 	w.advance_day(2)
@@ -50,16 +50,16 @@ func when_a_map_is_searched_then_less_is_left_and_it_refills_overnight() -> void
 func when_one_map_is_picked_clean_then_bandits_drift_to_the_richer_map() -> void:
 	var w := _world()
 	w.abundance.dunmere = 0.3
-	var abbey_before := w.strength("abbey", "bandits")
+	var abbey_before := w.strength("abbey", FactionDb.BANDITS)
 	w.advance_day(2)
-	expect(w.strength("abbey", "bandits") > abbey_before - CampaignDirector.RECOVERY)
+	expect(w.strength("abbey", FactionDb.BANDITS) > abbey_before - CampaignDirector.RECOVERY)
 
 
 func when_the_order_arrives_then_it_holds_part_of_dunmere() -> void:
 	var w := _world()
 	for d in range(2, int(MapDb.get_map("dunmere").church_sides_from) + 1):
 		w.advance_day(d)
-	expect(w.strength("dunmere", "order") >= 0.3)
+	expect(w.strength("dunmere", FactionDb.THE_ORDER) >= 0.3)
 
 
 func when_the_host_knows_you_then_it_presses_harder() -> void:
@@ -73,6 +73,6 @@ func when_the_host_knows_you_then_it_presses_harder() -> void:
 
 func when_saved_and_loaded_then_influence_comes_back_clamped() -> void:
 	var w := CampaignDirector.new()
-	w.load_from({"influence": {"dunmere": {"host": 9.0}}, "abundance": {"dunmere": -1.0}})
-	expect_near(w.strength("dunmere", "host"), 1.0, 0.0001)
+	w.load_from({"influence": {"dunmere": {FactionDb.HOST: 9.0}}, "abundance": {"dunmere": -1.0}})
+	expect_near(w.strength("dunmere", FactionDb.HOST), 1.0, 0.0001)
 	expect_near(w.abundance_of("dunmere"), CampaignDirector.MIN_ABUNDANCE, 0.0001)

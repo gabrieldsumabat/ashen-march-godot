@@ -42,7 +42,7 @@ func when_four_play_then_a_party_stops_at_the_most_men() -> void:
 
 
 func when_a_named_man_dies_then_he_weighs_whole_and_any_other_his_share() -> void:
-	expect_eq(PartyScale.death_share("boss", 4), 1.0)
+	expect_eq(PartyScale.death_share(LeaderRank.BOSS, 4), 1.0)
 	expect_eq(PartyScale.death_share("", 4), 0.25)
 	expect_eq(PartyScale.death_share("", 1), 1.0)
 
@@ -50,8 +50,8 @@ func when_a_named_man_dies_then_he_weighs_whole_and_any_other_his_share() -> voi
 func when_more_play_then_more_of_a_party_may_fight_at_once() -> void:
 	var units := ["levy", "levy", "levy", "levy", "levy", "levy", "levy", "levy"]
 	var order := [0, 1, 2, 3, 4, 5, 6, 7]
-	var alone := StrategyBook.roles_in_order("flank", units, order)
-	var two := StrategyBook.roles_in_order("flank", units, order, -1, PartyScale.most_in_a_fight(2))
+	var alone := StrategyBook.roles_in_order(StrategyBook.FLANK, units, order)
+	var two := StrategyBook.roles_in_order(StrategyBook.FLANK, units, order, -1, PartyScale.most_in_a_fight(2))
 	expect_eq(alone.count("wait"), 4)
 	expect_eq(two.count("wait"), 0)
 
@@ -104,7 +104,7 @@ func when_a_gang_loses_men_to_a_co_op_party_then_it_loses_renown_by_their_share(
 	g.renown = 3
 	var deaths := []
 	for i in 6:
-		deaths.append({"kind": "death", "who": g.who(), "faction": "bandits", "unit": "levy", "rank": "", "by": "player", "share": 0.5})
+		deaths.append({"kind": "death", "who": g.who(), "faction": FactionDb.BANDITS, "unit": "levy", "rank": "", "by": "player", "share": 0.5})
 	gangs.apply(deaths, Dice.new(1))
 	expect_eq(g.renown, 2, "six men at half a share are three men's worth: one renown")
 
@@ -119,7 +119,7 @@ func when_the_host_loses_men_to_a_co_op_party_then_it_learns_of_you_by_their_sha
 
 
 func when_a_party_of_more_than_four_comes_then_it_is_cut_to_four_and_its_leader_stays() -> void:
-	var b := Warband.of("host", ["knight", "raider", "marauder", "marauder", "raider", "halberdier"])
+	var b := Warband.of(FactionDb.HOST, ["knight", "raider", "marauder", "marauder", "raider", "halberdier"])
 	PartyScale.trim(b)
 	expect_eq(b.units.size(), PartyScale.MOST_EACH)
 	expect_eq(b.alive.size(), PartyScale.MOST_EACH)

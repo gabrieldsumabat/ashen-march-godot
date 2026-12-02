@@ -42,5 +42,5 @@ func gate_post(exit_id: String) -> Vector2:
 func update_held() -> void:
 	d.raid.held_exits = {}
 	for b in d.bands:
-		if not b.is_gone() and b.gate != "" and b.objective_kind() == "gate" and b.pos.distance_to(b.post) <= HOLD_RANGE:
+		if not b.is_gone() and b.gate != "" and b.objective_kind() == HoldGateObjective.KIND and b.pos.distance_to(b.post) <= HOLD_RANGE:
 			d.raid.held_exits[b.gate] = b.faction

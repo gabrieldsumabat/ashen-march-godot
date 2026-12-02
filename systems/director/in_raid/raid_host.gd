@@ -15,6 +15,8 @@ const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man finding one of its 
 const HORN_AFTER_FALL := 30.0     # seconds after a party's first man falls that its horn sounds (Throat adds to it)
 const HORN_AGAIN := 30.0          # seconds before a party blows its horn again
 const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
+const HORN_HEARD_BY_YOU := 1.5     # times HORN_REACH: how far off you hear a horn
+const WAYS_LEFT_OPEN := 2         # of its ways out: the road you came in by and one more
 const RUNNER_AFTER := 40.0        # seconds before a runner takes word to all of them
 const HUNT_AT := Vector2(0.15, 0.35)
 const CAPTAIN_AT := Vector2(0.3, 0.55)
@@ -49,8 +51,8 @@ func step() -> void:
 
 
 func on_death(b: Warband, index: int, by_player: bool, _at: Vector2) -> void:
-	if b.rank_of(index) == "captain":
-		d.say("%s is down." % b.title if not by_player else "%s is dead at your hand. The Host will hear of it." % b.title, "good", "host")
+	if b.rank_of(index) == LeaderRank.CAPTAIN:
+		d.say("%s is down." % b.title if not by_player else "%s is dead at your hand. The Host will hear of it." % b.title, "good", FactionDb.HOST)
 
 
 ## The raid is over: those of the Host who saw you and live, and whether you broke through a way out it
@@ -58,15 +60,15 @@ func on_death(b: Warband, index: int, by_player: bool, _at: Vector2) -> void:
 func closing(exit_id: String, outcome: String) -> void:
 	var n := 0
 	for b in d.bands:
-		if b.faction != "host":
+		if b.faction != FactionDb.HOST:
 			continue
 		for i in mini(b.saw_you.size(), b.alive.size()):
 			if b.saw_you[i] and b.alive[i]:
 				n += 1
 	n = roundi(n * witness_share / float(d.party_size))   # a bigger party is seen by bigger parties: each counts its share
 	if n > 0:
-		d.chronicle.append({"kind": "witnesses", "faction": "host", "n": n})
-	if outcome == "extracted" and str(d.raid.held_exits.get(exit_id, "")) == "host":
+		d.chronicle.append({"kind": "witnesses", "faction": FactionDb.HOST, "n": n})
+	if outcome == RaidOutcome.EXTRACTED and str(d.raid.held_exits.get(exit_id, "")) == FactionDb.HOST:
 		d.chronicle.append({"kind": "broke_through", "exit": exit_id})
 
 
@@ -84,27 +86,27 @@ func sends(template: Dictionary) -> bool:
 
 ## A hunting party sweeping the map from end to end (the day's event "hunt").
 func _send_sweep() -> void:
-	var b := d.make_band("host")
+	var b := d.make_band(FactionDb.HOST)
 	if b == null:
 		return
-	b.follow("manhunt", "flank", "hunt")
+	b.adopt(StrategyBook.MANHUNT)
 	var far := d.patrol_points()
 	b.pos = far[0]
 	b.hunt_point = far[far.size() - 1]
 	d.add(b)
-	d.say("A hunting party of the Duke's Host is sweeping the village from end to end.", "threat", "host")
+	d.say("A hunting party of the Duke's Host is sweeping the village from end to end.", "threat", FactionDb.HOST)
 
 
 ## Watched: Host squads hold ways out against you, never all of them (the road you came in by and one
 ## more stay open).
 func _watch_ways_out() -> void:
-	var most := maxi(0, d.raid.map.get("exits", []).size() - 2)
+	var most := maxi(0, d.raid.map.get("exits", []).size() - WAYS_LEFT_OPEN)
 	var held := d.bands.filter(func(b: Warband) -> bool: return b.gate != "").size()
 	for i in mini(notice.gates_held(), most - held):
-		var b := d.make_band("host")
+		var b := d.make_band(FactionDb.HOST)
 		if b == null:
 			continue
-		b.follow("hold_gate", "line", "gate")
+		b.adopt(StrategyBook.HOLD_GATE)
 		b.gate = d.free_gate(b)
 		if b.gate == "":
 			return
@@ -131,11 +133,11 @@ func horn(band_id: int, at: Vector2) -> void:
 		return
 	last_known = at
 	for o in d.bands:
-		if o != from and o.faction == "host" and not o.is_gone() and o.pos.distance_to(from.pos) <= HORN_REACH:
+		if o != from and o.faction == FactionDb.HOST and not o.is_gone() and o.pos.distance_to(from.pos) <= HORN_REACH:
 			_send_after_you(o, at)
 	_runners.append({"band": band_id, "at": at, "t": RUNNER_AFTER})
-	if d.near_player(from.pos, HORN_REACH * 1.5):
-		d.say("A horn, short and angry: the Host knows you are here.", "threat", "host")
+	if d.near_player(from.pos, HORN_REACH * HORN_HEARD_BY_YOU):
+		d.say("A horn, short and angry: the Host knows you are here.", "threat", FactionDb.HOST)
 
 
 func _run_runners() -> void:
@@ -148,21 +150,19 @@ func _run_runners() -> void:
 		if from == null or from.alive_count() == 0:
 			continue   # nobody left to carry word
 		for o in d.bands:
-			if o.faction == "host" and not o.is_gone():
+			if o.faction == FactionDb.HOST and not o.is_gone():
 				_send_after_you(o, r.at)
-		d.say("A rider goes off at a gallop toward the Host's camp. Word of you is out.", "threat", "host")
+		d.say("A rider goes off at a gallop toward the Host's camp. Word of you is out.", "threat", FactionDb.HOST)
 
 
 ## Sends a party of the Host to where you were, unless it is fighting or holds a post it must not leave.
 func _send_after_you(o: Warband, at: Vector2) -> void:
-	if o.engaged or o.breaking or o.objective_kind() in ["gate", "strip"] or o.in_hall:
+	if o.engaged or o.breaking or o.objective_kind() in [HoldGateObjective.KIND, StripObjective.KIND] or o.in_hall:
 		return
-	if o.objective_kind() in ["track"]:
+	if o.objective_kind() in [TrackObjective.KIND]:
 		o.hunt_point = at
 		return
-	o.set_objective("hunt")
-	o.hunt_point = at
-	o.aggression = maxi(o.aggression, 3)
+	o.send_hunting(at)
 
 
 func _run_hunters() -> void:
@@ -170,13 +170,13 @@ func _run_hunters() -> void:
 	if hunt_at >= 0.0 and d.raid.elapsed >= hunt_at:
 		hunt_at = -1.0
 		_send_hunters(notice.hunt_units(), "")
-		d.say("Hounds giving tongue on the road: a hunting party of the Host has your scent.", "threat", "host")
+		d.say("Hounds giving tongue on the road: a hunting party of the Host has your scent.", "threat", FactionDb.HOST)
 	if captain_at >= 0.0 and d.raid.elapsed >= captain_at:
 		captain_at = -1.0
 		var c := notice.current_captain(d.dice)
 		var b := _send_hunters(notice.captain_units(), str(c.name))
 		if b:
-			d.say("A banner on the road: %s has come for you, with %d men." % [c.name, b.units.size() - 1], "threat", "host")
+			d.say("A banner on the road: %s has come for you, with %d men." % [c.name, b.units.size() - 1], "threat", FactionDb.HOST)
 
 
 ## A party of the Host come in by a road to track you. title: a captain's name ("" for none).
@@ -184,18 +184,19 @@ func _send_hunters(units: Array[String], title: String) -> Warband:
 	var way := d.quiet_way_in()
 	if way.is_empty():
 		return null
-	var b := Warband.of("host", units.filter(func(u: String) -> bool: return d.can_build(u)))
+	var b := Warband.of(FactionDb.HOST, units.filter(func(u: String) -> bool: return d.can_build(u)))
 	if b.units.is_empty():
 		return null
-	b.follow("manhunt", "flank", "track")
-	b.aggression = 3
+	b.adopt(StrategyBook.MANHUNT)
+	b.set_objective(TrackObjective.KIND)
+	b.aggression = Aggression.SAVAGE
 	b.morale = 0.0
 	b.pos = way.pos
 	b.hunt_point = last_known if last_known != Vector2.INF else Vector2.ZERO
 	if title != "":
 		b.title = title
-		b.leader_rank = "captain"
-		b.tactic = "line"
+		b.leader_rank = LeaderRank.CAPTAIN
+		b.tactic = StrategyBook.LINE
 	b.want = "silver"
 	d.add(b)
 	d.new_bands.append(b)

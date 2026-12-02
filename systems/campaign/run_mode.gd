@@ -24,14 +24,14 @@ static func valid(mode: Variant) -> String:
 
 ## Whether a raid that went this way ends the run.
 static func ends_run(mode: String, result: RaidResult) -> bool:
-	return mode == HARDCORE and result.outcome == "died" and result.killed_by != "order"
+	return mode == HARDCORE and result.outcome == RaidOutcome.DIED and result.killed_by != FactionDb.THE_ORDER
 
 
 ## What the menu remembers of a run that has ended: where and when it ended, and what it came to.
 static func epitaph(camp: Campaign) -> String:
 	var f := camp.fallen
 	var head := ""
-	if str(f.get("how", "")) == "quit":
+	if str(f.get("how", "")) == RaidOutcome.QUIT:
 		head = "Lost in the ruins on day %d" % int(f.day)
 	else:
 		head = "Fell on day %d" % int(f.day)

@@ -1,7 +1,7 @@
 class_name QuestLog
 extends RefCounted
-## Quest progress and claiming. A quest is "locked" (its trader isn't here yet or it follows
-## another), "active", "ready" (every objective met: claim it) or "done".
+## Quest progress and claiming. A quest's state is one of QuestState: locked (its trader isn't here
+## yet or it follows another), active, ready (every objective met: claim it) or done.
 ## What each kind of objective counts, says and takes is its QuestGoal: counted kinds (kill, visit,
 ## extract, rescue) tally raid events as they happen, but only while the quest is active; the rest
 ## (hand, ransom, larder, day, cart) are read live from the camp.
@@ -60,6 +60,11 @@ func lock_reason(q: Dictionary, camp: Campaign) -> String:
 	return ""
 
 
+## The quests you can work at now.
+func active_quests(camp: Campaign) -> Array:
+	return all_quests().filter(func(q: Dictionary) -> bool: return state(q, camp) == QuestState.ACTIVE)
+
+
 ## (have, need) for one objective.
 func objective_progress(q: Dictionary, i: int, camp: Campaign) -> Vector2i:
 	var o: Dictionary = q.objectives[i]
@@ -87,7 +92,7 @@ func apply_raid(result: RaidResult, camp: Campaign) -> Array[String]:
 			_count(camp, "kill_boss", {"boss": str(k.get("boss", "")), "gang": str(k.get("gang", ""))}, lines)
 	for z in result.visited:
 		_count(camp, "visit", {"map": result.map_id, "zone": z}, lines)
-	if result.outcome == "extracted":
+	if result.outcome == RaidOutcome.EXTRACTED:
 		_count(camp, "extract", {"map": result.map_id}, lines)
 		for f in result.freed:
 			_count(camp, "rescue", {"captive": f.id}, lines)
@@ -102,9 +107,7 @@ func count_at_camp(kind: String, camp: Campaign) -> void:
 
 func _count(camp: Campaign, kind: String, event: Dictionary, lines: Array[String]) -> void:
 	var goal := QuestGoal.of(kind)
-	for q in all_quests():
-		if state(q, camp) != "active":
-			continue
+	for q in active_quests(camp):
 		var counts := _counts(q)
 		for i in q.objectives.size():
 			var o: Dictionary = q.objectives[i]
@@ -130,9 +133,7 @@ func _counts(q: Dictionary) -> Array:
 ## sold off with the valuables).
 func wanted(camp: Campaign) -> Dictionary:
 	var out := {}
-	for q in all_quests():
-		if state(q, camp) != "active":
-			continue
+	for q in active_quests(camp):
 		for o in q.objectives:
 			var item := QuestGoal.of(o.kind).wants(o)
 			if item != "":
@@ -143,9 +144,7 @@ func wanted(camp: Campaign) -> Dictionary:
 ## The captives an active quest wants brought home: id -> true.
 func captives_wanted(camp: Campaign) -> Dictionary:
 	var out := {}
-	for q in all_quests():
-		if state(q, camp) != "active":
-			continue
+	for q in active_quests(camp):
 		for o in q.objectives:
 			if o.kind == "rescue" and str(o.get("captive", "")) != "":
 				out[str(o.captive)] = true
@@ -155,9 +154,7 @@ func captives_wanted(camp: Campaign) -> Dictionary:
 ## The zones of this map that an active quest still wants you to stand in.
 func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
 	var out: Array[String] = []
-	for q in all_quests():
-		if state(q, camp) != "active":
-			continue
+	for q in active_quests(camp):
 		for i in q.objectives.size():
 			var o: Dictionary = q.objectives[i]
 			if o.kind == "visit" and o.map == map_id and objective_progress(q, i, camp).x < 1 and not o.zone in out:
@@ -169,7 +166,7 @@ func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
 ## ready.
 func claim(quest_id: String, camp: Campaign) -> bool:
 	var q := quest(quest_id)
-	if q.is_empty() or state(q, camp) != "ready":
+	if q.is_empty() or state(q, camp) != QuestState.READY:
 		return false
 	for o in q.objectives:
 		QuestGoal.of(o.kind).pay(o, camp)
@@ -193,7 +190,7 @@ func catch_up(camp: Campaign) -> void:
 		if done.has(id):
 			continue
 		var later: Array = QuestDb.PATH.slice(QuestDb.PATH.find(id) + 1)
-		if later.any(func(l: String) -> bool: return done.has(l)) or (id == "m_first_light" and int(camp.stats.extracted) > 0):
+		if later.any(func(l: String) -> bool: return done.has(l)) or (id == QuestDb.FIRST_STEP and int(camp.stats.extracted) > 0):
 			done[id] = true
 
 
