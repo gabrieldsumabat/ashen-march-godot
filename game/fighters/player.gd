@@ -326,6 +326,8 @@ func in_a_swing() -> bool:
 
 
 func swing_seen() -> Dictionary:
+	if phase == Phase.CHARGE:
+		return {"id": swing.hash(), "held": phase_t, "reach": float(wdef.get("view_reach", 2.0))}
 	if phase != Phase.WINDUP:
 		return {}
 	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": float(wdef.get("view_reach", 2.0))}

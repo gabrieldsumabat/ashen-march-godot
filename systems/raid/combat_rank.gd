@@ -1,0 +1,59 @@
+class_name CombatRank
+extends RefCounted
+## How well a man fights, 1 to 5, by his kind and his place in his party. Each rank reads you
+## sooner and strikes with more:
+##   1  light blows only; slow to see yours coming; a held heavy only after 3 s
+##   2  heavy blows (yellow: a guard is smashed aside by them)
+##   3  heavy blows that no guard stops (red)
+##   4  parries, shoves, and feints a heavy into a quick light
+##   5  less warning of his blows, answers yours at once (a held heavy after 1 s), chains his
+##      blows and strikes into your recovery
+##   skill        how often he gets his guard up to a blow he sees coming (GuardRules.block_chance)
+##   react        seconds he needs to answer a blow he sees coming
+##   charge_read  seconds you must hold a heavy before he raises his guard against it
+##   heavy        the share of his blows that are heavy; red: the share of those no guard stops
+##   parry        his parry odds (GuardRules.parry_odds); feint: the share of his heavies he feints
+##   tell         how much quicker his wind-ups come than a plain man's (less warning)
+##   chain        the chance he comes again at once after a blow
+##   punish       whether your recovery from a blow is an opening to him
+
+const MOST := 5
+const TABLE := {
+	1: {"skill": 0.25, "react": 0.35, "charge_read": 3.0, "heavy": 0.0, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 0.85, "chain": 0.0, "punish": false},
+	2: {"skill": 0.4, "react": 0.26, "charge_read": 2.5, "heavy": 0.25, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 0.92, "chain": 0.0, "punish": false},
+	3: {"skill": 0.55, "react": 0.18, "charge_read": 2.0, "heavy": 0.3, "red": 0.25, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "chain": 0.1, "punish": false},
+	4: {"skill": 0.7, "react": 0.1, "charge_read": 1.5, "heavy": 0.35, "red": 0.3, "parry": 0.3, "feint": 0.25, "shoves": true, "tell": 1.08, "chain": 0.2, "punish": false},
+	5: {"skill": 0.85, "react": 0.04, "charge_read": 1.0, "heavy": 0.4, "red": 0.35, "parry": 0.5, "feint": 0.3, "shoves": true, "tell": 1.3, "chain": 0.4, "punish": true},
+}
+## A plain man's rank by his kind; one not named here is a 3.
+const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdier": 3, "knight": 4}
+
+
+## His rank: his kind's, one more for a lieutenant, the most for a boss or a captain.
+static func of(kind: String, leader_rank := "") -> int:
+	if leader_rank in ["boss", "captain"]:
+		return MOST
+	var n := int(BY_KIND.get(kind, 3))
+	if leader_rank != "":
+		n += 1
+	return clampi(n, 1, MOST)
+
+
+## A rank's numbers (TABLE).
+static func numbers(rank: int) -> Dictionary:
+	return TABLE[clampi(rank, 1, MOST)]
+
+
+## Whether he raises his guard against a heavy you have held this long.
+static func reads_charge(rank: int, held: float) -> bool:
+	return held >= float(numbers(rank).charge_read)
+
+
+## Whether he strikes heavy blows at all.
+static func strikes_heavy(rank: int) -> bool:
+	return float(numbers(rank).heavy) > 0.0
+
+
+## Whether he parries, shoves and feints.
+static func is_cunning(rank: int) -> bool:
+	return bool(numbers(rank).shoves)

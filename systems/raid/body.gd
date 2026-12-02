@@ -21,6 +21,7 @@ const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a ba
 const LIEUTENANT := 2.0        # a lieutenant's body is this many of yours
 const BOSS_HEAD := 2.0         # a boss's head holds this many of yours
 const BOSS_CHEST := 3.0        # and his chest this many of his head
+const KNIGHT := 3.0            # a knight's whole body is this many of yours
 
 var hp := {}
 var max_hp := {}
@@ -178,17 +179,22 @@ func guard_delay() -> float:
 
 
 ## An enemy's body by his rank, all of it times scale: "man" as yours, "lieutenant" twice yours,
-## "boss" (and a knight) with a head twice yours and a chest three times that head, the other parts
-## grown as the chest is.
+## "boss" with a head twice yours and a chest three times that head, the other parts grown as the
+## chest is; "knight" a boss's shape, grown to three times the whole of yours.
 static func for_rank(rank: String, scale := 1.0) -> Body:
 	if rank == "lieutenant":
 		return Body.new(LIEUTENANT * scale)
 	var b := Body.new(scale)
-	if rank == "boss":
+	if rank == "boss" or rank == "knight":
 		var head: float = BASE.head * BOSS_HEAD
 		var grow: float = head * BOSS_CHEST / float(BASE.chest)
 		for p in PARTS:
 			b.max_hp[p] = (head if p == "head" else BASE[p] * grow) * scale
+		if rank == "knight":
+			var to: float = KNIGHT * Body.new().total_max() * scale / b.total_max()
+			for p in PARTS:
+				b.max_hp[p] *= to
+		for p in PARTS:
 			b.hp[p] = b.max_hp[p]
 	return b
 
@@ -330,6 +336,22 @@ func fractions() -> Dictionary:
 	for p in PARTS:
 		out[p] = fraction(p)
 	return out
+
+
+## Each part's share of its full health, in PARTS order: what the wire carries (RaidSync).
+func shares() -> Array[float]:
+	var out: Array[float] = []
+	for p in PARTS:
+		out.append(fraction(p))
+	return out
+
+
+## Sets each part to its share of full health, in PARTS order; a list too short is left alone.
+func take_shares(s: Array) -> void:
+	if s.size() < PARTS.size():
+		return
+	for i in PARTS.size():
+		hp[PARTS[i]] = max_hp[PARTS[i]] * clampf(float(s[i]), 0.0, 1.0)
 
 
 static func from_fractions(f: Dictionary, scale := 1.0) -> Body:

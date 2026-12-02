@@ -88,11 +88,11 @@ func when_an_enemy_is_made_then_he_has_a_body_like_yours_under_his_kit() -> void
 	r.free()
 
 
-func when_a_knight_is_made_then_he_has_a_bosss_body() -> void:
+func when_a_knight_is_made_then_he_has_a_knights_body() -> void:
 	var r := Raider.new()
 	r.kind = "knight"
 	r.grow_body()
-	expect_near(r.body.max_hp.chest, 210.0, 0.01)
+	expect_near(r.body.total_max(), Body.new().total_max() * 3.0, 0.01)
 	r.free()
 
 

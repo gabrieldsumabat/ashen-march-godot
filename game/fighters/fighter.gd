@@ -480,7 +480,8 @@ func is_crouched() -> bool:
 
 
 ## A swing of his that another man can see coming, while it winds up: {"id": which swing, "left":
-## seconds until it falls, "reach": how far it reaches as he holds it}; {} when there is none.
+## seconds until it falls, "reach": how far it reaches as he holds it}; a heavy he is holding back
+## has "held" (seconds held) in place of "left"; {} when there is none.
 func swing_seen() -> Dictionary:
 	return {}
 

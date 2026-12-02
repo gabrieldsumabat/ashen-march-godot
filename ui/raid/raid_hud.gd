@@ -14,7 +14,8 @@ extends Control
 ##   breath      a long bar along the bottom of the screen, the colour of vellum, vermilion when nearly spent
 ##   map (M)     the parchment map: the places named, the ways out you can use (green: open,
 ##               amber: at a price), where a quest wants you, and you as an arrow
-##   enemy       the one under your crosshair, named in their faction's colour
+##   enemy       the one under your crosshair, named in their faction's colour, top left, with the
+##               figure of his body as yours is drawn: where he is hurt, so you can choose where to strike
 
 const SPEECH_LIFE := 5.0
 const SPEECH_MOST := 2
@@ -22,6 +23,8 @@ const SPEECH_OVER_BREATH := 22.0   # pixels from the breath bar up to the lowest
 const NOTICE_LIFE := 6.0
 const MAP_MARK := 9.0   # pixels: the radius of a way out marked on the map
 const FIGURE_SCALE := 1.25
+const FOE_AT := Vector2(40, 64)   # where the figure of the man under your crosshair stands, top left
+const FOE_SCALE := 1.0
 const BREATH_WIDE := 520.0
 const BREATH_HIGH := 16.0
 const BREATH_FILL := Color(0.74, 0.67, 0.5)   # the bar's fill: pale vellum, as the figure's leaf is, not a bright yellow
@@ -328,10 +331,20 @@ func _draw_enemy(font: Font, p: Player) -> void:
 		return   # one of your party
 	var faction: String = scene.bridge.faction_of(best) if scene.bridge else str(best.get_meta("faction", ""))
 	var col := Palette.faction(faction)
-	var x := size.x * 0.5 - 180
-	_txt(font, Vector2(x, 96), "%s  ·  %s" % [best.display_name, FactionDb.faction_name(faction)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
-	draw_rect(Rect2(x - 2, 102, 364, 12), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(x, 104, 360 * best.health / best.max_health, 8), col)
+	var at := Vector2(FOE_AT.x + BodyFigure.MARGIN * FOE_SCALE, FOE_AT.y)
+	var side := str(best.get_meta("side_name", ""))   # his gang's own name, else his side's (Muster)
+	if side == "":
+		side = FactionDb.faction_name(faction)
+	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - 8.0), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+	if best.body == null:
+		return
+	BodyFigure.draw_leaf(self, at, FOE_SCALE)
+	BodyFigure.draw_figure(self, best.body, at, FOE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0))
+	var sy := at.y + 16.0
+	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + 14.0
+	for s in BodyFigure.states(best.body):
+		_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, s[1])
+		sy += 20.0
 
 
 ## Text with a dark outline, so it reads against bright sky and dark wood alike.

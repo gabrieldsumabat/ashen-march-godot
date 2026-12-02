@@ -177,6 +177,7 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 func add(b: Warband) -> void:
 	b.id = _next_id
 	_next_id += 1
+	PartyScale.trim(b)
 	for u in PartyScale.extra_men(b.units, party_size):
 		b.add_man(u)
 	bands.append(b)

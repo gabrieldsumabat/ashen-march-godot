@@ -39,10 +39,11 @@ func when_an_id_has_strange_characters_then_it_is_refused() -> void:
 
 
 func when_a_clip_name_has_a_slash_then_it_is_kept_but_an_id_may_not() -> void:
-	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "fm/sword_walk", "t": 0.2, "sp": 1.0, "g": false, "hp": 1.0}
+	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "fm/sword_walk", "t": 0.2, "sp": 1.0, "g": false, "hp": 1.0, "parts": [1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.0]}
 	var res := PartyWire.decode(PartyWire.encode("men", {"poses": [pose]}))
 	expect(res.ok)
 	expect_eq(res.payload.poses[0].clip, "fm/sword_walk")
+	expect_eq(res.payload.poses[0].parts.size(), Body.PARTS.size(), "his body comes over with him")
 	expect(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "v_warrior_call"})).ok)
 	expect_false(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "a/b"})).ok, "an id with a slash in it is refused")
 
@@ -141,3 +142,8 @@ func when_a_fallen_body_is_sent_then_every_bone_comes_back() -> void:
 	expect(res.ok)
 	expect_eq(res.payload.pose.size(), pose.size())
 	expect_near(res.payload.pose[50], 0.5, 0.0001)
+
+
+func when_a_man_has_no_body_then_his_pose_still_goes_over() -> void:
+	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "", "t": 0.0, "sp": 1.0, "g": false, "hp": 1.0, "parts": []}
+	expect(PartyWire.decode(PartyWire.encode("men", {"poses": [pose]})).ok)

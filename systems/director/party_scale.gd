@@ -8,6 +8,7 @@ extends RefCounted
 ## reinforcements by the roads (RaidDirector.party_joined). The campaign keeps a solo pace: each
 ## unnamed death weighs 1/players in what the raid tells it (the gangs' renown, the Host's notice).
 
+const MOST_EACH := 4   # men in a party for each player up: few enough that each is a fight of his own
 const MOST_MEN := 12
 ## A reinforcing party comes in by a road this long after a guest drops in (seconds).
 const REINFORCE_AFTER := Vector2(15.0, 30.0)
@@ -18,13 +19,20 @@ static func extra_men(units: Array, players: int) -> Array[String]:
 	var out: Array[String] = []
 	if players <= 1:
 		return out
-	var room := MOST_MEN - units.size()
+	var room := mini(MOST_MEN, MOST_EACH * players) - units.size()
 	for p in players - 1:
 		for u in units:
 			if out.size() >= room:
 				return out
 			out.append(str(u))
 	return out
+
+
+## A party cut to MOST_EACH men: its leader and those first in it stay.
+static func trim(b: Warband) -> void:
+	if b.units.size() > MOST_EACH:
+		b.units.resize(MOST_EACH)
+		b.alive.resize(MOST_EACH)
 
 
 ## How much one death weighs in what the raid tells the campaign: a named man (rank) always whole,

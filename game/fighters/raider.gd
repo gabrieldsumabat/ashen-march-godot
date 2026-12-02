@@ -11,36 +11,36 @@ signal provoked(who: Raider)
 const SPEED := 3.0
 ## The roster. Roles follow Vermintide's: fodder that swarms and dies to anything, tougher
 ## fodder, an armoured elite, a heavily armoured elite. Names and looks are Ashen March's own.
-##   pace: how fast he moves; has_heavy: whether he strikes heavy blows (heavy_unblockable: no
-##   guard stops them); atk_pace: how fast his blows play;
+##   pace: how fast he moves; atk_pace: how fast his blows play; dmg: [light, heavy];
 ##   reach: centre-to-centre metres; arc: cos of the half-angle the blow covers (sweeps go wide);
-##   pool: whose turn to swing; breath: his guard's (it breaks when it runs out); feint: how often.
+##   pool: whose turn to swing; breath: his guard's (it breaks when it runs out). How well he
+##   fights (his heavies, parries, feints, how soon he reads you) is his CombatRank's.
 const TYPES := {
-	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.0, "pace": 1.15, "has_heavy": false, "atk_pace": 1.35, "dmg": [9.0, 0.0],
-		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "shoves": false,
-		"breath": 12.5, "feint": 0.0},
-	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.5, "pace": 1.08, "has_heavy": true, "atk_pace": 1.1, "dmg": [16.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "shoves": true,
-		"breath": 25.0, "feint": 0.15},
-	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "weapon": "halberd", "armor": "armored", "helmed": true,
-		"poise": 1.0, "pace": 0.95, "has_heavy": true, "atk_pace": 1.0, "dmg": [24.0, 45.0],
-		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "shoves": false,
-		"breath": 37.5, "feint": 0.15},
-	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "weapon": "greatsword", "armor": "super", "helmed": true,
-		"poise": 1.6, "pace": 0.82, "has_heavy": true, "heavy_unblockable": true, "atk_pace": 0.9, "dmg": [32.0, 62.0],
-		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "shoves": false,
-		"breath": 60.0, "feint": 0.0, "scale": 1.12},
+	"levy": {"name": "Levy", "weight": 0.9, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.0, "pace": 1.15, "atk_pace": 1.35, "dmg": [9.0, 18.0],
+		"reach": 1.65, "arc": 0.5, "pool": "fodder",
+		"breath": 12.5},
+	"marauder": {"name": "Marauder", "weight": 1.0, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.5, "pace": 1.08, "atk_pace": 1.1, "dmg": [16.0, 30.0],
+		"reach": 1.75, "arc": 0.45, "pool": "fodder",
+		"breath": 25.0},
+	"halberdier": {"name": "Halberdier", "weight": 1.4, "weapon": "halberd", "armor": "armored", "helmed": true,
+		"poise": 1.0, "pace": 0.95, "atk_pace": 1.0, "dmg": [24.0, 45.0],
+		"reach": 2.5, "arc": 0.3, "pool": "elite",
+		"breath": 37.5},
+	"knight": {"name": "Knight", "weight": 1.7, "weapon": "greatsword", "armor": "super", "helmed": true,
+		"poise": 1.6, "pace": 0.82, "atk_pace": 0.9, "dmg": [32.0, 62.0],
+		"reach": 2.5, "arc": 0.3, "pool": "elite",
+		"breath": 60.0, "scale": 1.12},
 	# the original duellists, kept for --duel
-	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "weapon": "sword", "armor": "none", "helmed": false,
-		"poise": 0.8, "pace": 1.0, "has_heavy": true, "atk_pace": 1.0, "dmg": [30.0, 48.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "shoves": true,
-		"breath": 37.5, "feint": 0.15},
-	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.3, "pace": 1.12, "has_heavy": true, "atk_pace": 1.0, "dmg": [18.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "shoves": true,
-		"breath": 20.0, "feint": 0.0},
+	"raider": {"name": "Raider", "weight": 1.0, "weapon": "sword", "armor": "none", "helmed": false,
+		"poise": 0.8, "pace": 1.0, "atk_pace": 1.0, "dmg": [30.0, 48.0],
+		"reach": 1.75, "arc": 0.45, "pool": "elite",
+		"breath": 37.5},
+	"thrall": {"name": "Thrall", "weight": 1.1, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.3, "pace": 1.12, "atk_pace": 1.0, "dmg": [18.0, 30.0],
+		"reach": 1.75, "arc": 0.45, "pool": "fodder",
+		"breath": 20.0},
 }
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 ## The moves made from scratch (MoveBook), a set for each way of holding a weapon: the stance, the
@@ -75,7 +75,6 @@ const RAISE_PACE := 0.95       # a heavy's wind-up plays slow, settling into the
 const LIGHT_RAISE_PACE := 1.15 # ...a light's is brisk but plain to see
 const HEAVY_SPEEDUP := 1.25    # gold and red heavies: the wind-up only
 const SWING_PACE := 1.8        # ...and the blow itself fast
-const REACT := 0.05            # seconds he needs to answer a blow he sees coming
 
 # what he notices
 const SENSE_EVERY := 0.12
@@ -159,12 +158,14 @@ var kit: Dictionary = {}       # slot -> Item: what he was dressed in (UnitKits.
 var weapon_def: Dictionary = {}  # the weapon his kind carries (UnitKits.main_weapon): its weight and guard, its cost to swing
 var load_kg := 0.0             # what he wears and carries (UnitKits.expected_load): it slows him (Burden)
 var view := 30.0               # metres he sees a standing man by day (FactionDb.UNITS)
-var skill := 0.5
+var combat_rank := 3           # how well he fights, 1 to 5 (CombatRank): set_rank
+var rank_n: Dictionary = CombatRank.numbers(3)   # that rank's numbers
+var skill := 0.5               # how often his guard comes up to a blow he sees (his rank's, and his side's drill)
 var pace := 1.0                # his own speed (nobody moves exactly alike)
 var dmg_light := 0.0
 var dmg_heavy := 0.0
 var heavy_chance := 0.3
-var unblockable_chance := 0.0  # a boss: the share of his heavies no guard can stop (a red glint)
+var unblockable_chance := 0.0  # the share of his heavies no guard can stop (a red glint)
 var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
 var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (Muster)
 var shield_mark := ""                   # and its device (ShieldModel)
@@ -179,7 +180,6 @@ var sword: Sword
 var told_wide := false         # his weapon is held in both hands: its blows are gathered, hung and let fall (SwingTell)
 var moves: Dictionary = FORGED.sword   # the set he fights with
 var gait := "fm/sword_"        # what his set's gaits are called: + "walk", "run", "back", "strafe_l", "strafe_r"
-var _heavy_unblockable := false   # no guard stops his kind's heavy blow: get out of the way (a red glint and a roar tell it)
 var side := ""                 # whose man he is (FactionDb): his side's livery and clothes (WornDb)
 var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
 var dresser: Dresser           # puts them on him, and takes them off his corpse
@@ -624,6 +624,7 @@ func _ready() -> void:
 	if kit.is_empty() and not puppet and UnitKits.has(kind):
 		kit = UnitKits.roll(kind, Dice.new(randi()))   # every man wears something, whatever made him
 	_read_kind()
+	set_rank(CombatRank.of(kind))
 	pace = randf_range(0.9, 1.1) * float(T.pace)
 	fighter_ready()
 	grow_body()
@@ -637,19 +638,36 @@ func _ready() -> void:
 	loco_anim = idle_anim
 
 
-## His body, as yours (Body), as big as his rank makes it (Body.for_rank; a knight's is a boss's),
+## His body, as yours (Body), as big as his rank makes it (Body.for_rank; a knight's is his own),
 ## under the armour his kit puts on his head, body and legs. scale: a fever's toll. Called again
 ## when his rank is known (Muster). A puppet has none: his mind's body is on the host's machine.
 func grow_body(rank := "man", scale := 1.0) -> void:
 	if puppet:
 		return
-	body = Body.for_rank("boss" if kind == "knight" else rank, scale)
+	body = Body.for_rank("knight" if kind == "knight" else rank, scale)
 	max_health = body.total_max()
 	worn = {}
 	for slot in ["head", "body", "legs"]:
 		if kit.has(slot):
 			worn[slot] = kit[slot]
 	sync_health()
+
+
+## How well he fights, 1 to 5 (CombatRank): his guard, his heavies (yellow from 2, red from 3),
+## his parries, shoves and feints (from 4).
+func set_rank(n: int) -> void:
+	combat_rank = clampi(n, 1, CombatRank.MOST)
+	rank_n = CombatRank.numbers(combat_rank)
+	skill = float(rank_n.skill)
+	heavy_chance = float(rank_n.heavy)
+	unblockable_chance = float(rank_n.red)
+	parry_skill = float(rank_n.parry)
+	T["feint"] = float(rank_n.feint)
+
+
+## Whether he parries, shoves and feints (rank 4 and up).
+func is_cunning() -> bool:
+	return CombatRank.is_cunning(combat_rank)
 
 
 ## A wound that changes how he fights.
@@ -665,18 +683,14 @@ func _on_wounded(part: String, what: String) -> void:
 func _read_kind() -> void:
 	T = (TYPES.get(kind, TYPES.raider) as Dictionary).duplicate()
 	display_name = T.name
-	max_health = T.hp
 	max_stamina = T.breath
 	armor = T.armor
 	helmed = T.helmed
 	poise = T.poise
-	parry_skill = T.parry
 	dmg_light = T.dmg[0]
 	dmg_heavy = T.dmg[1]
-	heavy_chance = 0.3 if bool(T.has_heavy) else 0.0
 	var unit: Dictionary = FactionDb.UNITS.get(kind, {})
 	view = float(unit.get("view", view))
-	skill = float(unit.get("skill", skill))
 	load_kg = UnitKits.expected_load(kind)
 	weapon_def = ItemDb.def(UnitKits.main_weapon(kind)) if UnitKits.main_weapon(kind) != "" else {}
 	if not kit.is_empty():
@@ -712,11 +726,10 @@ func _take_forged_moves() -> void:
 	moves = FORGED[set_name]
 	gait = "fm/%s_" % moves.get("gait", set_name)
 	told_wide = SwingTell.tells(set_name)
-	_heavy_unblockable = bool(T.get("heavy_unblockable", false))
 	T["idle"] = moves.idle
 	T["guard"] = moves.guard
 	T["light"] = [THRUSTS_ONLY[weapon]] if THRUSTS_ONLY.has(weapon) else moves.light
-	T["heavy"] = moves.heavy if bool(T.has_heavy) else []
+	T["heavy"] = moves.heavy
 
 
 ## His body: a capsule to collide with, the rigged model, and on it the forged body dressed in what
@@ -848,26 +861,19 @@ func _take_up(w: Dictionary) -> void:
 	dmg_heavy *= fit.harm
 
 
-## A gang's boss or a lieutenant (WarbandBridge): harder to stop, to wear down and to get past.
-## A boss shrugs off light blows, has twice the breath, guards and parries far better, swings
-## more heavies and harder, and some of his heavies no guard can stop.
+## A gang's boss or a lieutenant (WarbandBridge): harder to stop and to wear down. A boss shrugs
+## off light blows, has twice the breath and strikes harder. How well either fights is his rank's
+## (set_rank).
 func harden(rank: String) -> void:
 	match rank:
 		"boss", "captain":
 			poise = maxf(poise, 1.5)
 			max_stamina *= 2.0
-			skill = minf(0.95, skill + 0.25)
-			parry_skill = maxf(parry_skill, 0.5)
-			heavy_chance = maxf(heavy_chance, 0.45)
 			dmg_light *= 1.2
 			dmg_heavy *= 1.25
-			unblockable_chance = 0.3
 		"lieutenant":
 			poise = maxf(poise, 1.0)
 			max_stamina *= 1.4
-			skill = minf(0.9, skill + 0.12)
-			parry_skill = maxf(parry_skill, 0.35)
-			heavy_chance = maxf(heavy_chance, 0.35)
 	stamina = max_stamina
 
 
@@ -1200,7 +1206,7 @@ func _live(dt: float) -> void:
 	if dist < FOOTWORK_WITHIN:
 		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, pace, load_kg), top_speed()))
 	_idle_move(step, dt)
-	var opening := target.stagger_t > 0.0
+	var opening := target.stagger_t > 0.0 or (bool(rank_n.punish) and target.in_a_swing() and target.swing_seen().is_empty())
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
 	var will_land := _target_clear and Spacing.commits(dist, _fight_reach(), away, _tell_time(), top_speed())
 	if _may_strike(dist, flanked) and not giving_ground and will_land and (now() >= next_attack or opening) and Raider.take_token(self):
@@ -1225,7 +1231,7 @@ func _look_at_his_man() -> void:
 ## The blow he means to strike next, settled before he strikes it so that he can stand where it
 ## will reach: a heavy now and then (more for a breaker or a harrier; a levy has none).
 func _plan_blow() -> void:
-	var heavy := randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
+	var heavy := heavy_chance > 0.0 and randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
 	var pool: Array = T.heavy if heavy else T.light
 	_next_blow = {"anim": str(pool[randi() % pool.size()]), "heavy": heavy}
 
@@ -1288,11 +1294,13 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	ap.speed_scale = _blow_pace(mv, u, s_end, dt)
 	if striking:
 		_douse()
-	# a feint: the wind-up breaks off to bait a parry, and he comes again a moment later
+	# a feint: the heavy's wind-up breaks off to bait your guard, and a quick light comes at once
 	if atk_feint and u > w_end * 0.6:
 		say("Feint")
 		_abort_attack()
-		next_attack = now() + randf_range(0.35, 0.6)
+		var lights: Array = T.light
+		_next_blow = {"anim": str(lights[randi() % lights.size()]), "heavy": false}
+		next_attack = now() + randf_range(0.08, 0.18)
 		_set_state("idle")
 		_play(idle_anim, 0.15)
 		loco_anim = idle_anim
@@ -1408,9 +1416,12 @@ func _finish_swing() -> void:
 	_set_state("recover")
 	_play(idle_anim, 0.25)
 	loco_anim = idle_anim
-	next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
-	if randf() < GuardRules.give_ground_chance(_hurt()):
-		backoff_t = randf_range(0.4, 0.9)
+	if randf() < float(rank_n.chain):
+		next_attack = now() + randf_range(0.1, 0.25)   # he comes again at once (CombatRank)
+	else:
+		next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
+		if randf() < GuardRules.give_ground_chance(_hurt()):
+			backoff_t = randf_range(0.4, 0.9)
 	Raider.release_token(self)
 
 
@@ -1425,7 +1436,7 @@ func _blow_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	if told_wide and now() >= hitstop_until and u < s_end:
 		return _told_pace(mv, u, raise_end, dt)
 	if u < raise_end:
-		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * _swing_pace()
+		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * _swing_pace() * float(rank_n.tell)
 		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
 		sp = base * lerpf(1.0, 0.4 if atk_heavy else 0.6, smoothstep(0.65, 1.0, r))
 	elif hold_left > 0.0:
@@ -1450,7 +1461,7 @@ func _blow_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 func _told_pace(mv: Dictionary, u: float, raise_end: float, dt: float) -> float:
 	var top := raise_end * float(mv.length)
 	if u < raise_end:
-		return SwingTell.gather_pace(top, atk_heavy, _swing_pace())
+		return SwingTell.gather_pace(top, atk_heavy, _swing_pace() * float(rank_n.tell))
 	if hold_left > 0.0:
 		hold_left -= dt
 		return SwingTell.HANG_CREEP
@@ -1474,6 +1485,9 @@ func _guard_step(fwd: Vector3, dt: float) -> void:
 		_play(idle_anim, 0.15)
 		return
 	var coming := target.swing_seen() if target.is_player_side() else {}
+	if coming.has("held"):
+		block_until = maxf(block_until, now() + 0.4)   # he keeps his guard on a heavy you are still holding
+		coming = {}
 	if not coming.is_empty() and read_swing != float(coming.id):
 		read_swing = float(coming.id)
 		if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
@@ -1492,14 +1506,21 @@ func _guard_step(fwd: Vector3, dt: float) -> void:
 ## shove. True if the shove took his turn.
 func _read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 	var coming := p.swing_seen()
-	if not coming.is_empty() and float(coming.left) > REACT and dist < float(coming.reach) + 1.0 and read_swing != float(coming.id):
+	var react := float(rank_n.react) + (body.guard_delay() if body else 0.0)
+	if coming.has("held"):
+		# a heavy you hold back: he raises his guard once it has been held long enough for his rank
+		if CombatRank.reads_charge(combat_rank, float(coming.held)) and dist < float(coming.reach) + 1.0 and now() >= no_block_until and block_at < 0.0:
+			block_at = now() + react
+		coming = {}
+	if not coming.is_empty() and float(coming.left) > react and dist < float(coming.reach) + 1.0 and read_swing != float(coming.id):
 		read_swing = float(coming.id)
 		if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
 			var lead := float(coming.left)
-			block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05) + (body.guard_delay() if body else 0.0)
+			var parries := is_cunning() and randf() < GuardRules.parry_odds(parry_skill, shield_def())
+			block_at = now() + (maxf(react, lead - randf_range(0.03, 0.15)) if parries else react)
 		elif randf() < GuardRules.step_back_chance(skill, _hurt()):
 			_step_back(fwd)
-	if T.shoves and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
+	if is_cunning() and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
 		shoved_guard = true
 		if randf() < 0.6:
 			say("Shove")
@@ -1612,10 +1633,10 @@ func _start_attack() -> void:
 	if role == "harry":
 		harry_until = now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		circle_dir = -circle_dir
-	atk_feint = randf() < float(T.feint)
+	atk_feint = atk_heavy and randf() < float(T.feint)   # a heavy drawn to bait your guard, turned into a light
 	hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0   # the held beat at the top of a heavy
 	if told_wide:
-		hold_left = SwingTell.hang(atk_heavy, _swing_pace())
+		hold_left = SwingTell.hang(atk_heavy, _swing_pace() * float(rank_n.tell))
 	atk_landed = false
 	atk_swooshed = false
 	_tip_out = 0.0
@@ -1623,7 +1644,7 @@ func _start_attack() -> void:
 	var anim := str(_next_blow.anim)
 	_next_blow = {}
 	_play(anim, 0.25, 1.0)
-	var no_block := (atk_heavy and _heavy_unblockable) or (atk_heavy and randf() < unblockable_chance)
+	var no_block := atk_heavy and randf() < unblockable_chance
 	atk_unblockable = no_block
 	voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
 	if atk_heavy:
@@ -1907,6 +1928,10 @@ func take_pose(p: Dictionary) -> void:
 	_net = p
 	_net_t = now()
 	health = float(p.get("hp", 1.0)) * max_health
+	if avatar_of < 0:
+		if body == null:
+			body = Body.new()   # only to be seen (the HUD's figure): the host's man takes the blows
+		body.take_shares(p.get("parts", []))
 	var knows := str(p.get("pip", "unaware"))   # what the host's man knows: a blow on him unawares is a backstab here too
 	engaged = knows != "unaware"
 	awareness = 0.0 if knows == "unaware" else Senses.SURE
@@ -1954,7 +1979,9 @@ func in_a_swing() -> bool:
 
 
 func swing_seen() -> Dictionary:
-	if avatar_of < 0 or int(_net.get("phase", 0)) != 1:
+	if avatar_of >= 0 and int(_net.get("phase", 0)) == Player.Phase.CHARGE:
+		return {"id": avatar_of * 1000000 + int(_net.swing), "held": float(_net.pt) + (now() - _net_t), "reach": float(_net.reach)}
+	if avatar_of < 0 or int(_net.get("phase", 0)) != Player.Phase.WINDUP:
 		return {}
 	return {"id": avatar_of * 1000000 + int(_net.swing), "left": float(_net.windup) - float(_net.pt) - (now() - _net_t), "reach": float(_net.reach)}
 

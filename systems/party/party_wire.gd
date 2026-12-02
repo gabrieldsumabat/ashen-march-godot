@@ -18,10 +18,10 @@ const WORDS := ["name", "id", "clip", "text", "int", "float", "bool", "ids", "fl
 
 ## One of the enemy's men, as the host made him: enough for another machine to give him the same body.
 const MAN := {"id": "int", "kind": "id", "slots": "ids", "kit": "items", "shirt": "floats", "paint": "floats",
-	"mark": "id", "team": "id", "name": "text", "style": "id", "faction": "id", "rank": "id", "x": "float", "z": "float", "yaw": "float"}
+	"mark": "id", "team": "id", "name": "text", "style": "id", "faction": "id", "side": "text", "rank": "id", "x": "float", "z": "float", "yaw": "float"}
 ## Where a man is and what he is doing, many times a second.
 const POSE := {"id": "int", "x": "float", "y": "float", "z": "float", "yaw": "float", "clip": "clip", "t": "float",
-	"sp": "float", "g": "bool", "hp": "float"}
+	"sp": "float", "g": "bool", "hp": "float", "parts": "floats"}
 ## A player's body and swing, many times a second.
 const PLAYER := {"member": "int", "x": "float", "y": "float", "z": "float", "yaw": "float", "pitch": "float",
 	"vx": "float", "vz": "float", "crouch": "bool", "guard": "bool", "held": "float", "swing": "int", "phase": "int",

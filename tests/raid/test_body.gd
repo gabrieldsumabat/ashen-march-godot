@@ -255,3 +255,19 @@ func when_a_body_is_made_smaller_by_fever_then_every_part_shrinks() -> void:
 	var b := Body.for_rank("boss", 0.75)
 	expect_near(b.max_hp.head, 52.5, 0.01)
 	expect_near(b.max_hp.chest, 157.5, 0.01)
+
+
+func when_a_knight_is_made_then_his_whole_body_is_three_of_yours_in_a_bosss_shape() -> void:
+	var k := Body.for_rank("knight")
+	expect_near(k.total_max(), Body.new().total_max() * 3.0, 0.01)
+	expect_near(k.max_hp.chest / k.max_hp.head, Body.BOSS_CHEST, 0.001)
+
+
+func when_a_body_goes_over_the_wire_then_its_hurts_come_back_the_same() -> void:
+	var b := Body.for_rank("boss")
+	b.hurt("left_arm", 40.0)
+	var seen := Body.new()
+	seen.take_shares(b.shares())
+	expect_near(seen.fraction("left_arm"), b.fraction("left_arm"), 0.001)
+	seen.take_shares([])
+	expect_near(seen.fraction("left_arm"), b.fraction("left_arm"), 0.001, "a short list is left alone")

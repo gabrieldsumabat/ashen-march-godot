@@ -182,7 +182,10 @@ func _spawn_wave() -> void:
 				r.display_name = "Black Tom"
 				r.boss_voice = true
 				r.grow_body("boss")
+				r.set_rank(CombatRank.MOST)
 				r.harden("boss")
+		if Args.whole("--rank") > 0:   # testing: every foe fights at this rank (CombatRank)
+			r.set_rank(Args.whole("--rank"))
 		var at := fight_at + Vector3(cos(a), 0, sin(a)) * d
 		r.global_position = ground(at.x, at.z) + Vector3(0, 0.1, 0)
 		r.died.connect(_on_enemy_died)

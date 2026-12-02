@@ -116,3 +116,11 @@ func when_the_host_loses_men_to_a_co_op_party_then_it_learns_of_you_by_their_sha
 	four.after_raid([{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25},
 		{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25}], 0, false, false, false, false)
 	expect_near(four.level, alone.level, 0.001)
+
+
+func when_a_party_of_more_than_four_comes_then_it_is_cut_to_four_and_its_leader_stays() -> void:
+	var b := Warband.of("host", ["knight", "raider", "marauder", "marauder", "raider", "halberdier"])
+	PartyScale.trim(b)
+	expect_eq(b.units.size(), PartyScale.MOST_EACH)
+	expect_eq(b.alive.size(), PartyScale.MOST_EACH)
+	expect_eq(b.units[0], "knight")

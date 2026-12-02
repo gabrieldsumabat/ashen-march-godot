@@ -332,7 +332,7 @@ func _send_poses() -> void:
 		poses.append({"id": id, "x": r.global_position.x, "y": r.global_position.y, "z": r.global_position.z, "yaw": r.rotation.y,
 			"clip": clip, "t": r.ap.current_animation_position if r.ap and clip != "" else 0.0,
 			"sp": r.ap.get_playing_speed() if r.ap and clip != "" else 1.0, "g": r.guard_up,
-			"hp": r.health / maxf(r.max_health, 1.0)})
+			"hp": r.health / maxf(r.max_health, 1.0), "parts": r.body.shares() if r.body else []})
 	if not poses.is_empty():
 		Net.to_guests("men", {"poses": poses}, false)
 	_send_corpses()
