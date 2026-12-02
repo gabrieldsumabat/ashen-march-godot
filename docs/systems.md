@@ -808,7 +808,10 @@ has a line for every cry.
 ## The campaign: `systems/campaign/`
 
 `campaign.gd` holds everything between raids: the day, silver, the stash, your kit, the
-survivors, the larder, the traders, quests and factions, and saving.
+survivors, the larder, the traders, quests and factions. Its parts: `RaidAftermath` (what a raid's
+result does to the campaign), `NightPasses` (feeding the cellar and what the night brings),
+`WoundCare` (wounds carried home, mended overnight or by Brother Anselm) and `CampaignSave`
+(to and from the save).
 `run_mode.gd` (`RunMode`) is how hard the campaign is, chosen when it begins: softcore (fall and lose your
 kit, wake whole) or hardcore (one life; the Order's ransom is not a fall; closing the game in the ruins
 is: `Campaign.going_up` saves the campaign as in the ruins, and `left_in_the_ruins` finds it on
