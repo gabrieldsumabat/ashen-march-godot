@@ -1032,7 +1032,7 @@ func _knock_down(dir: Vector3) -> void:
 	_set_state("down")
 	_rising = false
 	stagger_t = FALL_TIME + LIE_TIME + RISE_TIME
-	velocity += dir * float(GuardRules.SHOVE_SPEED.down)
+	velocity += dir * float(ShoveRules.SHOVE_SPEED.down)
 	_play(gait + "fall_back", 0.06, 1.0)
 	get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if is_instance_valid(self) and not dead:
@@ -1055,7 +1055,7 @@ func _lie(dt: float) -> void:
 
 
 func guard_factor() -> float:
-	return GuardRules.guard_of(float(weapon_def.get("guard", 1.0)), shield_def())
+	return ShieldRules.guard_of(float(weapon_def.get("guard", 1.0)), shield_def())
 
 
 func parries_free() -> bool:
@@ -1295,9 +1295,9 @@ func _plan_blow() -> void:
 	_next_blow = {"anim": str(pool[randi() % pool.size()]), "heavy": heavy}
 
 
-## Whether he has the breath for the whole of a blow (GuardRules.can_swing).
+## Whether he has the breath for the whole of a blow (BreathRules.can_swing).
 func _can_pay(heavy: bool) -> bool:
-	return GuardRules.can_swing(stamina, GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), heavy))
+	return BreathRules.can_swing(stamina, BreathRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), heavy))
 
 
 ## Whether he can pay for the blow he means to strike next: a heavy he cannot afford becomes a
@@ -1382,7 +1382,7 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 		return
 	if striking and not atk_swooshed:
 		atk_swooshed = true
-		spend(GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))   # paid as the blow falls: a feint is free
+		spend(BreathRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), atk_heavy))   # paid as the blow falls: a feint is free
 		Fx.sound(self, "swoosh", sword.tip_point(), 2.0, 0.75 if atk_heavy else 0.9)
 	# The blow lands at the middle of the strike. (The clip is for reading the attack; the hit is
 	# decided here, as in Vermintide.)
@@ -1493,8 +1493,8 @@ func _finish_swing() -> void:
 	if randf() < float(rank_n.chain):
 		next_attack = now() + randf_range(0.35, 0.55)   # he comes again quickly, with a breath to answer him (CombatRank)
 	else:
-		next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
-		if randf() < GuardRules.give_ground_chance(_hurt()):
+		next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * DefenceOdds.patience(_hurt())
+		if randf() < DefenceOdds.give_ground_chance(_hurt()):
 			backoff_t = randf_range(0.4, 0.9)
 	Raider.release_token(self)
 
@@ -1570,7 +1570,7 @@ func _guard_step(fwd: Vector3, dt: float) -> void:
 		coming = {}
 	if not coming.is_empty() and read_swing != float(coming.id):
 		read_swing = float(coming.id)
-		if randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
+		if randf() < DefenceOdds.block_chance(skill, _hurt(), shield_model != null):
 			block_until = maxf(block_until, now() + float(coming.left) + 0.35)
 	if now() >= block_until:
 		raise_guard(false)
@@ -1580,7 +1580,7 @@ func _guard_step(fwd: Vector3, dt: float) -> void:
 
 
 ## He reads you: he sees your blow coming and gets his guard up by his skill, harder the more he is
-## hurt (he is fighting for his life), or steps back out of reach (GuardRules); any wind-up he still
+## hurt (he is fighting for his life), or steps back out of reach (DefenceOdds); any wind-up he still
 ## has time to answer, from as far as your weapon reaches (a spear's thrust is quick and comes in
 ## chains: it often starts while he is still busy with his own swing). A long-held guard he may
 ## shove. True if the shove took his turn.
@@ -1594,11 +1594,11 @@ func _read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 		coming = {}
 	if not coming.is_empty() and float(coming.left) > react and dist < float(coming.reach) + 1.0 and read_swing != float(coming.id):
 		read_swing = float(coming.id)
-		if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
+		if now() >= no_block_until and randf() < DefenceOdds.block_chance(skill, _hurt(), shield_model != null):
 			var lead := float(coming.left)
-			var parries := is_cunning() and randf() < GuardRules.parry_odds(parry_skill, shield_def())
+			var parries := is_cunning() and randf() < ShieldRules.parry_odds(parry_skill, shield_def())
 			block_at = now() + (maxf(react, lead - randf_range(0.03, 0.15)) if parries else react)
-		elif randf() < GuardRules.step_back_chance(skill, _hurt()):
+		elif randf() < DefenceOdds.step_back_chance(skill, _hurt()):
 			_step_back(fwd)
 	if is_cunning() and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
 		shoved_guard = true

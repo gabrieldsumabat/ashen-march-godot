@@ -607,12 +607,12 @@ costs the swinger breath by his weapon's stamina figure (ItemDb "stam"), a heavy
 light three quarters; enemies pay it too. A blocked blow takes breath from the blocker: 12 for a
 light, 26 for a heavy (an elite's every blow counts as one), times the attacker's weapon weight
 against an arming sword's (0.6 to 2.5), times how well the blocker's weapon guards (ItemDb
-"guard"), times the side it comes from (`GuardRules.side_of`, decided 2026-12-01): on your guard
+"guard"), times the side it comes from (`BlockRules.side_of`, decided 2026-12-01): on your guard
 half from the quarter before you (45 degrees either side of where you face), the whole from
 either flank, double from the quarter behind; on an enemy's the whole from his front and flanks
 and double from behind, his breath being tuned as his guard's while he faces his man. A guard
 without the breath for a blow is beaten down: no breath, staggering 0.9 s with the guard gone.
-Yours still stops that blow; half of it gets through an enemy's (`GuardRules.through_beaten`).
+Yours still stops that blow; half of it gets through an enemy's (`BlockRules.through_beaten`).
 A guard held through a blow of your own comes up as the blow is spent. **Shoves** (RMB+LMB, or an
 enemy's answer to a long-held guard) weigh the shover against the man shoved, body and kit: much lighter, he is
 knocked down (on his back, then up again: he cannot swing or guard meanwhile); about as heavy,
@@ -622,10 +622,10 @@ with none left the guard is knocked aside and his breath is broken.
 
 **Shields** (decided 2026-11-26): a slot of their own beside the weapon (`Loadout.SLOTS` "shield"), used only
 with a one-handed weapon (`Loadout.shield_in_use`; the kit never lets a shield and a two-handed weapon go together, `Loadout.why_not_equip`). A
-shield takes the blows instead of the weapon (`GuardRules.guard_of`) and opens the parry window
-(`GuardRules.parry_window`, 0.2 s bare). Small shields parry, big ones block: a buckler ×0.6 breath and
+shield takes the blows instead of the weapon (`ShieldRules.guard_of`) and opens the parry window
+(`ShieldRules.parry_window`, 0.2 s bare). Small shields parry, big ones block: a buckler ×0.6 breath and
 0.35 s; a round shield ×0.45 and 0.28 s; a kite ×0.38 and 0.24 s, and it covers the left flank
-as it does the front (`GuardRules.side_of`); a heater ×0.35 and 0.25 s. The three big ones even hold a flared heavy,
+as it does the front (`BlockRules.side_of`); a heater ×0.35 and 0.25 s. The three big ones even hold a flared heavy,
 which breaks any other guard, for 2.5 heavies' breath (`CRUSH_ON_SHIELD`). Each blow stopped wears
 the shield; worn through, it splits (`Fighter.on_shield_split`). Osric mends them (`Mending.STUFF`)
 and sells them; bodies, racks and armouries hold them. Enemies with one guard 0.2 more often and
@@ -648,14 +648,14 @@ halberdiers and knights two-handed ones. The gangs and sides carry what suits th
 knifemen and the Crows, clubs and hammers for the brutes and the rabble, maces and hammers for the
 Host (and poleaxes for its halberdiers), maces for the Order.
 
-**Turning in a swing** (decided 2026-11-26, `GuardRules.turn_rate`): a blow carries you round with it.
+**Turning in a swing** (decided 2026-11-26, `SwingPace.turn_rate`): a blow carries you round with it.
 In a heavy you turn at most about 1 rad/s while it falls (2.5 winding up, 3 recovering); in a light
 4.5 while it falls (8 winding up, 7 recovering); a weapon reaching past 2.2 m turns slower in
 proportion, so a spear swung round no longer sweeps a wide arc. At rest you turn freely. **No
 friendly fire** (`Fighter.spares`): your blows pass through the men of a side that lets you be
 (friendly or sworn), and theirs through you, as through your own side.
 
-**Footwork in a swing:** a blow plants your feet (`GuardRules.footwork`): 45% of your walk in a light,
+**Footwork in a swing:** a blow plants your feet (`SwingPace.footwork`): 45% of your walk in a light,
 25% in a heavy, 65% while you recover, less with a heavier weapon, and half that again backing
 away, so nobody fights walking backwards. **Arms:** a bad right arm makes your blows a fifth
 slower, a bad left arm your guard 0.15 s slower to come up; each bad arm weakens your blows and

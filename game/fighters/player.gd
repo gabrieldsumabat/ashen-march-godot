@@ -9,7 +9,7 @@ extends Fighter
 ##   guard held through a blow comes up as the blow is spent.
 ##   Space: dodge sideways/back when moving that way (chained dodges get shorter), otherwise jump.
 ##   Shift (held): sprint. Ctrl: crouch. Q: torch. F5: last weapon. F1-F4: test weapons. Breath: swings, blocks
-##   and pushes spend it (GuardRules).
+##   and pushes spend it (BreathRules).
 
 signal shield_split   # your shield split on a blow: the raid takes it out of your kit
 
@@ -35,7 +35,7 @@ const DODGE_BREATH := 6.0       # breath spent by a dodge, a jump, and each seco
 const JUMP_BREATH := 5.0
 const RUN_BREATH := 4.5
 const WINDED_UNTIL := 12.5      # run your breath out and you cannot run again until it is back past this
-const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (GuardRules)
+const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (ShoveRules)
 const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
 const WINDED_SWING := 1.3   # out of breath, a blow and its recovery take this much longer
 
@@ -77,7 +77,7 @@ const JOLT_DAMP := 22.0
 var progress: Progress = null   # your levels, skills and talents
 var mods := {}                   # what they give (Progress.mods)
 var free_kg := 0.0              # load your strength makes nothing of
-var full_breath := GuardRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
+var full_breath := BreathRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
 var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): it slows you (Burden)
 var weapon_item: Item = null  # the weapon you carry; its stats scale the rig's blows
 var torch_out := false          # you have your torch out (Q): it is held up whenever your left hand is free for it
@@ -115,7 +115,7 @@ var leg_hurt_t := 0.0
 var shove := Vector3.ZERO     # knocked back by a blocked blow: it carries you whatever you press
 var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
 var _guard_held := 0.0          # how long you have held your guard up for
-var _turn_left := INF          # radians you may still turn this frame (in a swing, GuardRules.turn_rate)
+var _turn_left := INF          # radians you may still turn this frame (in a swing, SwingPace.turn_rate)
 var _tilt_left := INF
 var _air_t := 0.0
 var _fall_speed := 0.0
@@ -250,7 +250,7 @@ func shield_item() -> Item:
 func take_up(p: Progress) -> void:
 	progress = p
 	mods = p.mods()
-	full_breath = GuardRules.BREATH + float(mods.breath)
+	full_breath = BreathRules.BREATH + float(mods.breath)
 	max_stamina = full_breath
 	stamina = max_stamina
 	breath_back_mult = float(mods.breath_back)
@@ -395,7 +395,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if bot or frozen:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		# in a swing the blow carries you: you can turn only so far each frame (GuardRules.turn_rate)
+		# in a swing the blow carries you: you can turn only so far each frame (SwingPace.turn_rate)
 		var sens := MOUSE_SENS * Options.look()
 		var turn := clampf(-e.relative.x * sens, -_turn_left, _turn_left)
 		var tilt := clampf(-e.relative.y * sens * (-1.0 if Options.invert_mouse() else 1.0), -_tilt_left, _tilt_left)
@@ -490,7 +490,7 @@ func _can_chain() -> bool:
 func _start_light() -> bool:
 	if not (phase == Phase.READY or _can_chain()):
 		return false
-	if not GuardRules.can_swing(stamina, _swing_breath(false)):
+	if not BreathRules.can_swing(stamina, _swing_breath(false)):
 		say("Out of breath")   # no blow is begun that cannot be paid for whole
 		return false
 	if phase == Phase.READY and chain_reset <= 0.0:
@@ -559,10 +559,10 @@ func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 ## What a blow of yours costs: the weapon's, a heavy more, less with the family's skill.
 func _swing_breath(heavy: bool) -> float:
 	var family := str(Progress.FAMILY.get(weapon_id, ""))
-	return GuardRules.swing_cost(_weapon_stam(), heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
+	return BreathRules.swing_cost(_weapon_stam(), heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
 
 
-## A blow costs its breath as it falls, by the weapon (GuardRules): a heavy more than twice a light,
+## A blow costs its breath as it falls, by the weapon (BreathRules): a heavy more than twice a light,
 ## less with the weapon family's skill. Winding up, holding a heavy and feinting cost nothing. False
 ## if you were out of breath for it.
 func _pay_breath() -> bool:
@@ -582,7 +582,7 @@ func _release_heavy() -> void:
 
 func push() -> void:
 	var cost := PUSH_BREATH * (0.5 if mods.get("shoulder", false) else 1.0)
-	if phase != Phase.READY or not GuardRules.can_swing(stamina, cost):
+	if phase != Phase.READY or not BreathRules.can_swing(stamina, cost):
 		return
 	spend(cost)
 	pose_from = placed
@@ -600,7 +600,7 @@ func _do_push_hit() -> void:
 		var to := fi.global_position - global_position
 		to.y = 0.0
 		if to.length() < 2.2 and facing().dot(to.normalized()) > 0.35:
-			# weight against weight (GuardRules.shove): a lighter man goes down or is knocked back, a
+			# weight against weight (ShoveRules.shove): a lighter man goes down or is knocked back, a
 			# heavier one gives a step or nothing; on a raised guard it costs him breath
 			fi.take_shove(self, to.normalized())
 
@@ -708,7 +708,7 @@ func shoved(result: String, dir: Vector3) -> void:
 		say("Unmoved")
 		return
 	stagger({"down": 1.0, "away": 0.75, "step": 0.3}[result], 0.5)
-	shove += dir * float(GuardRules.SHOVE_SPEED[result])
+	shove += dir * float(ShoveRules.SHOVE_SPEED[result])
 	kick_rot += Vector2(0.05, randf_range(-0.03, 0.03))
 	impact_flash = maxf(impact_flash, 0.6)
 
@@ -720,7 +720,7 @@ func parries_free() -> bool:
 func guard_factor() -> float:
 	var weapon_guard := float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
 	var learned := float(mods.get("guard_cost", 1.0)) * (float(mods.get("shield_cost", 1.0)) if shield_on_arm else 1.0)
-	return GuardRules.guard_of(weapon_guard, shield_def()) * learned
+	return ShieldRules.guard_of(weapon_guard, shield_def()) * learned
 
 
 ## What a swing of the weapon in hand costs, before light or heavy (ItemDb "stam").
@@ -887,10 +887,10 @@ func _learn_by_living(dt: float) -> void:
 			return
 
 
-## What you may turn this frame: all you like at rest; in a swing, as fast as GuardRules.turn_rate
+## What you may turn this frame: all you like at rest; in a swing, as fast as SwingPace.turn_rate
 ## lets the blow carry you round.
 func _turn_budget(dt: float) -> void:
-	var rate := GuardRules.turn_rate(_turn_kind(), _turn_part(), float(wdef.get("view_reach", 2.0)))
+	var rate := SwingPace.turn_rate(_turn_kind(), _turn_part(), float(wdef.get("view_reach", 2.0)))
 	_turn_left = rate * dt if rate < INF else INF
 	_tilt_left = _turn_left
 
@@ -912,7 +912,7 @@ func _turn_part() -> String:
 	return ""
 
 
-## What your feet are doing in a swing, for GuardRules.footwork: "light", "heavy", "recover" or "".
+## What your feet are doing in a swing, for SwingPace.footwork: "light", "heavy", "recover" or "".
 func _swing_kind() -> String:
 	match phase:
 		Phase.CHARGE:
@@ -990,7 +990,7 @@ static func runs(wants_run: bool, is_winded: bool, spent_since: bool) -> bool:
 
 
 ## How fast you go this frame: crouched, walking or running, slowed by your load (Burden), by binding
-## a wound, by bad legs, by a swing's footwork (GuardRules), by your guard, a stagger or finding
+## a wound, by bad legs, by a swing's footwork (SwingPace), by your guard, a stagger or finding
 ## your feet, and by a cut leg.
 func _pace(felt_kg: float, dt: float) -> float:
 	var speed := (CROUCH if crouching else (RUN * float(mods.get("run", 1.0)) if sprinting else WALK)) * Burden.pace(felt_kg)
@@ -999,7 +999,7 @@ func _pace(felt_kg: float, dt: float) -> float:
 	if body:
 		speed *= body.pace_mult()
 	var backwards := _wish_dir().dot(Vector3(facing().x, 0, facing().z).normalized()) < -0.3
-	speed *= GuardRules.footwork(_swing_kind(), weapon_kg(), backwards)
+	speed *= SwingPace.footwork(_swing_kind(), weapon_kg(), backwards)
 	if guard_up:
 		speed *= 0.7
 	if stagger_t > 0.0:
@@ -1137,7 +1137,7 @@ func _winding_up(u: float) -> void:
 ## Whether the blow being wound up is still held, and so will be a heavy one if it is held to the
 ## top: only with the breath for a heavy; without it, it falls as the light it began as.
 func _may_grow_heavy() -> bool:
-	return phase == Phase.WINDUP and attack_held and not released_early and GuardRules.can_swing(stamina, _swing_breath(true))
+	return phase == Phase.WINDUP and attack_held and not released_early and BreathRules.can_swing(stamina, _swing_breath(true))
 
 
 ## The keys of the blow the weapon is being drawn for: the next heavy blow's while a wind-up is

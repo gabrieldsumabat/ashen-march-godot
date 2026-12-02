@@ -34,7 +34,7 @@ func of_weapon(weapon: Dictionary, heavy_swing: bool) -> Blow:
 	kind = BlowRules.main_kind(mix)
 	pen = float(weapon.get("pen", 0.0))
 	crush = bool(weapon.get("crush", false))
-	drain = GuardRules.CRUSH_DRAIN * GuardRules.swing_cost(float(weapon.get("stam", 0.0)), heavy_swing) if crush else 0.0
+	drain = ShieldRules.CRUSH_DRAIN * BreathRules.swing_cost(float(weapon.get("stam", 0.0)), heavy_swing) if crush else 0.0
 	shield_wear = float(weapon.get("shield_wear", 1.0))
 	return self
 

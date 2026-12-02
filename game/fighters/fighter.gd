@@ -47,7 +47,7 @@ static var blow_heard := Callable()
 static var voiced := Callable()
 
 @export var max_health := 100.0
-@export var max_stamina := GuardRules.BREATH   # shallow, so every swing, block and shove bites
+@export var max_stamina := BreathRules.BREATH   # shallow, so every swing, block and shove bites
 
 var health := 100.0
 var stamina := 100.0
@@ -109,7 +109,7 @@ func tick_fighter(dt: float) -> void:
 	if stam_delay > 0.0:
 		stam_delay -= dt
 	else:
-		stamina = minf(max_stamina, stamina + GuardRules.breath_back(guard_up, stamina_regen_mult * breath_back_mult, dt))
+		stamina = minf(max_stamina, stamina + BreathRules.breath_back(guard_up, stamina_regen_mult * breath_back_mult, dt))
 	stagger_t = max(0.0, stagger_t - dt)
 	stumble_t = max(0.0, stumble_t - dt)
 	riposte_t = max(0.0, riposte_t - dt)
@@ -124,7 +124,7 @@ func tick_fighter(dt: float) -> void:
 
 func spend(n: float) -> void:
 	stamina = max(0.0, stamina - n)
-	stam_delay = GuardRules.SPENT_WAIT
+	stam_delay = BreathRules.SPENT_WAIT
 
 
 func say(text: String) -> void:
@@ -170,18 +170,18 @@ func _receive(blow: Blow) -> String:
 		say("Unblockable!")   # some blows must be dodged
 	if guard_up and not blow.unblockable:
 		return _on_guard(blow, shield, to_attacker)
-	return _struck(blow, GuardRules.from_front(facing(), to_attacker, shield))
+	return _struck(blow, ShieldRules.from_front(facing(), to_attacker, shield))
 
 
 ## A blow on a raised guard. It covers every side (as in Vermintide), at a price in breath by the
-## side the blow comes from (GuardRules.side_cost): on your guard half from the quarter before
+## side the blow comes from (BlockRules.side_cost): on your guard half from the quarter before
 ## you and double from the quarter behind. A parry needs you facing the attacker with the guard raised just in time. A
 ## flared (yellow) heavy can't be held but by a big shield: it smashes the guard aside. Without
 ## the breath for a blow the guard is beaten down (_beaten_down). to_attacker: flat, normalised.
 func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 	var from := blow.from
 	var facing_them := facing().dot(to_attacker) > PARRY_FACING_COS
-	if facing_them and now() - guard_since <= GuardRules.parry_window(shield) + parry_bonus():
+	if facing_them and now() - guard_since <= ShieldRules.parry_window(shield) + parry_bonus():
 		say("Parry!")
 		from.say("Parried")
 		riposte_t = RIPOSTE_TIME + riposte_bonus
@@ -195,7 +195,7 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		on_blocked(true)
 		_broken_by(from)
 		return "guarddown"
-	if GuardRules.crushes(blow.crush, shield):
+	if ShieldRules.crushes(blow.crush, shield):
 		# a mace beats a weapon's guard down and comes on through it; only a shield holds it
 		say("Crushed through the guard")
 		on_guard_broken()
@@ -203,17 +203,17 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		if not dead:
 			stagger(BEATEN_STAGGER)
 		return "guardbreak" if landed == "hit" else landed
-	var side := GuardRules.side_of(facing(), to_attacker, shield)
-	var from_side := GuardRules.side_cost(side, is_player_side())
-	var cost := GuardRules.guard_damage(from.weapon_kg(), blow.heavy, guard_factor(), from_side, body.arms_bad() if body else 0)
+	var side := BlockRules.side_of(facing(), to_attacker, shield)
+	var from_side := BlockRules.side_cost(side, is_player_side())
+	var cost := BreathRules.guard_damage(from.weapon_kg(), blow.heavy, guard_factor(), from_side, body.arms_bad() if body else 0)
 	if blow.crushing:
-		cost *= GuardRules.CRUSH_ON_SHIELD   # a big shield holds even a flared heavy, at a price
+		cost *= ShieldRules.CRUSH_ON_SHIELD   # a big shield holds even a flared heavy, at a price
 	if stamina >= cost:
 		spend(cost)
-		stam_delay = GuardRules.BATTERED_WAIT   # a guard under blows that keep coming gets nothing back
+		stam_delay = BreathRules.BATTERED_WAIT   # a guard under blows that keep coming gets nothing back
 		say(BLOCKED[side])
 		on_blocked(blow.heavy)
-		_stumble_from(from, blow.heavy, side != GuardRules.FRONT)
+		_stumble_from(from, blow.heavy, side != BlockRules.FRONT)
 		_wear_shield(blow.damage * blow.shield_wear)
 		return "block"
 	return _beaten_down(blow)
@@ -221,13 +221,13 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 
 ## A guard without the breath for the blow it meets is beaten down: no breath, the guard gone and
 ## its owner staggering for a moment. Yours still stops that blow; half of it gets through an
-## enemy's (GuardRules.through_beaten).
+## enemy's (BlockRules.through_beaten).
 func _beaten_down(blow: Blow) -> String:
 	stamina = 0.0
-	stam_delay = GuardRules.BROKEN_WAIT
+	stam_delay = BreathRules.BROKEN_WAIT
 	say("Guard beaten down")
 	on_guard_broken()
-	var through := blow.damage * GuardRules.through_beaten(is_player_side())
+	var through := blow.damage * BlockRules.through_beaten(is_player_side())
 	if through > 0.0:
 		_take(through, blow.zone, blow.from, false, blow.mix, blow.pen, _part_struck(blow) if body else "")
 	if not dead:
@@ -258,7 +258,7 @@ func _struck(blow: Blow, front: bool) -> String:
 	_take(blow.damage * mult, blow.zone, blow.from, false, blow.mix, blow.pen, part)
 	if blow.drain > 0.0 and shield_item() == null and not dead:
 		stamina = maxf(0.0, stamina - blow.drain)   # a mace knocks the wind out of a man it hits
-		stam_delay = maxf(stam_delay, GuardRules.SPENT_WAIT)
+		stam_delay = maxf(stam_delay, BreathRules.SPENT_WAIT)
 	if not dead:
 		on_hurt(blow.heavy, blow.zone)
 		if blow.crushing:
@@ -283,11 +283,11 @@ func cleave_through(blow: Blow) -> void:
 func _broken_by(from: Fighter) -> void:
 	on_guard_broken()
 	stamina = 0.0
-	stam_delay = GuardRules.BROKEN_WAIT
+	stam_delay = BreathRules.BROKEN_WAIT
 	var away := global_position - from.global_position
 	away.y = 0.0
 	stagger(BROKEN_STAGGER, 3.0)
-	on_stumble(BROKEN_STAGGER, away.normalized() * GuardRules.push(from.weapon_weight(), 1.0, true) * BROKEN_PUSH)
+	on_stumble(BROKEN_STAGGER, away.normalized() * BlockRules.push(from.weapon_weight(), 1.0, true) * BROKEN_PUSH)
 
 
 ## mix: what the blow is made of (BlowRules.mix_of); part: which of a body's parts it lands on, if
@@ -478,9 +478,9 @@ func weapon_weight() -> float:
 	return 1.0
 
 
-## The weapon in hand's weight in kg: how much breath its blows take from a guard (GuardRules).
+## The weapon in hand's weight in kg: how much breath its blows take from a guard (BreathRules).
 func weapon_kg() -> float:
-	return GuardRules.REFERENCE_KG * weapon_weight()
+	return BreathRules.REFERENCE_KG * weapon_weight()
 
 
 ## How well the weapon in hand guards, as a multiple of what a blocked blow costs (ItemDb "guard").
@@ -545,12 +545,12 @@ func shield_def() -> Dictionary:
 	return s.def() if s else {}
 
 
-## A blow stopped on the shield wears it (GuardRules.shield_wear); worn through, it splits.
+## A blow stopped on the shield wears it (ShieldRules.shield_wear); worn through, it splits.
 func _wear_shield(damage: float) -> void:
 	var s := shield_item()
 	if s == null:
 		return
-	s.condition = maxf(0.0, s.condition - GuardRules.shield_wear(damage))
+	s.condition = maxf(0.0, s.condition - ShieldRules.shield_wear(damage))
 	if s.condition <= 0.0:
 		Fx.sound(self, "crack", global_position + Vector3.UP * 1.2, 0.0)
 		on_shield_split()
@@ -561,12 +561,12 @@ func on_shield_split() -> void:
 	pass
 
 
-## What he wears and carries, kg: how hard he is to shove, and how hard he shoves (GuardRules.shove).
+## What he wears and carries, kg: how hard he is to shove, and how hard he shoves (ShoveRules.shove).
 func carried_kg() -> float:
 	return 0.0
 
 
-## A shove from someone (GuardRules): weight against weight. On a raised guard it costs breath and
+## A shove from someone (ShoveRules): weight against weight. On a raised guard it costs breath and
 ## braces him a step; if the breath is not there, the guard is knocked aside. A man deep in a heavy
 ## swing keeps coming unless he goes down. Returns what it did.
 func take_shove(from: Fighter, dir: Vector3) -> String:
@@ -575,19 +575,19 @@ func take_shove(from: Fighter, dir: Vector3) -> String:
 	last_attacker = from
 	var guarded := guard_up
 	if guarded:
-		var cost := GuardRules.shove_breath(from.carried_kg(), carried_kg())
+		var cost := ShoveRules.shove_breath(from.carried_kg(), carried_kg())
 		if stamina >= cost:
 			spend(cost)
-			stam_delay = GuardRules.BATTERED_WAIT
+			stam_delay = BreathRules.BATTERED_WAIT
 			say("Shoved on the guard")
 		else:
 			stamina = 0.0
-			stam_delay = GuardRules.BROKEN_WAIT
+			stam_delay = BreathRules.BROKEN_WAIT
 			raise_guard(false)
 			guarded = false
 			say("Guard shoved aside")
 			on_guard_broken()
-	var res := GuardRules.shove(from.carried_kg(), carried_kg(), guarded)
+	var res := ShoveRules.shove(from.carried_kg(), carried_kg(), guarded)
 	if res != "down" and resists_stagger(0.5):
 		say("Shoved, but keeps coming")
 		return res
@@ -595,7 +595,7 @@ func take_shove(from: Fighter, dir: Vector3) -> String:
 	return res
 
 
-## A shove landed (GuardRules.shove): knocked down, knocked back, a step, or nothing. dir: away
+## A shove landed (ShoveRules.shove): knocked down, knocked back, a step, or nothing. dir: away
 ## from the shover.
 func shoved(result: String, dir: Vector3) -> void:
 	match result:
@@ -608,18 +608,18 @@ func shoved(result: String, dir: Vector3) -> void:
 		_:
 			say("Unmoved")
 			return
-	velocity += dir * float(GuardRules.SHOVE_SPEED[result])
+	velocity += dir * float(ShoveRules.SHOVE_SPEED[result])
 
 
-## A blocked blow still lands like a hit (GuardRules): the blocker is shoved back and stunned for a
+## A blocked blow still lands like a hit (BlockRules): the blocker is shoved back and stunned for a
 ## moment. Unlike a stagger the guard stays up, but there is no attacking or dodging until they
 ## find their feet.
 func _stumble_from(from: Fighter, heavy: bool, behind := false) -> void:
-	var t := GuardRules.stun(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult
+	var t := BlockRules.stun(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult
 	var away := global_position - from.global_position
 	away.y = 0.0
 	stumble_t = maxf(stumble_t, t)
-	on_stumble(t, away.normalized() * GuardRules.push(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult)
+	on_stumble(t, away.normalized() * BlockRules.push(from.weapon_weight(), weapon_weight(), heavy, behind) * rocked_mult)
 
 
 ## A hitbox on this fighter: an Area3D on the hitbox layer that knows its owner and zone.

@@ -32,7 +32,7 @@ Breath is a 50-point stamina bar (built; more with Vigor).
   replacing "360 degrees with hits to the back costing twice as much"): "Guard should be a 90
   degree cone infront costs 1/2 the block, the sides cost normal and the back 90 degress should
   cost double." The front cone is 45 degrees either side of where you face
-  (`GuardRules.side_of`). This is your guard's rule: an enemy's breath is tuned as his guard's
+  (`BlockRules.side_of`). This is your guard's rule: an enemy's breath is tuned as his guard's
   while he faces his man, so a blow from his front still costs him the whole of a block.
 - **A held guard always stops the blow it meets** (2026-12-01). The user found "I'm dying to
   light hits even while holding my guard": a guard without the breath for a blow was beaten

@@ -56,15 +56,15 @@ func when_a_mace_lands_then_it_knocks_out_half_again_its_swings_breath() -> void
 	var mace := ItemDb.def("flanged_mace")
 	var b := Blow.new(null, 20.0, "chest").of_weapon(mace, false)
 	expect(b.crush)
-	expect_near(b.drain, 1.5 * GuardRules.swing_cost(float(mace.stam), false), 0.01)
+	expect_near(b.drain, 1.5 * BreathRules.swing_cost(float(mace.stam), false), 0.01)
 	expect(float(mace.reach) < float(ItemDb.def("arming_sword").reach), "shorter reach")
 	expect(float(mace.stam) > float(ItemDb.def("arming_sword").stam), "dearer to swing")
 
 
 func when_a_mace_meets_a_guard_without_a_shield_then_it_crushes_through() -> void:
-	expect(GuardRules.crushes(true, {}))
-	expect_false(GuardRules.crushes(true, ItemDb.def("round_shield") if ItemDb.has("round_shield") else {"block": 1.0}), "a shield holds it")
-	expect_false(GuardRules.crushes(false, {}), "a sword does not")
+	expect(ShieldRules.crushes(true, {}))
+	expect_false(ShieldRules.crushes(true, ItemDb.def("round_shield") if ItemDb.has("round_shield") else {"block": 1.0}), "a shield holds it")
+	expect_false(ShieldRules.crushes(false, {}), "a sword does not")
 
 
 func when_an_axe_is_stopped_on_a_shield_then_the_shield_wears_twice_as_fast() -> void:

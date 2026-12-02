@@ -10,7 +10,7 @@ extends RefCounted
 ##             armour soon stops them; points go through cloth; clubs through all but plate)
 ##   stuff     what armour is made of: "cloth", "mail" or "plate" (BlowRules.stops_worn)
 ##   crush     a mace: crushes through a guard held without a shield, and a hit knocks breath out
-##             of a man without one (GuardRules.CRUSH_DRAIN times its swing's)
+##             of a man without one (ShieldRules.CRUSH_DRAIN times its swing's)
 ##   shield_wear  times the wear a shield takes stopping its blows (an axe: 2)
 ##   parry_free   a sword: parrying with it costs no breath ("guard" 0.7: blocks 30% cheaper)
 ##   windup    times as long to draw back (a halberd; its "guard" 2.0: clumsy to block with)
@@ -72,7 +72,7 @@ const ITEMS := {
 		"desc": "Two-handed. An edgeless steel needle for killing men in plate."},
 	"sabre": {"name": "Sabre", "cat": "weapon", "dmg": 30, "mix": {"cut": 0.9, "pierce": 0.1}, "reach": 1.85, "blow": 0.62, "stam": 10, "guard": 0.7, "w": 1, "h": 3, "value": 160, "weight": 1.1, "cond": true, "rig": "sword", "parry_free": true, "model": "sabre",
 		"desc": "A curved blade from the East. Quick, and it draws as it cuts."},
-	# ---------------------------------------------------------------- shields (GuardRules: block = what a
+	# ---------------------------------------------------------------- shields (ShieldRules: block = what a
 	# blocked blow costs, parry = seconds added to the parry window, flank = covers the left side too)
 	"buckler": {"name": "Buckler", "cat": "shield", "block": 0.6, "parry": 0.15, "shape": "buckler", "col": "70757a", "w": 2, "h": 2, "value": 45, "weight": 1.2, "cond": true,
 		"desc": "A fist-sized steel shield. Meet a blow with it in time and it turns."},

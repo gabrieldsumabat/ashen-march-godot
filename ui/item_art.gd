@@ -96,7 +96,7 @@ static func _weapon_numbers(d: Dictionary) -> String:
 	var guard := float(d.guard)
 	var block_col := Palette.GOOD if guard < 0.95 else (Palette.BAD if guard > 1.05 else Palette.TEXT)
 	return "[color=#%s]Reach[/color] %.1f m · [color=#%s]Speed[/color] %.2f s · [color=#%s]Stamina[/color] %d / %d · [color=#%s]Block[/color] [color=#%s]×%.2f[/color]" % [
-		dim, float(d.reach), dim, float(d.blow), dim, roundi(GuardRules.swing_cost(float(d.stam), false)), roundi(GuardRules.swing_cost(float(d.stam), true)),
+		dim, float(d.reach), dim, float(d.blow), dim, roundi(BreathRules.swing_cost(float(d.stam), false)), roundi(BreathRules.swing_cost(float(d.stam), true)),
 		dim, _hex(block_col), guard]
 
 
@@ -201,16 +201,16 @@ static func _hex(c: Color) -> String:
 	return c.to_html(false)
 
 
-## What a shield does for your guard (GuardRules): the breath blows on it cost, the parry window
+## What a shield does for your guard (ShieldRules): the breath blows on it cost, the parry window
 ## it gives, and what it needs.
 static func _shield_lines(d: Dictionary) -> Array[String]:
 	var block := float(d.block)
 	var out: Array[String] = [
-		"Blows on it cost you ×%.2f breath: %d for a light from an arming sword, %d for a heavy; half that from in front of you and twice from behind" % [block, roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, false, block)), roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, true, block))],
-		"Parry window %.2fs (%.2fs without a shield)" % [GuardRules.parry_window(d), GuardRules.PARRY_WINDOW],
+		"Blows on it cost you ×%.2f breath: %d for a light from an arming sword, %d for a heavy; half that from in front of you and twice from behind" % [block, roundi(BreathRules.guard_damage(BreathRules.REFERENCE_KG, false, block)), roundi(BreathRules.guard_damage(BreathRules.REFERENCE_KG, true, block))],
+		"Parry window %.2fs (%.2fs without a shield)" % [ShieldRules.parry_window(d), ShieldRules.PARRY_WINDOW],
 	]
 	if d.get("holds", false):
-		out.append("Holds even a flared heavy, for %d breath (it breaks any other guard)" % roundi(GuardRules.guard_damage(GuardRules.REFERENCE_KG, true, block) * GuardRules.CRUSH_ON_SHIELD))
+		out.append("Holds even a flared heavy, for %d breath (it breaks any other guard)" % roundi(BreathRules.guard_damage(BreathRules.REFERENCE_KG, true, block) * ShieldRules.CRUSH_ON_SHIELD))
 	else:
 		out.append("Too small to hold a flared heavy: parry it")
 	if d.get("flank", false):
@@ -299,11 +299,11 @@ static func versus(item: Item) -> String:
 		parts.append(_diff(float(d.dmg) - float(c.dmg), " dmg", true, 0))
 		parts.append(_diff(float(d.reach) - float(c.reach), " m", true, 1))
 		parts.append(_diff(float(d.blow) - float(c.blow), " s", false, 2))
-		parts.append(_diff(GuardRules.swing_cost(float(d.stam), false) - GuardRules.swing_cost(float(c.stam), false), " stamina", false, 1))
+		parts.append(_diff(BreathRules.swing_cost(float(d.stam), false) - BreathRules.swing_cost(float(c.stam), false), " stamina", false, 1))
 		parts.append(_diff(float(d.guard) - float(c.guard), "× block", false, 2))
 	elif d.has("block") and c.has("block"):
 		parts.append(_diff(float(d.block) - float(c.block), "× breath on guard", false, 2))
-		parts.append(_diff(GuardRules.parry_window(d) - GuardRules.parry_window(c), "s to parry", true, 2))
+		parts.append(_diff(ShieldRules.parry_window(d) - ShieldRules.parry_window(c), "s to parry", true, 2))
 		parts.append(_diff(float(d.weight) - float(c.weight), " kg", false, 1))
 	elif d.has("prot") and c.has("prot"):
 		for k in ["cut", "pierce", "blunt"]:

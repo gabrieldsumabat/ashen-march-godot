@@ -8,11 +8,11 @@ extends RefCounted
 ##   4  parries, shoves, and feints a heavy into a quick light
 ##   5  less warning of his blows, answers yours at once (a held heavy after 1 s), chains his
 ##      blows and strikes into your recovery
-##   skill        how often he gets his guard up to a blow he sees coming (GuardRules.block_chance)
+##   skill        how often he gets his guard up to a blow he sees coming (DefenceOdds.block_chance)
 ##   react        seconds he needs to answer a blow he sees coming
 ##   charge_read  seconds you must hold a heavy before he raises his guard against it
 ##   heavy        the share of his blows that are heavy; red: the share of those no guard stops
-##   parry        his parry odds (GuardRules.parry_odds); feint: the share of his heavies he feints
+##   parry        his parry odds (ShieldRules.parry_odds); feint: the share of his heavies he feints
 ##   tell         how much quicker his heavy wind-ups come than a plain man's (less warning; never slower:
 ##                a low rank is weak by what he does, not by how long he takes to do it);
 ##                tell_light: his light ones (never quicker than a plain man's: they must stay blockable)
