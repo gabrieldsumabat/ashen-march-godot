@@ -11,6 +11,7 @@ const SETTLE_FRAMES := 2        # physics frames the world stands before it is s
 const NAV_REPORT := "NAV drawn in %d ms: %d of %d cells shut; %d men stood where no man can, and were moved"
 
 var scene: RaidScene
+var sky: RaidSky
 
 
 func _init(owner_scene: RaidScene) -> void:
@@ -60,10 +61,14 @@ func spawn_player() -> void:
 	player.torch_out = Args.has("--torch")
 
 
+func build_sky() -> void:
+	sky = RaidSky.build(scene, scene.raid.weather)
+
+
 func apply_sky() -> void:
 	var now := scene.raid.sky()
 	Raider.night = float(now.t)
-	scene.world.set_horizon(scene.sky.apply(now))
+	scene.world.set_horizon(sky.apply(now))
 
 
 ## Once the world has stood for a moment, whatever can be searched is moved off anything that

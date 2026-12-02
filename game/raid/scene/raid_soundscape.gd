@@ -24,6 +24,7 @@ const HERALD_LAUGH_AFTER := 1.1
 const HERALD_LAUGH_BESIDE := Vector3(1.5, 0, 0)
 
 var scene: RaidScene
+var ambience: Ambience
 var _water_spots: Array[Vector2] = []
 var _hit_t := -100.0
 
@@ -44,11 +45,11 @@ func start() -> void:
 			var k := layout.kind(Vector2i(x, y))
 			if k == TileLayout.WATER or k == TileLayout.DEEP:
 				_water_spots.append(layout.tile_centre(Vector2i(x, y)))
-	scene.ambience = Ambience.new()
-	scene.ambience.state_of = _state
+	ambience = Ambience.new()
+	ambience.state_of = _state
 	for f in scene.world.flames:
-		scene.ambience.fire_spots.append(f[0])
-	scene.add_child(scene.ambience)
+		ambience.fire_spots.append(f[0])
+	scene.add_child(ambience)
 	scene.player.wounded.connect(func(_part: String, _what: String) -> void: _hit_t = raid.elapsed)
 	Sounds.music(scene, "sting_begin", BEGIN_STING_DB)
 

@@ -117,7 +117,7 @@ legs slow you, arms slow your blows and guard. Wounds go home with you and mend 
 night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
 
 **3D side:** `game/raid/raid_scene.gd` (`RaidScene`) runs the raid. `game/raid/world/` builds the
-map: `tile_world.gd` (the ground, water and hills, and the village's forged buildings, trees,
+map: `tile_world.gd` (the core, and its parts `world_ground`, `world_streams`, `world_solids`, `world_containers`, `world_horizon`: the ground, water and hills, and the village's forged buildings, trees,
 fences and props stood up by `VillageDress`), `plants.gd` (grass, ferns, stones, and the forged forest beyond the map's
 edge), `props.gd` (each container and prop as its forged piece, `PropPieces`), `world_tex.gd` (textures and materials), `mesh_kit.gd`,
 `raid_sky.gd` (the sky, sun and air through the raid), and the shaders.
@@ -681,7 +681,7 @@ nothing back), and 2.5 s after the guard is broken.
 
 **3D side:** `game/raid/warband_bridge.gd` gives parties bodies (Raiders in faction sashes),
 walks them in formation along planned routes, turns the party on you when one is sure of you, reports
-positions, fights and deaths back, and turns the dead into bodies to search. `brawls.gd` plays out
+positions, fights and deaths back, and turns the dead into bodies to search. `bridge/brawls.gd` plays out
 fights between hostile parties within 70 m of you: each fighter turns on the nearest enemy of the
 other party, and anyone you strike turns on you.
 
@@ -718,7 +718,7 @@ meets 12.4 men (1.5 elite) at the start and 17 arriving, whatever the party's si
 **The network** (`game/net/`): `net.gd` (autoload Net) is ENet, host or join by address and port
 (24565), every message `PartyWire` JSON, compressed: one RPC for what must arrive, one for the
 streams. A guest's messages for a raid still being built wait for it (`Net.catch_up`).
-`raid_sync.gd` (`RaidSync`, its parts in `sync/`: players, men, blows, containers) keeps a raid in step: on the host it sends the raid, every man's pose
+`raid_sync.gd` (`RaidSync`, its parts in `sync/`: players, men, blows, containers, and `wire_men.gd`, the men and avatars as the wire carries them) keeps a raid in step: on the host it sends the raid, every man's pose
 15 times a second, deaths, cries, blows, the director's news, the clock and the containers, and
 gives each guest a body (an avatar) that the enemy hunts, reads and strikes; on a guest the host's
 men are puppets (`Raider.puppet`: moved and posed from the wire, with no mind here), and a blow on
@@ -803,10 +803,11 @@ Only a cough, a sniff and a whistle are still made.
 | `voice.gd` | A made voice: a buzz and breath through three mouth resonances. Now only a man's cough, sniff and whistle, and a far-off wolf's howl |
 | `wav_file.gd` | Reads a WAV as a pack shipped it, for `tools/bake_voices.gd`, which bakes the voice lines the game uses into small mono copies in `assets/voices/` |
 | `sound_book.gd` | Every sound the game makes: the made ones and how many variants (`tools/bake_sounds.gd` renders them to `assets/sounds/`), and the recorded ones and their files |
+| `sound_recipes.gd` | How each made sound is built from Synth's noise, tones and rings, one small function a family |
 | `sounds.gd` | Plays them: placed in the world, dulled through walls, a stone room's echo under a roof; footfalls by the ground underfoot; each man his own voice |
 | `ambience.gd` | The standing sound of a place: gusting wind, fire, water, birds, owl and crickets at dusk, creaking timbers, the drone and tabor of a fight (yours only: a man near set on you, or a blow just taken), the cellar's lute |
 
-After changing `sound_book.gd`, rebake: `godot --headless --path . -s res://tools/bake_sounds.gd`
+After changing `sound_book.gd` or `sound_recipes.gd`, rebake: `godot --headless --path . -s res://tools/bake_sounds.gd`
 (about 15 s), and `tools/bake_voices.gd` if `ACTORS` changed (it needs the packs in
 `assets/voices_src/`). Tests check every sound is baked, heard and unclipped, and that every man
 has a line for every cry.

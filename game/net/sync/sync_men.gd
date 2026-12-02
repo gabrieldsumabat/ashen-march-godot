@@ -38,7 +38,7 @@ func _describe(b: Warband) -> Array:
 	for i in list.size():
 		var r: Raider = list[i]
 		if r and is_instance_valid(r) and not r.dead:
-			out.append(Muster.describe(r, b, i, RaidSync.man_id(b.id, i)))
+			out.append(WireMen.describe(r, b, i, RaidSync.man_id(b.id, i)))
 	return out
 
 
@@ -70,10 +70,10 @@ func on_spawned(b: Warband) -> void:
 func on_killed(b: Warband, i: int) -> void:
 	var id := RaidSync.man_id(b.id, i)
 	var r: Raider = RaidSync.living(sync.men.get(id))
-	var at: Vector3 = r.global_position if r and is_instance_valid(r) else Vector3.ZERO
+	var at: Vector3 = r.global_position if r else Vector3.ZERO
 	Net.to_guests("died", {"id": id, "x": at.x, "z": at.z})
-	if r and is_instance_valid(r):
-		_corpses[id] = {"r": r, "t": r.now(), "man": Muster.describe(r, b, i, id)}
+	if r:
+		_corpses[id] = {"r": r, "t": r.now(), "man": WireMen.describe(r, b, i, id)}
 
 
 ## A guest's body falls on the host: its bones are sent as it falls (no description: nobody drops in on it).
@@ -87,7 +87,7 @@ func _send_corpses() -> void:
 	for id in _corpses.keys():
 		var c: Dictionary = _corpses[id]
 		var r: Raider = RaidSync.living(c.r)
-		if not is_instance_valid(r):
+		if r == null:
 			_corpses.erase(id)
 			continue
 		if not r.fell:
@@ -109,7 +109,7 @@ func send_poses() -> void:
 	var poses := []
 	for id in sync.men.keys():
 		var r: Raider = RaidSync.living(sync.men[id])
-		if r == null or not is_instance_valid(r):
+		if r == null:
 			sync.men.erase(id)
 			continue
 		if r.dead:
@@ -130,25 +130,26 @@ func make_puppet(d: Dictionary) -> void:
 	var id := int(d.id)
 	if sync.men.has(id) and is_instance_valid(sync.men[id]):
 		return
-	var r := Muster.puppet(d)
-	r.corpse_from_wire = true
-	sync.scene.add_child(r)
-	r.global_position = sync.scene.ground(float(d.x), float(d.z)) + PUPPET_LIFT
-	r.rotation.y = float(d.yaw)
-	Muster.dress_puppet(r, d)
+	var r := _stand_puppet(d, PUPPET_LIFT)
 	sync.men[id] = r
 	_heard[id] = r.now()
+
+
+## The host's man made on this machine and stood where the host has him, lifted a little off the ground.
+func _stand_puppet(d: Dictionary, lift: Vector3) -> Raider:
+	var r := WireMen.puppet(d)
+	r.corpse_from_wire = true
+	sync.scene.add_child(r)
+	r.global_position = sync.scene.ground(float(d.x), float(d.z)) + lift
+	r.rotation.y = float(d.yaw)
+	WireMen.dress_puppet(r, d)
+	return r
 
 
 ## A body that lay there before you came: the man as he was, lying as the host's lies.
 func make_fallen(f: Dictionary) -> void:
 	var d: Dictionary = f.man
-	var r := Muster.puppet(d)
-	r.corpse_from_wire = true
-	sync.scene.add_child(r)
-	r.global_position = sync.scene.ground(float(d.x), float(d.z))
-	r.rotation.y = float(d.yaw)
-	Muster.dress_puppet(r, d)
+	var r := _stand_puppet(d, Vector3.ZERO)
 	r.lie_as(f.pose)
 	sync.men[int(d.id)] = r
 
@@ -156,7 +157,7 @@ func make_fallen(f: Dictionary) -> void:
 func on_poses(poses: Array) -> void:
 	for pose in poses:
 		var r: Raider = RaidSync.living(sync.men.get(int(pose.id)))
-		if r == null or not is_instance_valid(r):
+		if r == null:
 			continue
 		r.take_pose(pose)
 		_heard[int(pose.id)] = r.now()
@@ -166,7 +167,7 @@ func on_poses(poses: Array) -> void:
 func forget_lost() -> void:
 	for id in sync.men.keys():
 		var r: Raider = RaidSync.living(sync.men[id])
-		if r == null or not is_instance_valid(r):
+		if r == null:
 			sync.men.erase(id)
 			continue
 		if not r.dead and r.now() - float(_heard.get(id, r.now())) > LOST_AFTER:

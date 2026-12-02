@@ -22,7 +22,6 @@ var host := false
 var men := {}            # net id -> Raider: the host's men (on the host the real ones, on a guest puppets)
 var avatars := {}        # party member -> Raider: the other players' bodies
 var looks := {}          # party member -> PartyWire.LOOK, the last each sent
-var asked := ""          # guest: the container asked of the host, waiting for its answer
 var players: SyncPlayers
 var host_men: SyncMen
 var blows: SyncBlows
@@ -44,6 +43,26 @@ static func attach(raid_scene: RaidScene) -> RaidSync:
 ## A man's id on the wire: his band's id times 16 and his place in it.
 static func man_id(band_id: int, index: int) -> int:
 	return band_id * MAN_ID_STRIDE + index
+
+
+## The band a man's wire id names (the inverse of man_id).
+static func band_of(id: int) -> int:
+	return id / MAN_ID_STRIDE
+
+
+## His place in his band.
+static func place_of(id: int) -> int:
+	return id % MAN_ID_STRIDE
+
+
+## A player's body on the wire: below zero, so no man's id (0 and up) is it.
+static func body_id(member: int) -> int:
+	return -(member + 1)
+
+
+## The party member whose body a wire id (below zero) names.
+static func member_of_body(id: int) -> int:
+	return -id - 1
 
 
 ## A man (or a player's body) looked up by id, or null if he is gone from the scene: one who fled or
@@ -149,17 +168,17 @@ func tell_out(outcome: String, exit_id: String) -> void:
 	if host:
 		Game.party.mark_out(Net.me, outcome)
 		if outcome == "died":
-			Net.to_guests("died", {"id": -(Net.me + 1), "x": scene.player.global_position.x, "z": scene.player.global_position.z})
+			Net.to_guests("died", {"id": RaidSync.body_id(Net.me), "x": scene.player.global_position.x, "z": scene.player.global_position.z})
 		else:
 			Net.to_guests("gone", {"member": Net.me})
 	else:
 		Net.to_host("out", {"outcome": outcome, "exit": exit_id})
 
 
-## The fighter a wire id names: a man (0 and up) or a player's body (-(member + 1)).
+## The fighter a wire id names: a man (0 and up) or a player's body (below zero: body_id).
 func fighter(id: int) -> Fighter:
 	if id < 0:
-		var member := -id - 1
+		var member := member_of_body(id)
 		return scene.player if member == Net.me else avatars.get(member)
 	return men.get(id)
 
@@ -234,7 +253,7 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 			if f and f != scene.player:
 				f.voice(str(p.line))
 		"blow":
-			if int(p.id) != -(Net.me + 1):
+			if int(p.id) != RaidSync.body_id(Net.me):
 				blows.show_blow(p)
 		"say":
 			scene.hud.speak(str(p.who), str(p.line), str(p.faction))
@@ -257,11 +276,11 @@ func _on_out(member: int, p: Dictionary) -> void:
 		return
 	Game.party.mark_out(member, str(p.outcome))
 	var r: Raider = living(avatars.get(member))
-	if str(p.outcome) == "died" and r and is_instance_valid(r):
+	if str(p.outcome) == "died" and r:
 		r.puppet_dies()
 		scene.bridge.remove_player(r)
-		Net.to_guests("died", {"id": -(member + 1), "x": r.global_position.x, "z": r.global_position.z}, true, member)
-		host_men.player_fell(-(member + 1), r)
+		Net.to_guests("died", {"id": RaidSync.body_id(member), "x": r.global_position.x, "z": r.global_position.z}, true, member)
+		host_men.player_fell(RaidSync.body_id(member), r)
 	else:
 		players.drop_avatar(member)
 		Net.to_guests("gone", {"member": member}, true, member)

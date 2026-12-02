@@ -106,7 +106,7 @@ func tend_party(b: Warband, list: Array) -> void:
 		engaged = engaged or r.engaged
 	for i in list.size():
 		var r: Raider = list[i]
-		if r == null or not is_instance_valid(r) or r.dead or r.body == null:
+		if not WarbandBridge.is_up(r) or r.body == null:
 			continue
 		var head := r.kind == "knight" or (i == 0 and b.leader_rank in HEAD_RANKS)
 		if head and FieldKit.must_leave(r.body, all_meds, engaged):
