@@ -95,13 +95,13 @@ func send_look() -> void:
 ## Another player's body, made (or made again in new kit) from their look.
 func avatar(member: int) -> Raider:
 	var r: Raider = RaidSync.living(sync.avatars.get(member))
-	if r and is_instance_valid(r):
+	if r:
 		return r
 	var seen: Dictionary = sync.looks.get(member, {})
-	r = Muster.avatar(member, PartyWire.gear_in(seen.get("slots", []), seen.get("kit", [])))
+	r = WireMen.avatar(member, PartyWire.gear_in(seen.get("slots", []), seen.get("kit", [])))
 	r.corpse_from_wire = not sync.host and member != 0   # the host's ragdoll of a guest is the one that counts (the host has no body of its own)
 	sync.scene.add_child(r)
-	Muster.dress_avatar(r, Net.name_of(member))
+	WireMen.dress_avatar(r, Net.name_of(member))
 	sync.avatars[member] = r
 	if sync.host:
 		sync.scene.bridge.add_player(r)
@@ -111,7 +111,7 @@ func avatar(member: int) -> Raider:
 func drop_avatar(member: int) -> void:
 	var r: Raider = RaidSync.living(sync.avatars.get(member))
 	sync.avatars.erase(member)
-	if r and is_instance_valid(r):
+	if r:
 		if sync.host:
 			sync.scene.bridge.remove_player(r)
 		r.queue_free()
@@ -135,7 +135,7 @@ func on_look(member: int, p: Dictionary) -> void:
 		return
 	sync.looks[member] = p
 	var r: Raider = RaidSync.living(sync.avatars.get(member))
-	if r and is_instance_valid(r) and not r.dead:
+	if r and not r.dead:
 		var at := r.global_position
 		drop_avatar(member)
 		avatar(member).global_position = at

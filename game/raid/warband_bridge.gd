@@ -206,11 +206,17 @@ func remove_player(f: Fighter) -> void:
 				r.retarget(nearest_player(r.global_position))
 
 
+## Whether something a party holds is a man still standing: not freed from the scene (a man who ran off
+## is), not dead. Takes a Variant because a freed object cannot be put in a typed variable.
+static func is_up(v: Variant) -> bool:
+	return is_instance_valid(v) and v is Raider and not (v as Raider).dead
+
+
 ## A party's living bodies.
 func members(b: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for r in bodies.get(b.id, []):
-		if r and is_instance_valid(r) and not r.dead:
+		if is_up(r):
 			out.append(r)
 	return out
 

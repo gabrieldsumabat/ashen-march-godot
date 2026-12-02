@@ -51,12 +51,12 @@ static func blow_from(from: Fighter, p: Dictionary) -> Blow:
 	blow.heavy = bool(p.heavy)
 	blow.crushing = bool(p.crushing)
 	blow.unblockable = bool(p.unblockable)
-	blow.part = str(p.get("part", "")) if str(p.get("part", "")) in Body.PARTS else ""
-	blow.cleave = bool(p.get("cleave", false))
-	blow.mix = BlowRules.mix_from_list(p.get("mix", []))
-	blow.crush = bool(p.get("crush", false))
-	blow.drain = clampf(float(p.get("drain", 0.0)), 0.0, DRAIN_MAX)
-	blow.shield_wear = clampf(float(p.get("shield_wear", 1.0)), 0.0, SHIELD_WEAR_MAX)
+	blow.part = str(p.part) if str(p.part) in Body.PARTS else ""
+	blow.cleave = bool(p.cleave)
+	blow.mix = BlowRules.mix_from_list(p.mix)
+	blow.crush = bool(p.crush)
+	blow.drain = clampf(float(p.drain), 0.0, DRAIN_MAX)
+	blow.shield_wear = clampf(float(p.shield_wear), 0.0, SHIELD_WEAR_MAX)
 	blow.kind = str(p.kind) if str(p.kind) in KINDS else "cut"
 	blow.stagger_power = clampf(float(p.stagger), STAGGER_RANGE.x, STAGGER_RANGE.y)
 	blow.pen = clampf(float(p.pen), 0.0, 1.0)
@@ -67,7 +67,7 @@ static func blow_from(from: Fighter, p: Dictionary) -> Blow:
 func on_hit(member: int, p: Dictionary) -> void:
 	var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
 	var by: Raider = RaidSync.living(sync.avatars.get(member))
-	if r == null or not is_instance_valid(r) or r.dead or by == null or not is_instance_valid(by):
+	if r == null or r.dead or by == null:
 		return
 	if r.global_position.distance_to(by.global_position) > HIT_REACH:
 		return   # nobody reaches that far: a stale or made-up blow
@@ -81,7 +81,7 @@ func on_hit(member: int, p: Dictionary) -> void:
 ## Guest: a man's blow reached you on the host's machine; your own guard answers it.
 func on_struck(p: Dictionary) -> void:
 	var from: Raider = RaidSync.living(sync.men.get(int(p.man)))
-	if from == null or not is_instance_valid(from) or sync.scene.player.dead:
+	if from == null or sync.scene.player.dead:
 		return
 	var result := sync.scene.player.receive_blow(blow_from(from, p))
 	Net.to_host("struck_back", {"man": int(p.man), "result": result})
@@ -90,7 +90,7 @@ func on_struck(p: Dictionary) -> void:
 ## Host: how a guest's guard took a man's blow: parried, he reels.
 func on_struck_back(p: Dictionary) -> void:
 	var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
-	if r == null or not is_instance_valid(r) or r.dead:
+	if r == null or r.dead:
 		return
 	if str(p.result) == "parry":
 		r.say("Parried")
@@ -102,11 +102,11 @@ func on_shoved(member: int, p: Dictionary) -> void:
 	if sync.host:
 		var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
 		var by: Raider = RaidSync.living(sync.avatars.get(member))
-		if r and is_instance_valid(r) and by and is_instance_valid(by) and r.global_position.distance_to(by.global_position) < SHOVE_REACH:
+		if r and by and r.global_position.distance_to(by.global_position) < SHOVE_REACH:
 			r.take_shove(by, dir)
 	else:
 		var from: Raider = RaidSync.living(sync.men.get(int(p.man)))
-		if from and is_instance_valid(from):
+		if from:
 			sync.scene.player.take_shove(from, dir)
 
 
@@ -114,7 +114,7 @@ func on_shoved(member: int, p: Dictionary) -> void:
 func on_blow_heard(f: Fighter, _blow: Blow, result: String) -> void:
 	var id := 0
 	if f == sync.scene.player:
-		id = -(Net.me + 1)
+		id = RaidSync.body_id(Net.me)
 	elif f is Raider and sync.men.has((f as Raider).net_id) and sync.men[(f as Raider).net_id] == f:
 		id = (f as Raider).net_id
 	else:
@@ -127,7 +127,7 @@ func on_voiced(f: Fighter, kind: String) -> void:
 	if f is Raider and not (f as Raider).puppet and sync.men.get((f as Raider).net_id) == f:
 		Net.to_guests("voice", {"id": (f as Raider).net_id, "line": kind}, false)
 	elif f == sync.scene.player:
-		Net.to_guests("voice", {"id": -(Net.me + 1), "line": kind}, false)
+		Net.to_guests("voice", {"id": RaidSync.body_id(Net.me), "line": kind}, false)
 
 
 ## Guest: blood or steel where the host says a blow landed.

@@ -22,7 +22,7 @@ func _init(owner_bridge: WarbandBridge) -> void:
 
 
 static func _fights(r: Variant) -> bool:
-	return r != null and is_instance_valid(r) and not r.dead and r.engaged and r.target != null and is_instance_valid(r.target)
+	return WarbandBridge.is_up(r) and r.engaged and r.target != null and is_instance_valid(r.target)
 
 
 ## A party in a fight shares what it sees (Senses.party_knows): while any of them sees the man
@@ -137,7 +137,7 @@ func sworn_help() -> void:
 func mind_the_nearest() -> void:
 	for list in bridge.bodies.values():
 		for r in list:
-			if r == null or not is_instance_valid(r) or r.dead:
+			if not WarbandBridge.is_up(r):
 				continue
 			var near := bridge.nearest_player(r.global_position)
 			if r.target == near or (r.target and is_instance_valid(r.target) and not bridge.is_player(r.target)):

@@ -29,7 +29,7 @@ func step(dt: float) -> void:
 			continue
 		var list: Array = bridge.bodies.get(b.id, [])
 		for r in list:
-			if r == null or not is_instance_valid(r) or r.dead or r.engaged:
+			if not WarbandBridge.is_up(r) or r.engaged:
 				continue
 			var left: float = _chatter_t.get(r, dice.range_f(CHATTER_EVERY.x, CHATTER_EVERY.y)) - dt
 			if left > 0.0:
@@ -42,7 +42,7 @@ func step(dt: float) -> void:
 			if mate and dice.chance(TALK_CHANCE):
 				r.voice("mutter")
 				bridge.get_tree().create_timer(dice.range_f(ANSWER_AFTER.x, ANSWER_AFTER.y)).timeout.connect(func() -> void:
-					if is_instance_valid(mate) and not mate.dead:
+					if WarbandBridge.is_up(mate):
 						mate.voice(str(dice.pick(ANSWERS))))
 			else:
 				var habit: String = HABITS[posmod(r.speaker, HABITS.size())]
@@ -51,6 +51,6 @@ func step(dt: float) -> void:
 
 func _nearest_mate(r: Raider, list: Array) -> Raider:
 	for other in list:
-		if other != r and other != null and is_instance_valid(other) and not other.dead and other.global_position.distance_to(r.global_position) < MATE_NEAR:
+		if other != r and WarbandBridge.is_up(other) and other.global_position.distance_to(r.global_position) < MATE_NEAR:
 			return other
 	return null

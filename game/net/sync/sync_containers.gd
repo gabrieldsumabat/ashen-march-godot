@@ -6,6 +6,7 @@ extends RefCounted
 ## drops.
 
 var sync: RaidSync
+var asked := ""   # guest: the container asked of the host, waiting for its answer
 
 
 func _init(owner_sync: RaidSync) -> void:
@@ -14,9 +15,9 @@ func _init(owner_sync: RaidSync) -> void:
 
 ## Guest: asks the host to search a container (the keys you carry may open its lock).
 func ask_open(container_id: String) -> void:
-	if sync.asked != "":
+	if asked != "":
 		return
-	sync.asked = container_id
+	asked = container_id
 	var camp := sync.scene.camp
 	Net.to_host("open", {"container": container_id, "keys": camp.loadout.carrier_view(camp.coin).get("keys", [])})
 
@@ -71,9 +72,9 @@ func on_box(p: Dictionary) -> void:
 
 
 func on_opened(p: Dictionary) -> void:
-	if str(p.container) != sync.asked:
+	if str(p.container) != asked:
 		return
-	sync.asked = ""
+	asked = ""
 	if bool(p.ok):
 		sync.scene.opened_by_host(str(p.container), str(p.key))
 	else:

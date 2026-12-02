@@ -152,13 +152,13 @@ func blow_horns(dt: float) -> void:
 ## Who blows a raised horn: the man who raised it, or whoever of his party still stands.
 func _horn_blower(h: Dictionary) -> Raider:
 	var who: Variant = h.who
-	if who != null and is_instance_valid(who) and not (who as Raider).dead:
+	if WarbandBridge.is_up(who):
 		return who as Raider
 	var b := bridge.director.band(int(h.band))
 	if b == null:
 		return null
 	for r in bridge.members(b):
-		if r and is_instance_valid(r) and not r.dead:
+		if WarbandBridge.is_up(r):
 			return r
 	return null
 
