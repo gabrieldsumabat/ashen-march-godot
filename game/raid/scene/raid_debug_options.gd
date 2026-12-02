@@ -1,0 +1,266 @@
+class_name RaidDebugOptions
+extends RefCounted
+## What the command line asks of a raid for captures and checks, read through Args: where to stand,
+## what to open, who to wound, and the prints that show how the director and the men are doing.
+##   --at=x,z puts you somewhere, --face=degrees turns you, --open=<id>|kit|body opens a container
+##   (or your kit, or a knight's body dropped beside you), --hurt wounds you, --still keeps the
+##   player out of the input loop (the camera holds still for the shot), --trace prints every party
+##   every five seconds, --smite fells the nearest enemy every 4 s, --map opens the map, --free cuts
+##   the nearest captive loose, --pause opens the Esc menu; in co-op --watch turns you to the
+##   nearest other player and --swing strikes every second and a half (with --still).
+##   --hunt=metres: every man within that far of you is set on you and told each second where you
+##   are (for checking how they find their way to you); with --trace each prints when he reaches
+##   you, every man who stands stuck prints where and against what (STUCK), and every five seconds
+##   the count of it all is printed (TALLY, MINDS). --navmap=x,z prints the walk grid round a place.
+##   --rules checks the map against the rules every map must keep (MapRules) and leaves.
+
+const TRACE_EVERY := 5
+const SMITE_EVERY := 4
+const SMITE_DAMAGE := 9999.0
+const SWING_EVERY := 1.5
+const SWING_HOLD := 0.08
+const WATCH_HEIGHT := 1.3
+const FRAME_SETTLE := 3.0          # seconds the world takes to stand up, left out of the frame timing
+const HUNT_REACHED := 3.0          # metres: a hunter this near has come to you
+const TRACE_NEAR := 30.0           # metres: men this near you are printed in full under --trace
+const FLANK_NOTE := " (on your flank)"
+const OPEN_BODY_BESIDE := Vector2(1.5, 0.0)
+const OPEN_BODY_SEED := 3
+const HURT_ARM := 25.0
+const HURT_CHEST := 30.0
+const NAV_RADIUS := 48             # cells each way round the place --navmap prints
+const NAV_SAMPLES := 60            # steps along each stretch of the way, to mark the cells it crosses
+const MS_PER_S := 1000.0
+
+var scene: RaidScene
+var at := Vector2.INF
+var face := 0.0
+var still := false
+var trace := false
+var open := ""
+var smite := false
+var hurt := false
+var show_map := false
+var cut_free := false
+var pause := false
+var swing := false
+var watch := false
+var hunt := 0.0
+var _hunt_reached := {}   # Raider -> seconds he took to come to you
+var _frame_ms := 0.0      # --trace: the time from each physics frame to the next, summed (run headless, that is all a frame costs)
+var _frames := 0
+var _frame_began := 0
+var _swing_t := 0.0
+
+
+func _init(owner_scene: RaidScene) -> void:
+	scene = owner_scene
+
+
+func read() -> void:
+	at = Args.vec2("--at")
+	face = Args.number("--face", 0.0)
+	still = Args.has("--still")
+	trace = Args.has("--trace")
+	if trace:
+		Fighter.trace = true
+	open = Args.text("--open")
+	smite = Args.has("--smite")
+	hurt = Args.has("--hurt")
+	show_map = Args.has("--map")
+	cut_free = Args.has("--free")
+	pause = Args.has("--pause")
+	swing = Args.has("--swing")
+	watch = Args.has("--watch")
+	hunt = Args.number("--hunt", 0.0)
+
+
+## What the options ask for once the raid stands.
+func apply() -> void:
+	scene.hud.show_map = show_map
+	if trace:
+		for k in scene.captive_props:
+			var cp: Node3D = scene.captive_props[k]
+			print("CAPTIVE %s at (%.0f, %.0f)" % [k, cp.global_position.x, cp.global_position.z])
+	if pause:
+		scene.pause_menu.call_deferred()
+	if cut_free and not scene.captive_props.is_empty():
+		scene.captives.free_captive(_nearest_captive())
+	if hurt:
+		_wound_the_player()
+	if open == "body":
+		var player_at := scene.player.map_pos() + OPEN_BODY_BESIDE
+		open = scene.raid.add_body(player_at, LootRoller.roll("pockets_rich", scene.raid.tier, Dice.new(OPEN_BODY_SEED)), "Knight (Order of the White Hart)", UnitKits.roll("knight", Dice.new(OPEN_BODY_SEED)))
+	if open == "kit":
+		scene.searching.open_window(null)
+	elif open != "" and scene.raid.open_container(open, 0, scene.camp.loadout.carrier_view(scene.camp.coin)).ok:
+		scene.searching.search(scene.raid.container(open))
+
+
+func _nearest_captive() -> String:
+	var props: Dictionary = scene.captive_props
+	var near: String = props.keys()[0]
+	for k in props:
+		if (props[k] as Node3D).global_position.distance_to(scene.player.global_position) < (props[near] as Node3D).global_position.distance_to(scene.player.global_position):
+			near = k
+	return near
+
+
+func _wound_the_player() -> void:
+	var body := scene.player.body
+	body.hurt("left_arm", HURT_ARM)
+	body.hurt("chest", HURT_CHEST)
+	body.heavy.left_arm = true
+	body.light.belly = 1
+	body.broken.right_leg = true
+
+
+## Every physics frame.
+func each_frame(dt: float) -> void:
+	if trace:
+		_time_frame()
+	if swing or watch:
+		_test_party(dt)
+
+
+## Every second of the raid.
+func each_second() -> void:
+	if hunt > 0.0:
+		_hunt()
+	var second := int(scene.raid.elapsed)
+	if trace and second % TRACE_EVERY == 0:
+		_print_trace()
+	if smite and second % SMITE_EVERY == 0:
+		_smite_nearest()
+
+
+## --watch and --swing (co-op captures): look at the nearest other player; strike now and then.
+func _test_party(dt: float) -> void:
+	var player := scene.player
+	if watch and scene.sync:
+		var near: Raider = null
+		for r: Raider in scene.sync.avatars.values():
+			if is_instance_valid(r) and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
+				near = r
+		if near:
+			player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
+			player.bot_has_look = true
+	if swing:
+		_swing_t += dt
+		if _swing_t >= SWING_EVERY:
+			_swing_t = 0.0
+			player.press_attack()
+			scene.get_tree().create_timer(SWING_HOLD).timeout.connect(player.release_attack)
+
+
+## --trace: how long this physics frame took, by the clock, from the one before it; the first
+## seconds (the world standing up, the walk grid drawn) are left out.
+func _time_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if scene.raid.elapsed > FRAME_SETTLE and _frame_began > 0:
+		_frame_ms += (now - _frame_began) / MS_PER_S
+		_frames += 1
+	_frame_began = now
+
+
+## --trace: one line per party every five seconds, for checking the director from the console.
+func _print_trace() -> void:
+	var director := scene.director
+	if director == null:
+		return
+	var raid := scene.raid
+	var player := scene.player
+	var bridge := scene.bridge
+	var frames := Engine.get_physics_frames()
+	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
+	print("MINDS %.2f ms a frame for every man's thinking and walking, of it %.2f ms finding ways" % [Raider.tally.mind_us / MS_PER_S / frames, Raider.tally.way_us / MS_PER_S / frames])
+	print("TALLY t=%.0f stretches %d stuck %d blows %d landed %d checked %d, %.2f ms a frame all told, %d reached you" % [raid.elapsed, Raider.tally.stretches, Raider.tally.stuck, Raider.tally.blows, Raider.tally.landed, Raider.tally.checked, _frame_ms / maxf(_frames, 1), _hunt_reached.size()])
+	for b in director.bands:
+		if b.is_gone():
+			continue
+		var looking := bridge.members(b).filter(func(r: Raider) -> bool: return r.looking).size()
+		print("  band %d %-8s %-12s obj=%-6s tactic=%-8s agg=%d engaged=%s alive=%d looking=%d pos=%s dest=%s" % [b.id, b.faction, b.template, b.objective_kind(),
+			b.tactic, b.aggression, str(b.engaged), b.alive_count(), looking, str(Vector2i(b.pos)), str(Vector2i(b.dest)) if b.has_dest else "-"])
+		var near := bridge.members(b).any(func(r: Raider) -> bool: return r.global_position.distance_to(player.global_position) < TRACE_NEAR)
+		if b.engaged or near:
+			for r in bridge.members(b):
+				var to := player.global_position - r.global_position
+				var facing := rad_to_deg(r.facing().angle_to(Vector3(to.x, 0, to.z)))
+				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, Raider.dusk, false, false, Raider.raid_time), str(r.sees_point(player.global_position)), Raider.dusk, Raider.raid_time, FLANK_NOTE if r._on_flank() else ""])
+
+
+## --hunt: every man within reach of you is set on you, and knows where you are.
+func _hunt() -> void:
+	var bridge := scene.bridge
+	if bridge == null:
+		return
+	var player := scene.player
+	for b: Warband in scene.director.bands:
+		for r in bridge.members(b):
+			var off := r.global_position.distance_to(player.global_position)
+			if off > hunt:
+				continue
+			r.friendly = false
+			r.standoff = 0
+			r.retarget(player)
+			r.engage()
+			r.last_seen = player.global_position
+			r.lost_t = 0.0
+			if off < HUNT_REACHED and not _hunt_reached.has(r):
+				_hunt_reached[r] = scene.raid.elapsed
+				if trace:
+					print("REACHED %.0f %s" % [scene.raid.elapsed, r.display_name])
+
+
+func _smite_nearest() -> void:
+	var player := scene.player
+	var best: Fighter = null
+	for f in scene.get_tree().get_nodes_in_group("fighters"):
+		if f != player and not f.dead and not f.is_player_side() and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+			best = f
+	if best:
+		var blow := Blow.new(player, SMITE_DAMAGE, "head")
+		blow.heavy = true
+		blow.unblockable = true
+		best.receive_blow(blow)
+		print("SMITE %s, %d kills, %d containers" % [best.display_name, scene.raid.ledger(0).kills.size(), scene.raid.containers.size()])
+
+
+## --navmap=x,z: the walk grid for 12 m round a place, a letter to a cell ('#' shut, '.' open, 'o'
+## on the way from the place to you), and how long that way took to find.
+func print_nav(middle: Vector2) -> void:
+	var nav := Raider.nav
+	var player := scene.player
+	var began := Time.get_ticks_usec()
+	var way := nav.path(middle, player.map_pos())
+	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), NavGrid.length(middle, way), str(nav.reached), Time.get_ticks_usec() - began])
+	began = Time.get_ticks_usec()
+	nav.path(middle, player.map_pos())
+	print("WAY again: %d us" % (Time.get_ticks_usec() - began))
+	var on_way := {}
+	var here := middle
+	for p in way:
+		for i in NAV_SAMPLES:
+			on_way[nav.cell_of(here.lerp(p, i / float(NAV_SAMPLES)))] = true
+		here = p
+	var c := nav.cell_of(middle)
+	for y in range(c.y - NAV_RADIUS, c.y + NAV_RADIUS + 1):
+		var row := ""
+		for x in range(c.x - NAV_RADIUS, c.x + NAV_RADIUS + 1):
+			row += "o" if on_way.has(Vector2i(x, y)) else ("." if nav.open(Vector2i(x, y)) else "#")
+		print(row)
+
+
+## --rules: the map as it stands is held to the rules every map must keep (MapRules): each thing
+## that breaks one is printed (RULE), then how many, and the game is left, with 1 if any did.
+func check_rules() -> void:
+	var raid := scene.raid
+	var plan := MapDb.village(raid.map_id)
+	var stood := []
+	for c: RaidContainer in raid.containers.values():
+		stood.append({"id": c.id, "pos": c.pos})
+	var broken := MapRules.check(Raider.nav, plan, MapRules.places_of(raid.map), stood, scene.world.dress.floor_heights(plan, Raider.nav))
+	for b in broken:
+		print("RULE %-10s at (%.1f, %.1f): %s" % [b.rule, b.at.x, b.at.y, b.text])
+	print("RULES %s: %d broken, of %d buildings, %d things to search and %d places" % [raid.map_id, broken.size(), plan.buildings.size(), stood.size(), MapRules.places_of(raid.map).size()])
+	scene.get_tree().quit(1 if not broken.is_empty() else 0)
