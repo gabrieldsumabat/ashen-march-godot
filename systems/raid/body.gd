@@ -18,7 +18,9 @@ const LEG_SLOW := 0.25         # each bad leg takes this much off the pace
 const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
 const ARM_WEAK := 0.15         # each bad arm takes this much off a blow and adds it to its recovery
 const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a bad left arm
-const BOSS_HEAD := 2.0         # a boss's head holds at least this many of a man's
+const LIEUTENANT := 2.0        # a lieutenant's body is this many of yours
+const BOSS_HEAD := 2.0         # a boss's head holds this many of yours
+const BOSS_CHEST := 3.0        # and his chest this many of his head
 
 var hp := {}
 var max_hp := {}
@@ -175,22 +177,19 @@ func guard_delay() -> float:
 	return LEFT_ARM_GUARD if arm_bad("left") else 0.0
 
 
-## The scale of body a man of this much health gets: his chest holds what his health is.
-static func scale_for(health: float) -> float:
-	return health / float(BASE.chest)
-
-
-## A boss's body: a head at least twice a man's, and the other six parts together holding his
-## health.
-static func for_boss(health: float) -> Body:
-	var rest := 0.0
-	for p in PARTS:
-		if p != "head":
-			rest += float(BASE[p])
-	var scale := health / rest
+## An enemy's body by his rank, all of it times scale: "man" as yours, "lieutenant" twice yours,
+## "boss" (and a knight) with a head twice yours and a chest three times that head, the other parts
+## grown as the chest is.
+static func for_rank(rank: String, scale := 1.0) -> Body:
+	if rank == "lieutenant":
+		return Body.new(LIEUTENANT * scale)
 	var b := Body.new(scale)
-	b.max_hp.head = maxf(BASE.head * BOSS_HEAD, BASE.head * scale)
-	b.hp.head = b.max_hp.head
+	if rank == "boss":
+		var head: float = BASE.head * BOSS_HEAD
+		var grow: float = head * BOSS_CHEST / float(BASE.chest)
+		for p in PARTS:
+			b.max_hp[p] = (head if p == "head" else BASE[p] * grow) * scale
+			b.hp[p] = b.max_hp[p]
 	return b
 
 

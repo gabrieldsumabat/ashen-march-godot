@@ -75,16 +75,24 @@ func when_a_light_cut_meets_armour_that_turns_an_edge_then_it_glances() -> void:
 	expect_false(BlowRules.glances_worn(0.35, false, "cut"), "a leather jack does not turn it")
 
 
-func when_an_enemy_is_made_then_he_has_a_body_as_tough_as_his_health_under_his_kit() -> void:
+func when_an_enemy_is_made_then_he_has_a_body_like_yours_under_his_kit() -> void:
 	var r := Raider.new()
-	r.max_health = 150.0
 	r.kit = {"head": Item.make("bascinet"), "body": Item.make("plate_harness"), "weapon": Item.make("spear")}
 	r.grow_body()
 	expect(r.body != null)
-	expect_near(r.body.max_hp.chest, 150.0, 0.01)
-	expect_near(r.health, 150.0, 0.01)
+	expect_near(r.body.max_hp.chest, 85.0, 0.01)
+	expect_near(r.health, r.body.total_max(), 0.01)
+	expect_near(r.max_health, r.body.total_max(), 0.01)
 	expect_eq(r.worn.keys().size(), 2, "only what is worn guards him")
 	expect(r.worn.body == r.kit.body, "his kit is what wears under blows")
+	r.free()
+
+
+func when_a_knight_is_made_then_he_has_a_bosss_body() -> void:
+	var r := Raider.new()
+	r.kind = "knight"
+	r.grow_body()
+	expect_near(r.body.max_hp.chest, 210.0, 0.01)
 	r.free()
 
 

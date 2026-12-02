@@ -28,19 +28,16 @@ static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
 ## "guard_bonus"), its looks, and the sash of his side (his gang's colour for bandits). gang: the
 ## campaign's gang he belongs to, or null.
 static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
-	var hp_mult := 1.0
+	var rank := "man"
 	r.speaker = hash([b.id, i])
-	if i == 0 and b.leader_rank == "boss":
-		hp_mult = gang.boss_hp_mult() if gang else float(FactionDb.BOSSES.get(b.boss_id, {}).get("hp_mult", 1.5))
+	if i == 0 and b.leader_rank in ["boss", "captain"]:
+		rank = "boss"
 		r.display_name = b.title
-		r.boss_voice = true
+		r.boss_voice = b.leader_rank == "boss"
 	elif i == 0 and b.title != "":
-		hp_mult = 1.3 if b.leader_rank == "lieutenant" else (b.hp_mult if b.hp_mult > 1.0 else 1.5)
+		rank = "lieutenant"
 		r.display_name = b.title
-	if b.fever:
-		hp_mult *= 0.75
-	r.max_health *= hp_mult
-	r.grow_body(i == 0 and b.leader_rank == "boss")
+	r.grow_body(rank, 0.75 if b.fever else 1.0)
 	if i == 0 and b.leader_rank != "":
 		r.harden(b.leader_rank)
 	if b.style != "":

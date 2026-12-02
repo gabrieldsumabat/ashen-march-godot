@@ -231,22 +231,27 @@ func when_the_left_arm_is_bad_then_the_guard_comes_up_late_but_blows_keep_their_
 	expect_near(b.swing_slow(), 1.0, 0.001)
 
 
-func when_a_man_has_more_health_then_his_body_is_bigger_and_his_chest_holds_it() -> void:
-	var levy := Body.new(Body.scale_for(35.0))
-	var knight := Body.new(Body.scale_for(380.0))
-	expect_near(levy.max_hp.chest, 35.0, 0.01)
-	expect_near(knight.max_hp.chest, 380.0, 0.01)
-	expect(knight.max_hp.head > levy.max_hp.head * 10.0)
+func when_an_ordinary_man_is_made_then_his_body_is_the_same_as_yours() -> void:
+	var man := Body.for_rank("man")
+	expect_near(man.total_max(), Body.new().total_max(), 0.01)
+	expect_near(man.max_hp.head, 35.0, 0.01)
 
 
-func when_a_boss_is_made_then_his_other_six_parts_hold_his_health_and_his_head_twice_a_mans() -> void:
-	var b := Body.for_boss(240.0)
-	expect_near(b.total_max() - float(b.max_hp.head), 240.0, 0.01)
+func when_a_lieutenant_is_made_then_his_body_is_twice_yours() -> void:
+	var lt := Body.for_rank("lieutenant")
+	expect_near(lt.total_max(), Body.new().total_max() * 2.0, 0.01)
+	expect_near(lt.max_hp.head, 70.0, 0.01)
+
+
+func when_a_boss_is_made_then_his_head_is_twice_yours_and_his_chest_three_heads() -> void:
+	var b := Body.for_rank("boss")
 	expect_near(b.max_hp.head, 70.0, 0.01)
+	expect_near(b.max_hp.chest, 210.0, 0.01)
+	expect_near(b.max_hp.left_leg / b.max_hp.chest, Body.BASE.left_leg / Body.BASE.chest, 0.001, "the rest grow as the chest does")
 	expect_near(b.hp.head, 70.0, 0.01, "he starts whole")
 
 
-func when_a_boss_is_very_tough_then_his_head_grows_with_the_rest() -> void:
-	var b := Body.for_boss(1000.0)
-	expect(float(b.max_hp.head) > 70.0)
-	expect_near(b.max_hp.head / b.max_hp.chest, Body.BASE.head / Body.BASE.chest, 0.001)
+func when_a_body_is_made_smaller_by_fever_then_every_part_shrinks() -> void:
+	var b := Body.for_rank("boss", 0.75)
+	expect_near(b.max_hp.head, 52.5, 0.01)
+	expect_near(b.max_hp.chest, 157.5, 0.01)
