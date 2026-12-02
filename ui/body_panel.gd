@@ -22,5 +22,5 @@ func _draw() -> void:
 	BodyFigure.draw_numbers(self, body, Vector2(112, 14), 13)
 	var y := 150.0
 	for s in BodyFigure.states(body):
-		draw_string(ThemeDB.fallback_font, Vector2(112, y), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, s[1])
+		draw_string(ThemeDB.fallback_font, Vector2(112, y), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, s[1])
 		y += 18.0

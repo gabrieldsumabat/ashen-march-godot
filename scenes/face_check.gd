@@ -56,7 +56,7 @@ func _ready() -> void:
 		var name_label := Label.new()
 		name_label.text = String(trader.get("name", id))
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.add_theme_font_size_override("font_size", 22)
+		name_label.add_theme_font_size_override("font_size", TextSize.LARGE)
 		col.add_child(name_label)
 		var mood_label := Label.new()
 		mood_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

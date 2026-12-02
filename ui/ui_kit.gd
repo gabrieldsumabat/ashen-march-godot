@@ -65,7 +65,7 @@ static func panel(bg := Palette.PANEL, border := Palette.BORDER, stripe := Color
 
 
 ## A heading's words alone, in gold after a scribe's mark: for a heading that shares its line.
-static func title(text: String, px := 20) -> Control:
+static func title(text: String, px := TextSize.TITLE) -> Control:
 	var row := hbox(7)
 	row.add_child(Mark.new(px * 0.5))
 	row.add_child(label(text, px, Palette.GILT))
@@ -74,7 +74,7 @@ static func title(text: String, px := 20) -> Control:
 
 ## A heading on a line of its own: its words in gold after a scribe's mark, ruled off to the
 ## edge of the page, with a line under it saying what the section is for, if one is given.
-static func heading(text: String, px := 20, sub := "") -> Control:
+static func heading(text: String, px := TextSize.TITLE, sub := "") -> Control:
 	var row := title(text, px)
 	row.add_child(Rule.new())
 	if sub == "":
@@ -85,7 +85,7 @@ static func heading(text: String, px := 20, sub := "") -> Control:
 	return both
 
 
-static func label(text: String, px := 15, col := Palette.TEXT, wrap := false) -> Label:
+static func label(text: String, px := TextSize.BODY, col := Palette.TEXT, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", px)
@@ -96,7 +96,7 @@ static func label(text: String, px := 15, col := Palette.TEXT, wrap := false) ->
 	return l
 
 
-static func button(text: String, accent := Palette.EMBER, px := 15) -> Button:
+static func button(text: String, accent := Palette.EMBER, px := TextSize.BODY) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", px)
@@ -172,7 +172,7 @@ class Rule:
 
 ## A button for something you may or may not do now: in its colour when you can, greyed out with
 ## why not (its tooltip) when you can't.
-static func act(text: String, why: String, accent := Palette.GOOD, px := 13) -> Button:
+static func act(text: String, why: String, accent := Palette.GOOD, px := TextSize.SMALL) -> Button:
 	var b := button(text, accent if why == "" else Palette.BORDER, px)
 	b.disabled = why != ""
 	b.tooltip_text = why
@@ -181,7 +181,7 @@ static func act(text: String, why: String, accent := Palette.GOOD, px := 13) -> 
 
 
 ## A line to type in, in the panels' look.
-static func field(text: String, hint := "", px := 15) -> LineEdit:
+static func field(text: String, hint := "", px := TextSize.BODY) -> LineEdit:
 	var e := LineEdit.new()
 	e.text = text
 	e.placeholder_text = hint
@@ -259,7 +259,7 @@ class Meter:
 		UiKit.rounded(self, Rect2(Vector2.ZERO, size), Color.TRANSPARENT, round, Palette.BORDER, 1.0)
 		if caption != "":
 			var f := get_theme_default_font()
-			draw_string(f, Vector2(6, size.y * 0.5 + 5), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.TEXT)
+			draw_string(f, Vector2(6, size.y * 0.5 + 5), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.FINE, Palette.TEXT)
 
 
 ## Progress as pips: filled ones in a colour, empty ones as outlines.

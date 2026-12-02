@@ -56,17 +56,17 @@ func _ready() -> void:
 	h.add_child(v)
 	var t := TraderDb.get_trader(trader_id)
 	var top := UiKit.hbox(10)
-	top.add_child(UiKit.label(str(t.name), 24, col))
-	top.add_child(UiKit.label(str(t.title), 15, Palette.TEXT_DIM))
+	top.add_child(UiKit.label(str(t.name), TextSize.OVERLAY, col))
+	top.add_child(UiKit.label(str(t.title), TextSize.BODY, Palette.TEXT_DIM))
 	v.add_child(top)
-	_text = UiKit.label("", 18, Palette.TEXT, true)
+	_text = UiKit.label("", TextSize.HEADING, Palette.TEXT, true)
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # laid out whole, so words never jump lines as they come
 	_text.custom_minimum_size = Vector2(540, 120)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_text)
 	_end_box = UiKit.vbox(8)
 	v.add_child(_end_box)
-	_hint = UiKit.label("Click to go on · Esc to close", 12, Palette.TEXT_FAINT)
+	_hint = UiKit.label("Click to go on · Esc to close", TextSize.FINE, Palette.TEXT_FAINT)
 	v.add_child(_hint)
 	_next()
 

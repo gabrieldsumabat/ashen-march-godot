@@ -42,8 +42,8 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 	var font := ThemeDB.fallback_font
 	if item.count > 1:
 		var n := "×%d" % item.count
-		ci.draw_string_outline(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 12, 3, Color(0, 0, 0, 0.85))
-		ci.draw_string(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 12, Palette.TEXT)
+		ci.draw_string_outline(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, TextSize.FINE, 3, Color(0, 0, 0, 0.85))
+		ci.draw_string(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, TextSize.FINE, Palette.TEXT)
 	var frac := -1.0
 	if d.get("cond", false):
 		frac = item.condition
@@ -69,9 +69,9 @@ static func tooltip(item: Item, offer := "") -> Control:
 	t.fit_content = true
 	t.scroll_active = false
 	t.custom_minimum_size = Vector2(340, 0)
-	t.add_theme_font_size_override("normal_font_size", 13)
-	t.add_theme_font_size_override("bold_font_size", 16)
-	t.add_theme_font_size_override("italics_font_size", 13)
+	t.add_theme_font_size_override("normal_font_size", TextSize.SMALL)
+	t.add_theme_font_size_override("bold_font_size", TextSize.LEAD)
+	t.add_theme_font_size_override("italics_font_size", TextSize.SMALL)
 	t.text = tooltip_text(item, offer)
 	p.add_child(t)
 	return p

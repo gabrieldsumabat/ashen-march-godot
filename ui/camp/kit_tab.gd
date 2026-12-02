@@ -31,7 +31,7 @@ func _kit_column() -> Control:
 	var col := UiKit.vbox(10)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
-	col.add_child(UiKit.heading("What you take up", 18))
+	col.add_child(UiKit.heading("What you take up", TextSize.HEADING))
 	col.add_child(YouPanel.new(Body.from_fractions(camp.wounds), _slot, _mending()))
 	var belt := camp.loadout.item_in("belt")
 	var pack := camp.loadout.item_in("pack")
@@ -42,7 +42,7 @@ func _kit_column() -> Control:
 	for c in camp.loadout.cases():
 		col.add_child(_grid_block(case_title(c), c.contents, Palette.COLD))
 	var carried := camp.carried_count()
-	var unload := UiKit.button("Unload what the cellar can use (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, 13)
+	var unload := UiKit.button("Unload what the cellar can use (%d)" % carried, Palette.GOOD if carried > 0 else Palette.BORDER, TextSize.SMALL)
 	unload.disabled = carried == 0
 	unload.tooltip_text = "Food, materials, tools, valuables and spare arms go from your belt, pack and pouch into the stash. Medicine, keys and the key ring, drink and the whetstone stay on you."
 	unload.pressed.connect(func() -> void:
@@ -52,7 +52,7 @@ func _kit_column() -> Control:
 	col.add_child(unload)
 	col.add_child(_grid_block("Secure pouch: kept if you fall", camp.loadout.pouch, Palette.GOLD))
 	if camp.loadout.wears_heavy():
-		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", 13, Palette.WARN))
+		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", TextSize.SMALL, Palette.WARN))
 	keep_scroll(scroll, scrolled, "kit")
 	return scroll
 
@@ -83,10 +83,10 @@ func _slot(slot: String, px: Vector2) -> Control:
 func _mending() -> Control:
 	var v := UiKit.vbox(4)
 	if camp.is_hurt():
-		v.add_child(UiKit.label("Hurt: a third mends each night you eat", 13, Palette.WARN))
+		v.add_child(UiKit.label("Hurt: a third mends each night you eat", TextSize.SMALL, Palette.WARN))
 		v.add_child(_tend_button())
 	else:
-		v.add_child(UiKit.label("Whole", 13, Palette.GOOD))
+		v.add_child(UiKit.label("Whole", TextSize.SMALL, Palette.GOOD))
 	return v
 
 
@@ -107,10 +107,10 @@ func _tend_button() -> Control:
 func _stash_column() -> Control:
 	var col := UiKit.vbox(8)
 	var head := UiKit.hbox(8)
-	head.add_child(UiKit.title("Stash", 18))
+	head.add_child(UiKit.title("Stash", TextSize.HEADING))
 	head.add_child(UiKit.spacer())
 	var adds := camp.stash_portions()
-	var food := UiKit.button("All food to the larder (+%d)" % roundi(adds) if adds > 0.0 else "No food for the larder", Palette.GOOD if adds > 0.0 else Palette.BORDER, 13)
+	var food := UiKit.button("All food to the larder (+%d)" % roundi(adds) if adds > 0.0 else "No food for the larder", Palette.GOOD if adds > 0.0 else Palette.BORDER, TextSize.SMALL)
 	food.disabled = adds <= 0.0
 	food.tooltip_text = "Food in the stash goes in the larder; the larder has no limit. Drink (ale, water) is not larder food: take it up and drink it in the ruins."
 	food.pressed.connect(func() -> void:
@@ -120,7 +120,7 @@ func _stash_column() -> Control:
 	var stores := UiKit.hbox(8)
 	stores.add_child(food)
 	var worth := camp.valuables_worth()
-	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, 13)
+	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, TextSize.SMALL)
 	sell.disabled = int(worth.count) == 0
 	sell.tooltip_text = "Every valuable, each to whoever here pays most. Never food, tools, building stuff or arms, nor anything a quest asks for or a trader here barters for."
 	sell.pressed.connect(func() -> void:
@@ -129,7 +129,7 @@ func _stash_column() -> Control:
 		screen.toast("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD)
 		_changed())
 	head.add_child(sell)
-	var tidy := UiKit.button("Tidy", Palette.TEXT_DIM, 13)
+	var tidy := UiKit.button("Tidy", Palette.TEXT_DIM, TextSize.SMALL)
 	tidy.pressed.connect(func() -> void:
 		camp.stash.tidy()
 		_changed())
@@ -138,8 +138,8 @@ func _stash_column() -> Control:
 	col.add_child(stores)
 	if not camp.overflow.is_empty():
 		var over := UiKit.hbox(8)
-		over.add_child(UiKit.label("%d items waiting for room" % camp.overflow.size(), 14, Palette.WARN))
-		var place := UiKit.button("Place them", Palette.WARN, 13)
+		over.add_child(UiKit.label("%d items waiting for room" % camp.overflow.size(), TextSize.COMPACT, Palette.WARN))
+		var place := UiKit.button("Place them", Palette.WARN, TextSize.SMALL)
 		place.pressed.connect(func() -> void:
 			camp.clear_overflow()
 			_changed())
@@ -153,7 +153,7 @@ func _stash_column() -> Control:
 	scroll.add_child(gv)
 	keep_scroll(scroll, scrolled, "stash")
 	col.add_child(scroll)
-	col.add_child(UiKit.label("Right-click: actions · Double-click: send across · Star: a quest wants it · Green dot: found in raid", 12, Palette.TEXT_FAINT))
+	col.add_child(UiKit.label("Right-click: actions · Double-click: send across · Star: a quest wants it · Green dot: found in raid", TextSize.FINE, Palette.TEXT_FAINT))
 	return col
 
 
@@ -165,7 +165,7 @@ static func case_title(c: Item) -> String:
 
 func _grid_block(title: String, g: ItemGrid, col: Color) -> Control:
 	var v := UiKit.vbox(3)
-	v.add_child(UiKit.label(title, 13, col))
+	v.add_child(UiKit.label(title, TextSize.SMALL, col))
 	var gv := _grid_view(g, KIT_CELL)
 	gv.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(gv)

@@ -32,11 +32,11 @@ func _draw() -> void:
 		_bar(Vector2(40, sz.y - 84), Vector2(300, 12), player.health / player.max_health, blood)
 		# breath: swinging, blocking and pushing all draw on it
 		_bar(Vector2(40, sz.y - 64), Vector2(300, 8), player.stamina / player.max_stamina, wind)
-		draw_string(font, Vector2(346, sz.y - 55), "Breath", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(txt, 0.7))
+		draw_string(font, Vector2(346, sz.y - 55), "Breath", HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.FINE, Color(txt, 0.7))
 		if Fighter.now() - player.last_event_at < 1.4:
-			draw_string(font, Vector2(sz.x * 0.5 - 80, sz.y * 0.64), player.last_event, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, txt)
+			draw_string(font, Vector2(sz.x * 0.5 - 80, sz.y * 0.64), player.last_event, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LARGE, txt)
 		if player.dead:
-			draw_string(font, Vector2(sz.x * 0.5 - 150, sz.y * 0.45), "You are dead.  R (or F9) to try again.", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, txt)
+			draw_string(font, Vector2(sz.x * 0.5 - 150, sz.y * 0.45), "You are dead.  R (or F9) to try again.", HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.DISPLAY, txt)
 	# the enemy under your crosshair
 	raider = null
 	if player:
@@ -49,15 +49,15 @@ func _draw() -> void:
 			if to.length() < 25.0 and dot > best:
 				best = dot
 				raider = f
-		draw_string(font, Vector2(40, sz.y - 96), player.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
+		draw_string(font, Vector2(40, sz.y - 96), player.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, txt)
 	if raider and not raider.dead:
 		var x := sz.x * 0.5 - 180
-		draw_string(font, Vector2(x, 30), raider.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
+		draw_string(font, Vector2(x, 30), raider.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, txt)
 		_bar(Vector2(x, 40), Vector2(360, 8), raider.health / raider.max_health, blood)
 		_bar(Vector2(x, 54), Vector2(360, 4), raider.stamina / raider.max_stamina, wind)
 		if Fighter.now() - raider.last_event_at < 1.2:
-			draw_string(font, Vector2(x + 380, 50), raider.last_event, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
-	draw_string(font, Vector2(sz.x - 200, 30), "Felled: %d" % kills, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, txt)
+			draw_string(font, Vector2(x + 380, 50), raider.last_event, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, txt)
+	draw_string(font, Vector2(sz.x - 200, 30), "Felled: %d" % kills, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, txt)
 	draw_string(font, Vector2(40, sz.y - 26),
 		"LMB: attack (hold: heavy)   RMB: block   RMB+LMB: push   Space+A/D/S: dodge   Space: jump   Shift (hold): run   Ctrl: crouch   Q: torch   F5: last weapon   F1-F4: sword / axe / spear / greatsword   F9: restart",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.85, 0.85, 0.6))
+		HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.SMALL, Color(0.85, 0.85, 0.85, 0.6))

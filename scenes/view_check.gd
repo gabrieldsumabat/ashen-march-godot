@@ -51,7 +51,7 @@ func _ready() -> void:
 	add_child(layer)
 	label = Label.new()
 	label.position = Vector2(12, 8)
-	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_font_size_override("font_size", TextSize.DISPLAY)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 6)
 	layer.add_child(label)

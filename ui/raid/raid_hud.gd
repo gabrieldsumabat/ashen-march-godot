@@ -97,13 +97,13 @@ func _draw() -> void:
 	_draw_enemy(font, p)
 	if _place != "" and _place_t < 3.0:
 		var a := clampf(3.0 - _place_t, 0.0, 1.0)
-		_txt(font, Vector2(0, 150), _place, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color(Palette.TEXT, a))
+		_txt(font, Vector2(0, 150), _place, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.DISPLAY, Color(Palette.TEXT, a))
 	if show_map:
 		_draw_map(font, p)
 	if scene.ending == "died":
-		_txt(font, Vector2(0, size.y * 0.42), "You fall.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Palette.BAD)
+		_txt(font, Vector2(0, size.y * 0.42), "You fall.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.BAD)
 	elif scene.ending == "extracted":
-		_txt(font, Vector2(0, size.y * 0.42), "You got out.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Palette.GOOD)
+		_txt(font, Vector2(0, size.y * 0.42), "You got out.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.GOOD)
 
 
 func _draw_hurt(p: Player) -> void:
@@ -132,7 +132,7 @@ func _draw_clock(font: Font) -> void:
 		col = Palette.WARN
 	var c := Vector2(size.x * 0.5, 26)
 	Icons.draw(self, "moon" if raid.is_dusk() else "sun", c + Vector2(-58, -6), 22.0, col)
-	_txt(font, c + Vector2(-40, 2), "%d:%02d" % [int(left) / 60, int(left) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
+	_txt(font, c + Vector2(-40, 2), "%d:%02d" % [int(left) / 60, int(left) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LARGE, col)
 
 
 ## What you know of yourself: the figure of your body on its leaf of vellum with what is wrong
@@ -147,15 +147,15 @@ func _draw_meters(font: Font, p: Player) -> void:
 		BodyFigure.draw_figure(self, p.body, at, FIGURE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0))
 		var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FIGURE_SCALE + 14.0
 		var sy := top + 16.0
-		_txt(font, Vector2(beside, sy), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
+		_txt(font, Vector2(beside, sy), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
 		for s in _states(p):
 			sy += 22.0
-			_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, s[1])
+			_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, s[1])
 	else:
 		_meter(x, size.y - 112.0, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
-		_txt(font, Vector2(x, size.y - 122.0), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEXT_DIM)
+		_txt(font, Vector2(x, size.y - 122.0), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
 	_draw_breath(p)
-	_txt(font, Vector2(x, size.y - 16), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · Q torch", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.TEXT, 0.45))
+	_txt(font, Vector2(x, size.y - 16), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · Q torch", HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.FINE, Color(Palette.TEXT, 0.45))
 
 
 ## What is wrong with you, worst first: your wounds, then hunger and thirst, then your load.
@@ -195,7 +195,7 @@ func _draw_use(font: Font) -> void:
 	var frac: float = clampf(u.t / u.dur, 0.0, 1.0)
 	var w := 260.0
 	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.72, w, 8)
-	_txt(font, Vector2(0, r.position.y - 8), (u.item as Item).display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Palette.GOOD)
+	_txt(font, Vector2(0, r.position.y - 8), (u.item as Item).display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BODY, Palette.GOOD)
 	draw_rect(r.grow(2), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(r.position, Vector2(w * frac, r.size.y)), Palette.GOOD)
 
@@ -222,14 +222,14 @@ func _draw_map(font: Font, p: Player) -> void:
 		var at := o + Vector2(float(l.x), float(l.y)) * s
 		var w := font.get_string_size(str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_rect(Rect2(at - Vector2(w * 0.5 + 3, 11), Vector2(w + 6, 15)), Color(0.76, 0.69, 0.53, 0.8))
-		draw_string(font, at - Vector2(w * 0.5, -1), str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#2e2416"))
+		draw_string(font, at - Vector2(w * 0.5, -1), str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, Color("#2e2416"))
 	var village := MapDb.village(scene.raid.map_id)
 	if village:
 		for zone: Dictionary in village.zones:
 			var at := o + layout.to_tile_units(zone.pos) * s
 			var w := font.get_string_size(str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			draw_rect(Rect2(at - Vector2(w * 0.5 + 4, 12), Vector2(w + 8, 17)), Color(0.76, 0.69, 0.53, 0.82))
-			draw_string(font, at - Vector2(w * 0.5, -1), str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#2e2416"))
+			draw_string(font, at - Vector2(w * 0.5, -1), str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, Color("#2e2416"))
 	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
 	var to_map := func(wx: float, wz: float) -> Vector2:
 		var at := o + layout.to_tile_units(Vector2(wx, wz)) * s
@@ -246,14 +246,14 @@ func _draw_map(font: Font, p: Player) -> void:
 		draw_circle(at, MAP_MARK - 3.0, col)
 		var above := at.y - o.y > 40.0
 		var left := clampf(at.x - 110.0, o.x, o.x + area.x - 220.0)
-		_txt(font, Vector2(left, at.y - MAP_MARK - 6.0 if above else at.y + MAP_MARK + 15.0), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, 220, 14, col)
+		_txt(font, Vector2(left, at.y - MAP_MARK - 6.0 if above else at.y + MAP_MARK + 15.0), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, 220, TextSize.COMPACT, col)
 	var me: Vector2 = to_map.call(p.global_position.x, p.global_position.z)
 	var fwd := Vector2(-sin(p.yaw), -cos(p.yaw))
 	var arrow := func(long: float, wide: float) -> PackedVector2Array:
 		return PackedVector2Array([me + fwd * long, me + fwd.rotated(2.5) * wide, me - fwd * wide * 0.3, me + fwd.rotated(-2.5) * wide])
 	draw_colored_polygon(arrow.call(19.0, 15.0), Color(0, 0, 0, 0.8))
 	draw_colored_polygon(arrow.call(15.0, 11.0), Color("#f2e9d0"))
-	_txt(font, Vector2(me.x - 30.0, me.y + 30.0), "You", HORIZONTAL_ALIGNMENT_CENTER, 60, 14, Color("#f2e9d0"))
+	_txt(font, Vector2(me.x - 30.0, me.y + 30.0), "You", HORIZONTAL_ALIGNMENT_CENTER, 60, TextSize.COMPACT, Color("#f2e9d0"))
 
 
 func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, icon: String) -> void:
@@ -271,7 +271,7 @@ func _draw_speech(font: Font) -> void:
 	for said in _speech:
 		var a := clampf((SPEECH_LIFE - said.t) / 1.2, 0.0, 1.0)
 		var col := Palette.faction(said.faction) if said.faction != "" else Palette.TEXT
-		_txt(font, Vector2(0, y), "%s:  \u201c%s\u201d" % [said.who, said.line], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(col.lightened(0.35), a))
+		_txt(font, Vector2(0, y), "%s:  \u201c%s\u201d" % [said.who, said.line], HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.HEADING, Color(col.lightened(0.35), a))
 		y += 26.0
 
 
@@ -280,7 +280,7 @@ func _draw_notice(font: Font) -> void:
 		return
 	var a := clampf((NOTICE_LIFE - float(_notice.t)) / 1.5, 0.0, 1.0)
 	var col: Color = Palette.SEVERITY.get(_notice.severity, Palette.TEXT)
-	_txt(font, Vector2(0, size.y * 0.74), str(_notice.text), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(col, a))
+	_txt(font, Vector2(0, size.y * 0.74), str(_notice.text), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.LEAD, Color(col, a))
 
 
 func _draw_prompt(font: Font) -> void:
@@ -293,7 +293,7 @@ func _draw_prompt(font: Font) -> void:
 	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.62, w, 34)
 	draw_rect(r, Color(0, 0, 0, 0.55))
 	draw_rect(r, col, false, 2.0)
-	_txt(font, r.position + Vector2(14, 23), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
+	_txt(font, r.position + Vector2(14, 23), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.HEADING, col)
 
 
 func _draw_extraction(font: Font) -> void:
@@ -303,14 +303,14 @@ func _draw_extraction(font: Font) -> void:
 	var st: Dictionary = scene.raid.exit_state(scene.extract_exit, scene.camp.loadout.carrier_view(scene.camp.coin))
 	var name: String = MapDb.exit_def(scene.raid.map_id, scene.extract_exit).name
 	if st.state == "closed":
-		_txt(font, Vector2(0, c.y), "%s is shut: %s" % [name, st.reason], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Palette.BAD)
+		_txt(font, Vector2(0, c.y), "%s is shut: %s" % [name, st.reason], HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.HEADING, Palette.BAD)
 		return
 	var frac: float = scene.extract_t / scene.EXTRACT_TIME
 	var col: Color = Palette.EXIT_STATE[st.state]
 	draw_arc(c, 30, 0, TAU, 40, Color(0, 0, 0, 0.5), 7.0)
 	draw_arc(c, 30, -PI / 2, -PI / 2 + TAU * frac, 40, col, 7.0)
 	var line := "Leaving by %s" % name + ("  (%s)" % st.reason if st.state == "conditional" else "")
-	_txt(font, Vector2(0, c.y + 56), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, col)
+	_txt(font, Vector2(0, c.y + 56), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.SUBHEAD, col)
 
 
 func _draw_enemy(font: Font, p: Player) -> void:
@@ -327,7 +327,7 @@ func _draw_enemy(font: Font, p: Player) -> void:
 	if best == null:
 		return
 	if best is Raider and (best as Raider).avatar_of >= 0:
-		_txt(font, Vector2(size.x * 0.5 - 180, 96), best.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.player((best as Raider).avatar_of))
+		_txt(font, Vector2(size.x * 0.5 - 180, 96), best.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.player((best as Raider).avatar_of))
 		return   # one of your party
 	var faction: String = scene.bridge.faction_of(best) if scene.bridge else str(best.get_meta("faction", ""))
 	var col := Palette.faction(faction)
@@ -335,7 +335,7 @@ func _draw_enemy(font: Font, p: Player) -> void:
 	var side := str(best.get_meta("side_name", ""))   # his gang's own name, else his side's (Muster)
 	if side == "":
 		side = FactionDb.faction_name(faction)
-	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - 8.0), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - 8.0), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, col)
 	if best.body == null:
 		return
 	BodyFigure.draw_leaf(self, at, FOE_SCALE)
@@ -343,7 +343,7 @@ func _draw_enemy(font: Font, p: Player) -> void:
 	var sy := at.y + 16.0
 	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + 14.0
 	for s in BodyFigure.states(best.body):
-		_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, s[1])
+		_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, s[1])
 		sy += 20.0
 
 

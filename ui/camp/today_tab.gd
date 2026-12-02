@@ -35,8 +35,8 @@ func _init(s: CampScreen) -> void:
 func _road() -> Control:
 	var v := UiKit.vbox(8)
 	var top := UiKit.hbox(10)
-	top.add_child(UiKit.title("The road south", 20))
-	top.add_child(UiKit.label("%d days for %d mouths" % [Journey.DAYS_ON_ROAD, camp.mouths()], 13, Palette.TEXT_DIM))
+	top.add_child(UiKit.title("The road south", TextSize.TITLE))
+	top.add_child(UiKit.label("%d days for %d mouths" % [Journey.DAYS_ON_ROAD, camp.mouths()], TextSize.SMALL, Palette.TEXT_DIM))
 	v.add_child(top)
 	var r := camp.journey.readiness(camp)
 	var grid := GridContainer.new()
@@ -47,7 +47,7 @@ func _road() -> Control:
 		grid.add_child(_need(need[0], need[1], need[2]))
 	v.add_child(grid)
 	if camp.journey.can_depart(camp):
-		var go := UiKit.button("Set out for safer lands", Palette.GOOD, 18)
+		var go := UiKit.button("Set out for safer lands", Palette.GOOD, TextSize.HEADING)
 		go.pressed.connect(_depart)
 		v.add_child(go)
 	return v
@@ -59,7 +59,7 @@ func _need(icon: String, title: String, have: Vector2i) -> Control:
 	var h := UiKit.hbox(8)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(Icons.Glyph.new("check" if met else icon, col, 20))
-	var title_label := UiKit.label(title, 14, Palette.TEXT)
+	var title_label := UiKit.label(title, TextSize.COMPACT, Palette.TEXT)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(title_label)
 	var m := UiKit.Meter.new(110, 14)
@@ -90,8 +90,8 @@ func _greeting() -> Control:
 	h.add_child(TraderFace.make(who, 44))
 	var v := UiKit.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UiKit.label(TraderDb.get_trader(who).name, 13, Palette.trader(who)))
-	v.add_child(UiKit.label("“%s”" % g.text, 14, Palette.TEXT, true))
+	v.add_child(UiKit.label(TraderDb.get_trader(who).name, TextSize.SMALL, Palette.trader(who)))
+	v.add_child(UiKit.label("“%s”" % g.text, TextSize.COMPACT, Palette.TEXT, true))
 	h.add_child(v)
 	return row
 
@@ -107,29 +107,29 @@ func _next_step(step: Dictionary) -> Control:
 	card.add_child(v)
 	var top := UiKit.hbox(8)
 	top.add_child(Icons.Glyph.new("star", Palette.GOLD, 18))
-	top.add_child(UiKit.label("Next", 13, Palette.GOLD))
-	top.add_child(UiKit.label(q.name, 19, Palette.TEXT))
+	top.add_child(UiKit.label("Next", TextSize.SMALL, Palette.GOLD))
+	top.add_child(UiKit.label(q.name, TextSize.SECTION, Palette.TEXT))
 	top.add_child(UiKit.spacer())
-	var talk := UiKit.button("Talk to %s" % TraderDb.get_trader(q.by).name, giver.darkened(0.2), 13)
+	var talk := UiKit.button("Talk to %s" % TraderDb.get_trader(q.by).name, giver.darkened(0.2), TextSize.SMALL)
 	talk.pressed.connect(func() -> void: screen.talk_quest(q))
 	top.add_child(talk)
 	v.add_child(top)
-	v.add_child(UiKit.label("“%s”" % q.text, 14, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label("“%s”" % q.text, TextSize.COMPACT, Palette.TEXT_DIM, true))
 	if step.state == "locked":
 		var why := UiKit.hbox(6)
 		why.add_child(Icons.Glyph.new("lock", Palette.COLD, 16))
-		why.add_child(UiKit.label(str(step.why), 13, Palette.COLD, true))
+		why.add_child(UiKit.label(str(step.why), TextSize.SMALL, Palette.COLD, true))
 		v.add_child(why)
 		return card
 	v.add_child(QuestsTab.objectives(q, camp))
-	v.add_child(UiKit.label(str(q.get("teaches", "")), 12, Palette.COLD, true))
+	v.add_child(UiKit.label(str(q.get("teaches", "")), TextSize.FINE, Palette.COLD, true))
 	if step.state == "ready":
 		v.add_child(_claim_button(str(q.id)))
 	return card
 
 
 func _claim_button(quest_id: String) -> Button:
-	var b := UiKit.act("Claim", "", Palette.GOLD, 15)
+	var b := UiKit.act("Claim", "", Palette.GOLD, TextSize.BODY)
 	b.pressed.connect(func() -> void: _do({"kind": "claim", "id": quest_id}))
 	return b
 
@@ -138,16 +138,16 @@ func _claim_button(quest_id: String) -> Button:
 
 func _ready_now() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.heading("Ready now", 17))
+	v.add_child(UiKit.heading("Ready now", TextSize.SUBHEAD))
 	var list := CampAgenda.ready_now(camp)
 	if list.is_empty():
-		v.add_child(UiKit.label("Nothing waits on you down here. Go up and find what is wanted.", 13, Palette.TEXT_FAINT, true))
+		v.add_child(UiKit.label("Nothing waits on you down here. Go up and find what is wanted.", TextSize.SMALL, Palette.TEXT_FAINT, true))
 	for e in list:
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.GOOD)
 		var h := UiKit.hbox(10)
 		row.add_child(h)
 		h.add_child(Icons.Glyph.new(str(KIND_ICONS.get(e.kind, "dot")), Palette.GOOD, 20))
-		var text := UiKit.label(e.text, 14, Palette.TEXT, true)
+		var text := UiKit.label(e.text, TextSize.COMPACT, Palette.TEXT, true)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(text)
 		var b := UiKit.act(str(KIND_VERBS.get(e.kind, "Do it")), "")
@@ -183,13 +183,13 @@ func _do(e: Dictionary) -> void:
 
 func _nearly(list: Array[Dictionary]) -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("Nearly", 15, Palette.WARN))
+	v.add_child(UiKit.label("Nearly", TextSize.BODY, Palette.WARN))
 	for e in list:
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.WARN)
 		var h := UiKit.hbox(10)
 		row.add_child(h)
 		h.add_child(Icons.Glyph.new(str(KIND_ICONS.get(e.kind, "dot")), Palette.WARN, 20))
-		var text := UiKit.label("%s: short of" % e.text, 14, Palette.TEXT)
+		var text := UiKit.label("%s: short of" % e.text, TextSize.COMPACT, Palette.TEXT)
 		h.add_child(text)
 		var gifts := []
 		for id in e.missing:
@@ -205,33 +205,33 @@ func _nearly(list: Array[Dictionary]) -> Control:
 ## errands up there.
 func _bring_back() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.heading("To bring back from the ruins", 17))
+	v.add_child(UiKit.heading("To bring back from the ruins", TextSize.SUBHEAD))
 	var list := CampAgenda.to_bring_back(camp)
 	if list.is_empty():
-		v.add_child(UiKit.label("Nothing is wanted from up there just now.", 13, Palette.TEXT_FAINT))
+		v.add_child(UiKit.label("Nothing is wanted from up there just now.", TextSize.SMALL, Palette.TEXT_FAINT))
 	for e in list:
 		var row := UiKit.hbox(10)
 		if e.has("errand"):
 			row.add_child(Icons.Glyph.new(str(e.icon), Palette.WARN, 22))
-			var what := UiKit.label(str(e.errand), 14, Palette.TEXT, true)
+			var what := UiKit.label(str(e.errand), TextSize.COMPACT, Palette.TEXT, true)
 			what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(what)
 		else:
 			row.add_child(ItemTile.new(Item.make(str(e.item), 1)))
 			var what := UiKit.vbox(0)
 			what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			what.add_child(UiKit.label(ItemDb.display_name(str(e.item)) + (" (found up there)" if e.found else ""), 14, Palette.TEXT))
-			what.add_child(UiKit.label("for " + ", ".join(e["for"]), 12, Palette.TEXT_FAINT, true))
+			what.add_child(UiKit.label(ItemDb.display_name(str(e.item)) + (" (found up there)" if e.found else ""), TextSize.COMPACT, Palette.TEXT))
+			what.add_child(UiKit.label("for " + ", ".join(e["for"]), TextSize.FINE, Palette.TEXT_FAINT, true))
 			if str(e.where) != "":
-				what.add_child(UiKit.label("Look " + str(e.where), 12, Palette.COLD, true))
+				what.add_child(UiKit.label("Look " + str(e.where), TextSize.FINE, Palette.COLD, true))
 			row.add_child(what)
 		if e.has("errand"):
-			row.add_child(UiKit.label("for " + ", ".join(e["for"]), 12, Palette.TEXT_FAINT))
-		row.add_child(UiKit.Pips.new(int(e.have), int(e.need), Palette.GOLD) if int(e.need) <= 8 else UiKit.label("%d of %d" % [int(e.have), int(e.need)], 13, Palette.GOLD))
+			row.add_child(UiKit.label("for " + ", ".join(e["for"]), TextSize.FINE, Palette.TEXT_FAINT))
+		row.add_child(UiKit.Pips.new(int(e.have), int(e.need), Palette.GOLD) if int(e.need) <= 8 else UiKit.label("%d of %d" % [int(e.have), int(e.need)], TextSize.SMALL, Palette.GOLD))
 		v.add_child(row)
 	return v
 
 
 func _company() -> Control:
 	var names := camp.survivors.map(func(s: Dictionary) -> String: return str(s.name))
-	return UiKit.label("You, and %d down here with you: %s." % [names.size(), ", ".join(names)], 12, Palette.TEXT_FAINT, true)
+	return UiKit.label("You, and %d down here with you: %s." % [names.size(), ", ".join(names)], TextSize.FINE, Palette.TEXT_FAINT, true)

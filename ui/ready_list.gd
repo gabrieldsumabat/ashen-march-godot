@@ -7,7 +7,7 @@ extends VBoxContainer
 const SEAL := {ReadyCheck.GOOD: Palette.GOOD, ReadyCheck.WARN: Palette.WARN, ReadyCheck.BAD: Palette.BAD}
 
 
-func _init(lines: Array[Dictionary], px := 13) -> void:
+func _init(lines: Array[Dictionary], px := TextSize.SMALL) -> void:
 	add_theme_constant_override("separation", 3)
 	for line in lines:
 		var row := UiKit.hbox(8)

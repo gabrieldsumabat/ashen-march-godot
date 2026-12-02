@@ -40,10 +40,10 @@ func _ready() -> void:
 	var v := UiKit.vbox(12)
 	margin.add_child(v)
 	var head := UiKit.hbox(12)
-	_title = UiKit.label("", 22, Palette.GILT)
+	_title = UiKit.label("", TextSize.LARGE, Palette.GILT)
 	head.add_child(_title)
 	head.add_child(UiKit.spacer())
-	head.add_child(UiKit.label("Drag to move · R turns what you drag, or takes all · Double-click: send across · Right-click: eat, drink, use or move · Tab / Esc: close", 13, Palette.TEXT_FAINT))
+	head.add_child(UiKit.label("Drag to move · R turns what you drag, or takes all · Double-click: send across · Right-click: eat, drink, use or move · Tab / Esc: close", TextSize.SMALL, Palette.TEXT_FAINT))
 	v.add_child(head)
 	_cols = UiKit.hbox(22)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -113,20 +113,20 @@ func _build() -> void:
 
 
 func _section(text: String, col := Palette.TEXT_DIM) -> Label:
-	return UiKit.label(text, 14, col)
+	return UiKit.label(text, TextSize.COMPACT, col)
 
 
 func _column_you() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var v := UiKit.vbox(10)
 	p.add_child(v)
-	v.add_child(UiKit.title("You", 16))
+	v.add_child(UiKit.title("You", TextSize.LEAD))
 	v.add_child(YouPanel.new(body, func(slot: String, px: Vector2) -> Control:
 		var view := SlotView.new().setup(loadout, slot, px)
 		view.changed.connect(_build)
 		view.item_activated.connect(_slot_across)
 		return view))
-	v.add_child(UiKit.heading("How you stand", 16))
+	v.add_child(UiKit.heading("How you stand", TextSize.LEAD))
 	v.add_child(ReadyList.new(ReadyCheck.of(loadout, body)))
 	return p
 
@@ -135,7 +135,7 @@ func _column_carried() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var v := UiKit.vbox(8)
 	p.add_child(v)
-	v.add_child(UiKit.title("Carried", 16))
+	v.add_child(UiKit.title("Carried", TextSize.LEAD))
 	var belt := loadout.item_in("belt")
 	var pack := loadout.item_in("pack")
 	if belt:
@@ -148,7 +148,7 @@ func _column_carried() -> Control:
 		v.add_child(_section(KitTab.case_title(c), Palette.COLD))
 		v.add_child(_view(c.contents, true))
 	if belt == null and pack == null:
-		v.add_child(UiKit.label("You have nothing to carry things in.", 13, Palette.BAD))
+		v.add_child(UiKit.label("You have nothing to carry things in.", TextSize.SMALL, Palette.BAD))
 	v.add_child(_section("Secure pouch: kept if you fall", Palette.GOLD))
 	v.add_child(_view(loadout.pouch, true))
 	return p
@@ -161,7 +161,7 @@ func _column_target() -> Control:
 	var head := UiKit.hbox(10)
 	head.add_child(_section(container.label, Palette.CONTAINER.body if container.kind == "body" else Palette.CONTAINER.unsearched))
 	head.add_child(UiKit.spacer())
-	var all := UiKit.button("Take what he carried (R)" if container.kind == "body" else "Take all (R)", Palette.GOOD, 14)
+	var all := UiKit.button("Take what he carried (R)" if container.kind == "body" else "Take all (R)", Palette.GOOD, TextSize.COMPACT)
 	all.tooltip_text = "Everything loose: what is in his belt, his pack and his pockets. What he wears stays on him: drag it off, or double-click it."
 	all.pressed.connect(take_all)
 	head.add_child(all)
@@ -181,7 +181,7 @@ func _column_target() -> Control:
 		v.add_child(_section("His pockets"))
 	v.add_child(_view(container.grid, false))
 	if container.is_empty():
-		v.add_child(UiKit.label("Nothing left.", 13, Palette.TEXT_FAINT))
+		v.add_child(UiKit.label("Nothing left.", TextSize.SMALL, Palette.TEXT_FAINT))
 	return p
 
 

@@ -37,7 +37,7 @@ func _init(body: Body, make: Callable, under_health: Control = null) -> void:
 	add_theme_constant_override("separation", 8)
 	var tabs := UiKit.hbox(6)
 	for leaf: Array in LEAVES:
-		var tab := UiKit.button(str(leaf[1]), Palette.GILT, 14)
+		var tab := UiKit.button(str(leaf[1]), Palette.GILT, TextSize.COMPACT)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.pressed.connect(_turn_to.bind(str(leaf[0])))
 		tabs.add_child(tab)

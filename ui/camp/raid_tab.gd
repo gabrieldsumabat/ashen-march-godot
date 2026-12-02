@@ -18,7 +18,7 @@ func _init(s: CampScreen) -> void:
 		map_id = MapDb.open_maps(camp.journey.cart_stage)[0]
 		start_id = str(MapDb.get_map(map_id).starts[0].id)
 	add_theme_constant_override("separation", 10)
-	add_child(UiKit.heading("Where to go", 19))
+	add_child(UiKit.heading("Where to go", TextSize.SECTION))
 	add_child(_places())
 	add_child(_map_card(map_id))
 	add_child(_go_column())
@@ -34,12 +34,12 @@ func _places() -> Control:
 		var m := MapDb.get_map(id)
 		var shut := MapDb.shut_because(id, camp.journey.cart_stage)
 		var tier_col: Color = [Palette.GOOD, Palette.WARN, Palette.BAD][int(m.tier) - 1]
-		var b := UiKit.button(m.name, Palette.EMBER if id == map_id else tier_col.darkened(0.3), 14)
+		var b := UiKit.button(m.name, Palette.EMBER if id == map_id else tier_col.darkened(0.3), TextSize.COMPACT)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = shut != ""
 		b.tooltip_text = shut
 		if shut != "":
-			v.add_child(UiKit.label("%s: %s" % [m.name, shut], 12, Palette.COLD))
+			v.add_child(UiKit.label("%s: %s" % [m.name, shut], TextSize.FINE, Palette.COLD))
 		b.pressed.connect(func() -> void:
 			map_id = id
 			start_id = m.starts[0].id
@@ -54,29 +54,29 @@ func _map_card(id: String) -> Control:
 	var card := UiKit.panel(Palette.PANEL_HI, Palette.BORDER, tier_col)
 	var v := UiKit.vbox(6)
 	card.add_child(v)
-	v.add_child(UiKit.label(m.name, 20, Palette.TEXT))
-	v.add_child(UiKit.label(m.sub, 13, Palette.TEXT_DIM))
+	v.add_child(UiKit.label(m.name, TextSize.TITLE, Palette.TEXT))
+	v.add_child(UiKit.label(m.sub, TextSize.SMALL, Palette.TEXT_DIM))
 	var facts := UiKit.hbox(12)
 	facts.add_child(UiKit.Pips.new(int(m.tier), 3, tier_col))
 	var len := UiKit.hbox(4)
 	len.add_child(Icons.Glyph.new("hourglass", Palette.TEXT_DIM, 14))
-	len.add_child(UiKit.label("%d min" % int(m.minutes), 13, Palette.TEXT_DIM))
+	len.add_child(UiKit.label("%d min" % int(m.minutes), TextSize.SMALL, Palette.TEXT_DIM))
 	facts.add_child(len)
 	v.add_child(facts)
-	v.add_child(UiKit.label(m.blurb, 12, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label(m.blurb, TextSize.FINE, Palette.TEXT_DIM, true))
 	var wx: Dictionary = Weather.KINDS[Weather.for_day(id, camp.day)]
-	v.add_child(UiKit.label("Sky: %s. %s" % [wx.name, wx.text], 12, Palette.COLD, true))
+	v.add_child(UiKit.label("Sky: %s. %s" % [wx.name, wx.text], TextSize.FINE, Palette.COLD, true))
 	var ev := Weather.event_for_day(id, camp.day)
 	if ev != "none":
-		v.add_child(UiKit.label("Word from the hills: %s. %s" % [Weather.EVENTS[ev].name, Weather.EVENTS[ev].text], 12, Palette.WARN, true))
-	v.add_child(UiKit.label("Who holds it", 13, Palette.TEXT))
+		v.add_child(UiKit.label("Word from the hills: %s. %s" % [Weather.EVENTS[ev].name, Weather.EVENTS[ev].text], TextSize.FINE, Palette.WARN, true))
+	v.add_child(UiKit.label("Who holds it", TextSize.SMALL, Palette.TEXT))
 	var presence := camp.world.presence_for_raid(id, camp.day)
 	for f in FactionDb.ORDER:
 		var w := float(presence.get(f, 0.0))
 		if w <= 0.01:
 			continue
 		var row := UiKit.hbox(6)
-		var name := UiKit.label(FactionDb.faction_name(f), 12, Palette.faction(f))
+		var name := UiKit.label(FactionDb.faction_name(f), TextSize.FINE, Palette.faction(f))
 		name.custom_minimum_size.x = 170
 		row.add_child(name)
 		var bar := UiKit.Meter.new(130, 10)
@@ -86,7 +86,7 @@ func _map_card(id: String) -> Control:
 		v.add_child(row)
 	var left := camp.world.abundance_of(id)
 	var loot := UiKit.hbox(6)
-	loot.add_child(UiKit.label("Left to find", 12, Palette.TEXT))
+	loot.add_child(UiKit.label("Left to find", TextSize.FINE, Palette.TEXT))
 	var lm := UiKit.Meter.new(130, 10)
 	lm.set_value(left, 1.0, "")
 	loot.add_child(lm)
@@ -97,34 +97,34 @@ func _map_card(id: String) -> Control:
 func _go_column() -> Control:
 	var col := UiKit.vbox(8)
 	var m := MapDb.get_map(map_id)
-	col.add_child(UiKit.heading("Come in by", 16))
+	col.add_child(UiKit.heading("Come in by", TextSize.LEAD))
 	var ways := HFlowContainer.new()
 	ways.add_theme_constant_override("h_separation", 6)
 	ways.add_theme_constant_override("v_separation", 6)
 	for s in m.starts:
-		var b := UiKit.button(s.name, Palette.EMBER if s.id == start_id else Palette.BORDER, 14)
+		var b := UiKit.button(s.name, Palette.EMBER if s.id == start_id else Palette.BORDER, TextSize.COMPACT)
 		var sid: String = s.id
 		b.pressed.connect(func() -> void:
 			start_id = sid
 			screen.refresh())
 		ways.add_child(b)
 	col.add_child(ways)
-	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", 12, Palette.TEXT_DIM, true))
+	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", TextSize.FINE, Palette.TEXT_DIM, true))
 	var ready := ReadyCheck.of(camp.loadout, Body.from_fractions(camp.wounds))
 	var checked := UiKit.panel(Palette.PANEL, Palette.BORDER, ReadyList.SEAL[ReadyCheck.worst(ready)])
 	var lines := UiKit.vbox(6)
-	lines.add_child(UiKit.title("What you go up with", 16))
+	lines.add_child(UiKit.title("What you go up with", TextSize.LEAD))
 	lines.add_child(ReadyList.new(ready, 14))
 	checked.add_child(lines)
 	col.add_child(checked)
 	if camp.departed:
-		col.add_child(UiKit.label("You have already set out. Start a new game to play again.", 13, Palette.GOOD, true))
+		col.add_child(UiKit.label("You have already set out. Start a new game to play again.", TextSize.SMALL, Palette.GOOD, true))
 	if Net.guesting():
-		col.add_child(UiKit.label("You are in %s's party: when they go up, you go with them, to the way in they choose." % Net.name_of(0), 14, Palette.COLD, true))
+		col.add_child(UiKit.label("You are in %s's party: when they go up, you go with them, to the way in they choose." % Net.name_of(0), TextSize.COMPACT, Palette.COLD, true))
 		return col
 	if Net.hosting():
-		col.add_child(UiKit.label("Your party goes up with you: %s." % (", ".join(Net.lobby.guest_names()) if not Net.lobby.guest_names().is_empty() else "nobody has joined yet"), 13, Palette.COLD, true))
-	var go := UiKit.button({ReadyCheck.GOOD: "Go up", ReadyCheck.WARN: "Go up as you are", ReadyCheck.BAD: "Go up anyway"}[ReadyCheck.worst(ready)], ReadyList.SEAL[ReadyCheck.worst(ready)], 20)
+		col.add_child(UiKit.label("Your party goes up with you: %s." % (", ".join(Net.lobby.guest_names()) if not Net.lobby.guest_names().is_empty() else "nobody has joined yet"), TextSize.SMALL, Palette.COLD, true))
+	var go := UiKit.button({ReadyCheck.GOOD: "Go up", ReadyCheck.WARN: "Go up as you are", ReadyCheck.BAD: "Go up anyway"}[ReadyCheck.worst(ready)], ReadyList.SEAL[ReadyCheck.worst(ready)], TextSize.TITLE)
 	go.custom_minimum_size.y = 56
 	go.disabled = camp.departed
 	go.pressed.connect(func() -> void:

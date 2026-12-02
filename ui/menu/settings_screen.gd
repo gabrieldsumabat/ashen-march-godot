@@ -37,7 +37,7 @@ func _ready() -> void:
 	center.add_child(p)
 	var v := UiKit.vbox(10)
 	p.add_child(v)
-	v.add_child(UiKit.label("Settings", 26, Palette.EMBER))
+	v.add_child(UiKit.label("Settings", TextSize.DISPLAY, Palette.EMBER))
 	_tabs = UiKit.hbox(4)
 	v.add_child(_tabs)
 	_scroll = ScrollContainer.new()
@@ -48,9 +48,9 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
 	var foot := UiKit.hbox(10)
-	_note = UiKit.label("", 14, Palette.TEXT_DIM, true)
+	_note = UiKit.label("", TextSize.COMPACT, Palette.TEXT_DIM, true)
 	foot.add_child(_note)
-	var done := UiKit.button("Done", Palette.GOOD, 16)
+	var done := UiKit.button("Done", Palette.GOOD, TextSize.LEAD)
 	done.custom_minimum_size.x = 140
 	done.pressed.connect(close)
 	foot.add_child(done)
@@ -70,7 +70,7 @@ func _show(which: String) -> void:
 	UiKit.clear(_tabs)
 	for pg in PAGES:
 		var id: String = pg[0]
-		var b := UiKit.button(pg[1], Palette.EMBER if id == page else Palette.BORDER, 15)
+		var b := UiKit.button(pg[1], Palette.EMBER if id == page else Palette.BORDER, TextSize.BODY)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 40
 		b.pressed.connect(func() -> void: _show(id))
@@ -124,8 +124,8 @@ func _display() -> void:
 func _keys() -> void:
 	var s := Options.settings
 	var head := UiKit.hbox(10)
-	head.add_child(UiKit.label("Press a button, then the key or mouse button you want. Esc gives up.", 14, Palette.TEXT_DIM, true))
-	var reset := UiKit.button("Reset every key", Palette.WARN, 14)
+	head.add_child(UiKit.label("Press a button, then the key or mouse button you want. Esc gives up.", TextSize.COMPACT, Palette.TEXT_DIM, true))
+	var reset := UiKit.button("Reset every key", Palette.WARN, TextSize.COMPACT)
 	reset.pressed.connect(func() -> void:
 		s.reset_keys()
 		_changed()
@@ -135,12 +135,12 @@ func _keys() -> void:
 	for b in GameSettings.BINDINGS:
 		var action: String = b[0]
 		var row := UiKit.hbox(10)
-		var name_label := UiKit.label(b[1], 15, Palette.TEXT)
+		var name_label := UiKit.label(b[1], TextSize.BODY, Palette.TEXT)
 		name_label.custom_minimum_size.x = ROW_LABEL + 60.0
 		row.add_child(name_label)
 		var waiting := _listening == action
 		var codes := s.codes(action)
-		var key := UiKit.button("Press a key..." if waiting else Controls.keys_named(codes), Palette.GOLD if waiting else (Palette.BAD if codes.is_empty() else Palette.BORDER), 15)
+		var key := UiKit.button("Press a key..." if waiting else Controls.keys_named(codes), Palette.GOLD if waiting else (Palette.BAD if codes.is_empty() else Palette.BORDER), TextSize.BODY)
 		key.custom_minimum_size = Vector2(260, 36)
 		key.pressed.connect(func() -> void:
 			_listening = action
@@ -197,7 +197,7 @@ func _changed() -> void:
 
 func _row(text: String) -> HBoxContainer:
 	var row := UiKit.hbox(12)
-	var l := UiKit.label(text, 15, Palette.TEXT, true)
+	var l := UiKit.label(text, TextSize.BODY, Palette.TEXT, true)
 	l.custom_minimum_size.x = ROW_LABEL
 	l.size_flags_horizontal = Control.SIZE_FILL
 	row.add_child(l)
@@ -219,7 +219,7 @@ func _slider(text: String, name: String, shown: Callable) -> void:
 	slider.custom_minimum_size.y = 24
 	_style_slider(slider)
 	row.add_child(slider)
-	var value := UiKit.label(shown.call(s.value(name)), 15, Palette.GOLD)
+	var value := UiKit.label(shown.call(s.value(name)), TextSize.BODY, Palette.GOLD)
 	value.custom_minimum_size.x = 170
 	row.add_child(value)
 	slider.value_changed.connect(func(v: float) -> void:
@@ -231,7 +231,7 @@ func _slider(text: String, name: String, shown: Callable) -> void:
 func _toggle(text: String, name: String) -> void:
 	var s := Options.settings
 	var row := _row(text)
-	var b := UiKit.button("On" if s.flag(name) else "Off", Palette.GOOD if s.flag(name) else Palette.BORDER, 15)
+	var b := UiKit.button("On" if s.flag(name) else "Off", Palette.GOOD if s.flag(name) else Palette.BORDER, TextSize.BODY)
 	b.custom_minimum_size = Vector2(110, 36)
 	b.pressed.connect(func() -> void:
 		s.set_flag(name, not s.flag(name))
@@ -250,7 +250,7 @@ func _choices(text: String, options: Array, current: Variant, pick: Callable) ->
 	row.add_child(flow)
 	for o in options:
 		var chosen: bool = o[0] == current
-		var b := UiKit.button(str(o[1]), Palette.EMBER if chosen else Palette.BORDER, 14)
+		var b := UiKit.button(str(o[1]), Palette.EMBER if chosen else Palette.BORDER, TextSize.COMPACT)
 		var val: Variant = o[0]
 		b.pressed.connect(func() -> void:
 			pick.call(val)

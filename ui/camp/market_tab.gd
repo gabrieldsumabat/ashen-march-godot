@@ -28,19 +28,19 @@ func _fill() -> void:
 	UiKit.clear(_body)
 	var groups := Market.by_kind(camp, search)
 	if groups.is_empty():
-		_body.add_child(UiKit.label("Nobody sells anything by that name.", 13, Palette.TEXT_FAINT))
+		_body.add_child(UiKit.label("Nobody sells anything by that name.", TextSize.SMALL, Palette.TEXT_FAINT))
 	for group in groups:
-		_body.add_child(UiKit.label(group.heading, 17, Palette.EMBER))
+		_body.add_child(UiKit.label(group.heading, TextSize.SUBHEAD, Palette.EMBER))
 		var shut: Array = group.offers.filter(func(o: Dictionary) -> bool: return o.shut != "")
 		for o in group.offers:
 			if o.shut == "":
 				_body.add_child(_offer(o))
 		if not shut.is_empty():
-			_body.add_child(UiKit.label("Not yet", 12, Palette.TEXT_FAINT))
+			_body.add_child(UiKit.label("Not yet", TextSize.FINE, Palette.TEXT_FAINT))
 			for o in shut:
 				_body.add_child(_shut_offer(o))
 	if search.strip_edges() == "":
-		_body.add_child(UiKit.heading("Services", 17))
+		_body.add_child(UiKit.heading("Services", TextSize.SUBHEAD))
 		for sv in Market.services(camp):
 			_body.add_child(TraderService.make(sv.service, screen) if sv.shut == "" else _shut_service(sv))
 
@@ -50,7 +50,7 @@ func _search_box() -> Control:
 	box.placeholder_text = "What are you looking for?"
 	box.clear_button_enabled = true
 	box.text = search
-	box.add_theme_font_size_override("font_size", 15)
+	box.add_theme_font_size_override("font_size", TextSize.BODY)
 	box.text_changed.connect(func(t: String) -> void:
 		search = t
 		_fill())
@@ -67,15 +67,15 @@ func _offer(o: Dictionary) -> Control:
 	var v := UiKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top := UiKit.hbox(8)
-	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 15, Palette.TEXT))
-	top.add_child(UiKit.label("%d left today" % int(o.left), 12, Palette.TEXT_FAINT))
+	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), TextSize.BODY, Palette.TEXT))
+	top.add_child(UiKit.label("%d left today" % int(o.left), TextSize.FINE, Palette.TEXT_FAINT))
 	top.add_child(UiKit.spacer())
-	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader)))
+	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, TextSize.FINE, Palette.trader(o.trader)))
 	top.add_child(TraderFace.make(o.trader, 26))
 	v.add_child(top)
 	if o.pay == "barter":
 		var cost := UiKit.hbox(6)
-		cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
+		cost.add_child(UiKit.label("for", TextSize.FINE, Palette.TEXT_DIM))
 		cost.add_child(NeedsView.of_needs(o.price, camp.stash.count))
 		v.add_child(cost)
 	else:
@@ -101,14 +101,14 @@ func _shut_offer(o: Dictionary) -> Control:
 	var v := UiKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top := UiKit.hbox(8)
-	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 14, Palette.TEXT_DIM))
+	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), TextSize.COMPACT, Palette.TEXT_DIM))
 	top.add_child(UiKit.spacer())
-	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader).darkened(0.3)))
+	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, TextSize.FINE, Palette.trader(o.trader).darkened(0.3)))
 	top.add_child(TraderFace.make(o.trader, 22))
 	v.add_child(top)
 	var why := UiKit.hbox(6)
 	why.add_child(Icons.Glyph.new("lock", Palette.COLD, 13))
-	why.add_child(UiKit.label(o.shut, 13, Palette.COLD, true))
+	why.add_child(UiKit.label(o.shut, TextSize.SMALL, Palette.COLD, true))
 	v.add_child(why)
 	h.add_child(v)
 	return row
@@ -131,10 +131,10 @@ func _shut_service(sv: Dictionary) -> Control:
 	var h := UiKit.hbox(8)
 	row.add_child(h)
 	h.add_child(Icons.Glyph.new("lock", Palette.COLD, 16))
-	var t := UiKit.label(sv.name, 15, Palette.TEXT_DIM)
+	var t := UiKit.label(sv.name, TextSize.BODY, Palette.TEXT_DIM)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
-	h.add_child(UiKit.label(sv.shut, 13, Palette.COLD))
+	h.add_child(UiKit.label(sv.shut, TextSize.SMALL, Palette.COLD))
 	return row
 
 
@@ -143,7 +143,7 @@ func _shut_service(sv: Dictionary) -> Control:
 func _sell_valuables() -> Control:
 	var worth := camp.valuables_worth()
 	var n := int(worth.count)
-	var b := UiKit.button("Sell all valuables, each to whoever pays most (%d for %d silver)" % [n, int(worth.silver)] if n > 0 else "No valuables to sell", Palette.GOLD if n > 0 else Palette.BORDER, 13)
+	var b := UiKit.button("Sell all valuables, each to whoever pays most (%d for %d silver)" % [n, int(worth.silver)] if n > 0 else "No valuables to sell", Palette.GOLD if n > 0 else Palette.BORDER, TextSize.SMALL)
 	b.disabled = n == 0
 	b.tooltip_text = "Rings, cups, relics and the like. Never food, tools, building stuff or arms, nor anything a quest asks for or a barter takes."
 	b.pressed.connect(func() -> void:
@@ -180,7 +180,7 @@ class SellZone:
 	func _init(t: MarketTab) -> void:
 		tab = t
 		custom_minimum_size.y = 46
-		_label = UiKit.label(RESTING, 14, Palette.TEXT_DIM)
+		_label = UiKit.label(RESTING, TextSize.COMPACT, Palette.TEXT_DIM)
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(_label)

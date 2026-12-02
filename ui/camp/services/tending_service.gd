@@ -7,7 +7,7 @@ extends TraderService
 func _init(s: CampScreen) -> void:
 	super(s)
 	var cost := camp.tending_cost()
-	var b := UiKit.button("Have your wounds tended (%d silver)" % cost if cost > 0 else "You are whole", Palette.GOOD if cost > 0 and camp.coin >= cost else Palette.TEXT_FAINT, 14)
+	var b := UiKit.button("Have your wounds tended (%d silver)" % cost if cost > 0 else "You are whole", Palette.GOOD if cost > 0 and camp.coin >= cost else Palette.TEXT_FAINT, TextSize.COMPACT)
 	b.disabled = cost <= 0 or camp.coin < cost
 	b.pressed.connect(func() -> void:
 		if camp.tend_all():

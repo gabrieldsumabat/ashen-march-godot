@@ -34,10 +34,10 @@ func _ready() -> void:
 	var column := UiKit.vbox(12)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(column)
-	var title := UiKit.label("ASHEN MARCH", 72, Palette.EMBER)
+	var title := UiKit.label("ASHEN MARCH", TextSize.MASTHEAD, Palette.EMBER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var sub := UiKit.label("A broken company, a cellar of villagers, and the long road south.", 17, Palette.TEXT_DIM)
+	var sub := UiKit.label("A broken company, a cellar of villagers, and the long road south.", TextSize.SUBHEAD, Palette.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(sub)
 	var gap := Control.new()
@@ -51,7 +51,7 @@ func _ready() -> void:
 	elif Game.campaign:
 		var go_on := _button(buttons, "Continue", Palette.GOOD, Game.continue_campaign)
 		go_on.tooltip_text = "Back to the cellar."
-		var where := UiKit.label(_campaign_line(Game.campaign), 14, Palette.TEXT_DIM)
+		var where := UiKit.label(_campaign_line(Game.campaign), TextSize.COMPACT, Palette.TEXT_DIM)
 		where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		buttons.add_child(where)
 	_button(buttons, "New game", Palette.EMBER, _ask_new_game)
@@ -82,7 +82,7 @@ func _coop_row() -> Control:
 	var row := UiKit.hbox(10)
 	var why := _why_no_coop()
 	for pair in [["Host co-op", _ask_host], ["Join co-op", _ask_join]]:
-		var b := UiKit.act(str(pair[0]), why, Palette.COLD, 18)
+		var b := UiKit.act(str(pair[0]), why, Palette.COLD, TextSize.HEADING)
 		b.custom_minimum_size = Vector2((BUTTON_SIZE.x - 10.0) / 2.0, BUTTON_SIZE.y)
 		b.pressed.connect(pair[1])
 		row.add_child(b)
@@ -99,16 +99,16 @@ static func _why_no_coop() -> String:
 
 func _ask_host() -> void:
 	var v := _open_overlay("Host co-op", Palette.COLD)
-	v.add_child(UiKit.label("Your friends join your raids, bringing their own kit. The days, quests and factions that move on are yours.", 14, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label("Your friends join your raids, bringing their own kit. The days, quests and factions that move on are yours.", TextSize.COMPACT, Palette.TEXT_DIM, true))
 	var who := _field_row(v, "Your name", UiKit.field(Net.my_name if Net.my_name != "You" else "", "A name the others see"))
 	var port := _field_row(v, "Port", UiKit.field(str(Net.PORT)))
-	var note := UiKit.label("", 14, Palette.BAD, true)
+	var note := UiKit.label("", TextSize.COMPACT, Palette.BAD, true)
 	v.add_child(note)
 	var row := UiKit.hbox(10)
-	var go := UiKit.button("Host", Palette.GOOD, 16)
+	var go := UiKit.button("Host", Palette.GOOD, TextSize.LEAD)
 	go.pressed.connect(func() -> void: note.text = _host(who.text, int(port.text) if port.text.is_valid_int() else Net.PORT))
 	row.add_child(go)
-	var back := UiKit.button("Back", Palette.BORDER, 16)
+	var back := UiKit.button("Back", Palette.BORDER, TextSize.LEAD)
 	back.pressed.connect(_close_overlay)
 	row.add_child(back)
 	v.add_child(row)
@@ -116,20 +116,20 @@ func _ask_host() -> void:
 
 func _ask_join() -> void:
 	var v := _open_overlay("Join co-op", Palette.COLD)
-	v.add_child(UiKit.label("You join your host's raids with your own kit, and keep what you carry out. No night passes for you: the days are your host's.", 14, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label("You join your host's raids with your own kit, and keep what you carry out. No night passes for you: the days are your host's.", TextSize.COMPACT, Palette.TEXT_DIM, true))
 	var who := _field_row(v, "Your name", UiKit.field(Net.my_name if Net.my_name != "You" else "", "A name the others see"))
 	var where := _field_row(v, "Host's address", UiKit.field("127.0.0.1", "An address on your network, or the internet"))
 	var port := _field_row(v, "Port", UiKit.field(str(Net.PORT)))
-	_join_note = UiKit.label(Net.note if Net.guesting() else "", 14, Palette.TEXT_DIM, true)
+	_join_note = UiKit.label(Net.note if Net.guesting() else "", TextSize.COMPACT, Palette.TEXT_DIM, true)
 	v.add_child(_join_note)
 	var row := UiKit.hbox(10)
-	var go := UiKit.button("Join", Palette.GOOD, 16)
+	var go := UiKit.button("Join", Palette.GOOD, TextSize.LEAD)
 	go.pressed.connect(func() -> void:
 		var why := _join(who.text, where.text.strip_edges(), int(port.text) if port.text.is_valid_int() else Net.PORT)
 		if why != "":
 			_join_note.text = why)
 	row.add_child(go)
-	var back := UiKit.button("Back", Palette.BORDER, 16)
+	var back := UiKit.button("Back", Palette.BORDER, TextSize.LEAD)
 	back.pressed.connect(func() -> void:
 		if Net.guesting():
 			Net.leave()
@@ -141,7 +141,7 @@ func _ask_join() -> void:
 
 func _field_row(v: VBoxContainer, label_text: String, f: LineEdit) -> LineEdit:
 	var row := UiKit.hbox(10)
-	var l := UiKit.label(label_text, 15, Palette.TEXT)
+	var l := UiKit.label(label_text, TextSize.BODY, Palette.TEXT)
 	l.custom_minimum_size.x = 150
 	row.add_child(l)
 	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -195,9 +195,9 @@ static func _memorial(c: Campaign) -> Control:
 	p.add_child(v)
 	var head := UiKit.hbox(6)
 	head.add_child(Icons.Glyph.new("skull", Palette.BAD, 18))
-	head.add_child(UiKit.label("Your last march (hardcore)", 15, Palette.BAD))
+	head.add_child(UiKit.label("Your last march (hardcore)", TextSize.BODY, Palette.BAD))
 	v.add_child(head)
-	var l := UiKit.label(RunMode.epitaph(c), 14, Palette.TEXT_DIM, true)
+	var l := UiKit.label(RunMode.epitaph(c), TextSize.COMPACT, Palette.TEXT_DIM, true)
 	l.custom_minimum_size.x = BUTTON_SIZE.x - 20.0
 	v.add_child(l)
 	return p
@@ -206,11 +206,11 @@ static func _memorial(c: Campaign) -> Control:
 ## How the march ended, just after a hardcore run falls.
 func show_the_end(s: Dictionary) -> void:
 	var v := _open_overlay("Your march ends", Palette.BAD)
-	v.add_child(UiKit.label(RunMode.epitaph(Game.campaign), 16, Palette.TEXT, true))
+	v.add_child(UiKit.label(RunMode.epitaph(Game.campaign), TextSize.LEAD, Palette.TEXT, true))
 	for line in s.get("lines", []):
-		v.add_child(UiKit.label(str(line), 14, Palette.TEXT_DIM, true))
-	v.add_child(UiKit.label("Maud and the others wait in the cellar a few days more. Then they take what is left and go south without you.", 15, Palette.TEXT_DIM, true))
-	var done := UiKit.button("So it ends", Palette.BAD, 16)
+		v.add_child(UiKit.label(str(line), TextSize.COMPACT, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label("Maud and the others wait in the cellar a few days more. Then they take what is left and go south without you.", TextSize.BODY, Palette.TEXT_DIM, true))
+	var done := UiKit.button("So it ends", Palette.BAD, TextSize.LEAD)
 	done.pressed.connect(_close_overlay)
 	v.add_child(done)
 	_focus(done)
@@ -240,7 +240,7 @@ func _quit() -> void:
 
 
 func _button(parent: Control, text: String, accent: Color, on_press: Callable) -> Button:
-	var b := UiKit.button(text, accent, 20)
+	var b := UiKit.button(text, accent, TextSize.TITLE)
 	b.custom_minimum_size = BUTTON_SIZE
 	b.pressed.connect(on_press)
 	parent.add_child(b)
@@ -250,21 +250,21 @@ func _button(parent: Control, text: String, accent: Color, on_press: Callable) -
 ## A new campaign: softcore or hardcore (RunMode), and what is lost if one is under way.
 func _ask_new_game() -> void:
 	var v := _open_overlay("A new campaign", Palette.EMBER)
-	v.add_child(UiKit.label("How hard is the march?", 16, Palette.TEXT))
+	v.add_child(UiKit.label("How hard is the march?", TextSize.LEAD, Palette.TEXT))
 	var cards := UiKit.hbox(10)
 	for m in RunMode.MODES:
 		cards.add_child(_mode_card(m))
 	v.add_child(cards)
 	var going := Game.campaign != null and not Game.campaign.is_over()
 	if going:
-		v.add_child(UiKit.label("The campaign you have now (%s) will be lost." % _campaign_line(Game.campaign), 15, Palette.BAD, true))
+		v.add_child(UiKit.label("The campaign you have now (%s) will be lost." % _campaign_line(Game.campaign), TextSize.BODY, Palette.BAD, true))
 	elif Game.campaign != null:
-		v.add_child(UiKit.label("The memorial of your last march will be cleared.", 15, Palette.TEXT_DIM, true))
+		v.add_child(UiKit.label("The memorial of your last march will be cleared.", TextSize.BODY, Palette.TEXT_DIM, true))
 	var row := UiKit.hbox(10)
-	var yes := UiKit.button("Start over" if going else "Begin", Palette.BAD if going else Palette.GOOD, 16)
+	var yes := UiKit.button("Start over" if going else "Begin", Palette.BAD if going else Palette.GOOD, TextSize.LEAD)
 	yes.pressed.connect(func() -> void: Game.start_new_game(_mode))
 	row.add_child(yes)
-	var no := UiKit.button("Back", Palette.BORDER, 16)
+	var no := UiKit.button("Back", Palette.BORDER, TextSize.LEAD)
 	no.pressed.connect(_close_overlay)
 	row.add_child(no)
 	v.add_child(row)
@@ -275,7 +275,7 @@ func _ask_new_game() -> void:
 func _mode_card(m: String) -> Button:
 	var chosen := m == _mode
 	var accent: Color = (Palette.BAD if m == RunMode.HARDCORE else Palette.GOOD) if chosen else Palette.BORDER
-	var b := UiKit.button("", accent, 15)
+	var b := UiKit.button("", accent, TextSize.BODY)
 	b.custom_minimum_size = CARD_SIZE
 	var inner := MarginContainer.new()
 	inner.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -285,10 +285,10 @@ func _mode_card(m: String) -> Button:
 	var v := UiKit.vbox(6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(v)
-	var name_label := UiKit.label(str(RunMode.BADGES[m]), 19, accent if chosen else Palette.TEXT)
+	var name_label := UiKit.label(str(RunMode.BADGES[m]), TextSize.SECTION, accent if chosen else Palette.TEXT)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(name_label)
-	var rules := UiKit.label(str(RunMode.RULES[m]), 13, Palette.TEXT if chosen else Palette.TEXT_DIM, true)
+	var rules := UiKit.label(str(RunMode.RULES[m]), TextSize.SMALL, Palette.TEXT if chosen else Palette.TEXT_DIM, true)
 	rules.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(rules)
 	b.add_child(inner)
@@ -312,7 +312,7 @@ func _open_overlay(title: String, title_col: Color) -> VBoxContainer:
 	center.add_child(p)
 	var v := UiKit.vbox(10)
 	p.add_child(v)
-	v.add_child(UiKit.label(title, 24, title_col))
+	v.add_child(UiKit.label(title, TextSize.OVERLAY, title_col))
 	return v
 
 

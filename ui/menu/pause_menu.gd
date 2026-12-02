@@ -41,7 +41,7 @@ func _ready() -> void:
 	center.add_child(p)
 	var v := UiKit.vbox(10)
 	p.add_child(v)
-	var title := UiKit.label("Paused" if pauses else "ASHEN MARCH", 24, Palette.EMBER)
+	var title := UiKit.label("Paused" if pauses else "ASHEN MARCH", TextSize.OVERLAY, Palette.EMBER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var go_on := _button(v, "Carry on", Palette.GOOD, resume)
@@ -54,13 +54,13 @@ func _ready() -> void:
 			Game.save()
 			get_tree().quit())
 	else:
-		v.add_child(UiKit.label("To leave the ruins, get out by a green light.", 13, Palette.TEXT_DIM, true))
+		v.add_child(UiKit.label("To leave the ruins, get out by a green light.", TextSize.SMALL, Palette.TEXT_DIM, true))
 	if is_inside_tree():
 		go_on.grab_focus.call_deferred()
 
 
 func _button(parent: Control, text: String, accent: Color, on_press: Callable) -> Button:
-	var b := UiKit.button(text, accent, 17)
+	var b := UiKit.button(text, accent, TextSize.SUBHEAD)
 	b.custom_minimum_size = Vector2(340, 46)
 	b.pressed.connect(on_press)
 	parent.add_child(b)

@@ -21,7 +21,7 @@ func _init(s: CampScreen) -> void:
 	camp = s.camp
 	add_theme_constant_override("separation", 12)
 	add_child(_heard())
-	add_child(UiKit.heading("How things stand", 20))
+	add_child(UiKit.heading("How things stand", TextSize.TITLE))
 	add_child(_host())
 	var church := _churches()
 	if church:
@@ -32,19 +32,19 @@ func _init(s: CampScreen) -> void:
 ## The news, by day, newest first: who told it, in their colour, and what they said.
 func _heard() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.heading("What the camp hears", 20))
+	v.add_child(UiKit.heading("What the camp hears", TextSize.TITLE))
 	if camp.chronicle.entries.is_empty():
-		v.add_child(UiKit.label("Nothing yet. News comes down the steps with the nights and the raids.", 13, Palette.TEXT_FAINT, true))
+		v.add_child(UiKit.label("Nothing yet. News comes down the steps with the nights and the raids.", TextSize.SMALL, Palette.TEXT_FAINT, true))
 	var day := -1
 	for e in camp.chronicle.entries:
 		if int(e.day) != day:
 			day = int(e.day)
-			v.add_child(UiKit.label("Day %d" % day, 12, Palette.TEXT_FAINT))
+			v.add_child(UiKit.label("Day %d" % day, TextSize.FINE, Palette.TEXT_FAINT))
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.trader(e.teller))
 		var h := UiKit.hbox(8)
 		row.add_child(h)
 		h.add_child(TraderFace.make(str(e.teller), 30))
-		var said := UiKit.label(Talk.rumour(e), 14, Palette.TEXT, true)
+		var said := UiKit.label(Talk.rumour(e), TextSize.COMPACT, Palette.TEXT, true)
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(said)
 		v.add_child(row)
@@ -56,10 +56,10 @@ func _heard() -> Control:
 func _host() -> Control:
 	var n := camp.world.notice
 	var v := UiKit.vbox(4)
-	v.add_child(UiKit.heading("The Duke's Host", 19))
+	v.add_child(UiKit.heading("The Duke's Host", TextSize.SECTION))
 	var stage := n.stage()
 	var col := Palette.TEXT_DIM if stage == "unknown" else (Palette.WARN if stage in ["armed", "watched"] else Palette.BAD)
-	v.add_child(UiKit.label(str(HOST_SAYS[stage]), 14, col, true))
+	v.add_child(UiKit.label(str(HOST_SAYS[stage]), TextSize.COMPACT, col, true))
 	var bar := ProgressBar.new()
 	bar.max_value = 100.0
 	bar.value = n.level
@@ -80,7 +80,7 @@ func _host() -> Control:
 	if n.captain_comes():
 		next.append("%s comes for you with his men" % (str(n.captain.name) if not n.captain.is_empty() else "a captain"))
 	if not next.is_empty():
-		v.add_child(UiKit.label("Next time: " + "; ".join(next) + ".", 12, Palette.TEXT_DIM, true))
+		v.add_child(UiKit.label("Next time: " + "; ".join(next) + ".", TextSize.FINE, Palette.TEXT_DIM, true))
 	return v
 
 
@@ -94,12 +94,12 @@ func _churches() -> Control:
 	if held.is_empty():
 		return null
 	var v := UiKit.vbox(4)
-	v.add_child(UiKit.heading("The churches", 19))
+	v.add_child(UiKit.heading("The churches", TextSize.SECTION))
 	for map_id in held:
 		var holder := camp.world.church_holder(map_id)
-		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(Standing.rival(holder))], 13, Palette.faction(holder), true))
+		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(Standing.rival(holder))], TextSize.SMALL, Palette.faction(holder), true))
 	for side in Standing.SIDES:
-		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, Standing.SAYS[camp.standing.band(side)]], 12, Palette.TEXT_DIM))
+		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, Standing.SAYS[camp.standing.band(side)]], TextSize.FINE, Palette.TEXT_DIM))
 	return v
 
 
@@ -107,8 +107,8 @@ func _churches() -> Control:
 ## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
 func _gangs() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.heading("The gangs", 19))
-	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", 12, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.heading("The gangs", TextSize.SECTION))
+	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", TextSize.FINE, Palette.TEXT_DIM, true))
 	var gangs := camp.world.gangs
 	for g in gangs.list:
 		var colour := GangStyles.colour(g.style)
@@ -116,19 +116,19 @@ func _gangs() -> Control:
 		var col := UiKit.vbox(3)
 		card.add_child(col)
 		var top := UiKit.hbox(8)
-		top.add_child(UiKit.label(Wording.sentence(g.called()), 16, colour.lightened(0.45)))
+		top.add_child(UiKit.label(Wording.sentence(g.called()), TextSize.LEAD, colour.lightened(0.45)))
 		top.add_child(UiKit.Pips.new(mini(5, 1 + int(g.renown / 6)), 5, colour.lightened(0.3)))
 		if g.holds_hall:
-			top.add_child(UiKit.label("hold the Reeve's Hall", 12, Palette.GOLD))
+			top.add_child(UiKit.label("hold the Reeve's Hall", TextSize.FINE, Palette.GOLD))
 		col.add_child(top)
 		var men := "Led by %s" % g.boss
 		if not g.lieutenants.is_empty():
 			men += "; %s" % ", ".join(g.lieutenants)
-		col.add_child(UiKit.label("%s. They come for %s." % [men, FactionDb.seeking(str(g.wants()[0]))], 12, Palette.TEXT_DIM, true))
+		col.add_child(UiKit.label("%s. They come for %s." % [men, FactionDb.seeking(str(g.wants()[0]))], TextSize.FINE, Palette.TEXT_DIM, true))
 		for gr in g.grudges:
 			if gr == "player":
-				col.add_child(UiKit.label("%s wants your blood." % g.boss, 12, Palette.BAD))
+				col.add_child(UiKit.label("%s wants your blood." % g.boss, TextSize.FINE, Palette.BAD))
 			elif gangs.by_who(gr):
-				col.add_child(UiKit.label("Feuding with %s." % gangs.by_who(gr).called(), 12, Palette.WARN))
+				col.add_child(UiKit.label("Feuding with %s." % gangs.by_who(gr).called(), TextSize.FINE, Palette.WARN))
 		v.add_child(card)
 	return v

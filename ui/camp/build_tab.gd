@@ -29,8 +29,8 @@ func _init(s: CampScreen) -> void:
 
 func _heading(title: String, sub: String) -> Control:
 	var v := UiKit.vbox(0)
-	v.add_child(UiKit.label(title, 19, Palette.EMBER))
-	v.add_child(UiKit.label(sub, 12, Palette.TEXT_FAINT, true))
+	v.add_child(UiKit.label(title, TextSize.SECTION, Palette.EMBER))
+	v.add_child(UiKit.label(sub, TextSize.FINE, Palette.TEXT_FAINT, true))
 	return v
 
 
@@ -49,27 +49,27 @@ func _work(id: String) -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	var top := UiKit.hbox(10)
-	top.add_child(UiKit.label(def.name, 17, Palette.TEXT))
+	top.add_child(UiKit.label(def.name, TextSize.SUBHEAD, Palette.TEXT))
 	top.add_child(UiKit.Pips.new(lvl, total, Palette.GOOD))
 	var trader := _trader_of(id)
 	if trader != "":
-		top.add_child(UiKit.label("%s trades at level %d" % [TraderDb.get_trader(trader).name, TradeBook.level(trader, camp)], 12, Palette.trader(trader)))
+		top.add_child(UiKit.label("%s trades at level %d" % [TraderDb.get_trader(trader).name, TradeBook.level(trader, camp)], TextSize.FINE, Palette.trader(trader)))
 	top.add_child(UiKit.spacer())
 	v.add_child(top)
 	for i in lvl:
-		v.add_child(UiKit.label("✓ " + def.levels[i].text, 13, Palette.GOOD, true))
+		v.add_child(UiKit.label("✓ " + def.levels[i].text, TextSize.SMALL, Palette.GOOD, true))
 	if next.is_empty():
 		return card
-	v.add_child(UiKit.label(("Next: " if lvl > 0 else "") + next.text, 13, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label(("Next: " if lvl > 0 else "") + next.text, TextSize.SMALL, Palette.TEXT_DIM, true))
 	var opens := _opens_at_market(id)
 	if opens != "":
-		v.add_child(UiKit.label(opens, 12, Palette.GOLD, true))
+		v.add_child(UiKit.label(opens, TextSize.FINE, Palette.GOLD, true))
 	var row := UiKit.hbox(10)
 	var works := camp.works
 	var needs := NeedsView.of_needs(next.need, camp.stash.count, next.get("tool", []), func(item_id: String) -> int: return works.handed(id, item_id))
 	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(needs)
-	var b := UiKit.button("Hand over (%d)" % giving if giving > 0 else "Nothing to hand over", Palette.GOOD if giving > 0 else Palette.BORDER, 13)
+	var b := UiKit.button("Hand over (%d)" % giving if giving > 0 else "Nothing to hand over", Palette.GOOD if giving > 0 else Palette.BORDER, TextSize.SMALL)
 	b.disabled = giving == 0
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(func() -> void:
@@ -102,10 +102,10 @@ func _recipe(r: Dictionary) -> Control:
 	h.add_child(ItemTile.new(Item.make(r.out, int(r.n))))
 	var v := UiKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UiKit.label(ItemDb.display_name(r.out) + (" ×%d" % int(r.n) if int(r.n) > 1 else ""), 15, Palette.TEXT))
+	v.add_child(UiKit.label(ItemDb.display_name(r.out) + (" ×%d" % int(r.n) if int(r.n) > 1 else ""), TextSize.BODY, Palette.TEXT))
 	v.add_child(NeedsView.of_needs(r.need, camp.stash.count, r.get("tool", [])))
 	if camp.works.level(r.module) < int(r.level):
-		v.add_child(UiKit.label(why, 12, Palette.COLD))
+		v.add_child(UiKit.label(why, TextSize.FINE, Palette.COLD))
 	h.add_child(v)
 	var b := UiKit.act("Make", why)
 	b.pressed.connect(func() -> void:
@@ -128,20 +128,20 @@ func _cart() -> Control:
 		var col := Palette.GOOD if built else (Palette.WARN if next else Palette.TEXT_FAINT)
 		var row := UiKit.hbox(8)
 		row.add_child(Icons.Glyph.new("check" if built else "wheel", col, 20))
-		row.add_child(UiKit.label("The %s" % str(Journey.CART_STAGES[i].name).to_lower(), 15, col))
+		row.add_child(UiKit.label("The %s" % str(Journey.CART_STAGES[i].name).to_lower(), TextSize.BODY, col))
 		var opens := MapDb.opened_by_cart(i).map(func(id: String) -> String: return str(MapDb.get_map(id).name))
 		if not opens.is_empty():
-			row.add_child(UiKit.label("opens " + ", ".join(opens), 13, Palette.GOLD if not built else Palette.TEXT_DIM))
+			row.add_child(UiKit.label("opens " + ", ".join(opens), TextSize.SMALL, Palette.GOLD if not built else Palette.TEXT_DIM))
 		v.add_child(row)
 	var stage := camp.journey.next_stage()
 	if stage.is_empty():
-		v.add_child(UiKit.label("The cart is built.", 14, Palette.GOOD))
+		v.add_child(UiKit.label("The cart is built.", TextSize.COMPACT, Palette.GOOD))
 		return p
 	var build := UiKit.hbox(10)
 	var needs := NeedsView.of_needs(stage.need, camp.stash.count)
 	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	build.add_child(needs)
-	var b := UiKit.act("Build the %s" % str(stage.name).to_lower(), camp.journey.why_not_build(camp), Palette.GOOD, 14)
+	var b := UiKit.act("Build the %s" % str(stage.name).to_lower(), camp.journey.why_not_build(camp), Palette.GOOD, TextSize.COMPACT)
 	b.pressed.connect(func() -> void:
 		if camp.journey.build_next(camp):
 			screen.toast("The cart's %s is built." % str(stage.name).to_lower(), Palette.GOOD)

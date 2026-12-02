@@ -62,7 +62,7 @@ func _ready() -> void:
 	_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(_page)
-	_toast = UiKit.label("", 15, Palette.TEXT_DIM)
+	_toast = UiKit.label("", TextSize.BODY, Palette.TEXT_DIM)
 	root.add_child(_toast)
 	refresh()
 	Net.changed.connect(func() -> void:
@@ -130,8 +130,8 @@ func toast(text: String, col := Palette.TEXT_DIM) -> void:
 
 func _build_bar() -> void:
 	UiKit.clear(_bar)
-	_bar.add_child(UiKit.title("ASHEN MARCH", 20))
-	var badge := UiKit.label(str(RunMode.BADGES[camp.mode]), 14, Palette.BAD if camp.mode == RunMode.HARDCORE else Palette.TEXT_DIM)
+	_bar.add_child(UiKit.title("ASHEN MARCH", TextSize.TITLE))
+	var badge := UiKit.label(str(RunMode.BADGES[camp.mode]), TextSize.COMPACT, Palette.BAD if camp.mode == RunMode.HARDCORE else Palette.TEXT_DIM)
 	badge.tooltip_text = str(RunMode.RULES[camp.mode])
 	badge.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bar.add_child(badge)
@@ -149,12 +149,12 @@ func _build_bar() -> void:
 	_bar.add_child(UiKit.spacer())
 	if Net.is_on():
 		_party_bar()
-	var wait := UiKit.button("Wait a day", Palette.TEXT_DIM, 13)
+	var wait := UiKit.button("Wait a day", Palette.TEXT_DIM, TextSize.SMALL)
 	wait.tooltip_text = "Stay in the cellar. Everyone still eats."
 	wait.pressed.connect(func() -> void:
 		show_report("The day passes in the cellar", Game.wait_a_day(), Palette.TEXT))
 	_bar.add_child(wait)
-	var menu := UiKit.button("Menu", Palette.TEXT_DIM, 13)
+	var menu := UiKit.button("Menu", Palette.TEXT_DIM, TextSize.SMALL)
 	menu.tooltip_text = "The main menu: settings, a new game, quitting. The campaign is saved."
 	menu.pressed.connect(Game.to_menu)
 	_bar.add_child(menu)
@@ -168,11 +168,11 @@ func _party_bar() -> void:
 	var text := ("Hosting · " if Net.hosting() else "Party · ") + (" · ".join(names) if not names.is_empty() else Net.note)
 	if Net.hosting() and Net.lobby.guest_names().is_empty():
 		text = "Hosting · waiting for the others (%s)" % Net.note.trim_suffix(".").to_lower()
-	var l := UiKit.label(text, 14, Palette.COLD)
+	var l := UiKit.label(text, TextSize.COMPACT, Palette.COLD)
 	l.tooltip_text = "Co-op: your party goes up together. The host's days, quests and factions move on; each keeps their own kit."
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bar.add_child(l)
-	var leave := UiKit.button("Leave the party", Palette.TEXT_DIM, 13)
+	var leave := UiKit.button("Leave the party", Palette.TEXT_DIM, TextSize.SMALL)
 	leave.pressed.connect(func() -> void:
 		Net.leave()
 		refresh())
@@ -198,7 +198,7 @@ func _stat(icon: String, text: String, col: Color, tip := "") -> void:
 	h.tooltip_text = tip
 	h.mouse_filter = Control.MOUSE_FILTER_STOP if tip != "" else Control.MOUSE_FILTER_IGNORE
 	h.add_child(Icons.Glyph.new(icon, col, 18))
-	h.add_child(UiKit.label(text, 15, col))
+	h.add_child(UiKit.label(text, TextSize.BODY, col))
 	_bar.add_child(h)
 
 
@@ -224,7 +224,7 @@ func _build_tabs() -> void:
 			accent = Palette.GOOD
 		if t[0] == "you" and camp.progress.points_free() > 0 and tab != "you":
 			accent = Palette.GOOD
-		var b := UiKit.button("", accent, 15)
+		var b := UiKit.button("", accent, TextSize.BODY)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 44
 		var id: String = t[0]
@@ -235,7 +235,7 @@ func _build_tabs() -> void:
 		var pic := CampPictures.Picture.new(str(t[2]), 22)
 		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		inner.add_child(pic)
-		var name_label := UiKit.label(label, 13, Palette.TEXT if tab == id else Palette.TEXT_DIM)
+		var name_label := UiKit.label(label, TextSize.SMALL, Palette.TEXT if tab == id else Palette.TEXT_DIM)
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(name_label)
 		b.add_child(inner)
@@ -263,12 +263,12 @@ func _open_overlay(title: String, title_col: Color) -> VBoxContainer:
 	center.add_child(p)
 	var v := UiKit.vbox(8)
 	p.add_child(v)
-	v.add_child(UiKit.label(title, 24, title_col))
+	v.add_child(UiKit.label(title, TextSize.OVERLAY, title_col))
 	return v
 
 
 func _close_button(v: VBoxContainer, text := "Carry on") -> void:
-	var b := UiKit.button(text, Palette.EMBER, 16)
+	var b := UiKit.button(text, Palette.EMBER, TextSize.LEAD)
 	b.pressed.connect(func() -> void:
 		_overlay.queue_free()
 		_overlay = null
@@ -292,17 +292,17 @@ func show_summary(s: Dictionary) -> void:
 	v.add_child(facts)
 	for line in s.lines:
 		var col := Palette.GOLD if str(line).contains(" of ") or str(line).contains("done") else Palette.TEXT
-		v.add_child(UiKit.label(str(line), 15, col, true))
-	v.add_child(UiKit.heading("The night", 18))
+		v.add_child(UiKit.label(str(line), TextSize.BODY, col, true))
+	v.add_child(UiKit.heading("The night", TextSize.HEADING))
 	for line in s.morning:
-		v.add_child(UiKit.label(str(line), 14, Palette.TEXT_DIM, true))
+		v.add_child(UiKit.label(str(line), TextSize.COMPACT, Palette.TEXT_DIM, true))
 	_close_button(v)
 
 
 func show_report(title: String, lines: Array, col: Color) -> void:
 	var v := _open_overlay(title, col)
 	for line in lines:
-		v.add_child(UiKit.label(str(line), 15, Palette.TEXT_DIM, true))
+		v.add_child(UiKit.label(str(line), TextSize.BODY, Palette.TEXT_DIM, true))
 	_close_button(v)
 
 
@@ -312,7 +312,7 @@ func show_intro() -> void:
 			"Under the alehouse, Maud and a handful of villagers were hiding in the cellar. You had a sword and they had nothing. So you stayed.",
 			"Go up into the ruins. Bring back food for the larder, timber and iron for a cart, and keep what physic you find to bind your own wounds. When there is enough to feed everyone on a long road, you can lead them south to safer lands.",
 			"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it."]:
-		v.add_child(UiKit.label(line, 15, Palette.TEXT, true))
+		v.add_child(UiKit.label(line, TextSize.BODY, Palette.TEXT, true))
 	camp.flags.intro_seen = true
 	Game.save()
 	_close_button(v, "Begin")
@@ -321,7 +321,7 @@ func show_intro() -> void:
 func _fact(icon: String, text: String, col: Color) -> Control:
 	var h := UiKit.hbox(5)
 	h.add_child(Icons.Glyph.new(icon, col, 20))
-	h.add_child(UiKit.label(text, 16, col))
+	h.add_child(UiKit.label(text, TextSize.LEAD, col))
 	return h
 
 
@@ -428,22 +428,22 @@ func talk_quest(q: Dictionary) -> void:
 		return
 	var after := UiKit.vbox(8)
 	if state == "locked":
-		after.add_child(UiKit.label(camp.quests.lock_reason(q, camp), 14, Palette.COLD, true))
+		after.add_child(UiKit.label(camp.quests.lock_reason(q, camp), TextSize.COMPACT, Palette.COLD, true))
 	else:
 		after.add_child(QuestsTab.objectives(q, camp))
 		if q.has("teaches"):
-			after.add_child(UiKit.label(str(q.teaches), 13, Palette.COLD, true))
+			after.add_child(UiKit.label(str(q.teaches), TextSize.SMALL, Palette.COLD, true))
 	var begun := state == "active" and camp.quests.objective_progress(q, 0, camp).x > 0
 	var said: Array = PeopleDb.person(q.by).greet.ready if state == "ready" else Talk.quest(q, "nudge" if begun else "offer")
 	var c := talk(q.by, said, after)
 	var row := UiKit.hbox(10)
 	if state == "ready":
-		var claim := UiKit.act("Claim", "", Palette.GOLD, 15)
+		var claim := UiKit.act("Claim", "", Palette.GOLD, TextSize.BODY)
 		claim.pressed.connect(func() -> void:
 			c.close()
 			claim_quest(str(q.id)))
 		row.add_child(claim)
-	var leave := UiKit.button("I'll see to it" if state == "active" else "Leave it", Palette.BORDER, 14)
+	var leave := UiKit.button("I'll see to it" if state == "active" else "Leave it", Palette.BORDER, TextSize.COMPACT)
 	leave.pressed.connect(c.close)
 	row.add_child(leave)
 	after.add_child(row)

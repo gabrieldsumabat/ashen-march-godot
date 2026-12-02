@@ -17,7 +17,7 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
 | `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn; `Stroke`, how a blow falls, follows through and is brought back |
 | `game/raid/` | The raid scene (`RaidScene`, its parts in `scene/`: building, exits, searching, captives, interaction, kit, soundscape, ending, debug options), the bridge to the director (`WarbandBridge`, its parts in `bridge/`: orders, fights, alarms, deaths, chatter), `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
-| `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
+| `ui/` | The palette (`Palette`, every colour) and the text sizes (`TextSize`, every size of text by what it is for), kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
 | `tests/` | One folder per system, mirroring `systems/` |
 

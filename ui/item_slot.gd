@@ -53,7 +53,7 @@ func _draw_empty() -> void:
 		draw_texture_rect(shape, Rect2(middle - Vector2.ONE * across * 0.5, Vector2.ONE * across), false, Color(Palette.TEXT_FAINT, 0.5))
 	else:
 		Icons.draw(self, str(MARK.get(slot, "dot")), middle, across * 0.8, Color(Palette.TEXT_FAINT, 0.6))
-	draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 7), slot.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.TEXT_FAINT)
+	draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 7), slot.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.FINE, Palette.TEXT_FAINT)
 
 
 func _draw() -> void:

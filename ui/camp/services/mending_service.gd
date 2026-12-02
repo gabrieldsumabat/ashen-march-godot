@@ -5,14 +5,14 @@ extends TraderService
 
 func _init(s: CampScreen) -> void:
 	super(s)
-	add_child(UiKit.label("Mending", 17, Palette.trader("osric")))
+	add_child(UiKit.label("Mending", TextSize.SUBHEAD, Palette.trader("osric")))
 	var bench: String = CampWorks.MODULES.bench.name
 	if camp.works.level("bench") < Mending.BENCH_LEVEL:
-		add_child(UiKit.label("Build %s in the cellar and he will mend your armour, for materials." % bench, 12, Palette.WARN, true))
+		add_child(UiKit.label("Build %s in the cellar and he will mend your armour, for materials." % bench, TextSize.FINE, Palette.WARN, true))
 		return
 	var worn := Mending.worn(camp)
 	if worn.is_empty():
-		add_child(UiKit.label("Your armour is sound.", 12, Palette.TEXT_DIM))
+		add_child(UiKit.label("Your armour is sound.", TextSize.FINE, Palette.TEXT_DIM))
 		return
 	for it in worn:
 		add_child(_mend_row(it))
@@ -27,11 +27,11 @@ func _mend_row(it: Item) -> Control:
 	var v := UiKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := UiKit.hbox(8)
-	name_row.add_child(UiKit.label(it.display_name(), 15, Palette.TEXT))
-	name_row.add_child(UiKit.label("%d%%" % roundi(it.condition * 100.0), 12, Palette.meter(it.condition)))
+	name_row.add_child(UiKit.label(it.display_name(), TextSize.BODY, Palette.TEXT))
+	name_row.add_child(UiKit.label("%d%%" % roundi(it.condition * 100.0), TextSize.FINE, Palette.meter(it.condition)))
 	v.add_child(name_row)
 	var cost := UiKit.hbox(6)
-	cost.add_child(UiKit.label("for", 12, Palette.TEXT_DIM))
+	cost.add_child(UiKit.label("for", TextSize.FINE, Palette.TEXT_DIM))
 	cost.add_child(NeedsView.of_needs(Mending.cost(it), camp.stash.count))
 	v.add_child(cost)
 	h.add_child(v)
