@@ -182,7 +182,7 @@ func _spawn_wave() -> void:
 				r.display_name = "Black Tom"
 				r.boss_voice = true
 				r.max_health *= 1.7
-				r.grow_body()
+				r.grow_body(true)
 				r.harden("boss")
 		var at := fight_at + Vector3(cos(a), 0, sin(a)) * d
 		r.global_position = ground(at.x, at.z) + Vector3(0, 0.1, 0)

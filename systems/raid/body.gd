@@ -18,6 +18,7 @@ const LEG_SLOW := 0.25         # each bad leg takes this much off the pace
 const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
 const ARM_WEAK := 0.15         # each bad arm takes this much off a blow and adds it to its recovery
 const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a bad left arm
+const BOSS_HEAD := 2.0         # a boss's head holds at least this many of a man's
 
 var hp := {}
 var max_hp := {}
@@ -177,6 +178,20 @@ func guard_delay() -> float:
 ## The scale of body a man of this much health gets: his chest holds what his health is.
 static func scale_for(health: float) -> float:
 	return health / float(BASE.chest)
+
+
+## A boss's body: a head at least twice a man's, and the other six parts together holding his
+## health.
+static func for_boss(health: float) -> Body:
+	var rest := 0.0
+	for p in PARTS:
+		if p != "head":
+			rest += float(BASE[p])
+	var scale := health / rest
+	var b := Body.new(scale)
+	b.max_hp.head = maxf(BASE.head * BOSS_HEAD, BASE.head * scale)
+	b.hp.head = b.max_hp.head
+	return b
 
 
 func in_pain() -> bool:

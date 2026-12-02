@@ -237,3 +237,16 @@ func when_a_man_has_more_health_then_his_body_is_bigger_and_his_chest_holds_it()
 	expect_near(levy.max_hp.chest, 35.0, 0.01)
 	expect_near(knight.max_hp.chest, 380.0, 0.01)
 	expect(knight.max_hp.head > levy.max_hp.head * 10.0)
+
+
+func when_a_boss_is_made_then_his_other_six_parts_hold_his_health_and_his_head_twice_a_mans() -> void:
+	var b := Body.for_boss(240.0)
+	expect_near(b.total_max() - float(b.max_hp.head), 240.0, 0.01)
+	expect_near(b.max_hp.head, 70.0, 0.01)
+	expect_near(b.hp.head, 70.0, 0.01, "he starts whole")
+
+
+func when_a_boss_is_very_tough_then_his_head_grows_with_the_rest() -> void:
+	var b := Body.for_boss(1000.0)
+	expect(float(b.max_hp.head) > 70.0)
+	expect_near(b.max_hp.head / b.max_hp.chest, Body.BASE.head / Body.BASE.chest, 0.001)

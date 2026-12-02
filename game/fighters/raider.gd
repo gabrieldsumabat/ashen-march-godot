@@ -638,12 +638,12 @@ func _ready() -> void:
 
 
 ## His body, as yours (Body): seven parts as tough as his health (Body.scale_for), under the armour
-## his kit puts on his head, body and legs. Called again when his health is changed (Muster). A
-## puppet has none: his mind's body is on the host's machine.
-func grow_body() -> void:
+## his kit puts on his head, body and legs; a boss's is built otherwise (Body.for_boss). Called again
+## when his health is changed (Muster). A puppet has none: his mind's body is on the host's machine.
+func grow_body(boss := false) -> void:
 	if puppet:
 		return
-	body = Body.new(Body.scale_for(max_health))
+	body = Body.for_boss(max_health) if boss else Body.new(Body.scale_for(max_health))
 	worn = {}
 	for slot in ["head", "body", "legs"]:
 		if kit.has(slot):
