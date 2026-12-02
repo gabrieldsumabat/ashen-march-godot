@@ -203,3 +203,37 @@ func when_one_arm_is_broken_then_only_that_side_is_bad() -> void:
 	b.hp.right_arm = 0.0
 	expect(b.arm_bad("right"), "a ruined arm is as bad as a broken one")
 	expect_eq(b.arms_bad(), 2)
+
+
+func when_a_leg_is_broken_then_the_pace_drops_and_both_legs_stop_at_four_tenths() -> void:
+	var b := Body.new()
+	expect_near(b.pace_mult(), 1.0, 0.001)
+	b.broken.left_leg = true
+	expect_near(b.pace_mult(), 0.75, 0.001)
+	b.hp.right_leg = 0.0
+	expect_near(b.pace_mult(), 0.5, 0.001)
+	b.numb = 10.0
+	expect_near(b.pace_mult(), 1.0, 0.001, "numbed, the legs carry on")
+
+
+func when_the_right_arm_is_bad_then_blows_come_slower_and_weaker() -> void:
+	var b := Body.new()
+	b.broken.right_arm = true
+	expect_near(b.swing_slow(), 1.2, 0.001)
+	expect_near(b.harm_mult(), 0.85, 0.001)
+	expect_near(b.guard_delay(), 0.0, 0.001, "the left arm still guards at once")
+
+
+func when_the_left_arm_is_bad_then_the_guard_comes_up_late_but_blows_keep_their_pace() -> void:
+	var b := Body.new()
+	b.hp.left_arm = 0.0
+	expect_near(b.guard_delay(), Body.LEFT_ARM_GUARD, 0.001)
+	expect_near(b.swing_slow(), 1.0, 0.001)
+
+
+func when_a_man_has_more_health_then_his_body_is_bigger_and_his_chest_holds_it() -> void:
+	var levy := Body.new(Body.scale_for(35.0))
+	var knight := Body.new(Body.scale_for(380.0))
+	expect_near(levy.max_hp.chest, 35.0, 0.01)
+	expect_near(knight.max_hp.chest, 380.0, 0.01)
+	expect(knight.max_hp.head > levy.max_hp.head * 10.0)

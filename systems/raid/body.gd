@@ -14,6 +14,10 @@ const LIGHT_BLEED_PER_SECOND := 0.3
 const HEAVY_BLEED_PER_SECOND := 1.05
 const MAX_LIGHT_BLEEDS := 2
 const SURGERY_KEEPS := 0.85
+const LEG_SLOW := 0.25         # each bad leg takes this much off the pace
+const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
+const ARM_WEAK := 0.15         # each bad arm takes this much off a blow and adds it to its recovery
+const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a bad left arm
 
 var hp := {}
 var max_hp := {}
@@ -148,6 +152,31 @@ func legs_bad() -> int:
 	if numbed():
 		return 0
 	return int(broken.left_leg or ruined("left_leg")) + int(broken.right_leg or ruined("right_leg"))
+
+
+## The share of the pace bad legs leave: never less than 0.4.
+func pace_mult() -> float:
+	return maxf(0.4, 1.0 - LEG_SLOW * legs_bad())
+
+
+## How many times longer a blow takes: slower on a bad right arm.
+func swing_slow() -> float:
+	return 1.0 + ARM_SLOW if arm_bad("right") else 1.0
+
+
+## The share of a blow's harm the arms still put into it.
+func harm_mult() -> float:
+	return 1.0 - ARM_WEAK * arms_bad()
+
+
+## Seconds longer the guard takes to come up: a bad left arm.
+func guard_delay() -> float:
+	return LEFT_ARM_GUARD if arm_bad("left") else 0.0
+
+
+## The scale of body a man of this much health gets: his chest holds what his health is.
+static func scale_for(health: float) -> float:
+	return health / float(BASE.chest)
 
 
 func in_pain() -> bool:

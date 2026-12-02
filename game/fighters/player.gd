@@ -23,7 +23,6 @@ const SPRINT := 6.0      # (head-bob scale only)
 const EYE := 1.62
 const GIRTH := 0.34      # metres from the middle of you to your side: as near as your eye comes to a wall
 const MOUSE_SENS := 0.0022
-const LEG_SLOW := 0.25   # each broken or ruined leg takes this much off your pace
 const STUNNED_FEET := 0.1     # how much of your pace is your own while you find your feet
 const DODGE_DIST := 1.8   # metres: clear of a blow, not a leap
 const DODGE_TIME := 0.3
@@ -41,9 +40,6 @@ const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs
 const WINDED_SWING := 1.3   # out of breath, a blow and its recovery take this much longer
 
 # your blows
-const ARM_SLOW := 0.2    # a broken or ruined right arm makes your blows this much slower
-const ARM_WEAK := 0.15   # each bad arm takes this much off a blow and adds it to your recovery
-const LEFT_ARM_GUARD := 0.15   # seconds longer your guard takes to come up on a bad left arm
 ## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
 ## pace by its own numbers (the browser version's, in ItemDb).
 const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword",
@@ -515,7 +511,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
 		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
 		# the wrist turns over out of sight in a short follow-through; the weapon's weight tells in how long it takes to bring back
-		"follow": FOLLOW * speed, "recover": (float(entry.recover) * RECOVER_WEIGHT * (1.0 + ARM_WEAK * int(blow.arms)) + 0.05 * float(wdef.get("weight", 1.0))) * speed,
+		"follow": FOLLOW * speed, "recover": (float(entry.recover) * RECOVER_WEIGHT * (1.0 + Body.ARM_WEAK * int(blow.arms)) + 0.05 * float(wdef.get("weight", 1.0))) * speed,
 	}
 	hits_this_swing = 0
 	pose_from = placed
@@ -528,9 +524,9 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 ## lights, the weapon family's skill.
 func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	var arms := body.arms_bad() if body else 0
-	if body and body.arm_bad("right"):
-		speed *= 1.0 + ARM_SLOW   # as the browser version: a ruined right arm strikes a fifth slower
-	var dmg := float(entry.dmg) * (1.0 - ARM_WEAK * arms)
+	if body:
+		speed *= body.swing_slow()   # as the browser version: a ruined right arm strikes a fifth slower
+	var dmg := float(entry.dmg) * (body.harm_mult() if body else 1.0)
 	var blow_type := str(wdef.get("type", "cut"))
 	var pen := 0.0
 	if weapon_item and RIG_REF.has(weapon_id):
@@ -838,7 +834,7 @@ func _physics_process(dt: float) -> void:
 		var wants_guard := held and phase == Phase.READY and stagger_t <= 0.0
 		_guard_held = _guard_held + dt if wants_guard else 0.0
 		# a bad left arm: the guard takes a moment longer to come up (the browser version's)
-		raise_guard(wants_guard and _guard_held >= (LEFT_ARM_GUARD if body and body.arm_bad("left") else 0.0))
+		raise_guard(wants_guard and _guard_held >= (body.guard_delay() if body else 0.0))
 	_move(dt)
 	_swing(dt)
 	_camera_feel(dt)
@@ -972,7 +968,7 @@ func _pace(felt_kg: float, dt: float) -> float:
 	if busy:
 		speed *= 0.5
 	if body:
-		speed *= maxf(0.4, 1.0 - LEG_SLOW * body.legs_bad())
+		speed *= body.pace_mult()
 	var backwards := _wish_dir().dot(Vector3(facing().x, 0, facing().z).normalized()) < -0.3
 	speed *= GuardRules.footwork(_swing_kind(), weapon_kg(), backwards)
 	if guard_up:

@@ -221,8 +221,6 @@ var _next_blow := {}           # the blow he means to strike next: {"anim", "hea
 var hold_left := 0.0
 var hitstop_until := 0.0
 var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
-var leg_hurt_t := 0.0          # limping
-var arm_hurt_t := 0.0          # slower swings
 var _rising := false
 
 # the director's orders: in a raid it moves a party until one of them notices you (engaged =
@@ -623,9 +621,13 @@ static func _open_near(p: Vector2) -> Vector2:
 
 
 func _ready() -> void:
+	if kit.is_empty() and not puppet and UnitKits.has(kind):
+		kit = UnitKits.roll(kind, Dice.new(randi()))   # every man wears something, whatever made him
 	_read_kind()
 	pace = randf_range(0.9, 1.1) * float(T.pace)
 	fighter_ready()
+	grow_body()
+	wounded.connect(_on_wounded)
 	_take_forged_moves()
 	_build_body(float(T.get("scale", 1.0)))
 	_arm(_weapon_model())
@@ -633,6 +635,28 @@ func _ready() -> void:
 	idle_anim = T.idle
 	_play(idle_anim, 0.0)
 	loco_anim = idle_anim
+
+
+## His body, as yours (Body): seven parts as tough as his health (Body.scale_for), under the armour
+## his kit puts on his head, body and legs. Called again when his health is changed (Muster). A
+## puppet has none: his mind's body is on the host's machine.
+func grow_body() -> void:
+	if puppet:
+		return
+	body = Body.new(Body.scale_for(max_health))
+	worn = {}
+	for slot in ["head", "body", "legs"]:
+		if kit.has(slot):
+			worn[slot] = kit[slot]
+	sync_health()
+
+
+## A wound that changes how he fights.
+func _on_wounded(part: String, what: String) -> void:
+	if part.ends_with("_leg") and what in ["broken", "ruined"]:
+		say("Limping")
+	elif part.ends_with("_arm") and what in ["broken", "ruined"]:
+		say("His arm hangs")
 
 
 ## His numbers: his kind's (TYPES, FactionDb.UNITS), then what his kit makes of them: its weight, the
@@ -903,18 +927,11 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	if state == "down":
 		voice("pain" if heavy else "oof")   # struck where he lies: he stays down
 		return
-	# wounds that change the fight (Ashen March): a cut leg limps, a cut arm swings slower
-	if zone == "leg":
-		leg_hurt_t = 5.0
-	elif zone == "arm":
-		arm_hurt_t = 5.0
 	if resists_stagger(last_hit_power):
 		voice("oof")
 		say("Unflinching")   # he takes the wound but the blow keeps coming
 		return
 	voice("pain" if heavy else "oof")
-	if zone == "leg":
-		say("Limping")
 	# morale: badly hurt fodder may break and run
 	if T.pool == "fodder" and health < max_health * 0.2 and randf() < 0.2:
 		flee()
@@ -1107,8 +1124,6 @@ func _live(dt: float) -> void:
 		_puppet_step(dt)
 		return
 	tick_fighter(dt)
-	leg_hurt_t = maxf(0.0, leg_hurt_t - dt)
-	arm_hurt_t = maxf(0.0, arm_hurt_t - dt)
 	backoff_t = maxf(0.0, backoff_t - dt)
 	state_t += dt
 	if dead:
@@ -1363,7 +1378,7 @@ func _resolve_blow() -> void:
 			zone = "head" if roll < 0.35 else ("chest" if roll < 0.8 else "arm")
 		else:
 			zone = "chest" if roll < 0.45 else ("stomach" if roll < 0.75 else ("arm" if roll < 0.9 else "leg"))
-		var blow := Blow.new(self, dmg_heavy if atk_heavy else dmg_light, zone)
+		var blow := Blow.new(self, (dmg_heavy if atk_heavy else dmg_light) * (body.harm_mult() if body else 1.0), zone)
 		blow.heavy = atk_heavy or T.pool == "elite"
 		blow.crushing = atk_heavy
 		blow.kind = BlowRules.kind_of(weapon_def)
@@ -1409,7 +1424,7 @@ func _blow_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	if told_wide and now() >= hitstop_until and u < s_end:
 		return _told_pace(mv, u, raise_end, dt)
 	if u < raise_end:
-		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * float(T.atk_pace) * (0.8 if arm_hurt_t > 0.0 else 1.0)
+		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * _swing_pace()
 		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
 		sp = base * lerpf(1.0, 0.4 if atk_heavy else 0.6, smoothstep(0.65, 1.0, r))
 	elif hold_left > 0.0:
@@ -1442,9 +1457,9 @@ func _told_pace(mv: Dictionary, u: float, raise_end: float, dt: float) -> float:
 	return SwingTell.fall_pace(lands - top)
 
 
-## How fast he swings: his kind's pace, slower on a hurt arm.
+## How fast he swings: his kind's pace, slower on a bad right arm (Body.swing_slow).
 func _swing_pace() -> float:
-	return float(T.atk_pace) * (0.8 if arm_hurt_t > 0.0 else 1.0)
+	return float(T.atk_pace) / (body.swing_slow() if body else 1.0)
 
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps it
@@ -1480,7 +1495,7 @@ func _read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 		read_swing = float(coming.id)
 		if now() >= no_block_until and randf() < GuardRules.block_chance(skill, _hurt(), shield_model != null):
 			var lead := float(coming.left)
-			block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05)
+			block_at = now() + (max(0.0, lead - randf_range(0.03, 0.15)) if randf() < GuardRules.parry_odds(parry_skill, shield_def()) else 0.05) + (body.guard_delay() if body else 0.0)
 		elif randf() < GuardRules.step_back_chance(skill, _hurt()):
 			_step_back(fwd)
 	if T.shoves and p.guard_up and now() - p.guard_since > 0.9 and dist < 1.8 and not shoved_guard:
@@ -1545,7 +1560,7 @@ func _role_move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded
 		move = -fwd * 0.7
 		if not _open_at(Vector2(global_position.x - fwd.x * 1.2, global_position.z - fwd.z * 1.2)):
 			move = right * circle_dir * 0.6   # a wall at his back: round the side instead
-	move *= pace * (0.55 if leg_hurt_t > 0.0 else 1.0)
+	move *= pace * (body.pace_mult() if body else 1.0)
 	for f in get_tree().get_nodes_in_group("fighters"):
 		if f != self and f != target and not f.dead:
 			var away: Vector3 = global_position - f.global_position

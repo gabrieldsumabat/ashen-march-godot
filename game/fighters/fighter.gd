@@ -5,7 +5,8 @@ extends CharacterBody3D
 ## in the last 0.2 s parries and staggers the attacker, a parry earns a quicker, harder riposte,
 ## blocking costs breath and an empty bar breaks the guard, blows land on body zones with their own
 ## multipliers. A fighter
-## with a Body (the player) takes blows on its seven parts instead: they bleed, break and ruin.
+## with a Body (the player and every enemy) takes blows on its seven parts instead, through what is
+## worn on each: they bleed, break and ruin.
 
 signal event(text: String)
 var met_by := ""   # the model of the weapon that last reached him (Sword.kind)
@@ -226,21 +227,26 @@ func _beaten_down(blow: Blow) -> String:
 
 
 ## A blow that lands: harder from behind, through whatever armour he wears (BlowRules), or skating
-## off it; a heavy that lands knocks the wind out of him.
+## off it; a heavy that lands knocks the wind out of him. A body takes it on one part, through what
+## is worn there; without one, his simple armour takes its share.
 func _struck(blow: Blow, front: bool) -> String:
 	var mult := 1.0 if body else float(ZONE_MULT.get(blow.zone, 1.0))
 	if not front:
 		mult *= 1.5   # caught from behind with no guard up
 		say("From behind")
-	var soft := blow.zone == "head" and not helmed
-	if armor != "none" and not soft:
+	var part := body_part(blow.zone, blow.from) if body else ""
+	var glances := false
+	if body:
+		glances = BlowRules.glances_worn(_armour_stops(part, blow.kind, blow.pen), blow.heavy, blow.kind)
+	elif armor != "none" and not (blow.zone == "head" and not helmed):
 		mult *= BlowRules.through(armor, blow.heavy, blow.kind, blow.pen)
-		if BlowRules.glances(armor, blow.heavy, blow.kind):
-			# the edge skates off plate: almost nothing gets through, and the blade bounces
-			_take(blow.damage * mult, blow.zone, blow.from, true, blow.kind, blow.pen)
-			say("Glances off armour")
-			return "glance"
-	_take(blow.damage * mult, blow.zone, blow.from, false, blow.kind, blow.pen)
+		glances = BlowRules.glances(armor, blow.heavy, blow.kind)
+	if glances:
+		# the edge skates off: almost nothing gets through, and the blade bounces
+		_take(blow.damage * mult, blow.zone, blow.from, true, blow.kind, blow.pen, part)
+		say("Glances off armour")
+		return "glance"
+	_take(blow.damage * mult, blow.zone, blow.from, false, blow.kind, blow.pen, part)
 	if not dead:
 		on_hurt(blow.heavy, blow.zone)
 		if blow.crushing:
@@ -259,9 +265,11 @@ func _broken_by(from: Fighter) -> void:
 	on_stumble(BROKEN_STAGGER, away.normalized() * GuardRules.push(from.weapon_weight(), 1.0, true) * BROKEN_PUSH)
 
 
-func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut", pen := 0.0) -> void:
+## part: which of a body's parts it lands on, if already known.
+func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut", pen := 0.0, part := "") -> void:
 	if body:
-		var part := body_part(zone, from)
+		if part == "":
+			part = body_part(zone, from)
 		amount = _through_armour(part, amount, kind, quiet, pen)
 		for what in body.wound(part, amount, kind, _dice):
 			wounded.emit(part, what)
@@ -282,18 +290,31 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "
 ## that kind of blow, less as it wears; mail on the arms only if the coat has sleeves. Each blow
 ## wears it.
 func _through_armour(part: String, amount: float, kind: String, quiet: bool, pen := 0.0) -> float:
-	var slot := "head" if part == "head" else ("legs" if part.ends_with("_leg") else "body")
-	var it: Item = worn.get(slot)
+	var it := _worn_on(part)
 	if it == null:
 		return amount
-	var d := it.def()
-	if not d.has("prot") or (part.ends_with("_arm") and not d.get("arms", false)):
-		return amount
-	var prot := BlowRules.stops(float(d.prot.get(kind, 0.0)), pen) * Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
+	var prot := _armour_stops(part, kind, pen)
 	it.condition = maxf(0.0, it.condition - amount * 0.0022 * (0.6 if kind == "blunt" else 1.0))
 	if prot > 0.6 and not quiet:
-		say("It glances off the helm" if slot == "head" else "The armour turns it")
+		say("It glances off the helm" if part == "head" else "The armour turns it")
 	return amount * (1.0 - prot)
+
+
+## The armour Item that covers a part, or null: mail on the arms only if the coat has sleeves.
+func _worn_on(part: String) -> Item:
+	var slot := "head" if part == "head" else ("legs" if part.ends_with("_leg") else "body")
+	var it: Item = worn.get(slot)
+	if it == null or not it.def().has("prot") or (part.ends_with("_arm") and not it.def().get("arms", false)):
+		return null
+	return it
+
+
+## The share of a blow of this kind the armour on a part stops, as worn as it is.
+func _armour_stops(part: String, kind: String, pen := 0.0) -> float:
+	var it := _worn_on(part)
+	if it == null:
+		return 0.0
+	return BlowRules.stops(float(it.def().prot.get(kind, 0.0)), pen) * Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
 
 
 ## A cry, a grunt, a shout (SoundBook.voice_line), in this man's own voice.

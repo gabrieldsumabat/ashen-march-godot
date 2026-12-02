@@ -40,7 +40,7 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	if b.fever:
 		hp_mult *= 0.75
 	r.max_health *= hp_mult
-	r.health = r.max_health
+	r.grow_body()
 	if i == 0 and b.leader_rank != "":
 		r.harden(b.leader_rank)
 	if b.style != "":

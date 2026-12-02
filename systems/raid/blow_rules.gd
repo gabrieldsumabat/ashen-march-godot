@@ -5,12 +5,13 @@ extends RefCounted
 ## version had it. An edge skates off mail and plate unless it is a heavy; a point finds the rings;
 ## a mace or a hammer never glances, and mail does little against it (so maces beat the Host).
 
-## An enemy's simple armour (Fighter.armor): the share of a blow that gets through, [light, heavy].
+## The simple armour of a fighter without a Body (Fighter.armor): the share of a blow that gets through, [light, heavy].
 const THROUGH := {
 	"none": {"cut": [1.0, 1.0], "pierce": [1.0, 1.0], "blunt": [1.0, 1.0]},
 	"armored": {"cut": [0.2, 0.65], "pierce": [0.8, 1.0], "blunt": [0.75, 0.9]},
 	"super": {"cut": [0.08, 0.4], "pierce": [0.45, 0.9], "blunt": [0.4, 0.75]},
 }
+const GLANCE_STOPS := 0.6   # worn armour that stops this much of a light cut turns the edge aside
 
 
 ## The share of a blow that gets through an enemy's armour.
@@ -23,6 +24,12 @@ static func through(armor: String, heavy: bool, kind: String, pen := 0.0) -> flo
 ## Whether it skates off and bounces: a light cut on mail or plate.
 static func glances(armor: String, heavy: bool, kind: String) -> bool:
 	return armor != "none" and not heavy and kind == "cut"
+
+
+## Whether a blow skates off worn armour that stops this share of it: a light cut on what turns
+## most of an edge.
+static func glances_worn(stops_share: float, heavy: bool, kind: String) -> bool:
+	return not heavy and kind == "cut" and stops_share >= GLANCE_STOPS
 
 
 ## What worn armour stops of a blow that ignores pen of it (Fighter._through_armour).

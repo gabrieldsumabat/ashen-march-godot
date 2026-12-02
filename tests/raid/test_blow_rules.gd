@@ -66,3 +66,60 @@ func when_two_men_are_of_one_side_then_their_blows_pass_through_each_other() -> 
 	expect_false(a.spares(b))
 	a.free()
 	b.free()
+
+
+func when_a_light_cut_meets_armour_that_turns_an_edge_then_it_glances() -> void:
+	expect(BlowRules.glances_worn(0.85, false, "cut"))
+	expect_false(BlowRules.glances_worn(0.85, true, "cut"), "a heavy bites")
+	expect_false(BlowRules.glances_worn(0.85, false, "blunt"), "a mace never skates")
+	expect_false(BlowRules.glances_worn(0.35, false, "cut"), "a leather jack does not turn it")
+
+
+func when_an_enemy_is_made_then_he_has_a_body_as_tough_as_his_health_under_his_kit() -> void:
+	var r := Raider.new()
+	r.max_health = 150.0
+	r.kit = {"head": Item.make("bascinet"), "body": Item.make("plate_harness"), "weapon": Item.make("spear")}
+	r.grow_body()
+	expect(r.body != null)
+	expect_near(r.body.max_hp.chest, 150.0, 0.01)
+	expect_near(r.health, 150.0, 0.01)
+	expect_eq(r.worn.keys().size(), 2, "only what is worn guards him")
+	expect(r.worn.body == r.kit.body, "his kit is what wears under blows")
+	r.free()
+
+
+func when_an_enemy_is_a_puppet_then_his_body_is_on_the_host() -> void:
+	var r := Raider.new()
+	r.puppet = true
+	r.grow_body()
+	expect(r.body == null)
+	r.free()
+
+
+func when_an_enemy_in_plate_takes_a_light_cut_on_the_chest_then_it_glances_and_little_gets_through() -> void:
+	var r := Raider.new()
+	r.max_health = 150.0
+	r.kit = {"body": Item.make("plate_harness")}
+	r.grow_body()
+	var before: float = r.body.hp.chest
+	var stops := r._armour_stops("chest", "cut")
+	expect(BlowRules.glances_worn(stops, false, "cut"))
+	r._take(30.0, "chest", null, true, "cut", 0.0, "chest")
+	expect(before - float(r.body.hp.chest) < 6.0, "plate turns most of an edge")
+	r.free()
+
+
+func when_an_enemy_is_hit_hard_enough_then_he_bleeds_like_you() -> void:
+	var r := Raider.new()
+	r.max_health = 75.0
+	r.grow_body()
+	r._dice = Sure.new()
+	var got := r.body.wound("left_leg", 25.0, "cut", r._dice)
+	expect("heavy_bleed" in got)
+	r.free()
+
+
+## Every chance comes up.
+class Sure extends Dice:
+	func chance(_p: float) -> bool:
+		return true
