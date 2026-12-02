@@ -4,12 +4,11 @@ extends Node3D
 ## director's parties bodies, and runs the raid: the clock and the failing light, searching,
 ## freeing captives, eating and dressing wounds, and getting out. The parts are in game/raid/scene/,
 ## each holding a back-reference to this node and working on its fields: RaidBuilder, RaidSearching,
-## RaidExits, RaidCaptives, RaidInteraction, RaidKit, RaidSoundscape, RaidEnding, RaidDebugOptions.
+## RaidExits, RaidCaptives, RaidInteraction, RaidKit, RaidSoundscape, RaidEnding, RaidVitals, RaidDebugOptions.
 ## Run directly (no raid rolled at camp) it rolls one for itself, for testing:
 ##   godot --path . res://scenes/raid.tscn -- --raid-minutes=3
 
 const HERALD_REACH := RaidSoundscape.HERALD_REACH
-const SPRINT_HUNGER := 2.0         # how much faster a run empties you of food and water
 const EACH_SECOND := 1.0
 const DEATH_BY_NIGHT := "Night has fallen on you in the ruins. Nobody finds their way out in this."
 
@@ -27,6 +26,7 @@ var sync: RaidSync         # co-op (Net on): the raid kept in step with the othe
 var waiting := false       # the host is out and their party is not: the raid runs on until it is
 var me := 0                # your party member id (0 alone or hosting)
 var vitals := Vitals.new()
+var vitals_part: RaidVitals
 var using := {}            # an item being used: {"item", "grid", "t", "dur", "health"}
 var props := {}            # container id -> ContainerProp
 var exits: Array[ExitMarker] = []
@@ -38,9 +38,7 @@ var extract_exit := ""
 var extract_t := 0.0
 var zone := ""
 var ending := ""
-var sky: RaidSky
 var rng := RandomNumberGenerator.new()
-var ambience: Ambience
 var debug: RaidDebugOptions
 var builder: RaidBuilder
 var searching: RaidSearching
@@ -51,7 +49,6 @@ var kit: RaidKit
 var soundscape: RaidSoundscape
 var finale: RaidEnding
 var _second := 0.0
-var _empty := {}          # "energy" / "water" -> run out (told once each time it happens)
 
 
 func _ready() -> void:
@@ -72,7 +69,8 @@ func _ready() -> void:
 	kit = RaidKit.new(self)
 	soundscape = RaidSoundscape.new(self)
 	finale = RaidEnding.new(self)
-	sky = RaidSky.build(self, raid.weather)
+	vitals_part = RaidVitals.new(self)
+	builder.build_sky()
 	debug.read()
 	Raider.nav = null   # the last raid's walk grid: this one draws its own (RaidBuilder.true_the_grid)
 	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
@@ -141,14 +139,7 @@ func _physics_process(dt: float) -> void:
 		return
 	advance_world(dt)
 	debug.each_frame(dt)
-	vitals.tick(dt * (SPRINT_HUNGER if player.sprinting else 1.0), player.body.ruined("belly"))
-	player.stamina_regen_mult = vitals.breath_recovery_mult()   # hunger and thirst slow it; a load slows only your feet (Burden)
-	player.max_stamina = player.full_breath * vitals.breath_cap_mult()   # starving: half your breath
-	player.stamina = minf(player.stamina, player.max_stamina)
-	var thirst := vitals.thirst_per_second() * dt
-	if thirst > 0.0 and not player.dead:
-		for limb in Body.LIMBS:
-			player.body.hurt(limb, thirst)
+	vitals_part.tick(dt)
 	kit.update_use(dt)
 	_second += dt
 	if _second >= EACH_SECOND:
@@ -198,7 +189,7 @@ func host_gone() -> void:
 
 
 func _each_second() -> void:
-	_tell_vitals()
+	vitals_part.tell()
 	if Raider.nav and world.dress:
 		world.dress.true_doors(Raider.nav)
 	debug.each_second()
@@ -215,15 +206,6 @@ func _each_second() -> void:
 				hud.notice("You stand in %s. A quest wanted you here." % name, "quest")
 				visit_targets.erase(here)
 			hud.show_place(name)
-
-
-## The moment you run out of food or water, what it costs you, once each time.
-func _tell_vitals() -> void:
-	for which: String in ["energy", "water"]:
-		var empty := vitals.level(which) == "empty"
-		if empty and not _empty.get(which, false):
-			hud.notice("You are starving: your breath is half what it was, and slow to come back. Eat something." if which == "energy" else "You are parched, and your limbs are weakening. Drink something.", "bad")
-		_empty[which] = empty
 
 
 # ------------------------------------------------------------------ input
