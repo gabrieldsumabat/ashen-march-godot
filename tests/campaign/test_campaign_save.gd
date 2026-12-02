@@ -173,3 +173,16 @@ func when_the_boss_and_rescue_flags_are_junk_then_the_other_flags_still_load() -
 func when_a_bosses_flag_is_a_number_in_a_save_without_gangs_then_it_loads() -> void:
 	var c := Campaign.from_dict({"flags": {"bosses": 3}, "world": {}})
 	expect(c.world.gangs.list.size() > 0, "the gangs are rolled afresh")
+
+
+func when_a_quest_reward_grants_a_flag_then_it_survives_a_save() -> void:
+	var granted: Array[String] = []
+	for q in QuestDb.QUESTS:
+		if q.reward.has("flag"):
+			granted.append(str(q.reward.flag))
+	expect(not granted.is_empty(), "some quest grants a flag")
+	for flag in granted + CampaignSave.SET_BY_THE_GAME:
+		var c := _camp()
+		c.flags[flag] = true
+		var copy := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+		expect(copy.flags.get(flag, false), "the flag %s was lost on load" % flag)

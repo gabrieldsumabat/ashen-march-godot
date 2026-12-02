@@ -11,7 +11,7 @@ const MAX_JOURNAL_LINE := 400
 const MAX_FALLEN_TEXT := 40
 const MAX_SURVIVORS := 50
 const OUTCOMES := ["", RaidOutcome.EXTRACTED, RaidOutcome.DIED, RaidOutcome.LEFT]
-const KEPT_FLAGS := ["route_known", "intro_seen", "every_weapon"]
+const SET_BY_THE_GAME := ["intro_seen", "every_weapon"]
 
 
 static func to_dict(c: Campaign) -> Dictionary:
@@ -93,9 +93,19 @@ static func _read_flags(c: Campaign, d: Dictionary) -> void:
 	for tid in SaveRead.dict_at(raw_flags, "met"):
 		if TraderDb.TRADERS.has(str(tid)):
 			c.flags.met[str(tid)] = true
-	for flag in KEPT_FLAGS:
+	for flag in kept_flags():
 		if SaveRead.flag_at(raw_flags, flag):
 			c.flags[flag] = true
+
+
+## The flags a save keeps: those a quest reward grants, and those the game sets itself.
+static func kept_flags() -> Array[String]:
+	var kept: Array[String] = []
+	kept.append_array(SET_BY_THE_GAME)
+	for q in QuestDb.QUESTS:
+		if q.reward.has("flag") and not str(q.reward.flag) in kept:
+			kept.append(str(q.reward.flag))
+	return kept
 
 
 static func _kept_ids(raw: Dictionary) -> Dictionary:
