@@ -10,13 +10,13 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 |---|---|
 | `systems/<raid, quests, director, campaign, items, party, people, world, view, settings, common>/` | The rules, pure logic, tested headless |
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (a fighter's collision shapes), `fx.gd`, `controls.gd` (the keys), audio |
-| `game/fighters/` | Fighter, Player, a `Blow` between them; `raider/` the enemy (`Raider` and its parts: senses, ways, blows, defence, roles, outfit, puppet, corpse); `CharacterModel` builds the skeleton every person stands on, with the forged moves |
+| `game/fighters/` | Fighter, a `Blow` between fighters; `player/` you (`Player` and its parts: input, swing, blow, movement, pose, feel, learning); `raider/` the enemy (`Raider` and its parts: senses, ways, blows, defence, roles, outfit, puppet, corpse); `CharacterModel` builds the skeleton every person stands on, with the forged moves |
 | `game/people/`, `systems/people/`, `systems/items/worn_*.gd` | How people look: `Dresser` (the forged body and what is worn on it, put on and taken off), `WornMesh`, `WornDb` and `WornLook` (which item shows as which forged piece), `ManLook` (a man's own hair and beard), `Faces` and `FaceLife` (the traders' bodies, clothes and living faces), `Portrait`; `moves/` the forged moves (`MoveBook`, `PoseRig`) |
 | `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
 | `forge/` | The Blender scripts that make everything seen, run beforehand: `body.py`, `people.py`, `wardrobe.py`, `arms.py`, `house.py`, `tree.py`, `props.py`, `goods.py` |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
 | `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn; `Stroke`, how a blow falls, follows through and is brought back |
-| `game/raid/` | The raid scene (`RaidScene`), the bridge to the director, `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
+| `game/raid/` | The raid scene (`RaidScene`, its parts in `scene/`: building, exits, searching, captives, interaction, kit, soundscape, ending, debug options), the bridge to the director (`WarbandBridge`, its parts in `bridge/`: orders, fights, alarms, deaths, chatter), `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
 | `ui/` | The palette, kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
 | `tests/` | One folder per system, mirroring `systems/` |
@@ -709,7 +709,7 @@ unnamed death weighs 1/players (`"share"` in the chronicle) in the gangs' renown
 notice, and the Host's witnesses count their share. Over 40 raids in Dunmere on day 4, each player
 meets 12.4 men (1.5 elite) at the start and 17 arriving, whatever the party's size.
 
-**The network** (`game/net/`): `net.gd` (autoload Net) is ENet, host or join by address and port
+**The network** (`game/net/`): `net.gd` (autoload Net) is ENet, `raid_sync.gd` with its parts in `sync/` (players, men, blows, containers) carries a raid over it; Net, host or join by address and port
 (24565), every message `PartyWire` JSON, compressed: one RPC for what must arrive, one for the
 streams. A guest's messages for a raid still being built wait for it (`Net.catch_up`).
 `raid_sync.gd` (`RaidSync`) keeps a raid in step: on the host it sends the raid, every man's pose
