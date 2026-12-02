@@ -650,6 +650,8 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 		"blow":
 			if int(p.id) != -(Net.me + 1):
 				_show_blow(p)
+		"say":
+			scene.hud.speak(str(p.who), str(p.line), str(p.faction))
 		"clock":
 			scene.raid.elapsed = clampf(float(p.t), 0.0, scene.raid.duration)
 			RaidSnapshot.take_held(scene.raid, p.held)

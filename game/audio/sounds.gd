@@ -308,9 +308,6 @@ static func step_layers(surface: String, kit := "") -> Array:
 
 ## A man's voice (SoundBook.voice_line). speaker: his own, kept by his number. boss: a captain's.
 static func voice(parent: Node, speaker: int, kind: String, pos: Vector3, boss := false, volume_db := 0.0, reach := 0.0) -> void:
-	if SpeechBook.is_line(kind):   # words, in his own voice (SpeechBook); a boss's a shade deeper
-		at(parent, SpeechBook.sound_of(speaker, kind), pos, volume_db, reach if reach > 0.0 else SpeechBook.REACH, 0.93 if boss else 1.0)
-		return
 	var line := SoundBook.voice_line(speaker, kind, boss)
 	if reach <= 0.0:
 		reach = {"alert": 70.0, "call": 80.0, "death": 60.0, "pain": 55.0, "roar": 90.0, "mutter": 22.0, "whistle": 30.0, "cough": 25.0, "sniff": 10.0}.get(kind, 40.0)

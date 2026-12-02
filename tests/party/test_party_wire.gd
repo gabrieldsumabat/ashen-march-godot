@@ -98,9 +98,9 @@ func when_gear_goes_out_and_back_then_each_slot_keeps_its_item() -> void:
 
 
 func when_text_has_control_characters_then_they_are_dropped() -> void:
-	var res := PartyWire.decode(PartyWire.encode("refused", {"why": "A horn\u0007 sounds"}))
+	var res := PartyWire.decode(PartyWire.encode("say", {"who": "The Rooks", "line": "A horn\u0007 sounds", "faction": "host"}))
 	expect(res.ok)
-	expect_eq(res.payload.why, "A horn sounds")
+	expect_eq(res.payload.line, "A horn sounds")
 
 
 func when_the_text_is_not_json_then_it_is_refused() -> void:

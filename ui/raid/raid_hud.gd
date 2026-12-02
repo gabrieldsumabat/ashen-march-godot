@@ -5,6 +5,7 @@ extends Control
 ## (2026-12-01): "I want the player to discover whats going on based on their visual and sound
 ## cues instead and rely on opening the map to direct themselves."
 ##   clock       white, amber once the rules of dusk are on, red in the last two minutes
+##   speech      what a man near you says, a little above your breath, in his side's colour
 ##   notice      one line on what you have just done or what has just happened to your own body
 ##   prompt      what E will do, in the colour of what it offers
 ##   body        the seven parts as a surgeon's figure on vellum (BodyFigure): verdigris whole,
@@ -16,6 +17,9 @@ extends Control
 ##   enemy       the one under your crosshair, named in their faction's colour, top left, with the
 ##               figure of his body as yours is drawn: where he is hurt, so you can choose where to strike
 
+const SPEECH_LIFE := 5.0
+const SPEECH_MOST := 2
+const SPEECH_OVER_BREATH := 22.0   # pixels from the breath bar up to the lowest line of speech
 const NOTICE_LIFE := 6.0
 const MAP_MARK := 9.0   # pixels: the radius of a way out marked on the map
 const FIGURE_SCALE := 1.25
@@ -27,6 +31,7 @@ const BREATH_FILL := Color(0.74, 0.67, 0.5)   # the bar's fill: pale vellum, as 
 const USABLE: Array[String] = ["open", "conditional"]   # the states of a way out the map shows
 
 var scene: RaidScene
+var _speech: Array[Dictionary] = []
 var _notice := {}
 var _place := ""
 var _place_t := 0.0
@@ -44,6 +49,13 @@ func setup(raid_scene: RaidScene) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## What a man near you says: shown under the clock for a few seconds, in his side's colour.
+func speak(who: String, line: String, faction: String) -> void:
+	_speech.append({"who": who, "line": line, "faction": faction, "t": 0.0})
+	if _speech.size() > SPEECH_MOST:
+		_speech.pop_front()
+
+
 ## One line on what you have just done, or what has just happened to you: the latest only.
 func notice(text: String, severity := "info") -> void:
 	_notice = {"text": text, "severity": severity, "t": 0.0}
@@ -56,6 +68,9 @@ func show_place(name: String) -> void:
 
 func _process(dt: float) -> void:
 	size = get_viewport_rect().size
+	for said in _speech:
+		said.t += dt
+	_speech = _speech.filter(func(said: Dictionary) -> bool: return said.t < SPEECH_LIFE)
 	if not _notice.is_empty():
 		_notice.t += dt
 		if _notice.t >= NOTICE_LIFE:
@@ -73,6 +88,7 @@ func _draw() -> void:
 	_draw_hurt(p)
 	draw_circle(size * 0.5, 2.0, Color(1, 1, 1, 0.55))
 	_draw_clock(font)
+	_draw_speech(font)
 	_draw_meters(font, p)
 	_draw_use(font)
 	_draw_notice(font)
@@ -245,6 +261,18 @@ func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, ico
 		Icons.draw(self, icon, Vector2(x - 16, y + h * 0.5), 14.0, col)
 	draw_rect(Rect2(x - 2, y - 2, w + 4, h + 4), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(x, y, w * clampf(frac, 0.0, 1.0), h), col)
+
+
+## What the men near you have just said, a little above your breath, where the eye already is
+## in a fight (it was under the clock: "move the subtitles to a bit above the stamina bar so its
+## easier for the player to read"): the speaker, then his words, the newest lowest.
+func _draw_speech(font: Font) -> void:
+	var y := size.y - 52.0 - SPEECH_OVER_BREATH - 26.0 * (_speech.size() - 1)
+	for said in _speech:
+		var a := clampf((SPEECH_LIFE - said.t) / 1.2, 0.0, 1.0)
+		var col := Palette.faction(said.faction) if said.faction != "" else Palette.TEXT
+		_txt(font, Vector2(0, y), "%s:  \u201c%s\u201d" % [said.who, said.line], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(col.lightened(0.35), a))
+		y += 26.0
 
 
 func _draw_notice(font: Font) -> void:
