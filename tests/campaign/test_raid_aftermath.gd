@@ -87,3 +87,46 @@ func when_anyone_else_kills_you_then_your_kit_is_lost_as_before() -> void:
 	r.killed_by = "gang:2"
 	c.apply_raid_result(r)
 	expect_eq(c.loadout.item_in("weapon"), null)
+
+
+func when_silver_is_carried_home_then_banking_it_moves_every_coin_to_the_purse() -> void:
+	var c := _camp()
+	c.loadout.add_carried(Item.make("coin", 12))
+	var before := c.coin
+	expect_eq(RaidAftermath.bank_coins(c), 12)
+	expect_eq(c.coin, before + 12)
+	expect_eq(RaidAftermath.bank_coins(c), 0, "nothing is left to bank")
+
+
+func when_a_boss_is_killed_in_the_raid_then_he_is_marked_dead_and_counted() -> void:
+	var c := _camp()
+	var r := _result(RaidOutcome.EXTRACTED)
+	r.kills = [{"unit": "raider", "faction": FactionDb.BANDITS, "boss": "black_tom"}]
+	c.apply_raid_result(r)
+	expect(c.flags.bosses.get("black_tom", false), "his death is a fact of the campaign")
+	expect_eq(c.stats.kills, 1)
+	expect_eq(c.stats.raids, 1)
+
+
+func when_you_kill_the_orders_men_then_your_standing_with_them_falls() -> void:
+	var c := _camp()
+	var r := _result(RaidOutcome.EXTRACTED)
+	r.kills = [{"unit": "knight", "faction": FactionDb.THE_ORDER, "boss": ""}]
+	var before := int(c.standing.score[FactionDb.THE_ORDER])
+	c.apply_raid_result(r)
+	expect_eq(int(c.standing.score[FactionDb.THE_ORDER]), before + Standing.KILL - Standing.KILL_RIVAL / 2, "the kill, and half of what it earns their rivals taken from them")
+
+
+func when_the_order_ransoms_you_then_they_take_a_third_of_the_purse_rounded_up() -> void:
+	var c := _camp()
+	c.coin = 100
+	expect_eq(RaidAftermath.ransomed(c), 34)
+	expect_eq(c.coin, 66)
+
+
+func when_a_raid_is_applied_then_you_are_no_longer_in_the_ruins_and_the_outcome_is_remembered() -> void:
+	var c := _camp()
+	c.in_raid = true
+	c.apply_raid_result(_result(RaidOutcome.EXTRACTED))
+	expect_false(c.in_raid)
+	expect_eq(c.last_outcome, RaidOutcome.EXTRACTED)
