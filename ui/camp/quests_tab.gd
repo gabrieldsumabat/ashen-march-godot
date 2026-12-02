@@ -92,18 +92,18 @@ func _card(q: Dictionary) -> Control:
 	v.add_child(_reward_row(q.reward, q.id))
 	if state == "ready":
 		var claim := UiKit.button("Claim", Palette.GOOD, TextSize.BODY)
-		claim.pressed.connect(func() -> void: screen.claim_quest(str(q.id)))
+		claim.pressed.connect(func() -> void: screen.talks.claim_quest(str(q.id)))
 		v.add_child(claim)
 	return card
 
 
-## The giver's face and name: press to hear them tell it (CampScreen.talk_quest).
+## The giver's face and name: press to hear them tell it (QuestTalk.talk_quest).
 func _talk_button(q: Dictionary) -> Control:
 	var h := UiKit.hbox(UiSpace.CLOSE)
 	h.add_child(TraderFace.make(q.by, 30))
 	var b := UiKit.button(TraderDb.get_trader(q.by).name, Palette.trader(q.by).darkened(0.2), TextSize.SMALL)
 	b.tooltip_text = "Hear %s tell it" % TraderDb.get_trader(q.by).name
-	b.pressed.connect(func() -> void: screen.talk_quest(q))
+	b.pressed.connect(func() -> void: screen.talks.talk_quest(q))
 	h.add_child(b)
 	return h
 

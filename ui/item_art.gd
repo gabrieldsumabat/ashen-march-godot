@@ -1,7 +1,7 @@
 class_name ItemArt
 extends RefCounted
-## How an item tile is drawn, shared by grids, equipment slots and trader shelves, in the
-## browser version's manner: the item's picture (ItemPictures) on a dark tile tinted by category
+## How an item tile is drawn, shared by grids, equipment slots and trader shelves: the item's
+## picture (ItemPictures) on a dark tile tinted by category
 ## (its name is in the tooltip), and around it:
 ##   underline  value tier (grey, green, blue, purple, gold)
 ##   star       gold, top-left: a quest wants this
@@ -42,8 +42,7 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 	var font := ThemeDB.fallback_font
 	if item.count > 1:
 		var n := "×%d" % item.count
-		ci.draw_string_outline(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, TextSize.FINE, 3, Color(0, 0, 0, 0.85))
-		ci.draw_string(font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, TextSize.FINE, Palette.TEXT)
+		UiKit.outlined(ci, font, r.position + Vector2(3, r.size.y - 6), n, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, TextSize.FINE, Palette.TEXT)
 	var frac := -1.0
 	if d.get("cond", false):
 		frac = item.condition
@@ -59,7 +58,7 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 		Icons.draw(ci, "pack", r.position + Vector2(10, r.size.y - 22), 11.0, Palette.TEXT_DIM)
 
 
-## The tooltip, as the browser version wrote it: the name in its value colour and what kind of
+## The tooltip: the name in its value colour and what kind of
 ## thing it is; its numbers; how it measures against what you have on (better in green, worse in
 ## red); its state; what it is for; what it is worth. offer: what a trader would pay.
 static func tooltip(item: Item, offer := "") -> Control:

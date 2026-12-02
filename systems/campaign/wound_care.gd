@@ -41,7 +41,7 @@ static func tending_cost(c: Campaign) -> int:
 ## Whoever tends you (tender) mends everything, for silver.
 static func tend_all(c: Campaign) -> bool:
 	var cost := tending_cost(c)
-	if cost <= 0 or c.coin < cost:
+	if cost <= 0 or c.can_afford({"silver": cost}) != "":
 		return false
 	c.coin -= cost
 	c.wounds = {}

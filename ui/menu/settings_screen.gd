@@ -8,6 +8,7 @@ signal closed
 
 const PAGES := [["sound", "Sound"], ["view", "Mouse and view"], ["keys", "Keys"], ["display", "Display"]]
 const WIDTH := 880.0
+const HEIGHT := 640.0
 const ROW_LABEL := 260.0
 
 var page := "sound"
@@ -25,18 +26,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.78)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var p := UiKit.panel(Palette.PANEL, Palette.EMBER)
-	p.custom_minimum_size = Vector2(WIDTH, 640)
-	center.add_child(p)
+	var modal := UiKit.Modal.new(Palette.DIM_DEEP, Palette.EMBER, WIDTH, HEIGHT)
+	add_child(modal)
 	var v := UiKit.vbox(UiSpace.ROOMY)
-	p.add_child(v)
+	modal.panel.add_child(v)
 	v.add_child(UiKit.label("Settings", TextSize.DISPLAY, Palette.EMBER))
 	_tabs = UiKit.hbox(UiSpace.TIGHT)
 	v.add_child(_tabs)

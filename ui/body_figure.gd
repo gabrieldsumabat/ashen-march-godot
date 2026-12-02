@@ -40,37 +40,26 @@ const PEN_BOTH := [
 	[Vector2(20, 110), Vector2(32, 111)],
 	[Vector2(24, 62), Vector2(21, 84)],
 ]
-const INK := Color(0.17, 0.11, 0.07)
-const VELLUM := Color(0.62, 0.54, 0.38, 0.9)
-const VELLUM_EDGE := Color(0.42, 0.34, 0.2)
-const WHOLE := Color(0.38, 0.56, 0.44)      # verdigris
-const HURT := Color(0.82, 0.62, 0.24)       # ochre
-const BADLY := Color(0.74, 0.22, 0.15)      # vermilion
-const RUINED := Color(0.13, 0.09, 0.07)     # lamp-black
-const HEAVY_BLEED := Color("#ff4a3a")
-const BLEED := Color("#d0483a")
-const FRACTURE := Color("#d0a03a")
-const PAIN := Color("#c9906a")
 const MARGIN := 9.0   # the vellum round the figure, on the figure's own scale
 
 
 static func part_colour(body: Body, part: String) -> Color:
 	if body.ruined(part):
-		return RUINED
+		return Palette.INJURY_RUINED
 	var f := body.fraction(part)
 	if f > 0.7:
-		return WHOLE
+		return Palette.INJURY_WHOLE
 	if f > 0.35:
-		return HURT
-	return BADLY
+		return Palette.INJURY_HURT
+	return Palette.INJURY_BADLY
 
 
 ## The leaf of vellum the figure is drawn on, for a figure at pos and scale: ruled round twice
 ## in ink, as a page is.
 static func draw_leaf(ci: CanvasItem, pos: Vector2, scale: float) -> void:
 	var leaf := Rect2(pos - Vector2.ONE * MARGIN * scale, (SIZE + Vector2.ONE * MARGIN * 2.0) * scale)
-	UiKit.rounded(ci, leaf, VELLUM, 7.0 * scale, INK, 2.0)
-	UiKit.rounded(ci, leaf.grow(-4.0 * scale), Color.TRANSPARENT, 4.0 * scale, VELLUM_EDGE, 1.0)
+	UiKit.rounded(ci, leaf, Palette.VELLUM, 7.0 * scale, Palette.FIGURE_INK, 2.0)
+	UiKit.rounded(ci, leaf.grow(-4.0 * scale), Color.TRANSPARENT, 4.0 * scale, Palette.VELLUM_EDGE, 1.0)
 
 
 ## Draws the figure at pos, scaled. pulse: a 0..1 beat for the heavy-bleed outline.
@@ -86,12 +75,12 @@ static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, 
 			edge[i] = pos + edge[i] * scale
 		ci.draw_colored_polygon(edge, part_colour(body, part))
 		edge.append(edge[0])
-		ci.draw_polyline(edge, INK, 1.6 * scale, true)
+		ci.draw_polyline(edge, Palette.FIGURE_INK, 1.6 * scale, true)
 		if body.heavy[part]:
-			ci.draw_polyline(edge, Color(HEAVY_BLEED, 0.5 + 0.5 * pulse), 2.5, true)
+			ci.draw_polyline(edge, Color(Palette.BLEED_HEAVY, 0.5 + 0.5 * pulse), 2.5, true)
 		if body.light[part] > 0 or body.heavy[part]:
 			var c := rr.position + Vector2(rr.size.x * 0.5, rr.size.y * 0.35)
-			_drop(ci, c, 3.5 * scale, HEAVY_BLEED if body.heavy[part] else BLEED)
+			_drop(ci, c, 3.5 * scale, Palette.BLEED_HEAVY if body.heavy[part] else Palette.BLEED)
 		if body.broken[part]:
 			var a := rr.position + Vector2(rr.size.x * 0.2, rr.size.y * 0.55)
 			var b := rr.position + Vector2(rr.size.x * 0.8, rr.size.y * 0.62)
@@ -120,7 +109,7 @@ static func _pen(ci: CanvasItem, line: Array, pos: Vector2, scale: float, mirror
 	var drawn := PackedVector2Array()
 	for p: Vector2 in line:
 		drawn.append(pos + Vector2(SIZE.x - p.x if mirrored else p.x, p.y) * scale)
-	ci.draw_polyline(drawn, INK, 1.0 * scale, true)
+	ci.draw_polyline(drawn, Palette.FIGURE_INK, 1.0 * scale, true)
 
 
 ## A part's outline on the figure: a right limb is the left one's mirror.
@@ -157,18 +146,17 @@ static func states(body: Body) -> Array:
 	var out := []
 	var b := body.bleeding()
 	if b.y > 0:
-		out.append(["Heavy bleeding", HEAVY_BLEED])
+		out.append(["Heavy bleeding", Palette.BLEED_HEAVY])
 	if b.x > 0:
-		out.append(["Bleeding" + (" ×%d" % b.x if b.x > 1 else ""), BLEED])
+		out.append(["Bleeding" + (" ×%d" % b.x if b.x > 1 else ""), Palette.BLEED])
 	if body.has_fracture():
-		out.append(["Fracture", FRACTURE])
+		out.append(["Fracture", Palette.FRACTURE])
 	if body.in_pain():
-		out.append(["In pain", PAIN])
+		out.append(["In pain", Palette.PAIN])
 	if body.numbed():
 		out.append(["Numbed", Palette.COLD])
 	return out
 
 
 static func _outlined(ci: CanvasItem, font: Font, at: Vector2, text: String, size: int, col: Color) -> void:
-	ci.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.75))
-	ci.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	UiKit.outlined(ci, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col, 4, Color(Palette.OUTLINE, 0.75))

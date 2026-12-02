@@ -1,7 +1,7 @@
 class_name KitTab
 extends HBoxContainer
 ## Yourself on the left (your body, what you wear, belt, pack, the secure pouch), the stash beside
-## it, as in the browser version: always in view whichever tab is open on the right. Drag items
+## it: always in view whichever tab is open on the right. Drag items
 ## between them, or onto a trader to sell; right-click for actions; double-click sends across.
 
 const KIT_CELL := 44
@@ -66,15 +66,13 @@ static func keep_scroll(scroll: ScrollContainer, memo: Dictionary, key: String) 
 				memo[key] = int(v)))
 
 
-## Your wounds from the last raid, healing: a third each night you eat; Brother Anselm mends
-## them all for silver.
 ## One of your slots, for the outline of yourself (YouPanel): it takes what fits it from the
 ## stash, offers what a trader would give, and sends what is in it back to the stash.
 func _slot(slot: String, px: Vector2) -> Control:
 	var view := SlotView.new().setup(camp.loadout, slot, px)
 	view.offer_for = screen.offer_text
 	view.changed.connect(_changed)
-	view.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
+	view.item_context.connect(func(it: Item, v: SlotView) -> void: ItemMenu.open(screen, it, v))
 	view.item_activated.connect(_slot_to_stash)
 	return view
 
@@ -84,24 +82,10 @@ func _mending() -> Control:
 	var v := UiKit.vbox(UiSpace.TIGHT)
 	if camp.is_hurt():
 		v.add_child(UiKit.label("Hurt: a third mends each night you eat", TextSize.SMALL, Palette.WARN))
-		v.add_child(_tend_button())
+		v.add_child(TendingService.button(screen))
 	else:
 		v.add_child(UiKit.label("Whole", TextSize.SMALL, Palette.GOOD))
 	return v
-
-
-## Have your wounds tended: Maud until Brother Anselm is home (Campaign.tender), greyed with why not
-## while you are short of silver.
-func _tend_button() -> Control:
-	var cost := camp.tending_cost()
-	var who := str(TraderDb.get_trader(camp.tender()).name)
-	var b := UiKit.act("Have %s tend your wounds (%d silver)" % [who, cost], "" if camp.coin >= cost else "You have %d silver." % camp.coin)
-	b.pressed.connect(func() -> void:
-		if camp.tend_all():
-			screen.toast("%s tends your wounds. It hurts, and then it does not." % who, Palette.GOOD)
-			Game.save()
-		_changed())
-	return b
 
 
 func _stash_column() -> Control:
@@ -177,12 +161,12 @@ func _grid_view(g: ItemGrid, cell: int) -> GridView:
 	gv.wanted = screen.wanted_ids()
 	gv.offer_for = screen.offer_text
 	gv.changed.connect(_changed)
-	gv.item_context.connect(func(it: Item, v: GridView) -> void: screen.item_menu(it, v))
+	gv.item_context.connect(func(it: Item, v: GridView) -> void: ItemMenu.open(screen, it, v))
 	gv.item_activated.connect(_send_across)
 	return gv
 
 
-## As in the browser version: from the stash onto you if its slot is free, otherwise into your
+## From the stash onto you if its slot is free, otherwise into your
 ## belt or pack; from your kit into the stash.
 func _send_across(it: Item, v: GridView) -> void:
 	if v.grid == camp.stash:

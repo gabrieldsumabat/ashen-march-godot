@@ -27,6 +27,76 @@ const COLD := Color("6f9cc4")
 
 const HEALTH := Color("a8302a")
 
+## What a screen is dimmed with while something stands over it: the deeper, the more it is the only thing to look at.
+const DIM_LIGHT := Color(0, 0, 0, 0.6)              # the pause menu over a world still to be seen
+const DIM_MODAL := Color(0, 0, 0, 0.72)             # an overlay in the camp or the main menu
+const DIM_DEEP := Color(0, 0, 0, 0.78)              # the settings
+const DIM_SCREEN := Color(0.02, 0.02, 0.02, 0.82)   # the inventory, which fills the screen itself
+
+## What is wrong with a body (BodyFigure), the surgeon's colours: a part by how hurt it is, then
+## what is amiss with it.
+const INJURY_WHOLE := Color(0.38, 0.56, 0.44)      # verdigris
+const INJURY_HURT := Color(0.82, 0.62, 0.24)       # ochre
+const INJURY_BADLY := Color(0.74, 0.22, 0.15)      # vermilion
+const INJURY_RUINED := Color(0.13, 0.09, 0.07)     # lamp-black
+const BLEED_HEAVY := Color("#ff4a3a")
+const BLEED := Color("#d0483a")
+const FRACTURE := Color("#d0a03a")
+const PAIN := Color("#c9906a")
+const FLASH_IMPACT := Color(0.02, 0.015, 0.01)     # the screen's edges when a blow lands
+const FLASH_HURT := Color(0.6, 0.02, 0.0)          # and when you are near death
+
+## Vellum and ink: the leaf the body is drawn on, the breath bar, and the parchment map (M).
+const VELLUM := Color(0.62, 0.54, 0.38, 0.9)
+const VELLUM_EDGE := Color(0.42, 0.34, 0.2)
+const FIGURE_INK := Color(0.17, 0.11, 0.07)
+const BREATH_FILL := Color(0.74, 0.67, 0.5)        # pale vellum, not a bright yellow
+const BREATH_BACK := Color(0.16, 0.12, 0.08, 0.9)
+const MAP_PAPER := Color("#c2b186")
+const MAP_FRAME := Color("#5a4a30")
+const MAP_LABEL_BACK := Color(0.76, 0.69, 0.53, 0.8)
+const MAP_INK := Color("#2e2416")
+const MAP_YOU := Color("#f2e9d0")
+## Tile kind -> its colour on the map.
+const MAP_TILES := [Color("#b3a274"), Color("#c7b68a"), Color("#a88c5e"), Color("#a39c8e"), Color("#3a3128"), Color("#4a3524"), Color("#6f7a4c"), Color("#8fa8ae"),
+	Color("#909a62"), Color("#5f7f8c"), Color("#6a5f50"), Color("#9a8a62"), Color("#b0a898"), Color("#7a2a1c"), Color("#a8a060"), Color("#77736a")]
+
+## What the camp's small pictures (CampPictures) are made of.
+const MATERIAL_WOOD := Color(0.42, 0.28, 0.16)
+const MATERIAL_WOOD_LIGHT := Color(0.6, 0.42, 0.24)
+const MATERIAL_WOOD_DARK := Color(0.26, 0.17, 0.1)
+const MATERIAL_IRON := Color(0.46, 0.47, 0.5)
+const MATERIAL_IRON_DARK := Color(0.2, 0.21, 0.23)
+const MATERIAL_FIRE := Color(0.98, 0.5, 0.12)
+const MATERIAL_FLAME := Color(1.0, 0.85, 0.35)
+const MATERIAL_LEAF := Color(0.34, 0.55, 0.24)
+const MATERIAL_LEAF_DARK := Color(0.2, 0.36, 0.15)
+const MATERIAL_SOIL := Color(0.28, 0.19, 0.11)
+const MATERIAL_PARCHMENT := Color(0.86, 0.78, 0.6)
+const MATERIAL_WAX := Color(0.7, 0.14, 0.12)
+const MATERIAL_GOLD := Color(0.86, 0.69, 0.3)
+const MATERIAL_CLAY := Color(0.66, 0.4, 0.26)
+const MATERIAL_LINEN := Color(0.8, 0.74, 0.6)
+const MATERIAL_SKY := Color(0.86, 0.84, 0.68)
+const MATERIAL_CLOAK := Color("6e7378")            # the grey cloak of the company
+const MATERIAL_SKIN := Color("c89a72")
+const PICTURE_INK := Color(0.09, 0.06, 0.04, 0.85)   # the pen every solid shape is inked round with
+
+## Shades laid under things so they read: a tray under a grid, a backing under a meter, an outline round text.
+const SHADE_TRAY := Color(0.05, 0.04, 0.03, 0.55)
+const SHADE_BAR := Color(0, 0, 0, 0.5)
+const SHADE_BACKING := Color(0, 0, 0, 0.55)
+const SHADE_ARROW := Color(0, 0, 0, 0.8)
+const OUTLINE := Color(0, 0, 0, 0.85)
+const CROSSHAIR := Color(1, 1, 1, 0.55)
+
+## The test arena's own HUD (scenes/arena_hud.gd).
+const ARENA_HEALTH := Color(0.62, 0.1, 0.07, 0.9)
+const ARENA_BREATH := Color(0.78, 0.7, 0.32, 0.9)
+
+## The colours a shield is painted in for the gear check (scenes/gear_check.gd).
+const SHIELD_PAINTS := [Color("6b4a2b"), Color("d8d2c4"), Color("2f4a7a")]
+
 const FACTIONS := {
 	"host": Color("c0392b"),
 	"bandits": Color("d07a2a"),

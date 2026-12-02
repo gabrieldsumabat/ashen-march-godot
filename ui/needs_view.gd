@@ -26,9 +26,10 @@ static func of_needs(need: Dictionary, have: Callable, tools: Array = [], given 
 
 
 ## A price in silver: the coin with the price on it, green when you have that much, red when not.
-static func of_silver(price: int, have: int) -> NeedsView:
+static func of_silver(price: int, camp: Campaign) -> NeedsView:
 	var v := NeedsView.new()
-	v.add_child(Tile.new("coin", str(price), Palette.GOOD if have >= price else Palette.BAD, "%d silver; you have %d" % [price, have]))
+	var enough := camp.can_afford({"silver": price}) == ""
+	v.add_child(Tile.new("coin", str(price), Palette.GOOD if enough else Palette.BAD, "%d silver; you have %d" % [price, camp.coin]))
 	return v
 
 
@@ -69,8 +70,7 @@ class Tile:
 		if text != "":
 			var f := ThemeDB.fallback_font
 			var at := Vector2(2, size.y - 4)
-			draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, TextSize.FINE, 3, Color(0, 0, 0, 0.9))
-			draw_string(f, at, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, TextSize.FINE, colour.lightened(0.25))
+			UiKit.outlined(self, f, at, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, TextSize.FINE, colour.lightened(0.25))
 
 	func _make_custom_tooltip(_t: String) -> Object:
 		return ItemArt.tooltip(item, tip)

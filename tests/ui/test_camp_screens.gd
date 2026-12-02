@@ -90,7 +90,7 @@ func when_a_quest_is_talked_over_then_its_giver_says_every_line_and_it_closes() 
 	var c := Campaign.new_game(4)
 	var saved: Campaign = Game.campaign
 	var s := _show(c, "quests")
-	s.talk_quest(QuestDb.find("m_first_light"))
+	s.talks.talk_quest(QuestDb.find("m_first_light"))
 	var talks := s.find_children("*", "Conversation", true, false)
 	expect_eq(talks.size(), 1)
 	var conv: Conversation = talks[0]
@@ -111,11 +111,37 @@ func when_a_line_has_had_time_to_come_then_it_shows_whole_to_its_last_mark() -> 
 	var c := Campaign.new_game(4)
 	var saved: Campaign = Game.campaign
 	var s := _show(c, "today")
-	var conv := s.talk("maud", [["plain", "Mind the third step. Everyone does."]])
+	var conv := s.talks.talk("maud", [["plain", "Mind the third step. Everyone does."]])
 	conv._ready()
 	conv._process(30.0)
 	expect_eq(conv._text.text, "“Mind the third step. Everyone does.”")
 	expect(conv._text.visible_characters == -1 or conv._text.visible_characters >= conv._text.text.length(),
 		"shows %d of %d" % [conv._text.visible_characters, conv._text.text.length()])
+	s.free()
+	Game.campaign = saved
+
+
+func when_wounds_cost_more_silver_than_you_have_then_the_tend_button_is_greyed_with_why() -> void:
+	var c := Campaign.new_game(4)
+	c.take_wounds({"chest": 0.5}, false)
+	c.coin = c.tending_cost() - 1
+	var saved: Campaign = Game.campaign
+	var s := _show(c)
+	var b := TendingService.button(s)
+	expect(b.disabled, "short of silver")
+	expect_eq(b.tooltip_text, "Needs %d silver" % c.tending_cost())
+	c.coin = c.tending_cost()
+	expect_false(TendingService.button(s).disabled, "silver enough")
+	s.free()
+	Game.campaign = saved
+
+
+func when_you_are_whole_then_the_tend_button_says_so_and_is_greyed() -> void:
+	var c := Campaign.new_game(4)
+	var saved: Campaign = Game.campaign
+	var s := _show(c)
+	var b := TendingService.button(s)
+	expect(b.disabled, "nothing to tend")
+	expect_eq(b.text, "You are whole")
 	s.free()
 	Game.campaign = saved

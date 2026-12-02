@@ -58,6 +58,12 @@ static func rounded(ci: CanvasItem, r: Rect2, fill: Color, radius := float(SMALL
 	ci.draw_style_box(_boxes[key], r)
 
 
+## Text with a dark outline round it, so it reads against bright sky and dark wood alike.
+static func outlined(ci: CanvasItem, font: Font, at: Vector2, text: String, align: HorizontalAlignment, width: float, px: int, col: Color, outline_px := 3, shade := Palette.OUTLINE) -> void:
+	ci.draw_string_outline(font, at, text, align, width, px, outline_px, shade)
+	ci.draw_string(font, at, text, align, width, px, col)
+
+
 static func panel(bg := Palette.PANEL, border := Palette.BORDER, stripe := Color.TRANSPARENT) -> PanelContainer:
 	var p := Framed.new()
 	p.add_theme_stylebox_override("panel", panel_style(bg, border, 2, ROUND, stripe))
@@ -193,6 +199,31 @@ static func field(text: String, hint := "", px := TextSize.BODY) -> LineEdit:
 	e.add_theme_stylebox_override("focus", panel_style(Palette.BG, Palette.EMBER))
 	e.custom_minimum_size = Vector2(220, 36)
 	return e
+
+
+## A dimmed layer over the whole screen: what stands over it is all there is to look at.
+static func dim(shade: Color) -> ColorRect:
+	var d := ColorRect.new()
+	d.color = shade
+	d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return d
+
+
+## A dimmed screen with a panel of the given width (and least height) in its middle, edged in
+## `edge`: put what it says into `panel`.
+class Modal:
+	extends ColorRect
+	var panel: PanelContainer
+
+	func _init(shade: Color, edge: Color, width: float, height := 0.0) -> void:
+		color = shade
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var center := CenterContainer.new()
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(center)
+		panel = UiKit.panel(Palette.PANEL, edge)
+		panel.custom_minimum_size = Vector2(width, height)
+		center.add_child(panel)
 
 
 static func hbox(gap := UiSpace.GAP) -> HBoxContainer:

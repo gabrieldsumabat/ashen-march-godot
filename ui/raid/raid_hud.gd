@@ -16,19 +16,105 @@ extends Control
 ##               amber: at a price), where a quest wants you, and you as an arrow
 ##   enemy       the one under your crosshair, named in their faction's colour, top left, with the
 ##               figure of his body as yours is drawn: where he is hurt, so you can choose where to strike
+## Positions are pixels from an edge, or shares of the screen's height (_AT, _HIGH).
 
+const USABLE: Array[String] = ["open", "conditional"]   # the states of a way out the map shows
+
+# How long things last, and when they fade.
 const SPEECH_LIFE := 5.0
+const SPEECH_FADE := 1.2
 const SPEECH_MOST := 2
-const SPEECH_HIGH := 0.24   # the first line of speech, as a share of the screen down: up in the sky, under a place's name
 const NOTICE_LIFE := 6.0
-const MAP_MARK := 9.0   # pixels: the radius of a way out marked on the map
+const NOTICE_FADE := 1.5
+const PLACE_LIFE := 3.0
+const HURRY_SECONDS := 120.0   # the clock goes red in the last two minutes
+
+# Along the top: the clock, the name of the place, what men say.
+const CLOCK_Y := 26.0
+const CLOCK_ICON_AT := Vector2(-58, -6)   # from the clock's middle
+const CLOCK_ICON := 22.0
+const CLOCK_TEXT_AT := Vector2(-40, 2)
+const PLACE_Y := 150.0
+const SPEECH_HIGH := 0.24   # the first line of speech, as a share of the screen down: up in the sky, under a place's name
+const SPEECH_STEP := 26.0
+
+# At the middle of the screen.
+const CROSSHAIR_RADIUS := 2.0
+const NOTICE_HIGH := 0.74
+const PROMPT_HIGH := 0.62
+const PROMPT_HEIGHT := 34.0
+const PROMPT_PAD := 28.0
+const PROMPT_TEXT_AT := Vector2(14, 23)
+const USE_HIGH := 0.72
+const USE_WIDE := 260.0
+const USE_THICK := 8.0
+const USE_FRAME := 2.0
+const EXTRACT_BELOW := 90.0   # from the middle of the screen
+const EXTRACT_RADIUS := 30.0
+const EXTRACT_THICK := 7.0
+const EXTRACT_CAPTION_BELOW := 56.0
+const ENDING_HIGH := 0.42
+
+# The edges of the screen when you are hit or near death.
+const IMPACT_EDGE := 120.0
+const IMPACT_ALPHA := 0.45
+const HURT_EDGE := 90.0
+const HURT_ALPHA := 0.5
+const HURT_LOW_FROM := 0.6   # the share of your health gone before the edges redden of themselves
+const HURT_LOW_ALPHA := 0.8
+
+# Bottom left: the figure of your body, what is wrong beside it, and the keys.
+const LEFT := 40.0
 const FIGURE_SCALE := 1.25
-const FOE_AT := Vector2(40, 64)   # where the figure of the man under your crosshair stands, top left
-const FOE_SCALE := 1.0
+const FIGURE_LIFT := 54.0
+const BESIDE_GAP := 14.0
+const FIRST_LINE := 16.0
+const LINE_STEP := 22.0
+const BAR_AT_LIFT := 112.0     # the plain health bar, for a player with no body yet
+const BAR_SIZE := Vector2(300, 12)
+const BAR_NAME_LIFT := 122.0
+const BAR_ICON_GAP := 16.0
+const LEGEND_LIFT := 16.0
+const LEGEND_FADE := 0.45
+const HURT_BAR_LOW := 0.3      # below this share of health the plain bar is red
+
+# Bottom middle: the breath bar.
 const BREATH_WIDE := 520.0
 const BREATH_HIGH := 16.0
-const BREATH_FILL := Color(0.74, 0.67, 0.5)   # the bar's fill: pale vellum, as the figure's leaf is, not a bright yellow
-const USABLE: Array[String] = ["open", "conditional"]   # the states of a way out the map shows
+const BREATH_LIFT := 52.0
+const BREATH_FRAME := 4.0
+const BREATH_LOW := 0.25
+const BREATH_CAP := Vector2(7, 9)   # half the width and height of the lozenge at each end
+
+# Top left: the man under your crosshair.
+const FOE_AT := Vector2(40, 64)   # where his figure stands
+const FOE_SCALE := 1.0
+const FOE_SEEN_FROM := 22.0
+const FOE_AIM := 0.92             # how nearly dead ahead he must be (the dot of the look and the line to him)
+const FOE_CHEST := 1.2            # metres up from his feet: where the aim is taken
+const FOE_NAME_ABOVE := 8.0
+const FOE_LINE_STEP := 20.0
+const PARTY_NAME_AT := Vector2(-180, 96)   # a man of your party: his name only, from the middle of the screen
+
+# The parchment map.
+const MAP_SIZE := 0.82     # of the screen's shorter side
+const MAP_MARK := 9.0      # pixels: the radius of a way out marked on the map
+const MAP_PAPER_MARGIN := 14.0
+const MAP_FRAME_MARGIN := 8.0
+const MAP_PLACE_ORIGIN := Vector2(3, 11)   # a label's back, from the left of its text and the text's line
+const MAP_PLACE_GROW := Vector2(6, 15)     # and how much wider and taller than the text it is
+const MAP_ZONE_ORIGIN := Vector2(4, 12)
+const MAP_ZONE_GROW := Vector2(8, 17)
+const MAP_EYE := 20.0
+const MAP_EXIT_NAME_WIDE := 220.0
+const MAP_EXIT_NAME_ABOVE := 40.0   # a name goes above its mark when the mark is lower than this on the map
+const MAP_EXIT_NAME_GAP := Vector2(-6, 15)   # above, and below
+const MAP_ARROW := Vector2(15, 11)    # the arrow that is you: how long, how wide
+const MAP_ARROW_RIM := 4.0
+const MAP_ARROW_TAIL := 0.3
+const MAP_ARROW_SPREAD := 2.5         # radians
+const MAP_YOU_AT := Vector2(-30, 30)
+const MAP_YOU_WIDE := 60.0
 
 var scene: RaidScene
 var _speech: Array[Dictionary] = []
@@ -38,9 +124,8 @@ var _place_t := 0.0
 var show_map := false
 var _map_tex: ImageTexture
 var _beat := 0.0
-
-## Tile kind -> its colour on the parchment map (the browser version's).
-const MAP_COLOURS := ["#b3a274", "#c7b68a", "#a88c5e", "#a39c8e", "#3a3128", "#4a3524", "#6f7a4c", "#8fa8ae", "#909a62", "#5f7f8c", "#6a5f50", "#9a8a62", "#b0a898", "#7a2a1c", "#a8a060", "#77736a"]
+var _legend := ""
+var _legend_of := 0   # the keys the legend was written for
 
 
 func setup(raid_scene: RaidScene) -> void:
@@ -86,7 +171,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var p: Player = scene.player
 	_draw_hurt(p)
-	draw_circle(size * 0.5, 2.0, Color(1, 1, 1, 0.55))
+	draw_circle(size * 0.5, CROSSHAIR_RADIUS, Palette.CROSSHAIR)
 	_draw_clock(font)
 	_draw_speech(font)
 	_draw_meters(font, p)
@@ -95,24 +180,24 @@ func _draw() -> void:
 	_draw_prompt(font)
 	_draw_extraction(font)
 	_draw_enemy(font, p)
-	if _place != "" and _place_t < 3.0:
-		var a := clampf(3.0 - _place_t, 0.0, 1.0)
-		_txt(font, Vector2(0, 150), _place, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.DISPLAY, Color(Palette.TEXT, a))
+	if _place != "" and _place_t < PLACE_LIFE:
+		var a := clampf(PLACE_LIFE - _place_t, 0.0, 1.0)
+		_txt(font, Vector2(0, PLACE_Y), _place, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.DISPLAY, Color(Palette.TEXT, a))
 	if show_map:
 		_draw_map(font, p)
 	if scene.ending == "died":
-		_txt(font, Vector2(0, size.y * 0.42), "You fall.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.BAD)
+		_txt(font, Vector2(0, size.y * ENDING_HIGH), "You fall.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.BAD)
 	elif scene.ending == "extracted":
-		_txt(font, Vector2(0, size.y * 0.42), "You got out.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.GOOD)
+		_txt(font, Vector2(0, size.y * ENDING_HIGH), "You got out.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.GOOD)
 
 
 func _draw_hurt(p: Player) -> void:
 	if p.impact_flash > 0.01:
-		_draw_edges(Color(0.02, 0.015, 0.01, p.impact_flash * 0.45), 120.0)
+		_draw_edges(Color(Palette.FLASH_IMPACT, p.impact_flash * IMPACT_ALPHA), IMPACT_EDGE)
 	var low := 1.0 - p.health / p.max_health
-	var a := maxf(p.hurt_flash * 0.5, maxf(0.0, low - 0.6) * 0.8)
+	var a := maxf(p.hurt_flash * HURT_ALPHA, maxf(0.0, low - HURT_LOW_FROM) * HURT_LOW_ALPHA)
 	if a > 0.01:
-		_draw_edges(Color(0.6, 0.02, 0.0, a), 90.0)
+		_draw_edges(Color(Palette.FLASH_HURT, a), HURT_EDGE)
 
 
 func _draw_edges(col: Color, edge: float) -> void:
@@ -126,36 +211,35 @@ func _draw_clock(font: Font) -> void:
 	var raid: RaidState = scene.raid
 	var left := raid.time_left()
 	var col := Palette.TEXT
-	if left < 120.0:
+	if left < HURRY_SECONDS:
 		col = Palette.BAD if int(left * 2.0) % 2 == 0 else Palette.BAD.darkened(0.3)
 	elif raid.is_dusk():
 		col = Palette.WARN
-	var c := Vector2(size.x * 0.5, 26)
-	Icons.draw(self, "moon" if raid.is_dusk() else "sun", c + Vector2(-58, -6), 22.0, col)
-	_txt(font, c + Vector2(-40, 2), "%d:%02d" % [int(left) / 60, int(left) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LARGE, col)
+	var c := Vector2(size.x * 0.5, CLOCK_Y)
+	Icons.draw(self, "moon" if raid.is_dusk() else "sun", c + CLOCK_ICON_AT, CLOCK_ICON, col)
+	_txt(font, c + CLOCK_TEXT_AT, "%d:%02d" % [int(left) / 60, int(left) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LARGE, col)
 
 
 ## What you know of yourself: the figure of your body on its leaf of vellum with what is wrong
 ## written beside it, and your breath as a long bar along the bottom of the screen. No numbers,
 ## and no bars for food and water: hunger and thirst are words beside the figure once they bite.
 func _draw_meters(font: Font, p: Player) -> void:
-	var x := 40.0
 	if p.body:
-		var top := size.y - 54.0 - (BodyFigure.SIZE.y + BodyFigure.MARGIN) * FIGURE_SCALE
-		var at := Vector2(x + BodyFigure.MARGIN * FIGURE_SCALE, top)
+		var top := size.y - FIGURE_LIFT - (BodyFigure.SIZE.y + BodyFigure.MARGIN) * FIGURE_SCALE
+		var at := Vector2(LEFT + BodyFigure.MARGIN * FIGURE_SCALE, top)
 		BodyFigure.draw_leaf(self, at, FIGURE_SCALE)
 		BodyFigure.draw_figure(self, p.body, at, FIGURE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0))
-		var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FIGURE_SCALE + 14.0
-		var sy := top + 16.0
+		var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FIGURE_SCALE + BESIDE_GAP
+		var sy := top + FIRST_LINE
 		_txt(font, Vector2(beside, sy), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
 		for s in _states(p):
-			sy += 22.0
+			sy += LINE_STEP
 			_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, s[1])
 	else:
-		_meter(x, size.y - 112.0, 300, 12, p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * 0.3 else Palette.BAD, "cross")
-		_txt(font, Vector2(x, size.y - 122.0), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
+		_meter(Vector2(LEFT, size.y - BAR_AT_LIFT), p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * HURT_BAR_LOW else Palette.BAD, "cross")
+		_txt(font, Vector2(LEFT, size.y - BAR_NAME_LIFT), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
 	_draw_breath(p)
-	_txt(font, Vector2(x, size.y - 16), "F search · Tab pack · H treat · 1-9 quick use · T thrust · RMB+LMB shove · Space+dir dodge · M map · Q torch", HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.FINE, Color(Palette.TEXT, 0.45))
+	_txt(font, Vector2(LEFT, size.y - LEGEND_LIFT), _keys_legend(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.FINE, Color(Palette.TEXT, LEGEND_FADE))
 
 
 ## What is wrong with you, worst first: your wounds, then hunger and thirst, then your load.
@@ -173,18 +257,40 @@ func _states(p: Player) -> Array:
 	return states
 
 
+## The keys that do things, as the player has bound them (each action's first key).
+func _keys_legend() -> String:
+	var bound := Options.settings.keys.hash()
+	if bound != _legend_of:
+		_legend_of = bound
+		_legend = " · ".join(PackedStringArray([
+			"%s search" % _key("interact"), "%s pack" % _key("inventory"), "%s treat" % _key("treat"),
+			"%s-%s quick use" % [_key("quick_1"), _key("quick_9")], "%s thrust" % _key("thrust"),
+			"%s+%s shove" % [_key("guard"), _key("attack")], "%s+dir dodge" % _key("dodge"),
+			"%s map" % _key("map"), "%s torch" % _key("torch")]))
+	return _legend
+
+
+## An action's first key, short: "RMB" for the right mouse button.
+func _key(action: String) -> String:
+	var codes := Options.settings.codes(action)
+	if codes.is_empty():
+		return "?"
+	return Controls.code_name(int(codes[0])).replace("Left mouse", "LMB").replace("Right mouse", "RMB").replace("Middle mouse", "MMB")
+
+
 ## Your breath: a long bar along the bottom of the screen, in the middle, ruled round in ink and
 ## capped at each end like the clasp of a book.
 func _draw_breath(p: Player) -> void:
-	var bar := Rect2(size.x * 0.5 - BREATH_WIDE * 0.5, size.y - 52.0, BREATH_WIDE, BREATH_HIGH)
+	var bar := Rect2(size.x * 0.5 - BREATH_WIDE * 0.5, size.y - BREATH_LIFT, BREATH_WIDE, BREATH_HIGH)
 	var frac := clampf(p.stamina / p.max_stamina, 0.0, 1.0)
-	draw_rect(bar.grow(4.0), Color(0, 0, 0, 0.55))
-	draw_rect(bar, Color(0.16, 0.12, 0.08, 0.9))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), BREATH_FILL if frac > 0.25 else BodyFigure.BADLY)
-	draw_rect(bar.grow(4.0), BodyFigure.VELLUM_EDGE.lightened(0.25), false, 2.0)
-	for end: float in [bar.position.x - 4.0, bar.end.x + 4.0]:
+	var clasp := Palette.VELLUM_EDGE.lightened(0.25)
+	draw_rect(bar.grow(BREATH_FRAME), Palette.SHADE_BACKING)
+	draw_rect(bar, Palette.BREATH_BACK)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Palette.BREATH_FILL if frac > BREATH_LOW else Palette.INJURY_BADLY)
+	draw_rect(bar.grow(BREATH_FRAME), clasp, false, 2.0)
+	for end: float in [bar.position.x - BREATH_FRAME, bar.end.x + BREATH_FRAME]:
 		var c := Vector2(end, bar.position.y + bar.size.y * 0.5)
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 0), c + Vector2(0, -9), c + Vector2(7, 0), c + Vector2(0, 9)]), BodyFigure.VELLUM_EDGE.lightened(0.25))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-BREATH_CAP.x, 0), c + Vector2(0, -BREATH_CAP.y), c + Vector2(BREATH_CAP.x, 0), c + Vector2(0, BREATH_CAP.y)]), clasp)
 
 
 ## Binding a wound or eating takes a moment: what you are doing, and how far along.
@@ -193,15 +299,14 @@ func _draw_use(font: Font) -> void:
 	if u.is_empty():
 		return
 	var frac: float = clampf(u.t / u.dur, 0.0, 1.0)
-	var w := 260.0
-	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.72, w, 8)
+	var r := Rect2(size.x * 0.5 - USE_WIDE * 0.5, size.y * USE_HIGH, USE_WIDE, USE_THICK)
 	_txt(font, Vector2(0, r.position.y - 8), (u.item as Item).display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BODY, Palette.GOOD)
-	draw_rect(r.grow(2), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(r.position, Vector2(w * frac, r.size.y)), Palette.GOOD)
+	draw_rect(r.grow(USE_FRAME), Palette.SHADE_BAR)
+	draw_rect(Rect2(r.position, Vector2(USE_WIDE * frac, r.size.y)), Palette.GOOD)
 
 
-## The parchment map, as the browser version drew it: the layout tile by tile, the places named,
-## the ways out in their state's colour, and you as a red arrow.
+## The parchment map: the layout tile by tile, the places named, the ways out in their state's
+## colour, and you as an arrow.
 func _draw_map(font: Font, p: Player) -> void:
 	var layout: TileLayout = MapDb.layout(scene.raid.map_id)
 	if layout == null:
@@ -210,57 +315,57 @@ func _draw_map(font: Font, p: Player) -> void:
 		var img := Image.create(layout.width, layout.height, false, Image.FORMAT_RGB8)
 		for ty in layout.height:
 			for tx in layout.width:
-				img.set_pixel(tx, ty, Color(MAP_COLOURS[layout.kind(Vector2i(tx, ty))]))
+				img.set_pixel(tx, ty, Palette.MAP_TILES[layout.kind(Vector2i(tx, ty))])
 		_map_tex = ImageTexture.create_from_image(img)
-	var s := minf(size.x, size.y) * 0.82 / layout.width
+	var s := minf(size.x, size.y) * MAP_SIZE / layout.width
 	var area := Vector2(layout.width, layout.height) * s
 	var o := (size - area) * 0.5
-	draw_rect(Rect2(o - Vector2(14, 14), area + Vector2(28, 28)), Color("#c2b186"))
-	draw_rect(Rect2(o - Vector2(8, 8), area + Vector2(16, 16)), Color("#5a4a30"), false, 2.0)
+	draw_rect(Rect2(o - Vector2.ONE * MAP_PAPER_MARGIN, area + Vector2.ONE * MAP_PAPER_MARGIN * 2.0), Palette.MAP_PAPER)
+	draw_rect(Rect2(o - Vector2.ONE * MAP_FRAME_MARGIN, area + Vector2.ONE * MAP_FRAME_MARGIN * 2.0), Palette.MAP_FRAME, false, 2.0)
 	draw_texture_rect(_map_tex, Rect2(o, area), false)
 	for l in layout.data.get("labels", []):
-		var at := o + Vector2(float(l.x), float(l.y)) * s
-		var w := font.get_string_size(str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		draw_rect(Rect2(at - Vector2(w * 0.5 + 3, 11), Vector2(w + 6, 15)), Color(0.76, 0.69, 0.53, 0.8))
-		draw_string(font, at - Vector2(w * 0.5, -1), str(l.name), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, Color("#2e2416"))
+		_map_label(font, o + Vector2(float(l.x), float(l.y)) * s, str(l.name), MAP_PLACE_ORIGIN, MAP_PLACE_GROW)
 	var village := MapDb.village(scene.raid.map_id)
 	if village:
 		for zone: Dictionary in village.zones:
-			var at := o + layout.to_tile_units(zone.pos) * s
-			var w := font.get_string_size(str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			draw_rect(Rect2(at - Vector2(w * 0.5 + 4, 12), Vector2(w + 8, 17)), Color(0.76, 0.69, 0.53, 0.82))
-			draw_string(font, at - Vector2(w * 0.5, -1), str(zone.name), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, Color("#2e2416"))
+			_map_label(font, o + layout.to_tile_units(zone.pos) * s, str(zone.name), MAP_ZONE_ORIGIN, MAP_ZONE_GROW)
 	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
 	var to_map := func(wx: float, wz: float) -> Vector2:
 		var at := o + layout.to_tile_units(Vector2(wx, wz)) * s
 		return at.clamp(o + Vector2.ONE * MAP_MARK, o + area - Vector2.ONE * MAP_MARK)
 	for z in scene.visit_targets.values():
-		Icons.draw(self, "eye", to_map.call(z.pos.x, z.pos.y), 20.0, Palette.GOLD)
+		Icons.draw(self, "eye", to_map.call(z.pos.x, z.pos.y), MAP_EYE, Palette.GOLD)
 	for m in scene.exits:
 		var state := str(scene.raid.exit_state(m.exit_id, carrier).state)
 		if not USABLE.has(state):
 			continue   # a way out that is shut is not on the map: you find that out at it
 		var col: Color = Palette.EXIT_STATE[state]
 		var at: Vector2 = to_map.call(m.global_position.x, m.global_position.z)
-		draw_circle(at, MAP_MARK, Color(0, 0, 0, 0.55))
+		draw_circle(at, MAP_MARK, Palette.SHADE_BACKING)
 		draw_circle(at, MAP_MARK - 3.0, col)
-		var above := at.y - o.y > 40.0
-		var left := clampf(at.x - 110.0, o.x, o.x + area.x - 220.0)
-		_txt(font, Vector2(left, at.y - MAP_MARK - 6.0 if above else at.y + MAP_MARK + 15.0), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, 220, TextSize.COMPACT, col)
+		var above := at.y - o.y > MAP_EXIT_NAME_ABOVE
+		var left := clampf(at.x - MAP_EXIT_NAME_WIDE * 0.5, o.x, o.x + area.x - MAP_EXIT_NAME_WIDE)
+		_txt(font, Vector2(left, at.y + MAP_EXIT_NAME_GAP.x - MAP_MARK if above else at.y + MAP_MARK + MAP_EXIT_NAME_GAP.y), m.exit_name, HORIZONTAL_ALIGNMENT_CENTER, MAP_EXIT_NAME_WIDE, TextSize.COMPACT, col)
 	var me: Vector2 = to_map.call(p.global_position.x, p.global_position.z)
 	var fwd := Vector2(-sin(p.yaw), -cos(p.yaw))
 	var arrow := func(long: float, wide: float) -> PackedVector2Array:
-		return PackedVector2Array([me + fwd * long, me + fwd.rotated(2.5) * wide, me - fwd * wide * 0.3, me + fwd.rotated(-2.5) * wide])
-	draw_colored_polygon(arrow.call(19.0, 15.0), Color(0, 0, 0, 0.8))
-	draw_colored_polygon(arrow.call(15.0, 11.0), Color("#f2e9d0"))
-	_txt(font, Vector2(me.x - 30.0, me.y + 30.0), "You", HORIZONTAL_ALIGNMENT_CENTER, 60, TextSize.COMPACT, Color("#f2e9d0"))
+		return PackedVector2Array([me + fwd * long, me + fwd.rotated(MAP_ARROW_SPREAD) * wide, me - fwd * wide * MAP_ARROW_TAIL, me + fwd.rotated(-MAP_ARROW_SPREAD) * wide])
+	draw_colored_polygon(arrow.call(MAP_ARROW.x + MAP_ARROW_RIM, MAP_ARROW.y + MAP_ARROW_RIM), Palette.SHADE_ARROW)
+	draw_colored_polygon(arrow.call(MAP_ARROW.x, MAP_ARROW.y), Palette.MAP_YOU)
+	_txt(font, me + MAP_YOU_AT, "You", HORIZONTAL_ALIGNMENT_CENTER, MAP_YOU_WIDE, TextSize.COMPACT, Palette.MAP_YOU)
 
 
-func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, icon: String) -> void:
-	if icon != "":
-		Icons.draw(self, icon, Vector2(x - 16, y + h * 0.5), 14.0, col)
-	draw_rect(Rect2(x - 2, y - 2, w + 4, h + 4), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(x, y, w * clampf(frac, 0.0, 1.0), h), col)
+## A name on the map, on a pale backing, its text starting at `at` less half its width.
+func _map_label(font: Font, at: Vector2, text: String, origin: Vector2, grow: Vector2) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT).x
+	draw_rect(Rect2(at - Vector2(w * 0.5 + origin.x, origin.y), Vector2(w, 0) + grow), Palette.MAP_LABEL_BACK)
+	draw_string(font, at - Vector2(w * 0.5, -1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, Palette.MAP_INK)
+
+
+func _meter(at: Vector2, frac: float, col: Color, icon: String) -> void:
+	Icons.draw(self, icon, at + Vector2(-BAR_ICON_GAP, BAR_SIZE.y * 0.5), 14.0, col)
+	draw_rect(Rect2(at - Vector2(2, 2), BAR_SIZE + Vector2(4, 4)), Palette.SHADE_BAR)
+	draw_rect(Rect2(at, Vector2(BAR_SIZE.x * clampf(frac, 0.0, 1.0), BAR_SIZE.y)), col)
 
 
 ## What the men near you have just said, up in the sky over the rooftops where it reads clearly
@@ -269,18 +374,18 @@ func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, ico
 func _draw_speech(font: Font) -> void:
 	var y := size.y * SPEECH_HIGH
 	for said in _speech:
-		var a := clampf((SPEECH_LIFE - said.t) / 1.2, 0.0, 1.0)
+		var a := clampf((SPEECH_LIFE - said.t) / SPEECH_FADE, 0.0, 1.0)
 		var col := Palette.faction(said.faction) if said.faction != "" else Palette.TEXT
-		_txt(font, Vector2(0, y), "%s:  \u201c%s\u201d" % [said.who, said.line], HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.HEADING, Color(col.lightened(0.35), a))
-		y += 26.0
+		_txt(font, Vector2(0, y), "%s:  “%s”" % [said.who, said.line], HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.HEADING, Color(col.lightened(0.35), a))
+		y += SPEECH_STEP
 
 
 func _draw_notice(font: Font) -> void:
 	if _notice.is_empty():
 		return
-	var a := clampf((NOTICE_LIFE - float(_notice.t)) / 1.5, 0.0, 1.0)
+	var a := clampf((NOTICE_LIFE - float(_notice.t)) / NOTICE_FADE, 0.0, 1.0)
 	var col: Color = Palette.SEVERITY.get(_notice.severity, Palette.TEXT)
-	_txt(font, Vector2(0, size.y * 0.74), str(_notice.text), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.LEAD, Color(col, a))
+	_txt(font, Vector2(0, size.y * NOTICE_HIGH), str(_notice.text), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.LEAD, Color(col, a))
 
 
 func _draw_prompt(font: Font) -> void:
@@ -288,18 +393,18 @@ func _draw_prompt(font: Font) -> void:
 	if t.is_empty():
 		return
 	var col: Color = t.colour
-	var text := "E   %s" % t.label
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28
-	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.62, w, 34)
-	draw_rect(r, Color(0, 0, 0, 0.55))
+	var text := "%s   %s" % [_key("interact"), t.label]
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.HEADING).x + PROMPT_PAD
+	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * PROMPT_HIGH, w, PROMPT_HEIGHT)
+	draw_rect(r, Palette.SHADE_BACKING)
 	draw_rect(r, col, false, 2.0)
-	_txt(font, r.position + Vector2(14, 23), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.HEADING, col)
+	_txt(font, r.position + PROMPT_TEXT_AT, text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.HEADING, col)
 
 
 func _draw_extraction(font: Font) -> void:
 	if scene.extract_exit == "":
 		return
-	var c := Vector2(size.x * 0.5, size.y * 0.5 + 90)
+	var c := Vector2(size.x * 0.5, size.y * 0.5 + EXTRACT_BELOW)
 	var st: Dictionary = scene.raid.exit_state(scene.extract_exit, scene.camp.loadout.carrier_view(scene.camp.coin))
 	var name: String = MapDb.exit_def(scene.raid.map_id, scene.extract_exit).name
 	if st.state == "closed":
@@ -307,27 +412,27 @@ func _draw_extraction(font: Font) -> void:
 		return
 	var frac := scene.way_out.progress()
 	var col: Color = Palette.EXIT_STATE[st.state]
-	draw_arc(c, 30, 0, TAU, 40, Color(0, 0, 0, 0.5), 7.0)
-	draw_arc(c, 30, -PI / 2, -PI / 2 + TAU * frac, 40, col, 7.0)
+	draw_arc(c, EXTRACT_RADIUS, 0, TAU, 40, Palette.SHADE_BAR, EXTRACT_THICK)
+	draw_arc(c, EXTRACT_RADIUS, -PI / 2, -PI / 2 + TAU * frac, 40, col, EXTRACT_THICK)
 	var line := "Leaving by %s" % name + ("  (%s)" % st.reason if st.state == "conditional" else "")
-	_txt(font, Vector2(0, c.y + 56), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.SUBHEAD, col)
+	_txt(font, Vector2(0, c.y + EXTRACT_CAPTION_BELOW), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.SUBHEAD, col)
 
 
 func _draw_enemy(font: Font, p: Player) -> void:
 	var best: Fighter = null
-	var best_dot := 0.92
+	var best_dot := FOE_AIM
 	for f in get_tree().get_nodes_in_group("fighters"):
 		if f == p or f.dead:
 			continue
-		var to: Vector3 = (f.global_position + Vector3.UP * 1.2) - p.cam.global_position
+		var to: Vector3 = (f.global_position + Vector3.UP * FOE_CHEST) - p.cam.global_position
 		var dot := (-p.cam.global_transform.basis.z).dot(to.normalized())
-		if to.length() < 22.0 and dot > best_dot:
+		if to.length() < FOE_SEEN_FROM and dot > best_dot:
 			best_dot = dot
 			best = f
 	if best == null:
 		return
 	if best is Raider and (best as Raider).avatar_of >= 0:
-		_txt(font, Vector2(size.x * 0.5 - 180, 96), best.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.player((best as Raider).avatar_of))
+		_txt(font, Vector2(size.x * 0.5, 0) + PARTY_NAME_AT, best.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.player((best as Raider).avatar_of))
 		return   # one of your party
 	var faction: String = scene.bridge.faction_of(best) if scene.bridge else str(best.get_meta("faction", ""))
 	var col := Palette.faction(faction)
@@ -335,19 +440,18 @@ func _draw_enemy(font: Font, p: Player) -> void:
 	var side := str(best.get_meta("side_name", ""))   # his gang's own name, else his side's (Muster)
 	if side == "":
 		side = FactionDb.faction_name(faction)
-	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - 8.0), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, col)
+	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - FOE_NAME_ABOVE), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, col)
 	if best.body == null:
 		return
 	BodyFigure.draw_leaf(self, at, FOE_SCALE)
 	BodyFigure.draw_figure(self, best.body, at, FOE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0), true)
-	var sy := at.y + 16.0
-	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + 14.0
+	var sy := at.y + FIRST_LINE
+	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + BESIDE_GAP
 	for s in BodyFigure.states(best.body):
 		_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, s[1])
-		sy += 20.0
+		sy += FOE_LINE_STEP
 
 
 ## Text with a dark outline, so it reads against bright sky and dark wood alike.
 func _txt(font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, px: int, col: Color) -> void:
-	draw_string_outline(font, pos, text, align, width, px, 5 if px >= 16 else 4, Color(0, 0, 0, 0.85 * col.a))
-	draw_string(font, pos, text, align, width, px, col)
+	UiKit.outlined(self, font, pos, text, align, width, px, col, 5 if px >= 16 else 4, Color(Palette.OUTLINE, Palette.OUTLINE.a * col.a))

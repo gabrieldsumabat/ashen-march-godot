@@ -28,10 +28,7 @@ var _changes_seen := -1   # the container's changes when last built: a party str
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.02, 0.82)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	add_child(UiKit.dim(Palette.DIM_SCREEN))
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
@@ -229,7 +226,7 @@ func _send_across(it: Item, v: GridView, mine: bool) -> void:
 	_build()
 
 
-## Something you wear, into what you are searching (as in the browser version).
+## Something you wear, into what you are searching.
 func _slot_across(it: Item, view: SlotView) -> void:
 	if container == null or (it.contents and not it.contents.is_empty()):
 		return

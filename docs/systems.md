@@ -753,11 +753,11 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 | `menu/pause_menu.gd`, `menu/settings_screen.gd` | Esc in the camp and a raid (a raid alone stops meanwhile); the settings in four pages (sound, mouse and view, keys, display), in effect at once and saved on closing. The rules are `systems/settings/game_settings.gd` (`GameSettings`: defaults, ranges, every value read back checked, binding a key that another action had swaps them); `game/options.gd` puts them into effect: the Music bus (lute, drum, stings), the effects buses, the window, the keys (`Controls.use_keys`) |
 | `palette.gd` | Every colour, by meaning |
 | `icons.gd` | Vector icons drawn in code, for icon-led quests and prompts |
-| `ui_kit.gd` | Panels, labels, buttons, meters and pips |
+| `ui_kit.gd` | Panels, labels, buttons, meters and pips; `UiKit.Modal` (a dimmed screen with a panel in its middle, dims named in `Palette`); `UiKit.outlined` (text with an outline) |
 | `item_art.gd` | How an item tile is drawn: its picture, a short name in the corner, category tint, value-tier underline, quest star, found-in-raid dot, wear bar |
 | `item_tile.gd` | One item drawn as a tile with its tooltip, for lists (barters, relics, mending, makings) |
 | `grid_view.gd`, `slot_view.gd` | Grids and equipment slots with drag and drop (green where it fits, red where it doesn't) |
-| `camp/*.gd` | The camp: the top bar, kit and stash, and tabs named for what you do: Today (the road south, the next step, what is ready, what to bring back), Market, Quests, Build (the cart and the works), Chronicle, You, Go up |
+| `camp/*.gd` | The camp: the top bar (`camp_bar.gd`), the tab row (`camp_tabs.gd`), kit and stash, the item menu (`item_menu.gd`), overlays (`camp_overlays.gd`), the traders talking (`quest_talk.gd`), and tabs named for what you do: Today (the road south, the next step, what is ready, what to bring back), Market, Quests, Build (the cart and the works), Chronicle, You, Go up |
 | `camp/conversation.gd`, `camp/trader_face.gd` | A trader talking to you: face, name, lines typing out with their murmur; every face on screen comes from `TraderFace` |
 | `camp/services/*.gd` | What a trader does besides barter, one panel each: tending, the church, mending, retraining |
 | `raid/raid_hud.gd` | The raid HUD: clock, compass, exits list (O), prompts, the body diagram, meters, messages, the enemy under the crosshair, the parchment map (M) |
@@ -827,7 +827,7 @@ loading). A fallen hardcore run (`Campaign.fallen`, `is_over`) is a memorial on 
 `journey.gd` is the goal: provisions for every mouth for ten days on the road, a cart built in
 three stages, and a route past the Host's pickets.
 `camp_works.gd` is the cellar's works and what can be made at them; `mending.gd` is Osric
-mending armour at his bench.
+mending armour at his bench. `item_actions.gd` (`ItemActions`) is what the right-click menu offers for an item and does (equip, carry, stash, larder, whetstone, sell); `Campaign.can_afford(cost)` says what a price lacks, "" if it can be paid.
 `agenda.gd` (`CampAgenda`) gathers what to do: the guided path's next step, what is ready now,
 what is nearly ready and what it lacks, and what to bring back from the ruins. `chronicle.gd` is
 what the camp hears of the world, dated and told by whoever would hear it. The cart's stages open

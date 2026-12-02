@@ -355,11 +355,24 @@ func tend_all() -> bool:
 	return WoundCare.tend_all(self)
 
 
+## "" when you can pay this now, else what is short. A cost is {"silver": n, "stuff": {item id: n}}
+## with either part optional; stuff comes out of the stash.
+func can_afford(cost: Dictionary) -> String:
+	var silver := int(cost.get("silver", 0))
+	if coin < silver:
+		return "Needs %d silver" % silver
+	var stuff: Dictionary = cost.get("stuff", {})
+	for id in stuff:
+		if stash.count(id) < int(stuff[id]):
+			return "Needs %d %s" % [int(stuff[id]), ItemDb.display_name(id)]
+	return ""
+
+
 ## Sergeant Brand drills the habits out of you: every talent point back, for his price
 ## (Progress.retrain_cost). False if you have none to unlearn or not the silver.
 func retrain() -> bool:
 	var cost := progress.retrain_cost()
-	if progress.spent() == 0 or coin < cost:
+	if progress.spent() == 0 or can_afford({"silver": cost}) != "":
 		return false
 	coin -= cost
 	progress.retrain()

@@ -74,11 +74,7 @@ static func why_not(item: Item, camp: Campaign) -> String:
 		return "Needs %s built" % CampWorks.MODULES.bench.name
 	if not is_armour(item) or item.condition >= SOUND:
 		return "Already sound"
-	var price := cost(item)
-	for id in price:
-		if camp.stash.count(id) < int(price[id]):
-			return "Needs %d %s" % [int(price[id]), ItemDb.display_name(id)]
-	return ""
+	return camp.can_afford({"stuff": cost(item)})
 
 
 ## Mends a piece: its materials go from the stash and it comes back whole.
