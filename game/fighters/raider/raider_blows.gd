@@ -15,7 +15,6 @@ const HELD_CREEP := 0.15       # the pace of the held beat at the top: never a d
 const HEAVY_HOLD := Vector2(0.04, 0.09)      # seconds a heavy is held at the top
 const FOLLOW_THROUGH := Vector2(1.6, 0.9)    # the pace bleeding off after the impact
 const STEP_THROUGH := 5.0      # m/s he steps in as a short blow falls
-const CATCH_UP := 14.0         # m/s² at least that a blow's step-through gathers, whatever he carries
 const LONGEST := 4.0           # seconds a blow may take before he gives it up
 const DONE_AT := 0.9           # of its move, a blow is over
 const FEINT_BREAKS := 0.6      # of the wind-up, a feint breaks off

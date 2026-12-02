@@ -123,8 +123,8 @@ func when_a_man_falls_then_he_drops_faster_and_faster_until_he_lands() -> void:
 
 func when_a_set_of_moves_is_given_to_a_fighter_then_every_move_it_names_is_in_the_book() -> void:
 	var known := MoveBook.names()
-	for set_name: String in Raider.FORGED:
-		var moves: Dictionary = Raider.FORGED[set_name]
+	for set_name: String in RaiderRoster.FORGED:
+		var moves: Dictionary = RaiderRoster.FORGED[set_name]
 		var named: Array = [moves.idle, moves.guard, moves.shield_guard, moves.hit, moves.hit_head] + (moves.light as Array) + (moves.heavy as Array)
 		var gait := "fm/%s_" % moves.get("gait", set_name)
 		for going: String in ["walk", "run", "back", "strafe_l", "strafe_r", "fall_back", "fall_front", "rise"]:

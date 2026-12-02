@@ -107,7 +107,7 @@ func arm(weapon: String) -> void:
 ## Whether he has a hand to spare for a torch (TorchBearers): his weapon takes one hand and he has
 ## no shield on the other.
 func free_hand() -> bool:
-	return man.skel != null and man.shield_item() == null and Raider.forged_set(man.kit_weapon_model(), false) == "sword"
+	return man.skel != null and man.shield_item() == null and RaiderRoster.forged_set(man.kit_weapon_model(), false) == "sword"
 
 
 ## Gives him a torch to carry in his left hand, lit. It goes out when he dies.

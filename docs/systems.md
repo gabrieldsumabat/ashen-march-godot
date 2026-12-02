@@ -40,7 +40,7 @@ or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rol
 - **One responsibility a file**, in the folder you would look for it first (`systems/raid/combat/`
   for a fighting rule, `systems/raid/survival/` for the body and its needs).
 - **Numbers at the top.** A file's tunable numbers are its first declarations, or live in a data
-  table (`ItemDb`, `Raider.TYPES`, `MapDb.MAPS`); never inline in a function.
+  table (`ItemDb`, `RaiderRoster.TYPES`, `MapDb.MAPS`); never inline in a function.
 - **Nothing unused.** No function, constant, asset or doc that nothing reaches; git keeps the
   history.
 - **Read like English.** Names say what a thing is or does; a function is short enough to read

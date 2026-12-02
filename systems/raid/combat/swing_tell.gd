@@ -12,7 +12,7 @@ extends RefCounted
 ## time. heavy: a heavy blow, told for longer than a light one. pace: how fast the man swings: 1
 ## the usual, a knight 0.9, a man with a hurt arm slower still.
 
-const SETS: Array[String] = ["long", "pole"]   # the move sets told so (Raider.FORGED); a one-handed blow keeps its own pace
+const SETS: Array[String] = ["long", "pole"]   # the move sets told so (RaiderRoster.FORGED); a one-handed blow keeps its own pace
 const GATHER := {false: 0.4, true: 0.5}        # seconds from the stance to the top of the wind-up: a light blow, a heavy one
 const HANG := {false: 0.12, true: 0.2}         # seconds the weapon hangs there
 const TOLD_LEAST := 0.5

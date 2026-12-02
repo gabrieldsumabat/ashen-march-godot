@@ -11,7 +11,7 @@ extends RefCounted
 ## kite (ItemDb "flank") covers the left flank as it does the front.
 ##
 ## An enemy's guard differs in two things. His breath is tuned as his guard's while he faces his
-## man (Raider.TYPES), so a blow from his front costs him the whole of a block. And when his guard
+## man (RaiderRoster.TYPES), so a blow from his front costs him the whole of a block. And when his guard
 ## is beaten down for want of breath, half the blow gets through it; yours still stops the blow it
 ## met, as a guard smashed aside by a flared heavy does.
 

@@ -5,10 +5,9 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var raider: Script = load("res://game/fighters/raider/raider.gd")
 	var book: Script = load("res://game/people/moves/move_book.gd")
 	var lib: AnimationLibrary = load("res://assets/anims/forged_lib.res")
-	var sets: Dictionary = raider.get("FORGED")
+	var sets: Dictionary = RaiderRoster.FORGED
 	var wrong := 0
 	for set_name: String in sets:
 		var moves: Dictionary = sets[set_name]
@@ -26,7 +25,7 @@ func _initialize() -> void:
 			if not move.has("strike"):
 				print("NO STRIKE: %s (set %s)" % [clip, set_name])
 				wrong += 1
-	for clip: String in (raider.get("THRUSTS_ONLY") as Dictionary).values():
+	for clip: String in RaiderRoster.THRUSTS_ONLY.values():
 		if not lib.has_animation(clip.trim_prefix("fm/")):
 			print("MISSING in the library: %s" % clip)
 			wrong += 1

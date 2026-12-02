@@ -7,7 +7,7 @@ const UNITS: Array[String] = ["levy", "thrall", "marauder", "raider", "halberdie
 ## elite's every blow lands on a guard as a heavy does (Raider).
 func _ordinary_blow(unit: String, guard: float, from_side: float) -> float:
 	var kg := float(ItemDb.def(UnitKits.main_weapon(unit)).weight)
-	return BreathRules.guard_damage(kg, str(Raider.TYPES[unit].pool) == "elite", guard, from_side)
+	return BreathRules.guard_damage(kg, str(RaiderRoster.TYPES[unit].pool) == "elite", guard, from_side)
 
 
 func when_a_heavy_is_swung_then_it_costs_more_than_twice_a_light() -> void:

@@ -8,9 +8,6 @@ extends Node3D
 ## Run directly (no raid rolled at camp) it rolls one for itself, for testing:
 ##   godot --path . res://scenes/raid.tscn -- --raid-minutes=3
 
-const INTERACT_RANGE := RaidInteraction.INTERACT_RANGE
-const EXTRACT_TIME := RaidExits.EXTRACT_TIME
-const END_DELAY := RaidEnding.END_DELAY
 const HERALD_REACH := RaidSoundscape.HERALD_REACH
 const SPRINT_HUNGER := 2.0         # how much faster a run empties you of food and water
 const EACH_SECOND := 1.0

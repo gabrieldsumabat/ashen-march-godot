@@ -180,4 +180,4 @@ func when_any_kit_of_the_sultans_men_is_rolled_then_it_fits_his_hands() -> void:
 	for unit in UnitKits.FACTION_KITS.mamluks:
 		var kit := UnitKits.roll(unit, Dice.new(3), UnitKits.faction_kit("mamluks", unit))
 		expect(kit.has("weapon"), unit)
-		expect_eq(bool((kit.weapon as Item).def().get("two_hand", false)), str(Raider.TYPES[unit].weapon) in Raider.TWO_HANDED, unit)
+		expect_eq(bool((kit.weapon as Item).def().get("two_hand", false)), str(RaiderRoster.TYPES[unit].weapon) in RaiderRoster.TWO_HANDED, unit)

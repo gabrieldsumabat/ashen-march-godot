@@ -7,7 +7,7 @@ const AHEAD := Vector3(0, 0, -1)
 ## elite's every blow lands on a guard as a heavy does (Raider).
 func _ordinary_blow(unit: String, guard: float, from_side: float) -> float:
 	var kg := float(ItemDb.def(UnitKits.main_weapon(unit)).weight)
-	return BreathRules.guard_damage(kg, str(Raider.TYPES[unit].pool) == "elite", guard, from_side)
+	return BreathRules.guard_damage(kg, str(RaiderRoster.TYPES[unit].pool) == "elite", guard, from_side)
 
 
 ## A flat direction so many degrees round from straight ahead: to the right, or the left if negative.

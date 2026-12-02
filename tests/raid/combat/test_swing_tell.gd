@@ -54,13 +54,13 @@ func when_a_weapon_is_held_in_one_hand_then_its_blows_keep_their_own_pace() -> v
 
 
 func when_every_weapon_swung_in_both_hands_is_given_its_moves_then_they_are_of_a_set_that_is_told() -> void:
-	for weapon: String in Raider.FORGED_SET:
-		if Raider.FORGED_SET[weapon] != "spear":
-			expect(SwingTell.tells(str(Raider.FORGED_SET[weapon])), weapon)
+	for weapon: String in RaiderRoster.FORGED_SET:
+		if RaiderRoster.FORGED_SET[weapon] != "spear":
+			expect(SwingTell.tells(str(RaiderRoster.FORGED_SET[weapon])), weapon)
 
 
 func when_a_spear_is_held_in_both_hands_then_its_thrusts_keep_their_own_pace() -> void:
-	expect_eq(Raider.FORGED_SET.spear, "spear")
+	expect_eq(RaiderRoster.FORGED_SET.spear, "spear")
 	expect_false(SwingTell.tells("spear"))
 
 
@@ -85,10 +85,10 @@ func when_a_blow_is_wound_up_then_its_top_comes_before_it_can_land_and_it_lands_
 
 
 func when_a_spear_is_carried_beside_a_shield_then_it_is_fought_with_in_one_hand() -> void:
-	expect_eq(Raider.forged_set("spear", false), "spear")
-	expect_eq(Raider.forged_set("spear", true), "spear_shield")
-	expect_eq(Raider.FORGED.spear_shield.gait, "sword")
-	expect_eq(Raider.forged_set("sword", true), "sword")
-	expect_eq(Raider.forged_set("halberd", false), "pole")
-	for move: String in (Raider.FORGED.spear.light as Array) + (Raider.FORGED.spear.heavy as Array) + (Raider.FORGED.spear_shield.light as Array) + (Raider.FORGED.spear_shield.heavy as Array):
+	expect_eq(RaiderRoster.forged_set("spear", false), "spear")
+	expect_eq(RaiderRoster.forged_set("spear", true), "spear_shield")
+	expect_eq(RaiderRoster.FORGED.spear_shield.gait, "sword")
+	expect_eq(RaiderRoster.forged_set("sword", true), "sword")
+	expect_eq(RaiderRoster.forged_set("halberd", false), "pole")
+	for move: String in (RaiderRoster.FORGED.spear.light as Array) + (RaiderRoster.FORGED.spear.heavy as Array) + (RaiderRoster.FORGED.spear_shield.light as Array) + (RaiderRoster.FORGED.spear_shield.heavy as Array):
 		expect(bool(MoveBook.move_of(move.trim_prefix("fm/")).get("thrust", false)), "%s is a thrust" % move)

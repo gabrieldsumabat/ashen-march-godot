@@ -67,7 +67,7 @@ func when_any_kit_gives_a_shield_then_its_man_fights_one_handed() -> void:
 				continue
 			shields += 1
 			expect_eq(ItemDb.def(choice[0]).get("cat", ""), "shield", choice[0])
-			expect_lacks(Raider.TWO_HANDED, str(Raider.TYPES[pair[0]].weapon), "%s carries %s" % [pair[0], choice[0]])
+			expect_lacks(RaiderRoster.TWO_HANDED, str(RaiderRoster.TYPES[pair[0]].weapon), "%s carries %s" % [pair[0], choice[0]])
 	expect(shields > 10, "shields are about")
 
 
@@ -87,7 +87,7 @@ func when_any_kit_arms_a_man_then_the_weapon_fits_his_hands() -> void:
 		for unit in GangStyles.STYLES[style].kits:
 			kits.append([unit, GangStyles.STYLES[style].kits[unit]])
 	for pair: Array in kits:
-		var two_handed_man := str(Raider.TYPES[pair[0]].weapon) in Raider.TWO_HANDED
+		var two_handed_man := str(RaiderRoster.TYPES[pair[0]].weapon) in RaiderRoster.TWO_HANDED
 		for choice in (pair[1] as Dictionary).get("weapon", []):
 			if choice[0] != "":
 				expect_eq(bool(ItemDb.def(choice[0]).get("two_hand", false)), two_handed_man, "%s with %s" % [pair[0], choice[0]])

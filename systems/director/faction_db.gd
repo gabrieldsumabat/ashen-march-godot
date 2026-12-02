@@ -11,7 +11,7 @@ extends RefCounted
 ##   shield:     the colour of its shields' faces, if not its livery; shield_mark: their device (ShieldModel)
 ##   line_spacing: metres between its men in a line (Formation), if not the usual
 ##   guard_bonus: how much better its men are at raising a guard and turning a blow
-## Units map onto the 3D roster in Raider.TYPES; "built" says whether a body exists yet.
+## Units map onto the 3D roster in RaiderRoster.TYPES; "built" says whether a body exists yet.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 
 const UNITS := {

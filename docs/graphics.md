@@ -95,7 +95,7 @@ it, the arm is solved back to the shoulder, and the wrist is held to what a wris
   `spear_`, and `ease_` (unarmed: stand, run, kneel, rise, and the traders' `ease_fold`,
   `ease_belt`, `ease_show`). Each fighting set has guard, advance, blows, parry, hits, falls and
   `rise`; gaits (`walk`, `run`, `back`, `strafe_l`, `strafe_r`) are made from its stance.
-- `Raider.FORGED`, `FORGED_SET` and `forged_set(weapon, shielded)` choose the set. No fighter
+- `RaiderRoster.FORGED`, `FORGED_SET` and `forged_set(weapon, shielded)` choose the set. No fighter
   plays an old clip. A dead man falls by a move and lies as it ends (no physics ragdoll).
 - Rules the tests hold: every frame within the wrist's limits; a cut lands edge first (within
   30 degrees) with the elbow trailing and the blade lagging the hand; no blade rolls more than
