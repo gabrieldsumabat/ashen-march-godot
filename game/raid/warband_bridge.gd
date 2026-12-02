@@ -327,7 +327,11 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	var stance := b.stance(_provoked.get(b.id, false), director.hostile)
 	if b.faction == "host":
 		director.host.saw_you(b)
-	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", 4.0)
+	# he says it aloud, in his own voice (SpeechBook): what they mean to do is heard, not shown
+	var kind: String = ["sighted", "warning", "plea"][clampi(stance, 0, 2)]
+	var key := str(_dice.pick(SpeechBook.keys(kind)))
+	who.voice(SpeechBook.cry(kind, key), 4.0)
+	director.speak(Wording.sentence(b.called()), SpeechBook.words(kind, key), b.faction)
 	var roles := b.roles()
 	var list: Array = bodies.get(band_id, [])
 	for i in list.size():
@@ -342,13 +346,10 @@ func _on_noticed(who: Raider, band_id: int) -> void:
 	match stance:
 		0:
 			director.say("%s have seen you: they %s." % [b.called(), StrategyBook.says(b.tactic)], "threat", b.faction)
-			director.speak(Wording.sentence(b.called()), _dice.pick(Wording.SIGHTED), b.faction)
 		1:
 			director.say("%s square up to you and do not move." % b.called(), "info", b.faction)
-			director.speak(Wording.sentence(b.called()), _dice.pick(Wording.WARNINGS), b.faction)
 		2:
 			director.say("%s back off with their hands wide." % b.called(), "info", b.faction)
-			director.speak(Wording.sentence(b.called()), _dice.pick(Wording.PLEAS), b.faction)
 	_alert_kin(b, who)
 
 

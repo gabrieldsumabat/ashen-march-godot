@@ -12,6 +12,7 @@ const MADE_STEPS := ["water", "mud"]
 const KITS := ["mail", "plate"]
 const KENNEY := "res://assets/kenney/"
 const VOICES := "res://assets/voices/"
+const SPEECH_DB := 4.0   # the spoken lines (SpeechBook), shouted across a yard: over the cries and steps
 ## The few sounds a man makes that are still made, not recorded: no pack has them.
 const MADE_VOICE_KINDS := ["cough", "sniff", "whistle"]
 const MEN := 8         # men's voices: each enemy keeps one, by his number
@@ -134,6 +135,10 @@ static func recorded() -> Dictionary:
 				for line: String in ACTORS[actor].lines[kind]:
 					files.append(VOICES + "%s/%s.wav" % [pack, line])
 				_recorded["v_%s_%s" % [actor, kind]] = {"files": files, "db": 0.0}
+		for v: Dictionary in SpeechBook.VOICES:
+			for kind: String in SpeechBook.LINES:
+				for key: String in SpeechBook.keys(kind):
+					_recorded[SpeechBook.sound(str(v.id), kind, key)] = {"files": [SpeechBook.file(str(v.id), kind, key)], "db": SPEECH_DB}
 	return _recorded
 
 

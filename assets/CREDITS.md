@@ -38,6 +38,7 @@ not required, but given here anyway.
 | `kenney/rpg/` | Kenney, *RPG Audio* (footsteps, cloth, coins, latches, creaks, doors), https://kenney.nl/assets/rpg-audio | CC0 1.0 |
 | `voices/warrior/` | John Carroll, *Warrior Voice Pack* (66 of its 114 lines: attacks, hurts, deaths, alarms, grumbling, laughter), https://johncarroll.itch.io/warrior-voice-pack. Baked mono 22 kHz by `tools/bake_voices.gd` | CC0 1.0, as marked on its page (which asks that the pack itself not be resold) |
 | `voices/yells/` | HaelDB, *male grunt/yelling sounds* (55 of its 62 yells and grunts, four men), https://opengameart.org/content/male-gruntyelling-sounds. Baked the same way | CC0 1.0 (offered as OGA-BY 3.0 or CC0; used under CC0) |
+| `voices/speech/` | The spoken lines (SpeechBook), made with Piper text-to-speech (Michael Hansen / rhasspy, MIT, https://github.com/rhasspy/piper, release 2023.11.14-2) by `tools/bake_speech.sh`, in four voices from https://huggingface.co/rhasspy/piper-voices (v1.0.0): `alan` (en_GB-alan-medium, trained on Mycroft mimic3 apope; licence as given at https://github.com/MycroftAI/mimic3-voices), `northern` (en_GB-northern_english_male-medium, OpenSLR 83), `spike` and `obadiah` (en_GB-semaine-medium speakers 1 and 2, DFKI SEMAINE) | northern: CC BY-SA 4.0; spike, obadiah: CC BY-NC-SA 4.0 (non-commercial: this game is never sold); alan: see its source |
 
 Downloaded 2026-11-26 (audio and licence files only; each Kenney pack's `License.txt` is beside its
 sounds). `SoundBook.recorded` says which file plays as which sound, and `SoundBook.ACTORS` which
@@ -78,8 +79,9 @@ The bake tools read these. They are git-ignored, and the game never loads them.
 |---|---|---|---|
 | `quaternius/outfits_fantasy/` | Quaternius, *Modular Character Outfits - Fantasy* [Standard, free], https://quaternius.itch.io/modular-character-outfits-fantasy | v2.1 | 2026-11-25 |
 | `voices_src/warrior/`, `voices_src/yells/` | The two voice packs above, as downloaded (about 50 MB of WAV) | - | 2026-11-26 |
+| (outside the project) | Piper for Windows (`piper_windows_amd64.zip`) and the voices `en_GB-alan-medium`, `en_GB-northern_english_male-medium`, `en_GB-semaine-medium` (`.onnx` and `.onnx.json`, about 200 MB), from the pages above. Not kept: `tools/bake_speech.sh` takes their folders as PIPER and PIPER_VOICES | 2023.11.14-2, v1.0.0 | 2026-12-02 |
 | `makehuman_src/` | MakeHuman community, *makehuman_system_assets_cc0.zip* (skins, eyes, hair, proxies; 281 MB), https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/ | CC0 | 2026-11-29 |
 
-To rebuild from them: `tools/bake_voices.gd` (the voices) and `forge/body.py` in Blender with MPFB
+To rebuild from them: `tools/bake_voices.gd` (the voices), `tools/bake_speech.sh` (the spoken lines) and `forge/body.py` in Blender with MPFB
 (the body). The skeleton is kept as it was baked; the tool that baked it from the Quaternius pack
 is in git's history.

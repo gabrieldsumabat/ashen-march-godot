@@ -54,7 +54,6 @@ const KINDS := {
 	"corpse": {"id": "int", "pose": "floats", "still": "bool"},
 	"voice": {"id": "int", "line": "id"},
 	"blow": {"id": "int", "result": "id", "x": "float", "y": "float", "z": "float"},
-	"say": {"who": "text", "line": "text", "faction": "id"},
 	"clock": {"t": "float", "held": [HELD]},
 	"box": BOX,
 	"opened": {"container": "id", "ok": "bool", "why": "text", "key": "id"},

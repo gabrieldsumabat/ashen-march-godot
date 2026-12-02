@@ -343,11 +343,7 @@ func _advance_world(dt: float) -> void:
 	if sync:
 		spots = sync.player_spots()
 	director.tick(dt, spots)
-	for e in director.drain_events():   # what the parties are doing is not told: only what a man says
-		if e.has("line"):
-			hud.speak(str(e.who), str(e.line), str(e.faction))
-			if sync:
-				Net.to_guests("say", {"who": str(e.who), "line": str(e.line), "faction": str(e.faction)})
+	for e in director.drain_events():   # what the parties are doing is not told: a man's words are heard (SpeechBook)
 		if _trace:
 			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
 	for b in director.drain_new_bands():
