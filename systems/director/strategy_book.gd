@@ -9,13 +9,7 @@ extends RefCounted
 ##   lone_elite   one elite                 elite_led    an elite with fodder
 ##   fodder_pack  two or more fodder        lone         one fodder
 ##
-## Tactics give every member a combat role for the 3D fighters (Raider.role):
-##   press  closes in and attacks     flank  works round your side     hold  stands off, closing
-##   wait   hangs back until a part falls to it (past four men, but for a rush)
-##   line   stands shoulder to shoulder with the others, walking in together (a line's men)
-##   captain  a line's leader: stays behind it, and comes in when you are near, busy, or it falls
-##   harry  dart in, strike once, fall back out of reach and round to the other side, come again
-##   break  a heavy man who drives straight in to break a line, and does not back off
+## Tactics give every member a CombatRole for the 3D fighters (Raider.role).
 
 const STRATEGIES := {
 	"patrol_line": {"objective": "patrol", "tactic": "line", "label": "on patrol"},
@@ -126,23 +120,23 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 	var n := 0
 	for i: int in order:
 		if i == captain:
-			roles[i] = "captain"   # whatever the tactic, the leader lets his men go first
+			roles[i] = CombatRole.CAPTAIN   # whatever the tactic, the leader lets his men go first
 			continue
 		match tactic:
 			"rush":
-				roles[i] = "press"
+				roles[i] = CombatRole.PRESS
 			"line":
-				roles[i] = "line"
+				roles[i] = CombatRole.LINE
 			"flank":
-				roles[i] = "press" if n == 0 else ("flank" if n <= 2 else "hold")
+				roles[i] = CombatRole.PRESS if n == 0 else (CombatRole.FLANK if n <= 2 else CombatRole.HOLD)
 			"skirmish":
-				roles[i] = "hold" if n == 0 else "flank"
+				roles[i] = CombatRole.HOLD if n == 0 else CombatRole.FLANK
 			"harry":
-				roles[i] = "break" if units[i] in HEAVY else ("flank" if n % 3 == 2 else "harry")
+				roles[i] = CombatRole.BREAK if units[i] in HEAVY else (CombatRole.FLANK if n % 3 == 2 else CombatRole.HARRY)
 			_:
-				roles[i] = "press" if n == 0 else "hold"
+				roles[i] = CombatRole.PRESS if n == 0 else CombatRole.HOLD
 		if n >= most and tactic != "rush":
-			roles[i] = "wait"   # more than four (four a player, in co-op): the rest wait their turn
+			roles[i] = CombatRole.WAIT   # more than four (four a player, in co-op): the rest wait their turn
 		n += 1
 	return roles
 

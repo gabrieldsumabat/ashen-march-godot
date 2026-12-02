@@ -130,7 +130,7 @@ func turn_toward_angle(yaw: float) -> void:
 ## Something half seen or heard: he goes to look. search: how many corners round about he tries
 ## once there, if it was you he lost.
 func come_to_look(at: Vector3, aware := 0.35, cry := "huh", search := 0) -> void:
-	if man.engaged or man.dead or man.state == "flee":
+	if man.engaged or man.dead or man.state == RaiderState.FLEE:
 		return
 	man.awareness = maxf(man.awareness, aware)
 	if not man.looking and cry != "" and man.dice.chance(CRIES):
@@ -194,7 +194,7 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 	var here := Vector2(at.x, at.z)
 	for f in tree.get_nodes_in_group("fighters"):
 		var r := f as Raider
-		if r == null or r.engaged or r.dead or r.state == "flee" or r.friendly:
+		if r == null or r.engaged or r.dead or r.state == RaiderState.FLEE or r.friendly:
 			continue   # a man whose side lets you be pays your steps no mind
 		var d := r.global_position.distance_to(at)
 		if d >= reach:

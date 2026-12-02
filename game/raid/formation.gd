@@ -7,10 +7,10 @@ extends RefCounted
 
 ## members: the party's living men in the fight. spacing: metres between men (the Order stands closer).
 static func deal(members: Array, spacing := Raider.LINE_SPACING) -> void:
-	var line: Array = members.filter(func(r: Raider) -> bool: return r.role == "line")
+	var line: Array = members.filter(func(r: Raider) -> bool: return r.role == CombatRole.LINE)
 	var captain: Raider = null
 	for r: Raider in members:
-		if r.role == "captain":
+		if r.role == CombatRole.CAPTAIN:
 			captain = r
 	if line.is_empty() and captain == null:
 		return

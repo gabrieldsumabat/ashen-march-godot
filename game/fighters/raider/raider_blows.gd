@@ -23,7 +23,7 @@ const CHECKED_NEXT := Vector2(0.25, 0.5)     # and to the next try after a blow 
 const DROPPED_NEXT := Vector2(0.8, 1.6)      # and after a blow dropped
 const CHAINED_NEXT := Vector2(0.35, 0.55)    # and when he comes again quickly (CombatRank chain)
 const NEXT := Vector2(0.5, 1.3)              # and otherwise, before his skill and patience
-const ROLE_HEAVY := {"break": 0.25, "harry": 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
+const ROLE_HEAVY := {CombatRole.BREAK: 0.25, CombatRole.HARRY: 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
 const HARRY_OFF_FOR := Vector2(1.4, 2.6)     # seconds a harrier falls back and circles after a blow
 const SWOOSH_PITCH := {true: 0.75, false: 0.9}
 const SPARKS := {true: 22, false: 14}
@@ -106,7 +106,7 @@ func start() -> void:
 	if _next.is_empty():
 		plan()
 	heavy = bool(_next.heavy)
-	if man.role == "harry":
+	if man.role == CombatRole.HARRY:
 		man.harry_until = Fighter.now() + man.dice.range_f(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		man.circle_dir = -man.circle_dir
 	feint = heavy and man.dice.chance(float(man.T.feint))
@@ -116,7 +116,7 @@ func start() -> void:
 	_landed = false
 	_swooshed = false
 	_tip_out = 0.0
-	man.set_state("attack")
+	man.set_state(RaiderState.ATTACK)
 	var anim := str(_next.anim)
 	_next = {}
 	man.play(anim, 0.25, 1.0)
@@ -276,7 +276,7 @@ func _zone_roll(table: Array) -> String:
 ## browser version's cadence).
 func finish() -> void:
 	man.ap.speed_scale = 1.0
-	man.set_state("recover")
+	man.set_state(RaiderState.RECOVER)
 	man.play(man.idle_anim, 0.25)
 	man.loco_anim = man.idle_anim
 	if man.dice.chance(float(man.rank_n.chain)):

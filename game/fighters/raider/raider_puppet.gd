@@ -136,13 +136,13 @@ func _avatar_pose(dt: float) -> void:
 		_net_swing = int(_net.swing)
 		var pool: Array = man.T.heavy if bool(_net.heavy) and not (man.T.heavy as Array).is_empty() else man.T.light
 		if not pool.is_empty():
-			man.set_state("attack")
+			man.set_state(RaiderState.ATTACK)
 			man.play(str(pool[0]), 0.12, SWING_PACE)
 			man.loco_anim = ""
 			return
-	if man.state == "attack":
+	if man.state == RaiderState.ATTACK:
 		if man.blows.playing().is_empty() or man.blows.done() >= SWING_DONE or (phase == 0 and man.state_t > 0.4):
-			man.set_state("idle")
+			man.set_state(RaiderState.IDLE)
 		else:
 			return
 	if man.guard_up:

@@ -86,26 +86,26 @@ func move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool
 func _part_step(dist: float, fwd: Vector3, right: Vector3, flanked: bool, reach: float, dt: float) -> Vector3:
 	var role := man.role
 	if _comes_round():
-		return Vector3.ZERO if role == "wait" else man.ways.toward(man.target.global_position) * (0.7 if role == "hold" else 1.0)
-	if role == "flank" and not flanked and dist < FLANK_FROM:
+		return Vector3.ZERO if role == CombatRole.WAIT else man.ways.toward(man.target.global_position) * (0.7 if role == CombatRole.HOLD else 1.0)
+	if role == CombatRole.FLANK and not flanked and dist < FLANK_FROM:
 		return _round_the_flank()
-	if role == "hold" and dist > reach + 0.4:
+	if role == CombatRole.HOLD and dist > reach + 0.4:
 		man.push = maxf(reach + 0.3, man.push - HOLD_CLOSE * dt)
 		return _keep_at(man.push, dist, fwd, right)
-	if role == "wait":
+	if role == CombatRole.WAIT:
 		return _keep_at(WAIT_AT, dist, fwd, right)
-	if role == "line":
-		if man.shield_model and man.state == "idle":
+	if role == CombatRole.LINE:
+		if man.shield_model and man.state == RaiderState.IDLE:
 			man.raise_guard(dist > reach + 0.5)   # behind the shield until he is in reach
 		return _hold_line(fwd).limit_length(LINE_PACE)   # a steady walk in, never a run
-	if role == "harry":
+	if role == CombatRole.HARRY:
 		return _harry(dist, fwd, right)
-	if role == "break":
+	if role == CombatRole.BREAK:
 		return press(dist, fwd, right) * BREAK_PACE
-	if role == "captain" and man.line_guards > 0 and dist > reach + 0.6:
+	if role == CombatRole.CAPTAIN and man.line_guards > 0 and dist > reach + 0.6:
 		return _behind_the_line(fwd)
 	var step := press(dist, fwd, right)
-	return step.limit_length(1.0) if role == "captain" else step   # a captain comes on at a walk
+	return step.limit_length(1.0) if role == CombatRole.CAPTAIN else step   # a captain comes on at a walk
 
 
 ## A bandit faced by a raised guard, near enough, now and then gives ground.
@@ -138,9 +138,9 @@ func _elbow_room() -> Vector3:
 ## there) would only walk him into it: he comes round by the way first (a waiting man stands). A
 ## flanker and a man of a line go to their own places, and find their own ways there.
 func _comes_round() -> bool:
-	if man.target_clear or man.role == "flank" or man.role == "line":
+	if man.target_clear or man.role == CombatRole.FLANK or man.role == CombatRole.LINE:
 		return false
-	return not (man.role == "captain" and man.line_guards > 0)
+	return not (man.role == CombatRole.CAPTAIN and man.line_guards > 0)
 
 
 ## Whether it is his part to strike now: the one in front whenever he can; a flanker from your side
@@ -151,15 +151,15 @@ func may_strike(dist: float, flanked: bool) -> bool:
 	var busy := man.target.in_a_swing()
 	var alone := man.get_tree().get_nodes_in_group("fighters").filter(func(f): return f != man and f.team == man.team and not f.dead).is_empty()
 	match man.role:
-		"wait":
+		CombatRole.WAIT:
 			return alone
-		"hold", "line":
+		CombatRole.HOLD, CombatRole.LINE:
 			return dist <= Spacing.far(reach, false) or busy or alone   # at his post, near enough to step in
-		"captain":
+		CombatRole.CAPTAIN:
 			return dist <= reach + 0.5 or man.line_guards == 0 or alone
-		"flank":
+		CombatRole.FLANK:
 			return flanked or busy or alone
-		"harry":
+		CombatRole.HARRY:
 			return Fighter.now() >= man.harry_until
 	return true
 

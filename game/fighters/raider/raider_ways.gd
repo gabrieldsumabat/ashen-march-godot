@@ -83,7 +83,7 @@ func walk_to(spot: Vector3) -> Vector3:
 ## What he means to step by this frame: his wish, or while he is stepping clear of what held him,
 ## that step at no less than DODGE_PACE.
 func step_for(wish: Vector3) -> Vector3:
-	if man.state != "attack" and Fighter.now() < _dodge_until:
+	if man.state != RaiderState.ATTACK and Fighter.now() < _dodge_until:
 		return _dodge * maxf(wish.length(), DODGE_PACE)
 	return wish
 

@@ -111,7 +111,7 @@ var lean := Vector2.ZERO       # body lean from movement (pitch, roll)
 
 # the fight
 var target: Fighter
-var state := "idle"
+var state := RaiderState.IDLE
 var state_t := 0.0
 var next_attack := 1.5
 var circle_dir := 1.0
@@ -147,7 +147,7 @@ var crowd := 6.0
 var warn_t := 0.0
 
 # his part in the fight (RaiderRoles)
-var role := "press"            # "press", "flank", "hold", "wait", "line", "harry", "break" or "captain"
+var role := CombatRole.PRESS
 var push := RaiderRoles.HOLD_FROM   # a holding man's distance, closing
 var line_dir := Vector3.ZERO   # the way his line faces (Formation)
 var line_slot := 0.0           # his place along it, in men from the middle
@@ -232,8 +232,8 @@ func engage() -> void:
 		return
 	engaged = true
 	_treating = {}   # whatever he was binding waits
-	if state == "treat":
-		set_state("idle")
+	if state == RaiderState.TREAT:
+		set_state(RaiderState.IDLE)
 	looking = false
 	lost_t = 0.0
 	if target and is_instance_valid(target) and target.is_inside_tree():
@@ -245,9 +245,9 @@ func engage() -> void:
 func disengage() -> void:
 	if dead or not engaged:
 		return
-	if state == "attack":   # called off in the middle of a blow: the blow is dropped, not left hanging for when he is set on again
+	if state == RaiderState.ATTACK:   # called off in the middle of a blow: the blow is dropped, not left hanging for when he is set on again
 		blows.drop()
-		set_state("idle")
+		set_state(RaiderState.IDLE)
 	engaged = false
 	party_sees = false
 	standoff = 0
@@ -508,7 +508,7 @@ func set_state(s: String) -> void:
 
 ## Back to his stance, the blend this long.
 func back_to_idle(blend: float) -> void:
-	set_state("idle")
+	set_state(RaiderState.IDLE)
 	play(idle_anim, blend)
 	loco_anim = idle_anim
 
@@ -536,13 +536,13 @@ func _hit_anim(zone := "") -> String:
 func hitstop(t: float) -> void:
 	hitstop_until = now() + t
 	ap.speed_scale = 0.0
-	get_tree().create_timer(t).timeout.connect(func(): if is_instance_valid(ap) and state != "attack": ap.speed_scale = 1.0)
+	get_tree().create_timer(t).timeout.connect(func(): if is_instance_valid(ap) and state != RaiderState.ATTACK: ap.speed_scale = 1.0)
 
 
 ## Committed to a big hit: a gold heavy shrugs off anything lighter than a heavy blow; a red
 ## (unblockable) one cannot be stopped at all.
 func resists_stagger(power: float) -> bool:
-	if state != "attack" or not blows.heavy:
+	if state != RaiderState.ATTACK or not blows.heavy:
 		return false
 	if blows.unblockable:
 		return true
@@ -556,7 +556,7 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	engage()
 	if standoff > 0:
 		provoked.emit(self)
-	if state == "down":
+	if state == RaiderState.DOWN:
 		voice("pain" if heavy else "oof")   # struck where he lies: he stays down
 		return
 	if resists_stagger(last_hit_power):
@@ -571,7 +571,7 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	# Fodder (poise 0) is knocked out of any swing; elites shrug off light blows and keep coming.
 	if last_hit_power >= poise and (heavy or poise <= 0.0):
 		blows.drop()
-		set_state("hurt")
+		set_state(RaiderState.HURT)
 		play(_hit_anim(zone), 0.08, 1.3)
 		next_attack = now() + dice.range_f(NEXT_AFTER_HURT.x, NEXT_AFTER_HURT.y)
 		return
@@ -585,26 +585,26 @@ func _flinch(zone: String) -> void:
 	tw.tween_property(model, "rotation:x", -tip, 0.06).set_ease(Tween.EASE_OUT)
 	tw.tween_property(model, "rotation:x", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
 	velocity += -facing() * FLINCH_BACK
-	if state != "attack":
+	if state != RaiderState.ATTACK:
 		next_attack = maxf(next_attack, now() + 0.4)
 
 
 func flee() -> void:
-	if dead or state == "flee":
+	if dead or state == RaiderState.FLEE:
 		return
 	blows.drop()
 	say("Breaks and runs")
-	set_state("flee")
+	set_state(RaiderState.FLEE)
 	team = "fled"          # out of the fight: no longer counted, no longer struck at
 	remove_from_group("fighters")
 	loco_anim = ""
 
 
 func on_staggered(_t: float) -> void:
-	if state == "down":
+	if state == RaiderState.DOWN:
 		return
 	blows.drop()
-	set_state("hurt")
+	set_state(RaiderState.HURT)
 	play(_hit_anim(), 0.08, 1.2)
 
 
@@ -620,7 +620,7 @@ func on_stumble(t: float, push_by: Vector3) -> void:
 	# rocked back on the guard: shoved, leaning back, and no swing until the feet are under him
 	velocity += push_by
 	next_attack = maxf(next_attack, now() + t + 0.15)
-	if model and state != "hurt":
+	if model and state != RaiderState.HURT:
 		var tw := create_tween()
 		tw.tween_property(model, "rotation:x", 0.16 * minf(t / 0.3, 1.5), 0.07).set_ease(Tween.EASE_OUT)
 		tw.tween_property(model, "rotation:x", 0.0, t + 0.1).set_ease(Tween.EASE_IN_OUT)
@@ -628,7 +628,7 @@ func on_stumble(t: float, push_by: Vector3) -> void:
 
 func on_death(killer: Fighter) -> void:
 	blows.drop()
-	set_state("dead")
+	set_state(RaiderState.DEAD)
 	collision_layer = 0
 	collision_mask = LAYER_WORLD
 	voice("death")
@@ -672,7 +672,7 @@ func _knock_down(dir: Vector3) -> void:
 	block_at = -1.0
 	say("Knocked down")
 	voice("oof")
-	set_state("down")
+	set_state(RaiderState.DOWN)
 	_rising = false
 	stagger_t = FALL_TIME + LIE_TIME + RISE_TIME
 	velocity += dir * float(ShoveRules.SHOVE_SPEED.down)
@@ -716,17 +716,17 @@ func _live(dt: float) -> void:
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
-	if FieldKit.may_dress(engaged) and state != "flee" and _dress_wounds(dt):
+	if FieldKit.may_dress(engaged) and state != RaiderState.FLEE and _dress_wounds(dt):
 		return
-	if not engaged and state != "flee":
+	if not engaged and state != RaiderState.FLEE:
 		_follow_order(dt)
 		return
 	if target == null or target.dead:
 		walk(Vector3.ZERO, dt)
 		return
-	if layout and state != "flee":
+	if layout and state != RaiderState.FLEE:
 		senses.sense(dt)
-		if not sees_target and not party_sees and not state in ["attack", "hurt", "down"]:
+		if not sees_target and not party_sees and not state in [RaiderState.ATTACK, RaiderState.HURT, RaiderState.DOWN]:
 			senses.hunt_lost(dt)
 			play_gait()
 			return
@@ -743,22 +743,22 @@ func _live(dt: float) -> void:
 ## Down, swinging, staggered, recovering, broken or behind his guard: each takes the frame.
 func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 	match state:
-		"down":
+		RaiderState.DOWN:
 			_lie(dt)
-		"attack":
+		RaiderState.ATTACK:
 			blows.step(dist, fwd, dt)
-		"hurt":
+		RaiderState.HURT:
 			if state_t >= min(anim_len, HURT_FOR) and stagger_t <= 0.0:
-				set_state("idle")
+				set_state(RaiderState.IDLE)
 				play(idle_anim, 0.2)
 			walk(Vector3.ZERO, dt)
-		"recover":
+		RaiderState.RECOVER:
 			if state_t >= RaiderBlows.RECOVER_TIME:
-				set_state("idle")
+				set_state(RaiderState.IDLE)
 			walk(-fwd * RECOVER_BACKS, dt)
-		"flee":
+		RaiderState.FLEE:
 			_run_for_it(fwd, dt)
-		"guard":
+		RaiderState.GUARD:
 			defence.hold_guard(fwd, dt)
 		_:
 			return false
@@ -812,7 +812,7 @@ func _raise_his_guard() -> void:
 	block_at = -1.0
 	raise_guard(true)
 	block_until = now() + dice.range_f(RaiderDefence.BLOCK_FOR.x, RaiderDefence.BLOCK_FOR.y)
-	set_state("guard")
+	set_state(RaiderState.GUARD)
 	play(guard_anim(), 0.1, 1.0)
 
 
@@ -846,7 +846,7 @@ func _dress_wounds(dt: float) -> bool:
 			return false
 		_treating = {"item": it, "left": ItemUse.seconds(it)}
 		raise_guard(false)
-		set_state("treat")
+		set_state(RaiderState.TREAT)
 		play(idle_anim, 0.25)
 		loco_anim = idle_anim
 		Fx.sound(self, "cloth", global_position + Vector3.UP, -4.0)
@@ -863,7 +863,7 @@ func _dress_wounds(dt: float) -> bool:
 			meds.erase(it)
 		sync_health()
 		_treating = {}
-		set_state("idle")
+		set_state(RaiderState.IDLE)
 	return true
 
 
@@ -887,9 +887,9 @@ func _look_at_his_man() -> void:
 ## lying where he fell.
 func _face_target(fwd: Vector3, dt: float) -> void:
 	var rate := FACE_TURN
-	if state == "down":
+	if state == RaiderState.DOWN:
 		rate = 0.0
-	elif state == "attack":
+	elif state == RaiderState.ATTACK:
 		rate = 0.0 if blows.falling() else WINDUP_TURN
 	turn_to(fwd, dt, rate)
 
@@ -913,7 +913,7 @@ func walk(v: Vector3, dt: float) -> void:
 	var before := Vector3(velocity.x, 0, velocity.z)
 	v = ways.step_for(v)
 	var rate := Burden.accel(load_kg) if v.length() > before.length() else Burden.decel(load_kg)
-	if state == "attack":
+	if state == RaiderState.ATTACK:
 		rate = maxf(rate, SWING_ACCEL)
 	else:
 		v = v.limit_length(top_speed())
@@ -924,9 +924,9 @@ func walk(v: Vector3, dt: float) -> void:
 	_lean_into(before, flat, dt)
 	velocity.y = -0.5 if is_on_floor() else velocity.y - 20.0 * dt
 	move_and_slide()
-	if state != "attack" and not dead:
+	if state != RaiderState.ATTACK and not dead:
 		ways.watch_step(dt, Vector3.ZERO if _at_his_footwork() else wish)
-	if state == "idle" and not dead:
+	if state == RaiderState.IDLE and not dead:
 		play_gait()
 
 
@@ -940,7 +940,7 @@ func _lean_into(before: Vector3, flat: Vector3, dt: float) -> void:
 	var want_pitch := clampf(acc.z * 0.02 + vel_local.z * 0.025, -0.14, 0.14)
 	var want_roll := clampf(-acc.x * 0.015 - vel_local.x * 0.02, -0.1, 0.1)
 	lean = lean.lerp(Vector2(want_pitch, want_roll), 1.0 - pow(0.004, dt))
-	if model and state != "hurt":
+	if model and state != RaiderState.HURT:
 		model.rotation.x = lean.x
 		model.rotation.z = lean.y
 

@@ -78,7 +78,7 @@ func lie_as(numbers: Array) -> void:
 	man.guard_up = false
 	man.collision_layer = 0
 	man.collision_mask = Fighter.LAYER_WORLD
-	man.set_state("dead")
+	man.set_state(RaiderState.DEAD)
 	told = true
 	take(numbers, true)
 

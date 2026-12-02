@@ -51,7 +51,7 @@ func deal_roles(b: Warband, list: Array) -> void:
 		if r == null or r.dead or not r.engaged:
 			continue
 		var s := r.global_position.distance_to(r.target.global_position if r.target and is_instance_valid(r.target) else bridge.nearest_player(r.global_position).global_position)
-		if r.role == "press":
+		if r.role == CombatRole.PRESS:
 			s -= PRESS_BONUS
 		if r.boss_voice:
 			s -= BOSS_BONUS
@@ -145,5 +145,5 @@ func mind_the_nearest() -> void:
 			var gone: bool = r.target == null or not is_instance_valid(r.target) or r.target.dead or not r.target.visible
 			if not r.engaged or gone:
 				r.retarget(near)
-			elif r.state != "attack" and near.global_position.distance_to(r.global_position) < NEARER_BY * r.target.global_position.distance_to(r.global_position):
+			elif r.state != RaiderState.ATTACK and near.global_position.distance_to(r.global_position) < NEARER_BY * r.target.global_position.distance_to(r.global_position):
 				r.retarget(near)
