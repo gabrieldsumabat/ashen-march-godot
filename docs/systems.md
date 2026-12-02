@@ -10,14 +10,14 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 |---|---|
 | `systems/<raid, quests, director, campaign, items, party, people, world, view, settings, common>/` | The rules, pure logic, tested headless |
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (a fighter's collision shapes), `fx.gd`, `controls.gd` (the keys), audio |
-| `game/fighters/` | Fighter, a `Blow` between fighters; `player/` you (`Player` and its parts: input, swing, blow, movement, pose, feel, learning); `raider/` the enemy (`Raider` and its parts: senses, ways, blows, defence, roles, outfit, puppet, corpse); `CharacterModel` builds the skeleton every person stands on, with the forged moves |
+| `game/fighters/` | Fighter, a `Blow` between fighters, `FightTrace` (the fighters' console lines and counts), `Blend` (how fast a body goes from one move to the next); `player/` you (`Player` and its parts: input, swing, blow, movement, pose, feel, learning); `raider/` the enemy (`Raider` and its parts: senses, ways, blows, defence, roles, outfit, puppet, corpse; `RaiderState`, what he is doing); `CharacterModel` builds the skeleton every person stands on, with the forged moves |
 | `game/people/`, `systems/people/`, `systems/items/worn_*.gd` | How people look: `Dresser` (the forged body and what is worn on it, put on and taken off), `WornMesh`, `WornDb` and `WornLook` (which item shows as which forged piece), `ManLook` (a man's own hair and beard), `Faces` and `FaceLife` (the traders' bodies, clothes and living faces), `Portrait`; `moves/` the forged moves (`MoveBook`, `PoseRig`) |
 | `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
 | `forge/` | The Blender scripts that make everything seen, run beforehand: `body.py`, `people.py`, `wardrobe.py`, `arms.py`, `house.py`, `tree.py`, `props.py`, `goods.py` |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
 | `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn; `Stroke`, how a blow falls, follows through and is brought back |
 | `game/raid/` | The raid scene (`RaidScene`, its parts in `scene/`: building, exits, searching, captives, interaction, kit, soundscape, ending, debug options), the bridge to the director (`WarbandBridge`, its parts in `bridge/`: orders, fights, alarms, deaths, chatter), `muster.gd` (a party's men given bodies, for the raid and the arena alike), brawls, props; `world/` builds the map and its sky |
-| `ui/` | The palette (`Palette`, every colour) and the text sizes (`TextSize`, every size of text by what it is for), kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
+| `ui/` | The palette (`Palette`, every colour), the text sizes (`TextSize`, every size of text by what it is for) and the gaps (`UiSpace`, every gap between things), kit, grids, item slots (`ItemSlot`) and item art; `menu/` the main menu, the Esc menu and the settings; `camp/` the camp's tabs and `camp/services/` the traders' services; `raid/` the HUD and inventory |
 | `scenes/` | The scenes, and the review scenes (arena, look-dev, hand and clip checks) |
 | `tests/` | One folder per system, mirroring `systems/` |
 
@@ -28,7 +28,7 @@ a trader's panel; `Muster.man` and `dress` to give a party bodies; `Blow` to str
 `Loadout.pick_up` to take something up; `Dresser` and `WornLook` to dress anyone in forged
 pieces; `ForgedPiece.make` to stand a forged thing in the world; `Shapes` for a fighter's collision
 shapes, `Fighter.add_collider` for the capsule he stands in; `Fighter.now` (game time, never the
-wall clock) and `map_pos`; `Args` for any command-line option; `UiKit.act` for a button you may
+wall clock) and `map_pos`; `Fighter.dice` for any roll a man makes (seeded from the raid's, never `randf`); `RaiderState` and `CombatRole` for what a man is doing and his part in a fight; `Args` for any command-line option; `UiKit.act` for a button you may
 or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rolled quest's shape.
 
 ## Rules for the code (decided 2026-11-26, extended 2026-12-02)
@@ -49,6 +49,9 @@ or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rol
   for; a line gets a note only for a reason or a unit.
 - **Check a map:** `sh tools/check_map.sh <map id>` holds a built map to the rules every map must
   keep (`MapRules`: see "The rules a map must keep").
+- **Replay a raid:** `sh tools/replay.sh [seed] [seconds]` prints what the fighters did; every
+  roll follows from the seed, so the same code prints the same lines. Diff a run on the old code
+  against the new to prove a change to the fighters changed nothing.
 - **Run the tests:** `sh tools/test.sh` (all) or `sh tools/test.sh <filter>`. A script error
   inside a test fails it, and one test compiles every script in the project.
 
