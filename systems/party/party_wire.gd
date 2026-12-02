@@ -4,17 +4,19 @@ extends RefCounted
 ## machine is trusted: each message must be a known kind with known fields, every number is
 ## forced into range, names and ids are stripped to safe characters, and items must be items this
 ## game knows. Anything else is refused with a reason.
-## A field's type is a word ("name", "id", "clip", "text", "int", "float", "bool", "ids",
+## A field's type is a word ("name", "id", "clip", "text", "int", "seed", "float", "bool", "ids",
 ## "floats", "items", "grid"), a Dictionary (an object with those fields, all required) or an
 ## Array holding one type (a list of them).
 
-const PROTOCOL := 2
+const PROTOCOL := 3
 const MAX_TEXT := 1000000
 const MAX_ITEMS := 200
 const MAX_LIST := 512
 const MAX_WORDS := 300
 const COORD_LIMIT := 10000.0
-const WORDS := ["name", "id", "clip", "text", "int", "float", "bool", "ids", "floats", "items", "grid"]
+const INT_LIMIT := 1000000
+const SEED_MOST := 0xFFFFFFFF   # a seed is a 32-bit hash: never clamped as an int is
+const WORDS := ["name", "id", "clip", "text", "int", "seed", "float", "bool", "ids", "floats", "items", "grid"]
 
 ## One of the enemy's men, as the host made him: enough for another machine to give him the same body.
 const MAN := {"id": "int", "kind": "id", "slots": "ids", "kit": "items", "shirt": "floats", "paint": "floats",
@@ -45,7 +47,7 @@ const KINDS := {
 	"roster": {"members": [{"id": "int", "name": "name", "host": "bool", "up": "bool"}]},
 	"gone": {"member": "int"},
 	# a raid, from the host
-	"raid": {"member": "int", "map": "id", "start": "id", "seed": "int", "day": "int", "duration": "float",
+	"raid": {"member": "int", "map": "id", "start": "id", "seed": "seed", "day": "int", "duration": "float",
 		"elapsed": "float", "road": "id", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "held": [HELD], "men": [MAN],
 		"fallen": [{"man": MAN, "pose": "floats"}]},
 	"band": {"faction": "id", "x": "float", "z": "float", "men": [MAN]},
@@ -171,7 +173,11 @@ static func _clean(kind: Variant, v: Variant) -> Variant:
 		"int":
 			if not (v is float or v is int):
 				return null
-			return clampi(int(v), -1000000, 1000000)
+			return clampi(int(v), -INT_LIMIT, INT_LIMIT)
+		"seed":
+			if not (v is float or v is int):
+				return null
+			return clampi(int(v), 0, SEED_MOST)
 		"float":
 			if not (v is float or v is int) or is_nan(float(v)) or is_inf(float(v)):
 				return null

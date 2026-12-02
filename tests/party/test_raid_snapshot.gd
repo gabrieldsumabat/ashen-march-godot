@@ -72,3 +72,8 @@ func when_a_party_holds_a_way_out_then_the_guest_hears_of_it() -> void:
 	raid.held_exits = {"north_road": "host"}
 	RaidSnapshot.take_held(back, RaidSnapshot.held(raid))
 	expect_eq(back.held_exits, {"north_road": "host"})
+
+
+func when_a_raid_with_a_full_size_seed_is_sent_then_the_guest_rolls_from_the_same_seed() -> void:
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 4000000000, "day": 4})
+	expect_eq(_over_the_wire(raid).seed_value, raid.seed_value, "the seed the guest's world, grass and rolls grow from")
