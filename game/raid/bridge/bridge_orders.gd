@@ -41,7 +41,7 @@ func walk(b: Warband, list: Array) -> void:
 			r.order_pos = bridge.ground(waypoint)
 			r.order_speed = b.speed
 		else:
-			var off: Vector2 = WarbandBridge.FORMATION[i % WarbandBridge.FORMATION.size()]
+			var off := FormationSlots.party_offset(i)
 			var slot := leader.global_position + heading * Vector3(off.x, 0, off.y)
 			var behind := r.global_position.distance_to(slot)
 			r.has_order = true

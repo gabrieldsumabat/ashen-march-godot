@@ -47,20 +47,21 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	if i == 0 and b.leader_rank != "":
 		r.harden(b.leader_rank)
 	if b.style != "":
-		# a gang's way of fighting leans on what his rank lets him do, never past it
-		var s := GangStyles.style(b.style)
-		if r.heavy_chance > 0.0:
-			r.heavy_chance = maxf(r.heavy_chance, float(s.heavy))
-		if r.is_cunning():
-			r.T["feint"] = maxf(float(r.T.feint), float(s.feint))
-			r.parry_skill = minf(0.9, r.parry_skill + float(s.parry))
-		r.pace *= float(s.pace)
-	var guard_bonus := float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0))
-	if guard_bonus > 0.0:
-		r.skill = minf(0.95, r.skill + guard_bonus)
-		if r.is_cunning():
-			r.parry_skill = minf(0.9, r.parry_skill + guard_bonus)
+		_take(r, StyleStats.styled(_numbers(r), GangStyles.style(b.style), r.is_cunning()))
+	_take(r, StyleStats.drilled(_numbers(r), float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0)), r.is_cunning()))
 	look(r, b.faction, b.style)
+
+
+static func _numbers(r: Raider) -> Dictionary:
+	return {"heavy_chance": r.heavy_chance, "feint": float(r.T.feint), "parry_skill": r.parry_skill, "pace": r.pace, "skill": r.skill}
+
+
+static func _take(r: Raider, numbers: Dictionary) -> void:
+	r.heavy_chance = numbers.heavy_chance
+	r.T["feint"] = numbers.feint
+	r.parry_skill = numbers.parry_skill
+	r.pace = numbers.pace
+	r.skill = numbers.skill
 
 
 ## What marks a man as his side's: his gang's mark on a bare head and the sash of his side (his
