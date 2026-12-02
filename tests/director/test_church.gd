@@ -120,7 +120,7 @@ func when_the_order_holds_the_church_then_its_men_guard_it_and_no_sultans_men_ar
 	expect(not holders.is_empty())
 	for b: Warband in holders:
 		expect_eq(b.objective_kind(), "guard")
-		expect(b.pos.distance_to(d.church.pos()) < 10.0)
+		expect(b.pos.distance_to(d.church.pos()) < 10.0, "party %d stands %.1f m from the church" % [b.id, b.pos.distance_to(d.church.pos())])
 	expect(d.bands.filter(func(b: Warband) -> bool: return b.faction == "mamluks").is_empty())
 
 

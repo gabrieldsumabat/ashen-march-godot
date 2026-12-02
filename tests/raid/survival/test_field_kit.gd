@@ -15,7 +15,7 @@ func when_a_man_is_armed_for_a_raid_then_he_always_has_a_bandage() -> void:
 	for seed in 20:
 		var meds := FieldKit.roll(Dice.new(seed))
 		expect_eq(meds[0].id, "bandage")
-		expect(meds[0].count >= FieldKit.BANDAGES.x and meds[0].count <= FieldKit.BANDAGES.y)
+		expect(meds[0].count >= FieldKit.BANDAGES.x and meds[0].count <= FieldKit.BANDAGES.y, "seed %d: %d bandages" % [seed, meds[0].count])
 
 
 func when_the_dice_favour_him_then_he_has_a_goose_salve_too() -> void:

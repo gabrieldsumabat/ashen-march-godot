@@ -30,7 +30,7 @@ func when_two_raids_have_different_seeds_then_containers_stay_put_but_loot_chang
 func when_a_container_lists_extras_then_they_are_always_inside() -> void:
 	for s in 10:
 		# at least one: the toolbox table can roll a second pair by chance
-		expect(_raid(s).container("smithy_toolbox").grid.count("tongs") >= 1)
+		expect(_raid(s).container("smithy_toolbox").grid.count("tongs") >= 1, "seed %d" % s)
 
 
 func when_a_raid_is_set_up_then_exactly_one_road_is_open_and_it_is_not_the_start() -> void:

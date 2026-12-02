@@ -269,7 +269,7 @@ func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its
 	for b in d.bands:
 		expect(b.gang_id >= 0, "every bandit party is a gang's")
 		expect_eq(b.band_no, b.gang_id)
-		expect(d.bandits.gangs.gang(b.gang_id) != null)
+		expect(d.bandits.gangs.gang(b.gang_id) != null, "no gang %d" % b.gang_id)
 	var same := d.bandits.make_gang_band(d.bandits.gangs.list[0])
 	var other := d.bandits.make_gang_band(d.bandits.gangs.list[0])
 	expect_false(FactionDb.are_hostile(same.faction, other.faction, same.band_no, other.band_no))

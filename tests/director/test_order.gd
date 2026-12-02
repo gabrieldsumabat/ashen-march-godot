@@ -30,7 +30,7 @@ func when_parties_arrive_by_road_then_none_are_the_order() -> void:
 	var d := _director(4)
 	for i in 30:
 		var b := d._roll_band(true)
-		expect(b == null or b.faction != "order")
+		expect(b == null or b.faction != "order", "roll %d came by road as the Order" % i)
 
 
 func when_you_kill_one_of_the_order_then_the_brothers_close_ranks() -> void:
@@ -40,5 +40,5 @@ func when_you_kill_one_of_the_order_then_the_brothers_close_ranks() -> void:
 	expect(a.aggression < 2, "wary at first")
 	d.report_death(a.id, a.units.size() - 1, true, a.pos)
 	for b in order:
-		expect(b.aggression >= 2)
+		expect(b.aggression >= 2, "party %d still at aggression %d" % [b.id, b.aggression])
 		expect_eq(b.objective_kind(), "guard", "they stay by the church")

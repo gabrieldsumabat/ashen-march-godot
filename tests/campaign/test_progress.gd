@@ -57,7 +57,7 @@ func when_a_path_has_too_few_points_then_its_higher_tiers_stay_shut() -> void:
 	p.level = 10
 	expect_ne(p.why_not("heavy_hand"), "", "tier 2 needs 3 points in Soldier first")
 	for i in 3:
-		expect(p.take("drilled"))
+		expect(p.take("drilled"), "point %d into drilled" % (i + 1))
 	expect_eq(p.why_not("heavy_hand"), "")
 	expect_false(p.take("drilled"), "Drilled has three ranks")
 

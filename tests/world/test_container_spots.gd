@@ -29,8 +29,8 @@ func when_places_are_tried_then_they_go_outward_and_never_past_the_reach() -> vo
 	var at := Vector2.ZERO
 	var last := 0.0
 	for place in ContainerSpots.tries(at):
-		expect(place.length() >= last - 0.001)
-		expect(place.length() <= ContainerSpots.REACH + 0.001)
+		expect(place.length() >= last - 0.001, "%s came nearer than the try before" % place)
+		expect(place.length() <= ContainerSpots.REACH + 0.001, "%s is past the reach" % place)
 		last = place.length()
 
 

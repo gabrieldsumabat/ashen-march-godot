@@ -17,7 +17,7 @@ func when_rolled_with_different_seeds_then_the_loot_usually_differs() -> void:
 
 func when_loot_is_rolled_then_every_item_is_found_in_raid() -> void:
 	for it in LootRoller.roll("crate", 1, Dice.new(3)):
-		expect(it.found_in_raid)
+		expect(it.found_in_raid, it.id)
 
 
 func when_a_tier_one_map_rolls_then_tier_three_items_never_appear() -> void:

@@ -25,7 +25,7 @@ func when_he_holds_then_he_keeps_his_pace_and_only_a_drift_turns_him_about() -> 
 			expect(float(f.pace) > 0.0, f.intent)
 		if f.turn:
 			expect_eq(f.intent, "drift")
-		expect(float(f.beat) > 0.0 and float(f.beat) <= 1.6)
+		expect(float(f.beat) > 0.0 and float(f.beat) <= 1.6, "%s held for %s s" % [f.intent, f.beat])
 
 
 func when_he_rushes_then_he_is_quicker_than_when_he_stalks() -> void:

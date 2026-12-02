@@ -55,7 +55,7 @@ func when_the_host_hunts_you_then_its_men_at_arms_wear_mail_and_a_helm() -> void
 	for i in 10:
 		var kit := UnitKits.roll("raider", Dice.new(i), UnitKits.faction_kit("host", "raider", 3))   # hunting you: its men-at-arms in mail
 		expect((kit.body as Item).id in ["mail_hauberk", "brigandine"], (kit.body as Item).id)
-		expect(kit.has("head"))
+		expect(kit.has("head"), "seed %d: no helm" % i)
 
 
 func when_a_squad_holds_a_gate_then_the_way_out_shows_amber_but_stays_open() -> void:

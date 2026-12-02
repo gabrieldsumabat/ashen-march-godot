@@ -127,8 +127,8 @@ func when_the_host_sends_men_then_each_class_comes_in_its_own_kit() -> void:
 			expect(halberdier.has("head") and halberdier.has("body"), "in some armour")
 			var knight := UnitKits.roll("knight", dice, UnitKits.overrides(b, "knight", 4, stage))
 			expect((knight.body as Item).id in ["plate_harness", "brigandine"], "a knight in heavy armour")
-			expect((knight.head as Item).id in ["great_helm", "bascinet"])
-			expect(UnitKits.two_handed("knight"))
+			expect((knight.head as Item).id in ["great_helm", "bascinet"], (knight.head as Item).id)
+			expect(UnitKits.two_handed("knight"), "a knight swings in both hands")
 
 
 func when_the_host_knows_you_better_then_its_men_at_arms_wear_more_armour() -> void:
