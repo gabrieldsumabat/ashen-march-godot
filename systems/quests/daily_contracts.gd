@@ -54,7 +54,7 @@ static func is_valid(q: Variant) -> bool:
 		return false
 	var o: Dictionary = q.objectives[0]
 	if o.get("kind") == "kill":
-		return FactionDb.FACTIONS.has(str(o.get("faction", ""))) and int(o.get("n", 0)) > 0
+		return FactionDb.FACTIONS.has(str(o.get("faction", ""))) and MapDb.MAPS.has(str(o.get("map", ""))) and SaveRead.whole_at(o, "n") > 0
 	if o.get("kind") == "hand":
-		return ItemDb.has(str(o.get("item", ""))) and int(o.get("n", 0)) > 0
+		return ItemDb.has(str(o.get("item", ""))) and SaveRead.whole_at(o, "n") > 0
 	return false

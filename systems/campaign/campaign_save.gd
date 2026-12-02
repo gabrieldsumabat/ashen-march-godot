@@ -9,8 +9,9 @@ const MAX_HUNGRY_DAYS := 100
 const MAX_NAME_LENGTH := 24
 const MAX_JOURNAL_LINE := 400
 const MAX_FALLEN_TEXT := 40
+const MAX_SURVIVORS := 50
 const OUTCOMES := ["", RaidOutcome.EXTRACTED, RaidOutcome.DIED, RaidOutcome.LEFT]
-const KEPT_FLAGS := ["route_known", "intro_seen", "every_weapon"]
+const SET_BY_THE_GAME := ["intro_seen", "every_weapon"]
 
 
 static func to_dict(c: Campaign) -> Dictionary:
@@ -42,11 +43,11 @@ static func from_dict(d: Dictionary) -> Campaign:
 
 
 static func _read_counts(c: Campaign, d: Dictionary) -> void:
-	c.day = clampi(int(d.get("day", 1)), 1, MAX_DAY)
-	c.coin = clampi(int(d.get("coin", 0)), 0, MAX_COIN)
-	c.larder = clampf(float(d.get("larder", 0.0)), 0.0, MAX_LARDER)
-	c.hungry_days = clampi(int(d.get("hungry_days", 0)), 0, MAX_HUNGRY_DAYS)
-	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())
+	c.day = clampi(SaveRead.whole_at(d, "day", 1), 1, MAX_DAY)
+	c.coin = clampi(SaveRead.whole_at(d, "coin"), 0, MAX_COIN)
+	c.larder = clampf(SaveRead.number_at(d, "larder"), 0.0, MAX_LARDER)
+	c.hungry_days = clampi(SaveRead.whole_at(d, "hungry_days"), 0, MAX_HUNGRY_DAYS)
+	c.journey.cart_stage = clampi(SaveRead.whole_at(d, "cart_stage"), 0, Journey.CART_STAGES.size())
 
 
 static func _read_belongings(c: Campaign, d: Dictionary) -> void:
@@ -55,7 +56,7 @@ static func _read_belongings(c: Campaign, d: Dictionary) -> void:
 	c.stash.height = Campaign.STASH_H + c.works.extra_stash_rows()
 	if d.get("stash") is Dictionary:
 		c.stash.load_from(d.stash)
-	for raw in d.get("overflow", []):
+	for raw in SaveRead.array_at(d, "overflow"):
 		var it := Item.from_dict(raw) if raw is Dictionary else null
 		if it:
 			c.overflow.append(it)
@@ -67,48 +68,71 @@ static func _read_belongings(c: Campaign, d: Dictionary) -> void:
 
 
 static func _read_survivors(c: Campaign, d: Dictionary) -> void:
-	for s in d.get("survivors", []):
+	for s in SaveRead.array_at(d, "survivors"):
+		if c.survivors.size() >= MAX_SURVIVORS:
+			break
 		if s is Dictionary and str(s.get("name", "")) != "":
-			c.survivors.append({"name": str(s.name).left(MAX_NAME_LENGTH), "joined": int(s.get("joined", 1))})
+			c.survivors.append({"name": str(s.name).left(MAX_NAME_LENGTH), "joined": SaveRead.whole_at(s, "joined", 1)})
 
 
 static func _read_systems(c: Campaign, d: Dictionary) -> void:
-	c.trade.load_from(d.get("trade", {}))
-	c.quests.load_from(d.get("quests", {}))
-	c.world.load_from(d.get("world", {}))
-	c.standing.load_from(d.get("standing", {}))
-	c.progress.load_from(d.get("progress", {}))
-	var before_the_gangs := not (d.get("world", {}) as Dictionary).has("gangs")
-	if before_the_gangs and (d.get("flags", {}) as Dictionary).get("bosses", {}).get("black_tom", false):
+	var raw_world := SaveRead.dict_at(d, "world")
+	c.trade.load_from(SaveRead.dict_at(d, "trade"))
+	c.quests.load_from(SaveRead.dict_at(d, "quests"))
+	c.world.load_from(raw_world)
+	c.standing.load_from(SaveRead.dict_at(d, "standing"))
+	c.progress.load_from(SaveRead.dict_at(d, "progress"))
+	var raw_bosses := SaveRead.dict_at(SaveRead.dict_at(d, "flags"), "bosses")
+	if not raw_world.has("gangs") and SaveRead.flag_at(raw_bosses, "black_tom"):
 		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))
 
 
 static func _read_flags(c: Campaign, d: Dictionary) -> void:
-	var raw_flags: Dictionary = d.get("flags", {})
-	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {}), "met": {}}
-	if raw_flags.get("met") is Dictionary:
-		for tid in raw_flags.met:
-			if TraderDb.TRADERS.has(str(tid)):
-				c.flags.met[str(tid)] = true
-	for flag in KEPT_FLAGS:
-		if raw_flags.get(flag, false):
+	var raw_flags := SaveRead.dict_at(d, "flags")
+	c.flags = {"rescued": _kept_ids(SaveRead.dict_at(raw_flags, "rescued")), "bosses": _kept_ids(SaveRead.dict_at(raw_flags, "bosses")), "met": {}}
+	for tid in SaveRead.dict_at(raw_flags, "met"):
+		if TraderDb.TRADERS.has(str(tid)):
+			c.flags.met[str(tid)] = true
+	for flag in kept_flags():
+		if SaveRead.flag_at(raw_flags, flag):
 			c.flags[flag] = true
 
 
+## The flags a save keeps: those a quest reward grants, and those the game sets itself.
+static func kept_flags() -> Array[String]:
+	var kept: Array[String] = []
+	kept.append_array(SET_BY_THE_GAME)
+	for q in QuestDb.QUESTS:
+		if q.reward.has("flag") and not str(q.reward.flag) in kept:
+			kept.append(str(q.reward.flag))
+	return kept
+
+
+static func _kept_ids(raw: Dictionary) -> Dictionary:
+	var kept := {}
+	for id in raw:
+		if raw[id] is bool and raw[id]:
+			kept[str(id)] = true
+	return kept
+
+
 static func _read_record(c: Campaign, d: Dictionary) -> void:
+	var raw_stats := SaveRead.dict_at(d, "stats")
 	for k in c.stats:
-		c.stats[k] = maxi(0, int(d.get("stats", {}).get(k, 0)))
-	for line in d.get("journal", []):
+		c.stats[k] = maxi(0, SaveRead.whole_at(raw_stats, k))
+	for line in SaveRead.array_at(d, "journal"):
 		c.journal.append(str(line).left(MAX_JOURNAL_LINE))
-	c.departed = bool(d.get("departed", false))
-	c.chronicle.load_from(d.get("chronicle", []))
+	if c.journal.size() > Campaign.JOURNAL_LIMIT:
+		c.journal = c.journal.slice(c.journal.size() - Campaign.JOURNAL_LIMIT)
+	c.departed = SaveRead.flag_at(d, "departed")
+	c.chronicle.load_from(d.get("chronicle"))
 	var last := str(d.get("last_outcome", ""))
 	c.last_outcome = last if last in OUTCOMES else ""
 
 
 ## A save from before the introductions: everyone here is known.
 static func _introduce_everyone_here(c: Campaign, d: Dictionary) -> void:
-	if (d.get("flags", {}) as Dictionary).has("met"):
+	if SaveRead.dict_at(d, "flags").has("met"):
 		return
 	for tid in TraderDb.ORDER:
 		if c.trade.is_unlocked(tid, c):
@@ -116,16 +140,14 @@ static func _introduce_everyone_here(c: Campaign, d: Dictionary) -> void:
 
 
 static func _read_wounds(c: Campaign, d: Dictionary) -> void:
-	var raw_wounds: Variant = d.get("wounds", {})
-	if raw_wounds is Dictionary:
-		c.take_wounds(raw_wounds, false)
+	c.take_wounds(SaveRead.dict_at(d, "wounds"), false)
 
 
 static func _read_run(c: Campaign, d: Dictionary) -> void:
 	c.mode = RunMode.valid(d.get("mode", RunMode.SOFTCORE))
-	c.in_raid = d.get("in_raid", false) == true
-	var raw_fallen: Variant = d.get("fallen", {})
-	if c.mode == RunMode.HARDCORE and raw_fallen is Dictionary and not (raw_fallen as Dictionary).is_empty():
+	c.in_raid = SaveRead.flag_at(d, "in_raid")
+	var raw_fallen := SaveRead.dict_at(d, "fallen")
+	if c.mode == RunMode.HARDCORE and not raw_fallen.is_empty():
 		var how := str(raw_fallen.get("how", ""))
-		c.fallen = {"day": clampi(int(raw_fallen.get("day", c.day)), 1, MAX_DAY), "map": str(raw_fallen.get("map", "")).left(MAX_FALLEN_TEXT),
+		c.fallen = {"day": clampi(SaveRead.whole_at(raw_fallen, "day", c.day), 1, MAX_DAY), "map": str(raw_fallen.get("map", "")).left(MAX_FALLEN_TEXT),
 			"by": str(raw_fallen.get("by", "")).left(MAX_FALLEN_TEXT), "how": RaidOutcome.QUIT if how == RaidOutcome.QUIT else RaidOutcome.FELL}

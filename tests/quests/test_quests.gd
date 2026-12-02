@@ -201,3 +201,32 @@ func when_the_active_quests_are_asked_for_then_locked_and_done_ones_are_left_out
 	expect_lacks(ids, "m_first_light", "done")
 	for q in c.quests.active_quests(c):
 		expect_eq(c.quests.state(q, c), QuestState.ACTIVE, q.id)
+
+
+func when_a_quest_save_has_a_junk_block_then_the_other_blocks_still_load() -> void:
+	for key in ["done", "progress", "daily", "bounties"]:
+		var q := QuestLog.new()
+		var d := {"done": {"m_teeth": true}, "progress": {"m_teeth": [2]}, key: 5}
+		q.load_from(d)
+		if key != "done":
+			expect(q.is_done("m_teeth"), "done with %s junk" % key)
+		if key != "progress":
+			expect_eq(q.progress.get("m_teeth"), [2], "progress with %s junk" % key)
+
+
+func when_a_saved_contract_hunts_on_an_unknown_map_then_it_is_dropped() -> void:
+	var c := Campaign.new_game(1)
+	var q: Dictionary = c.quests.daily.filter(func(x: Dictionary) -> bool: return x.objectives[0].kind == "kill")[0].duplicate(true)
+	expect(DailyContracts.is_valid(q), "a rolled hunt is valid")
+	q.objectives[0].map = "atlantis"
+	expect_false(DailyContracts.is_valid(q), "a hunt on a map nobody knows")
+	q.objectives[0].erase("map")
+	expect_false(DailyContracts.is_valid(q), "a hunt with no map")
+
+
+func when_a_saved_trade_book_has_junk_then_it_loads_empty() -> void:
+	var t := TradeBook.new()
+	t.load_from({"bought": 5})
+	expect(t.bought.is_empty(), "junk bought is none")
+	t.load_from({"bought": {"bread": [1]}})
+	expect_eq(t.bought.get("bread"), 0, "a junk count is none")

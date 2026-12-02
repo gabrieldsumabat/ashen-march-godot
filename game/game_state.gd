@@ -83,19 +83,14 @@ func new_game(mode := RunMode.SOFTCORE) -> void:
 func save() -> void:
 	if not saving or campaign == null:
 		return
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(campaign.to_dict()))
+	SaveFile.write(save_path, JSON.stringify(campaign.to_dict()))
 
 
 func load_save() -> bool:
-	if not FileAccess.file_exists(save_path):
+	var data: Variant = SaveFile.read(save_path)
+	if data == null:
 		return false
-	var text := FileAccess.get_file_as_string(save_path)
-	var json := JSON.new()
-	if json.parse(text) != OK or not json.data is Dictionary:
-		return false
-	campaign = Campaign.from_dict(json.data)
+	campaign = Campaign.from_dict(data)
 	if campaign.in_raid:
 		campaign.left_in_the_ruins()   # the game was closed mid-raid: a hardcore run fell there
 		save()

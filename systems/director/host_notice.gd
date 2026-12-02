@@ -22,6 +22,7 @@ const FADE := 4.0              # off each quiet day
 const DEATH_KEEPS := 0.5       # of it left when you fall
 const STAGES := [["unknown", 0.0], ["armed", 15.0], ["watched", 35.0], ["hunted", 55.0], ["captains", 80.0]]
 const WATCH_EVERY := 15.0      # past watched, one more way out held for each this much
+const MAX_NAME_LENGTH := 40
 const POWER := 0.6             # the Host's weight on a map at full notice, over its usual
 const HUNT_MOST := 6
 const HUNT_BASE: Array[String] = ["raider", "marauder", "levy"]
@@ -194,11 +195,14 @@ func to_dict() -> Dictionary:
 
 
 func load_from(d: Dictionary) -> void:
-	level = clampf(float(d.get("level", 0.0)), 0.0, 100.0)
-	breaks = maxi(0, int(d.get("breaks", 0)))
-	escapes = maxi(0, int(d.get("escapes", 0)))
-	captain = (d.get("captain", {}) as Dictionary).duplicate() if d.get("captain") is Dictionary else {}
-	captains_fallen = maxi(0, int(d.get("captains_fallen", 0)))
+	level = clampf(SaveRead.number_at(d, "level"), 0.0, 100.0)
+	breaks = maxi(0, SaveRead.whole_at(d, "breaks"))
+	escapes = maxi(0, SaveRead.whole_at(d, "escapes"))
+	var raw_captain := SaveRead.dict_at(d, "captain")
+	captain = {}
+	if str(raw_captain.get("name", "")) != "":
+		captain = {"name": str(raw_captain.name).left(MAX_NAME_LENGTH), "wins": maxi(0, SaveRead.whole_at(raw_captain, "wins"))}
+	captains_fallen = maxi(0, SaveRead.whole_at(d, "captains_fallen"))
 	used = {}
-	for n in d.get("used", []):
+	for n in SaveRead.array_at(d, "used"):
 		used[str(n)] = true

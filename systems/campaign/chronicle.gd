@@ -36,7 +36,7 @@ func load_from(raw: Variant) -> void:
 		return
 	for e in raw:
 		if e is Dictionary and str(e.get("text", "")) != "" and TraderDb.TRADERS.has(str(e.get("teller", ""))):
-			entries.append({"day": maxi(1, int(e.get("day", 1))), "text": str(e.text).left(400),
+			entries.append({"day": maxi(1, SaveRead.whole_at(e, "day", 1)), "text": str(e.text).left(400),
 				"about": str(e.get("about", "village")), "teller": str(e.teller)})
 	if entries.size() > KEEP:
 		entries.resize(KEEP)

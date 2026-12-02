@@ -167,3 +167,13 @@ func when_a_gang_is_new_then_its_boss_has_a_bosss_body_and_at_most_it_grows_by_t
 	expect_near(gang.boss_size(), 1.0, 0.001)
 	gang.renown = 999
 	expect_near(gang.boss_size(), 1.6, 0.001)
+
+
+func when_a_gang_save_has_a_junk_value_then_the_rest_still_loads() -> void:
+	var gangs := Gangs.new()
+	gangs.load_from({"list": [{"id": 4, "name": "The Reeves", "lieutenants": 5, "grudges": "x", "renown": [1]}], "next": "x", "used": 5}, Dice.new(9))
+	expect_eq(gangs.list.size(), 1, "the gang loaded")
+	expect_eq(gangs.list[0].name, "The Reeves", "its name")
+	expect_eq(gangs.next_id, 5, "the next id follows the gang's")
+	gangs.load_from({"list": 5}, Dice.new(9))
+	expect(not gangs.list.is_empty(), "a junk list is as an old save: fresh gangs")

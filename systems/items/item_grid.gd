@@ -224,7 +224,7 @@ func load_from(d: Dictionary) -> int:
 	var lost := 0
 	var strict := holds_gear
 	holds_gear = true   # what a save already holds stays where it was put, rules or no
-	for raw in d.get("entries", []):
+	for raw in SaveRead.array_at(d, "entries"):
 		if not raw is Dictionary or not raw.get("item") is Dictionary:
 			lost += 1
 			continue
@@ -232,7 +232,7 @@ func load_from(d: Dictionary) -> int:
 		if it == null:
 			lost += 1
 			continue
-		if not place(it, int(raw.get("x", 0)), int(raw.get("y", 0)), it.rotated) and not add(it):
+		if not place(it, SaveRead.whole_at(raw, "x"), SaveRead.whole_at(raw, "y"), it.rotated) and not add(it):
 			lost += 1
 	holds_gear = strict
 	return lost

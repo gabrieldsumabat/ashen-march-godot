@@ -258,7 +258,7 @@ func to_dict() -> Dictionary:
 func load_from(d: Dictionary) -> void:
 	for s in SLOTS:
 		slots[s] = null
-		var raw: Variant = d.get("slots", {}).get(s)
+		var raw: Variant = SaveRead.dict_at(d, "slots").get(s)
 		if raw is Dictionary:
 			var it := Item.from_dict(raw)
 			if it and slot_for(it) == s:   # where it goes, whatever is in the other hand: free_hands sorts that

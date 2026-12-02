@@ -201,14 +201,16 @@ func to_dict() -> Dictionary:
 
 
 func load_from(d: Dictionary) -> void:
-	xp = maxi(0, int(d.get("xp", 0)))
-	level = clampi(int(d.get("level", 1)), 1, MOST_LEVEL)
+	xp = maxi(0, SaveRead.whole_at(d, "xp"))
+	level = clampi(SaveRead.whole_at(d, "level", 1), 1, MOST_LEVEL)
 	skills = {}
-	for k in d.get("skills", {}):
+	var raw_skills := SaveRead.dict_at(d, "skills")
+	for k in raw_skills:
 		if SKILLS.has(str(k)):
-			skills[str(k)] = maxf(0.0, float(d.skills[k]))
+			skills[str(k)] = maxf(0.0, SaveRead.number(raw_skills[k]))
 	talents = {}
-	for k in d.get("talents", {}):
+	var raw_talents := SaveRead.dict_at(d, "talents")
+	for k in raw_talents:
 		var t := TalentDb.talent(str(k))
 		if not t.is_empty():
-			talents[str(k)] = clampi(int(d.talents[k]), 0, int(t.ranks))
+			talents[str(k)] = clampi(SaveRead.whole(raw_talents[k]), 0, int(t.ranks))

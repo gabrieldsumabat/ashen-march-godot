@@ -143,6 +143,8 @@ static func is_rolled(q: Variant) -> bool:
 		return false
 	if not q.get("objectives") is Array or (q.objectives as Array).size() != 1 or not q.objectives[0] is Dictionary:
 		return false
+	if not q.reward.get("items", []) is Array:
+		return false
 	for pair in q.reward.get("items", []):
 		if not pair is Array or (pair as Array).size() != 2 or not ItemDb.has(str(pair[0])):
 			return false

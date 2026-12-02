@@ -113,12 +113,12 @@ static func from_dict(d: Dictionary) -> Item:
 	var item_id := str(d.get("id", ""))
 	if not ItemDb.has(item_id):
 		return null
-	var it := Item.make(item_id, int(d.get("n", 1)))
+	var it := Item.make(item_id, SaveRead.whole_at(d, "n", 1))
 	var def_d := it.def()
 	if def_d.get("cond", false):
-		it.condition = clampf(float(d.get("cond", 1.0)), 0.0, 1.0)
+		it.condition = clampf(SaveRead.number_at(d, "cond", 1.0), 0.0, 1.0)
 	if def_d.has("pool"):
-		it.uses = clampi(int(d.get("uses", def_d.pool)), 0, int(def_d.pool))
+		it.uses = clampi(SaveRead.whole_at(d, "uses", int(def_d.pool)), 0, int(def_d.pool))
 	it.found_in_raid = bool(d.get("fir", false))
 	it.rotated = bool(d.get("rot", false)) and not it.is_square()
 	if it.contents and d.get("contents") is Dictionary:

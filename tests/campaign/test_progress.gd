@@ -139,3 +139,12 @@ func when_a_quest_is_done_or_something_built_then_you_gain_experience() -> void:
 	var before := c.progress.xp
 	c.progress.add_xp(Progress.QUEST_XP)
 	expect(c.progress.xp > before)
+
+
+func when_a_progress_save_has_a_junk_value_then_the_rest_still_loads() -> void:
+	var p := Progress.new()
+	p.load_from({"xp": [1], "level": 3, "skills": 5, "talents": {"x": {}}})
+	expect_eq(p.level, 3, "level after junk xp, skills and talents")
+	expect_eq(p.xp, 0, "junk xp reads as none")
+	p.load_from({"xp": 40, "skills": {Progress.SKILLS.keys()[0]: "much"}})
+	expect_eq(p.xp, 40, "xp after a junk skill")

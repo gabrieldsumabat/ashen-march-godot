@@ -153,3 +153,11 @@ func when_a_save_already_has_a_pack_inside_a_pack_then_it_is_kept() -> void:
 	var back := Item.from_dict(outer.to_dict())
 	expect_eq(back.contents.items().size(), 1, "nothing lost on loading")
 	expect_false(back.contents.add(Item.make("sack")), "but no more go in")
+
+
+func when_a_saved_grid_has_junk_entries_then_the_good_ones_load() -> void:
+	var g := ItemGrid.new(4, 4)
+	var lost := g.load_from({"entries": [{"item": {"id": "bread", "n": [2]}, "x": {}, "y": "a"}, 5, {"item": 5}]})
+	expect_eq(g.entries.size(), 1, "the bread loaded despite its junk position and count")
+	expect_eq(lost, 2, "the two junk entries are counted lost")
+	expect_eq(g.load_from({"entries": 5}), 0, "junk entries are no entries")

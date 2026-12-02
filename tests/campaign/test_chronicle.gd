@@ -34,3 +34,10 @@ func when_a_trader_is_brought_home_then_the_chronicle_says_so() -> void:
 	r.freed = [{"id": "osric", "name": "Osric the smith"}]
 	c.apply_raid_result(r)
 	expect(c.chronicle.entries.any(func(e: Dictionary) -> bool: return e.text.begins_with("Osric the smith is home")))
+
+
+func when_a_chronicle_entry_has_a_junk_day_then_the_entry_still_loads() -> void:
+	var ch := Chronicle.new()
+	ch.load_from([{"text": "A thing happened.", "teller": TraderDb.ORDER[0], "day": [3]}, 5, "x"])
+	expect_eq(ch.entries.size(), 1, "entries kept")
+	expect_eq(ch.entries[0].day, 1, "a junk day reads as the first")

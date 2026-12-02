@@ -177,3 +177,9 @@ func when_an_old_kit_has_a_two_hander_and_a_shield_then_the_shield_goes_to_the_s
 	var back := Campaign.from_dict(d)
 	expect(back.loadout.item_in("shield") == null, "the shield came off")
 	expect(back.stash.count("round_shield") + back.overflow.filter(func(it: Item) -> bool: return it.id == "round_shield").size() == 1, "and is kept")
+
+
+func when_a_saved_loadout_has_junk_slots_then_the_pouch_still_loads() -> void:
+	var l := Loadout.new()
+	l.load_from({"slots": 5, "pouch": Loadout.new().pouch.to_dict()})
+	expect(l.item_in("weapon") == null, "junk slots are empty slots")

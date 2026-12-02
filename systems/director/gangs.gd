@@ -247,12 +247,12 @@ func to_dict() -> Dictionary:
 ## Old saves have no gangs: they get a fresh set.
 func load_from(d: Dictionary, dice: Dice) -> void:
 	list.clear()
-	for gd in d.get("list", []):
+	for gd in SaveRead.array_at(d, "list"):
 		if gd is Dictionary:
 			list.append(Gang.from_dict(gd))
-	next_id = int(d.get("next", 1))
+	next_id = SaveRead.whole_at(d, "next", 1)
 	used = {}
-	for n in d.get("used", []):
+	for n in SaveRead.array_at(d, "used"):
 		used[str(n)] = true
 	for g in list:
 		used[g.boss] = true

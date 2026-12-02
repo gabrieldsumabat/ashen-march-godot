@@ -101,6 +101,8 @@ func to_dict() -> Dictionary:
 
 
 func load_from(d: Dictionary) -> void:
+	var raw_score := SaveRead.dict_at(d, "score")
+	var raw_kills := SaveRead.dict_at(d, "errand_kills")
 	for side in SIDES:
-		score[side] = clampi(int(d.get("score", {}).get(side, START)), -100, 100)
-		errand_kills[side] = maxi(0, int(d.get("errand_kills", {}).get(side, 0)))
+		score[side] = clampi(SaveRead.whole_at(raw_score, side, START), -100, 100)
+		errand_kills[side] = maxi(0, SaveRead.whole_at(raw_kills, side))

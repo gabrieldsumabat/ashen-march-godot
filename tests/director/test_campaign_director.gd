@@ -76,3 +76,16 @@ func when_saved_and_loaded_then_influence_comes_back_clamped() -> void:
 	w.load_from({"influence": {"dunmere": {FactionDb.HOST: 9.0}}, "abundance": {"dunmere": -1.0}})
 	expect_near(w.strength("dunmere", FactionDb.HOST), 1.0, 0.0001)
 	expect_near(w.abundance_of("dunmere"), CampaignDirector.MIN_ABUNDANCE, 0.0001)
+
+
+func when_a_director_save_has_a_junk_block_then_the_other_blocks_still_load() -> void:
+	for key in ["influence", "abundance", "gangs", "church", "notice", "host_blood"]:
+		var w := CampaignDirector.new()
+		w.load_from({"abundance": {"dunmere": 0.5}, "notice": {"level": 30.0}, key: 5})
+		if key != "abundance":
+			expect_near(w.abundance_of("dunmere"), 0.5, 0.001, "abundance with %s junk" % key)
+		if key != "notice":
+			expect_near(w.notice.level, 30.0, 0.001, "notice with %s junk" % key)
+	var v := CampaignDirector.new()
+	v.load_from({"influence": {"dunmere": 5}, "abundance": {"dunmere": [1]}})
+	expect_near(v.abundance_of("dunmere"), 1.0, 0.001, "junk abundance reads as untouched")

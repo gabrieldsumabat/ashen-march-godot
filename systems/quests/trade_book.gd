@@ -229,5 +229,6 @@ func to_dict() -> Dictionary:
 
 func load_from(d: Dictionary) -> void:
 	bought = {}
-	for k in d.get("bought", {}):
-		bought[str(k)] = maxi(0, int(d.bought[k]))
+	var raw_bought := SaveRead.dict_at(d, "bought")
+	for k in raw_bought:
+		bought[str(k)] = maxi(0, SaveRead.whole(raw_bought[k]))

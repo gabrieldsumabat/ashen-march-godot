@@ -204,13 +204,15 @@ func to_dict() -> Dictionary:
 
 func load_from(d: Dictionary) -> void:
 	setup()
+	var raw_influence := SaveRead.dict_at(d, "influence")
+	var raw_abundance := SaveRead.dict_at(d, "abundance")
 	for map_id in MapDb.ORDER:
-		var raw_inf: Dictionary = d.get("influence", {}).get(map_id, {})
+		var raw_inf := SaveRead.dict_at(raw_influence, map_id)
 		for f in FactionDb.ORDER:
 			if raw_inf.has(f):
-				influence[map_id][f] = clampf(float(raw_inf[f]), 0.0, 1.0)
-		abundance[map_id] = clampf(float(d.get("abundance", {}).get(map_id, 1.0)), MIN_ABUNDANCE, MAX_ABUNDANCE)
-	gangs.load_from(d.get("gangs", {}), Dice.new(1))
-	church.load_from(d.get("church", {}))
-	notice.load_from(d.get("notice", {}))
-	_host_blood = bool(d.get("host_blood", false))
+				influence[map_id][f] = clampf(SaveRead.number_at(raw_inf, f), 0.0, 1.0)
+		abundance[map_id] = clampf(SaveRead.number_at(raw_abundance, map_id, 1.0), MIN_ABUNDANCE, MAX_ABUNDANCE)
+	gangs.load_from(SaveRead.dict_at(d, "gangs"), Dice.new(1))
+	church.load_from(SaveRead.dict_at(d, "church"))
+	notice.load_from(SaveRead.dict_at(d, "notice"))
+	_host_blood = SaveRead.flag_at(d, "host_blood")
