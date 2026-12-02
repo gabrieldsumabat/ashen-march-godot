@@ -4,13 +4,9 @@
 # test captures and logs from the automated runs
 shots/
 
-# Raw Mixamo FBX files: Adobe's terms allow use in a game but not redistribution of the
-# raw files, so they never go in a repository. (The baked clips in assets/anims are derived
-# from them: keep this repository private, or remove mixamo_lib.res before publishing.)
+# Source packs left on disk from before the forge (Mixamo FBX, Quaternius models): nothing reads
+# them any more, and Mixamo's raw files may not be redistributed.
 assets/mixamo/
-
-# Quaternius source packs (models and 4K textures, about 400 MB): only the bake tools read them.
-# The game runs on the light rig baked from them (assets/rig/, tools/bake_rig.gd). See assets/CREDITS.md.
 assets/quaternius/
 
 # scratch
@@ -30,3 +26,6 @@ assets/makehuman_src/
 # Textures Godot unpacks from the forged .glb files beside them (it makes them again on import)
 assets/people/*.png
 assets/people/*.png.import
+
+# What Blender's Python leaves beside the forge scripts it runs
+__pycache__/

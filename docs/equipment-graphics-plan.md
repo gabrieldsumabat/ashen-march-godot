@@ -2,8 +2,8 @@
 
 Status: **done for everything a player sees** (2026-11-29 to 2026-12-01). This began as the plan
 for the equipment overhaul; it is now the reference for working on the graphics. The history of
-how each part was reached is in git (`git log -- docs/equipment-graphics-plan.md`); what was
-tried before is in [graphics-overhaul-investigation.md](graphics-overhaul-investigation.md).
+how each part was reached, and what was tried before, is in git
+(`git log -- docs/equipment-graphics-plan.md`).
 
 ## What was decided
 
@@ -18,8 +18,7 @@ tried before is in [graphics-overhaul-investigation.md](graphics-overhaul-invest
 - **Vermintide 2 is the reference for first person**; see "First person" below.
 - **The world keeps no tile grid**: a period village laid out freely, forged buildings whole and
   burnt, real collision. The user wants the feel of a looted village, and no moss on roofs.
-- Reference pictures per faction: `docs/image_examples/`. Figures are slim and belted, not
-  barrel-shaped.
+- Figures are slim and belted, not barrel-shaped.
 
 ## The forge
 
@@ -129,8 +128,7 @@ Rebuilt against Vermintide 2 (`game/view/`, `systems/view/`). The rules, all hel
   drawn straight for the heavy blow (`WindUp`); a thrust is drawn back and driven forward along
   its own line, the eye leaning in with it (`Stroke`).
 - Judge a key in the 62 degree lens and in whole chains, not single frames:
-  `tools/view_report.gd`, `tools/view_watch.gd`, `scenes/view_check.tscn`. Reference frames are
-  in `docs/first-person-demo/`.
+  `tools/view_report.gd`, `tools/view_watch.gd`, `scenes/view_check.tscn`.
 
 ## The world
 
@@ -192,8 +190,6 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
   one face; Maud and Ysolde wear clothes cut on the man's shape; a spear beside a shield is
   carried point-up like a sword; a shield push lowers the shield.
 - **Unbuilt:** the abbey and the hold, to be made as villages like Dunmere.
-- **No longer used by the game, not deleted:** `game/fighters/armour.gd`, `authored_moves.gd`,
-  `scenes/block_lineup.gd`, the tile-map wall drawing in `TileWorld`; `Blocky` survives for two
-  helpers the shield strap and the view model call.
+- **No longer used by the game, not deleted:** the tile-map wall drawing in `TileWorld`.
 - **Budgets were never measured:** the body is 27k triangles against a first guess of 14k; the
   user's machine plays it. A raid frame on the green is about 3.7 million primitives.

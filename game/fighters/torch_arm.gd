@@ -25,7 +25,7 @@ func _ready() -> void:
 	_upper = s.find_bone("upperarm_l")
 	_lower = s.find_bone("lowerarm_l")
 	_hand = s.find_bone("hand_l")
-	_front = Blocky._front(s)
+	_front = CharacterModel.front(s)
 	_left = Vector3.UP.cross(_front).normalized()
 	torch = Torch.new()
 	add_child(torch)

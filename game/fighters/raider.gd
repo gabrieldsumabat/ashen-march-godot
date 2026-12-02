@@ -1,8 +1,8 @@
 class_name Raider
 extends Fighter
 ## A melee enemy: keeps to the edge of reach, circles, picks a moment, reads your wind-ups to
-## guard or parry, shoves you if you hide behind your guard. Moves and reacts with Mixamo clips
-## baked onto the Quaternius skeleton; attacks are played with a slowed, readable wind-up.
+## guard or parry, shoves you if you hide behind your guard. Every move he makes is one of MoveBook's
+## ("fm/" clips); attacks are played with a slowed, readable wind-up.
 
 signal noticed(who: Raider)
 ## A man of a wary or timid party who has been crowded, outstayed or struck: his party sets on you.
@@ -11,41 +11,38 @@ signal provoked(who: Raider)
 const SPEED := 3.0
 ## The roster. Roles follow Vermintide's: fodder that swarms and dies to anything, tougher
 ## fodder, an armoured elite, a heavily armoured elite. Names and looks are Ashen March's own.
-##   pace: how fast he moves; light/heavy: his authored attacks; atk_pace: how fast they play;
+##   pace: how fast he moves; has_heavy: whether he strikes heavy blows (heavy_unblockable: no
+##   guard stops them); atk_pace: how fast his blows play;
 ##   reach: centre-to-centre metres; arc: cos of the half-angle the blow covers (sweeps go wide);
 ##   pool: whose turn to swing; breath: his guard's (it breaks when it runs out); feint: how often.
 const TYPES := {
-	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.0, "pace": 1.15, "light": ["au/thrall_swipe"], "heavy": [], "atk_pace": 1.35, "dmg": [9.0, 0.0],
-		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": false,
+	"levy": {"name": "Levy", "weight": 0.9, "hp": 35.0, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.0, "pace": 1.15, "has_heavy": false, "atk_pace": 1.35, "dmg": [9.0, 0.0],
+		"reach": 1.65, "arc": 0.5, "parry": 0.0, "pool": "fodder", "shoves": false,
 		"breath": 12.5, "feint": 0.0},
-	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.5, "pace": 1.08, "light": ["au/raider_cut"], "heavy": ["au/thrall_chop"], "atk_pace": 1.1, "dmg": [16.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true,
+	"marauder": {"name": "Marauder", "weight": 1.0, "hp": 75.0, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.5, "pace": 1.08, "has_heavy": true, "atk_pace": 1.1, "dmg": [16.0, 30.0],
+		"reach": 1.75, "arc": 0.45, "parry": 0.05, "pool": "fodder", "shoves": true,
 		"breath": 25.0, "feint": 0.15},
-	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "outfit": "Male_Ranger", "weapon": "halberd", "armor": "armored", "helmed": true,
-		"poise": 1.0, "pace": 0.95, "light": ["au/halberd_sweep"], "heavy": ["au/halberd_overhead"], "atk_pace": 1.0, "dmg": [24.0, 45.0],
-		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": false,
-		"breath": 37.5, "feint": 0.15, "gear": "halberdier"},
-	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "outfit": "Male_Ranger", "weapon": "greatsword", "armor": "super", "helmed": true,
-		"poise": 1.6, "pace": 0.82, "light": ["au/knight_sweep"], "heavy": ["au/knight_overhead"], "atk_pace": 0.9, "dmg": [32.0, 62.0],
-		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": false,
-		"breath": 60.0, "feint": 0.0, "gear": "knight", "scale": 1.12},
-	# the original duellists, kept for --duel
-	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "outfit": "Male_Ranger", "weapon": "sword", "armor": "none", "helmed": false,
-		"poise": 0.8, "pace": 1.0, "light": ["au/raider_cut"], "heavy": ["au/raider_overhead"], "atk_pace": 1.0, "dmg": [30.0, 48.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "idle": "mx/idle", "guard": "mx/block_idle", "shoves": true,
+	"halberdier": {"name": "Halberdier", "weight": 1.4, "hp": 150.0, "weapon": "halberd", "armor": "armored", "helmed": true,
+		"poise": 1.0, "pace": 0.95, "has_heavy": true, "atk_pace": 1.0, "dmg": [24.0, 45.0],
+		"reach": 2.5, "arc": 0.3, "parry": 0.15, "pool": "elite", "shoves": false,
 		"breath": 37.5, "feint": 0.15},
-	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "outfit": "Male_Peasant", "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.3, "pace": 1.12, "light": ["au/thrall_swipe"], "heavy": ["au/thrall_chop"], "atk_pace": 1.0, "dmg": [18.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "idle": "mx/axe_idle", "guard": "mx/axe_block_idle", "shoves": true,
+	"knight": {"name": "Knight", "weight": 1.7, "hp": 380.0, "weapon": "greatsword", "armor": "super", "helmed": true,
+		"poise": 1.6, "pace": 0.82, "has_heavy": true, "heavy_unblockable": true, "atk_pace": 0.9, "dmg": [32.0, 62.0],
+		"reach": 2.5, "arc": 0.3, "parry": 0.0, "pool": "elite", "shoves": false,
+		"breath": 60.0, "feint": 0.0, "scale": 1.12},
+	# the original duellists, kept for --duel
+	"raider": {"name": "Raider", "weight": 1.0, "hp": 160.0, "weapon": "sword", "armor": "none", "helmed": false,
+		"poise": 0.8, "pace": 1.0, "has_heavy": true, "atk_pace": 1.0, "dmg": [30.0, 48.0],
+		"reach": 1.75, "arc": 0.45, "parry": 0.3, "pool": "elite", "shoves": true,
+		"breath": 37.5, "feint": 0.15},
+	"thrall": {"name": "Thrall", "weight": 1.1, "hp": 55.0, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.3, "pace": 1.12, "has_heavy": true, "atk_pace": 1.0, "dmg": [18.0, 30.0],
+		"reach": 1.75, "arc": 0.45, "parry": 0.0, "pool": "fodder", "shoves": true,
 		"breath": 20.0, "feint": 0.0},
 }
-const WIDE_MOVES := {"au/halberd_sweep": -0.2, "au/knight_sweep": -0.4}   # sweeps: a wider arc than the kind's
-## Blows no guard can stop: get out of the way (they get a red glint and a roar as the tell).
-const UNBLOCKABLE := {"au/knight_overhead": true}
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
-const SHIELD_GUARD := "mx/block_idle"         # the sword-and-shield guard, shield up across the body
 ## The moves made from scratch (MoveBook), a set for each way of holding a weapon: the stance, the
 ## guard with a shield and without, the light blows and the heavy one, and how a blow is taken.
 const FORGED := {
@@ -69,9 +66,8 @@ const FORGED := {
 ## Which set a weapon's model fights with, where it is not "sword"; and those that only thrust.
 const FORGED_SET := {"greatsword": "long", "longsword": "long", "estoc": "long", "halberd": "pole", "bill": "pole", "poleaxe": "pole", "staff": "pole", "fork": "pole", "spear": "spear"}
 const THRUSTS_ONLY := {"estoc": "fm/long_thrust", "fork": "fm/pole_thrust"}
-## What a forged blow stands in for, where the old clip it replaces was a sweep or could not be blocked.
+## Sweeps: a wider arc than the kind's.
 const FORGED_WIDE := {"fm/pole_cut_side": -0.2, "fm/long_cut_side": -0.4}
-const OFF_HAND := {"halberd": 0.55, "bill": 0.55, "poleaxe": 0.55, "staff": 0.5, "fork": 0.5, "greatsword": -0.14, "longsword": -0.14, "estoc": -0.14}
 
 # the blow
 const RECOVER_TIME := 0.75     # open after every swing
@@ -180,11 +176,10 @@ var torch_arm: TorchArm   # the torch he carries and the arm that holds it up, i
 static var night := 1.0    # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
 var ap: AnimationPlayer
 var sword: Sword
-var forged := false            # he fights with the moves made from scratch (FORGED)
 var told_wide := false         # his weapon is held in both hands: its blows are gathered, hung and let fall (SwingTell)
 var moves: Dictionary = FORGED.sword   # the set he fights with
 var gait := "fm/sword_"        # what his set's gaits are called: + "walk", "run", "back", "strafe_l", "strafe_r"
-var _heavy_unblockable := false   # his kind's heavy blow could not be blocked, so neither can the forged one
+var _heavy_unblockable := false   # no guard stops his kind's heavy blow: get out of the way (a red glint and a roar tell it)
 var side := ""                 # whose man he is (FactionDb): his side's livery and clothes (WornDb)
 var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
 var dresser: Dresser           # puts them on him, and takes them off his corpse
@@ -195,7 +190,7 @@ var _wore: Array = []          # the slots of the kit he was given: stripped of 
 var sweep: BladeSweep
 var shield_model: ShieldModel
 var glint: OmniLight3D
-var idle_anim := "mx/idle"
+var idle_anim := "fm/sword_guard"
 var loco_anim := ""
 var anim_len := 1.0
 var lean := Vector2.ZERO       # body lean from movement (pitch, roll)
@@ -653,7 +648,7 @@ func _read_kind() -> void:
 	parry_skill = T.parry
 	dmg_light = T.dmg[0]
 	dmg_heavy = T.dmg[1]
-	heavy_chance = 0.3 if (T.heavy as Array).size() > 0 else 0.0
+	heavy_chance = 0.3 if bool(T.has_heavy) else 0.0
 	var unit: Dictionary = FactionDb.UNITS.get(kind, {})
 	view = float(unit.get("view", view))
 	skill = float(unit.get("skill", skill))
@@ -689,24 +684,21 @@ static func forged_set(weapon: String, shielded: bool) -> String:
 func _take_forged_moves() -> void:
 	var weapon := _weapon_model()
 	var set_name := forged_set(weapon, shield_item() != null)
-	forged = true
 	moves = FORGED[set_name]
 	gait = "fm/%s_" % moves.get("gait", set_name)
 	told_wide = SwingTell.tells(set_name)
-	for old: String in T.heavy:
-		_heavy_unblockable = _heavy_unblockable or UNBLOCKABLE.has(old)
+	_heavy_unblockable = bool(T.get("heavy_unblockable", false))
 	T["idle"] = moves.idle
 	T["guard"] = moves.guard
 	T["light"] = [THRUSTS_ONLY[weapon]] if THRUSTS_ONLY.has(weapon) else moves.light
-	if not (T.heavy as Array).is_empty():
-		T["heavy"] = moves.heavy
+	T["heavy"] = moves.heavy if bool(T.has_heavy) else []
 
 
 ## His body: a capsule to collide with, the rigged model, and on it the forged body dressed in what
 ## he wears (redress).
 func _build_body(sc: float) -> void:
 	add_collider(0.34 * sc, 1.8 * sc)
-	var built := CharacterModel.build(str(T.outfit))
+	var built := CharacterModel.build()
 	model = built[0]
 	skel = built[1]
 	ap = built[2]
@@ -770,14 +762,9 @@ func _arm(weapon: String) -> void:
 	grip.bone_name = "hand_r"
 	skel.add_child(grip)
 	sword = Sword.new(weapon)
-	sword.position = Vector3(0.0, 0.08, 0.02)
-	sword.rotation_degrees = Vector3(90, 0, 0)   # blade up from the fist, for the Mixamo hand angle
+	sword.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)   # the seat the moves were solved round
 	grip.add_child(sword)
-	var rig := GripRig.new()
-	rig.weapon = sword
-	rig.off_hand_at = 0.0 if forged else float(OFF_HAND.get(weapon, 0.0))   # a forged move puts the left hand on the weapon itself
-	skel.add_child(rig)
-	_orient_weapon()
+	skel.add_child(GripRig.new())
 	sweep = BladeSweep.new(self, sword, 0.1)
 	var sh := shield_item()
 	if sh:
@@ -792,7 +779,7 @@ func weapon_model() -> String:
 ## Whether he has a hand to spare for a torch (TorchBearers): his weapon takes one hand and he
 ## has no shield on the other.
 func free_hand() -> bool:
-	return forged and skel != null and shield_item() == null and Raider.forged_set(_weapon_model(), false) == "sword"
+	return skel != null and shield_item() == null and Raider.forged_set(_weapon_model(), false) == "sword"
 
 
 ## Gives him a torch to carry in his left hand, lit. It goes out when he dies.
@@ -857,17 +844,6 @@ func harden(rank: String) -> void:
 			parry_skill = maxf(parry_skill, 0.35)
 			heavy_chance = maxf(heavy_chance, 0.35)
 	stamina = max_stamina
-
-
-## The weapon sits at one fixed angle in the hand: for the moves made from scratch, the seat they
-## were solved round (PoseRig); for the old clips, the angle that faces its edge forward in this
-## stance (worked out by tools/author_anims.gd).
-func _orient_weapon() -> void:
-	if forged:
-		sword.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)
-		return
-	var sp: float = GripRig.spins().get(idle_anim, 0.0)
-	sword.basis = Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, sp)
 
 
 func _play(anim: String, blend := 0.15, speed := 1.0) -> void:
@@ -1069,15 +1045,11 @@ func on_shield_split() -> void:
 
 ## The sword-and-shield guard with a shield on his arm, his own kind's without.
 func _guard_anim() -> String:
-	if forged:
-		return str(moves.shield_guard if shield_model else moves.guard)
-	return SHIELD_GUARD if shield_model else str(T.guard)
+	return str(moves.shield_guard if shield_model else moves.guard)
 
 
-## The clip of a blow taken: where it landed, for the moves made from scratch.
+## The clip of a blow taken: where it landed.
 func _hit_anim(zone := "") -> String:
-	if not forged:
-		return "mx/hit_gut"
 	return str(moves.hit_head if zone == "head" else moves.hit)
 
 
@@ -1275,12 +1247,10 @@ func _face(dir: Vector3, dt: float, rate: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-rate * dt))
 
 
-## The authored move he is swinging (AuthoredMoves.MOVES), or {} if none is playing.
+## The move he is swinging (MoveBook), or {} if none is playing.
 func _move_playing() -> Dictionary:
 	var cur := String(ap.current_animation)
-	if cur.begins_with("fm/"):
-		return MoveBook.move_of(cur.substr(3))
-	return AuthoredMoves.MOVES.get(cur.substr(3), {}) if cur.begins_with("au/") else {}
+	return MoveBook.move_of(cur.substr(3)) if cur.begins_with("fm/") else {}
 
 
 ## How far through the clip playing he is, 0..1.
@@ -1288,7 +1258,7 @@ func _move_done() -> float:
 	return ap.current_animation_position / maxf(ap.current_animation_length, 0.01)
 
 
-## A swing under way, on its authored move's own timing: a slow, readable wind-up, then the blow
+## A swing under way, on its move's own timing: a slow, readable wind-up, then the blow
 ## comes fast and hard; it lands at the middle of the strike, and after it he is open for a moment.
 func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	var mv := _move_playing()
@@ -1299,7 +1269,7 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 	var w_end := float(mv.strike[0]) / float(mv.length)
 	var s_end := float(mv.strike[1]) / float(mv.length)
 	var striking := u >= w_end and u < s_end
-	ap.speed_scale = _authored_pace(mv, u, s_end, dt)
+	ap.speed_scale = _blow_pace(mv, u, s_end, dt)
 	if striking:
 		_douse()
 	# a feint: the wind-up breaks off to bait a parry, and he comes again a moment later
@@ -1384,7 +1354,7 @@ func _resolve_blow() -> void:
 			continue
 		var to := t.global_position - global_position
 		to.y = 0.0
-		var arc: float = WIDE_MOVES.get(String(ap.current_animation), FORGED_WIDE.get(String(ap.current_animation), float(T.arc)))
+		var arc: float = FORGED_WIDE.get(String(ap.current_animation), float(T.arc))
 		if to.length() > reach or facing().dot(to.normalized()) < arc:
 			continue
 		var zone: String
@@ -1428,11 +1398,11 @@ func _finish_swing() -> void:
 	Raider.release_token(self)
 
 
-## The pace of an authored move at this point of it, in the Stormvermin rhythm: a slow raise that
+## The pace of a blow's move at this point of it, in the Stormvermin rhythm: a slow raise that
 ## gathers itself at the top (brisk for a light, slow for a heavy), a held beat, then the blow comes
 ## fast and faster into the impact, and the follow-through bleeds off. A weapon held in both hands
 ## keeps the times SwingTell gives: so long gathered to the top, so long hung there, so long to fall.
-func _authored_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
+func _blow_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	# the top of the wind-up: the last key before the blow starts (the fully drawn-back pose)
 	var raise_end := _peak_frac(mv)
 	var sp := 1.0
@@ -1637,7 +1607,7 @@ func _start_attack() -> void:
 	var anim := str(_next_blow.anim)
 	_next_blow = {}
 	_play(anim, 0.25, 1.0)
-	var no_block := UNBLOCKABLE.has(anim) or (atk_heavy and _heavy_unblockable) or (atk_heavy and randf() < unblockable_chance)
+	var no_block := (atk_heavy and _heavy_unblockable) or (atk_heavy and randf() < unblockable_chance)
 	atk_unblockable = no_block
 	voice("call" if no_block else ("taunt" if atk_heavy else "effort"), 4.0 if no_block else 0.0)
 	if atk_heavy:

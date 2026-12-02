@@ -39,10 +39,10 @@ func when_an_id_has_strange_characters_then_it_is_refused() -> void:
 
 
 func when_a_clip_name_has_a_slash_then_it_is_kept_but_an_id_may_not() -> void:
-	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "mx/walk_f", "t": 0.2, "sp": 1.0, "g": false, "hp": 1.0}
+	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "fm/sword_walk", "t": 0.2, "sp": 1.0, "g": false, "hp": 1.0}
 	var res := PartyWire.decode(PartyWire.encode("men", {"poses": [pose]}))
 	expect(res.ok)
-	expect_eq(res.payload.poses[0].clip, "mx/walk_f")
+	expect_eq(res.payload.poses[0].clip, "fm/sword_walk")
 	expect(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "v_warrior_call"})).ok)
 	expect_false(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "a/b"})).ok, "an id with a slash in it is refused")
 

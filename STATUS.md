@@ -336,14 +336,14 @@ sixteen is too few to tell 6 to 4 from 7 to 3.
 **Captures:** `tools/shot.gd` saves frames, for example
 `--shot=a.png,b.png --wait=60 --every=30`. It prints fps, draw calls and primitives.
 
-**Close-up review scenes:** `hand_check.tscn` (`--view=`, `--key=<cut>:<i>`),
-`fp_clip_check.tscn`, `block_lineup.tscn`.
+**Close-up review scenes:** `body_check.tscn`, `face_check.tscn`, `gear_check.tscn`,
+`view_check.tscn`, `world_check.tscn`, `village_check.tscn` (see
+[docs/equipment-graphics-plan.md](docs/equipment-graphics-plan.md), "Looking at things").
 
 ## Repository
 
 - **Remote:** a private GitHub repo, `ashen-march-godot`, branch `main`. The commits since
   `10ebf7d` haven't been pushed yet.
-- **Must stay private:** it ships baked Mixamo clips (`assets/anims/mixamo_lib.res`).
-- **Assets:** the game runs on the light rig in `assets/rig/`, baked by `tools/bake_rig.gd`. The
-  Quaternius and Mixamo source packs are git-ignored but kept on disk for the bake tools. See
-  `assets/CREDITS.md`.
+- **Assets:** the game runs on the skeleton in `assets/rig/rig.tscn` and the forged files. The
+  MakeHuman and voice source packs are git-ignored but kept on disk for the forge and the bake
+  tools. See `assets/CREDITS.md`.

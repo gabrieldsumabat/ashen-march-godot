@@ -94,7 +94,7 @@ static func add(parent: Node3D, kind: String, xf: Transform3D, rng: RandomNumber
 ## A dead man lying where he fell, in the plain clothes of the road: the forged body, held at
 ## the last moment of a fall.
 static func _fallen_man(parent: Node3D, xf: Transform3D) -> void:
-	var built := CharacterModel.build("Male_Peasant")
+	var built := CharacterModel.build()
 	var root: Node3D = built[0]
 	var skel: Skeleton3D = built[1]
 	for part in skel.get_children():

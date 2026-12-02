@@ -46,7 +46,7 @@ func _row(pieces: PackedStringArray, gap: float, turn: float) -> void:
 
 ## A dressed man standing by the door, for scale.
 func _man(at: Vector3, turn: float) -> void:
-	var built := CharacterModel.build("Male_Peasant")
+	var built := CharacterModel.build()
 	var root: Node3D = built[0]
 	var skel: Skeleton3D = built[1]
 	for part in skel.get_children():

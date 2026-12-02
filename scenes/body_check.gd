@@ -1,6 +1,7 @@
 extends Node3D
 ## The forged body on the game's skeleton, frozen at points in clips, for checking joints.
-##   res://scenes/body_check.tscn -- --clips=A_TPose,mx/walk_f --at=0.3 [--turn=deg] [--zoom=1.5] [--height=1.0]
+##   res://scenes/body_check.tscn -- --clips=rest,fm/sword_walk --at=0.3 [--turn=deg] [--zoom=1.5] [--height=1.0]
+##   ("rest" is no clip at all: the skeleton as it rests)
 ##   --strip=fm/sword_cut_high: one clip as a strip, a figure at each key (or --frames=N evenly)
 ##   --play [--speed=0.5]: the clips run, looping, instead of standing frozen
 ##   --weapon=sword|axe|halberd: held in the right hand
@@ -11,7 +12,9 @@ extends Node3D
 ##   --shapes=mouth_open:1,smile:0.5: a face made (a trader's body has the shapes)
 ##   --pieces=a,b: also worn (files in assets/people)   --hide=torso,hips: body regions hidden (BodyRegions)
 
-var clips: PackedStringArray = ["A_TPose"]
+const REST := "rest"
+
+var clips: PackedStringArray = [REST]
 
 
 func _ready() -> void:
@@ -70,7 +73,7 @@ func _ready() -> void:
 				if index >= 0:
 					mesh.set_blend_shape_value(index, float(shape.get_slice(":", 1)))
 		if Args.given("--weapon"):
-			_arm(built[1], Args.text("--weapon"), clips[i].begins_with("fm/"))
+			_arm(built[1], Args.text("--weapon"))
 		if ap.has_animation(clips[i]):
 			ap.play(clips[i])
 			ap.seek((times[i] if not times.is_empty() else at) * ap.get_animation(clips[i]).length, true)
@@ -79,7 +82,7 @@ func _ready() -> void:
 				ap.speed_scale = Args.number("--speed", 1.0)
 			else:
 				ap.pause()
-		else:
+		elif clips[i] != REST:
 			print("no clip ", clips[i])
 	var cam := Camera3D.new()
 	cam.fov = 40.0 / zoom
@@ -89,21 +92,17 @@ func _ready() -> void:
 	cam.make_current()
 
 
-## A weapon in the right hand, held as the game holds it (GripRig curls the fingers round it).
-func _arm(skel: Skeleton3D, kind: String, forged: bool) -> void:
+## A weapon in the right hand, held as the game holds it: seated as the moves were solved round it
+## (PoseRig), the fingers curled closed (GripRig).
+func _arm(skel: Skeleton3D, kind: String) -> void:
 	var grip := BoneAttachment3D.new()
 	grip.bone_name = "hand_r"
 	skel.add_child(grip)
 	var weapon := Sword.new(kind)
-	weapon.position = Vector3(0.0, 0.08, 0.02)
-	weapon.rotation_degrees = Vector3(0, 0, -90)
-	if forged:   # the moves made from scratch seat the weapon their own way (PoseRig)
-		weapon.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)
+	weapon.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)
 	grip.add_child(weapon)
-	var rig := GripRig.new()
-	rig.weapon = weapon
-	rig.off_hand_at = 0.0 if forged else {"halberd": 0.55, "greatsword": -0.14}.get(weapon.kind, 0.0)   # a forged move puts the left hand on the weapon itself
-	skel.add_child(rig)
+	skel.add_child(GripRig.new())
+
 
 func _stage() -> void:
 	# an overcast day: soft light from the whole sky, which steel reflects, and shadow where things meet

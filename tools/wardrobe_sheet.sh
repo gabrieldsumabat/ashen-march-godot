@@ -27,7 +27,7 @@ ALL="$*"
 [ -z "$ALL" ] && ALL="$(pieces_of head) $(pieces_of body) $(pieces_of legs)"
 for p in $ALL; do
 	o=$(outfit "$p")
-	shot --clips=A_TPose,fm/sword_guard,fm/sword_guard --at=0.1 --turns=0,35,165 --outfits="$o,$o,$o" $(frame "$(slot_of "$p")") --shot=$OUT/$p.png
+	shot --clips=rest,fm/sword_guard,fm/sword_guard --at=0.1 --turns=0,35,165 --outfits="$o,$o,$o" $(frame "$(slot_of "$p")") --shot=$OUT/$p.png
 	echo "$p"
 done
 [ -n "$*" ] && exit 0

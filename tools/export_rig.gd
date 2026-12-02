@@ -29,8 +29,7 @@ func _initialize() -> void:
 		if region != "":
 			of_bone[skel.get_bone_name(i)] = region
 	var out := {"bones": bones, "skeleton_scale": to_root.basis.get_scale().x,
-		"regions": {"order": BodyRegions.ORDER, "of_bone": of_bone},
-		"clips": (built[2] as AnimationPlayer).get_animation_list()}
+		"regions": {"order": BodyRegions.ORDER, "of_bone": of_bone}}
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	f.store_string(JSON.stringify(out, "\t"))
 	f.close()

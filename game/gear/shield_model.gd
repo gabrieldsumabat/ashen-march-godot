@@ -57,10 +57,14 @@ static func strap(skel: Skeleton3D, shield: ShieldModel) -> void:
 	var rest := skel.get_bone_global_rest(la)
 	var inv := rest.basis.orthonormalized().inverse()
 	var along: Vector3 = inv * (skel.get_bone_global_rest(ha).origin - rest.origin)
-	var front := Blocky._front(skel)
+	var front := CharacterModel.front(skel)
 	var side := Vector3.UP.cross(front).normalized()   # the body's left, where the arm points at rest
 	var out := (inv * Vector3.UP).normalized()          # its face: the back of the arm, palm down at rest
 	var up := (inv * side).cross(out).normalized()     # its top: across the forearm, which lies level in the guard
 	var x := up.cross(out).normalized()
 	shield.transform = Transform3D(Basis(x, up, out), along * 0.55 + out.normalized() * 0.06)
-	Blocky._attach(skel, "lowerarm_l").add_child(shield)
+	var forearm := BoneAttachment3D.new()
+	forearm.name = "ShieldArm"
+	forearm.bone_name = "lowerarm_l"
+	skel.add_child(forearm)
+	forearm.add_child(shield)

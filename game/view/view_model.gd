@@ -42,13 +42,12 @@ var _bone := {}                     # "hand_r" -> its number on its side's skele
 
 func _init() -> void:
 	for side: String in ["r", "l"]:
-		var built := CharacterModel.build("Male_Ranger")
+		var built := CharacterModel.build()
 		var root: Node3D = built[0]
 		var skel: Skeleton3D = built[1]
 		(built[2] as AnimationPlayer).free()   # no clip plays on these arms
 		root.name = "Arm" + side.to_upper()
 		add_child(root)
-		Blocky.hide_skins(root)
 		_rig[side] = root
 		_skel[side] = skel
 		arms[side] = ArmBones.of_skeleton(skel, side)
