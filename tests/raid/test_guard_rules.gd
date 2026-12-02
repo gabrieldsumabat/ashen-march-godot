@@ -293,3 +293,10 @@ func when_you_are_not_swinging_then_you_turn_as_you_like() -> void:
 
 func when_your_weapon_is_long_then_it_turns_slower_in_a_swing() -> void:
 	expect(GuardRules.turn_rate("light", "strike", 2.8) < GuardRules.turn_rate("light", "strike", 2.2))
+
+
+func when_a_man_has_less_breath_than_a_blow_costs_then_he_cannot_begin_it() -> void:
+	var cost := GuardRules.swing_cost(11.0, false)
+	expect(GuardRules.can_swing(cost, cost))
+	expect_false(GuardRules.can_swing(cost - 0.1, cost))
+	expect(GuardRules.swing_cost(11.0, true) > cost, "a heavy wants more")

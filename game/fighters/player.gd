@@ -489,6 +489,9 @@ func _can_chain() -> bool:
 func _start_light() -> bool:
 	if not (phase == Phase.READY or _can_chain()):
 		return false
+	if not GuardRules.can_swing(stamina, _swing_breath(false)):
+		say("Out of breath")   # no blow is begun that cannot be paid for whole
+		return false
 	if phase == Phase.READY and chain_reset <= 0.0:
 		chain_i = -1
 		heavy_i = -1
@@ -552,12 +555,17 @@ func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	return {"dmg": dmg, "speed": speed, "type": BlowRules.kind_of(weapon), "weapon": weapon, "arms": arms}
 
 
+## What a blow of yours costs: the weapon's, a heavy more, less with the family's skill.
+func _swing_breath(heavy: bool) -> float:
+	var family := str(Progress.FAMILY.get(weapon_id, ""))
+	return GuardRules.swing_cost(_weapon_stam(), heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
+
+
 ## A blow costs its breath as it falls, by the weapon (GuardRules): a heavy more than twice a light,
 ## less with the weapon family's skill. Winding up, holding a heavy and feinting cost nothing. False
 ## if you were out of breath for it.
 func _pay_breath() -> bool:
-	var family := str(Progress.FAMILY.get(weapon_id, ""))
-	var cost := GuardRules.swing_cost(_weapon_stam(), swing.heavy) * float((mods.get("swing_breath", {}) as Dictionary).get(family, 1.0))
+	var cost := _swing_breath(bool(swing.heavy))
 	gain("vigor", 0.2)
 	var had := stamina >= cost
 	if not had:
@@ -572,9 +580,10 @@ func _release_heavy() -> void:
 
 
 func push() -> void:
-	if phase != Phase.READY or stamina < PUSH_BREATH * 0.5:
+	var cost := PUSH_BREATH * (0.5 if mods.get("shoulder", false) else 1.0)
+	if phase != Phase.READY or not GuardRules.can_swing(stamina, cost):
 		return
-	spend(PUSH_BREATH * (0.5 if mods.get("shoulder", false) else 1.0))
+	spend(cost)
 	pose_from = placed
 	guard_up = false
 	_enter(Phase.PUSH, 0.32)
@@ -1114,9 +1123,10 @@ func _winding_up(u: float) -> void:
 		_enter(Phase.STRIKE, swing.strike)
 
 
-## Whether the blow being wound up is still held, and so will be a heavy one if it is held to the top.
+## Whether the blow being wound up is still held, and so will be a heavy one if it is held to the
+## top: only with the breath for a heavy; without it, it falls as the light it began as.
 func _may_grow_heavy() -> bool:
-	return phase == Phase.WINDUP and attack_held and not released_early
+	return phase == Phase.WINDUP and attack_held and not released_early and GuardRules.can_swing(stamina, _swing_breath(true))
 
 
 ## The keys of the blow the weapon is being drawn for: the next heavy blow's while a wind-up is

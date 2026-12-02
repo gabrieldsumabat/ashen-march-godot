@@ -283,3 +283,9 @@ static func _heft(shover_kg: float, target_kg: float) -> float:
 ## held without a shield. A shield holds it.
 static func crushes(crush: bool, shield: Dictionary) -> bool:
 	return crush and shield.is_empty()
+
+
+## Whether a man has the breath to begin a blow: all of what it will cost him (swing_cost), never a
+## swing he cannot pay for.
+static func can_swing(breath: float, cost: float) -> bool:
+	return breath >= cost

@@ -414,7 +414,7 @@ func _sense(dt: float) -> void:
 			awareness = Senses.SURE - 0.05   # he knows you, and lets you be
 		elif awareness >= Senses.SURE:
 			engage()
-		elif awareness > Senses.SUSPECT and not looking:
+		elif Senses.goes_to_look(awareness, friendly and target.is_player_side()) and not looking:
 			come_to_look(target.global_position, awareness)
 	elif not engaged:
 		awareness = maxf(0.0, awareness - Senses.FADE * SENSE_EVERY)
@@ -556,8 +556,8 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 	var here := Vector2(at.x, at.z)
 	for f in tree.get_nodes_in_group("fighters"):
 		var r := f as Raider
-		if r == null or r.engaged or r.dead or r.state == "flee":
-			continue
+		if r == null or r.engaged or r.dead or r.state == "flee" or r.friendly:
+			continue   # a man whose side lets you be pays your steps no mind
 		var d := r.global_position.distance_to(at)
 		if d >= reach:
 			continue
@@ -566,7 +566,7 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 		if gain <= 0.0:
 			continue
 		r.awareness = minf(Senses.HEARING_TOPS, r.awareness + gain)
-		if r.awareness > Senses.SUSPECT:
+		if Senses.goes_to_look(r.awareness, false):
 			r.come_to_look(at, r.awareness)
 		else:
 			r.turn_toward(at)   # what was that? his head comes round, and his eyes do the rest
@@ -1218,7 +1218,7 @@ func _live(dt: float) -> void:
 	if dist < FOOTWORK_WITHIN:
 		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, pace, load_kg), top_speed()))
 	_idle_move(step, dt)
-	if my_turn and will_land and Raider.take_token(self):
+	if my_turn and will_land and _affords_blow() and Raider.take_token(self):
 		_start_attack()
 
 
@@ -1247,9 +1247,25 @@ func _look_at_his_man() -> void:
 ## The blow he means to strike next, settled before he strikes it so that he can stand where it
 ## will reach: a heavy now and then (more for a breaker or a harrier; a levy has none).
 func _plan_blow() -> void:
-	var heavy := heavy_chance > 0.0 and randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty()
+	var heavy := heavy_chance > 0.0 and randf() < heavy_chance + float(ROLE_HEAVY.get(role, 0.0)) and not (T.heavy as Array).is_empty() and _can_pay(true)
 	var pool: Array = T.heavy if heavy else T.light
 	_next_blow = {"anim": str(pool[randi() % pool.size()]), "heavy": heavy}
+
+
+## Whether he has the breath for the whole of a blow (GuardRules.can_swing).
+func _can_pay(heavy: bool) -> bool:
+	return GuardRules.can_swing(stamina, GuardRules.swing_cost(float(weapon_def.get("stam", Player.UNARMED_STAM)), heavy))
+
+
+## Whether he can pay for the blow he means to strike next: a heavy he cannot afford becomes a
+## light; a light he cannot afford, none at all (he waits for his breath).
+func _affords_blow() -> bool:
+	if _next_blow.is_empty():
+		_plan_blow()
+	if bool(_next_blow.heavy) and not _can_pay(true):
+		var lights: Array = T.light
+		_next_blow = {"anim": str(lights[randi() % lights.size()]), "heavy": false}
+	return _can_pay(false)
 
 
 ## How far the blow he means to strike next reaches (BlowReach): where he stands to fight, and from

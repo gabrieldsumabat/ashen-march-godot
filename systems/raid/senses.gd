@@ -119,3 +119,9 @@ static func party_knows(sightings: Array, foe_id: int) -> bool:
 		if s[0] and int(s[1]) == foe_id:
 			return true
 	return false
+
+
+## Whether a man goes to look at what he half-noticed (sight past SUSPECT, a step heard): not when
+## it is you and his side lets you be (Standing). He knows you, and keeps to his own business.
+static func goes_to_look(aware: float, lets_you_be: bool) -> bool:
+	return aware > SUSPECT and not lets_you_be
