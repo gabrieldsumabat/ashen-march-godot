@@ -709,10 +709,10 @@ unnamed death weighs 1/players (`"share"` in the chronicle) in the gangs' renown
 notice, and the Host's witnesses count their share. Over 40 raids in Dunmere on day 4, each player
 meets 12.4 men (1.5 elite) at the start and 17 arriving, whatever the party's size.
 
-**The network** (`game/net/`): `net.gd` (autoload Net) is ENet, `raid_sync.gd` with its parts in `sync/` (players, men, blows, containers) carries a raid over it; Net, host or join by address and port
+**The network** (`game/net/`): `net.gd` (autoload Net) is ENet, host or join by address and port
 (24565), every message `PartyWire` JSON, compressed: one RPC for what must arrive, one for the
 streams. A guest's messages for a raid still being built wait for it (`Net.catch_up`).
-`raid_sync.gd` (`RaidSync`) keeps a raid in step: on the host it sends the raid, every man's pose
+`raid_sync.gd` (`RaidSync`, its parts in `sync/`: players, men, blows, containers) keeps a raid in step: on the host it sends the raid, every man's pose
 15 times a second, deaths, cries, blows, the director's news, the clock and the containers, and
 gives each guest a body (an avatar) that the enemy hunts, reads and strikes; on a guest the host's
 men are puppets (`Raider.puppet`: moved and posed from the wire, with no mind here), and a blow on
