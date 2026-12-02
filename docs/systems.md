@@ -184,13 +184,13 @@ The director generates and controls the factions, in the campaign and on the map
 
 | File | What it does |
 |---|---|
-| `faction_db.gd` | Factions, their units, party templates, what their looters want, bosses and notables |
+| `faction_db.gd` | Factions, their units, party templates, what their looters want, bosses |
 | `strategy_book.gd` | Each faction's playbook: for each party make-up (lone elite, elite-led, fodder pack, lone), the strategies it may pick and how likely each is |
 | `unit_kits.gd` | What each kind of enemy wears and carries (weapon, helm, coat, leggings, belt, pack), so his body can be stripped of all of it; only the armoured kinds wear metal |
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
 | `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud, hold a gate, feed. One small class each |
-| `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals and notables, makes everyone bolder at dusk, resolves fights between parties far from players |
-| `aides/*.gd` | What the director hands off, each an aide holding a back-reference to it (`DirectorAide`): rolling parties (`PartyRoller`), arrivals and notables (`RaidArrivals`), the faction horn (`RaidAlarm`), fights settled on paper (`OffMapFights`) and the gates parties hold (`RaidGates`) |
+| `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, raises alarms, brings arrivals, makes everyone bolder at dusk, resolves fights between parties far from players |
+| `aides/*.gd` | What the director hands off, each an aide holding a back-reference to it (`DirectorAide`): rolling parties (`PartyRoller`), arrivals (`RaidArrivals`), the faction horn (`RaidAlarm`), fights settled on paper (`OffMapFights`) and the gates parties hold (`RaidGates`) |
 | `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the church (`RaidChurch`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail) and the bandit gangs (`RaidGangs`: the hall, scouts, escalation, feuds) |
 | `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the church's two sides come on the day a map's entry names |
 | `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
@@ -246,7 +246,7 @@ third of your purse as ransom (`Campaign.ransomed`).
 
 **Lines and captains** (decided 2026-11-26): a line's men (`Formation`) stand shoulder to shoulder
 across the way to you and walk in together, each striking once you are in his reach; a party's
-leader (a boss, a lieutenant, a notable) is its captain: he stays behind his men and comes in when
+leader (a boss, a lieutenant, a captain) is its captain: he stays behind his men and comes in when
 you are near him or his line has fallen, at a walk. A gang's boss is hardened (`Raider.harden`): in
 mail and a helm, he shrugs off light blows, has twice the breath, guards and parries far better,
 swings more and harder heavies, and a third of them cannot be blocked (a red glint); a lieutenant

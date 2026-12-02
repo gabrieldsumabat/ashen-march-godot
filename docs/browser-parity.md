@@ -78,7 +78,7 @@ the real thing").
 
 | Browser | Godot |
 |---|---|
-| Factions, playbooks, roles, alarms, looters, arrivals, dusk, infighting, notables, bosses | Ported |
+| Factions, playbooks, roles, alarms, looters, arrivals, dusk, infighting, bosses | Ported (the browser's notables, named arrivals, were never filled in and were cut 2026-12-02) |
 | Varied kit per man (bandits with cudgels, pitchforks, knives; sergeants with maces and poleaxes; shields) | Partial: one weapon per kind of man, from his 3D rig. Each kind weighs what its kit weighs, and is slowed by it as you are |
 | Beasts: wolves circling and closing in as the light goes, boar, deer to hunt for venison, war hounds that go for bandits | Dropped 2026-11-29: men only |
 | Bowmen and crossbowmen | Missing (open: the player has no bows, but may enemies?) |

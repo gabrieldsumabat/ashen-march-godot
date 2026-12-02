@@ -3,7 +3,7 @@ extends RefCounted
 ## How the enemy grows for a co-op party (decided 2026-11-28): each extra player is a full share, a
 ## solo raid's worth of men again, elites and all, and all of it comes as bigger parties, never more
 ## of them. Each party of the director's takes its whole make-up again for every extra player, up to
-## MOST_MEN. A titled leader (a boss, a lieutenant, a captain, a notable) stays the only one of his
+## MOST_MEN. A titled leader (a boss, a lieutenant, a captain) stays the only one of his
 ## name: his place in the copy is a plain man of his kind. A guest who drops in brings a party of
 ## reinforcements by the roads (RaidDirector.party_joined). The campaign keeps a solo pace: each
 ## unnamed death weighs 1/players in what the raid tells it (the gangs' renown, the Host's notice).

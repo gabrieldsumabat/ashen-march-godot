@@ -5,7 +5,7 @@ extends RefCounted
 ##   - parties are rolled from the campaign's faction presence on the map (PartyRoller)
 ##   - a faction that answers for its dead sends its nearest party hunting a while after a kill (RaidAlarm)
 ##   - looting parties compete with you for the containers
-##   - more parties come in by the roads as the clock runs down, and some days a notable (RaidArrivals)
+##   - more parties come in by the roads as the clock runs down (RaidArrivals)
 ##   - at dusk every party grows bolder
 ##   - hostile parties that meet far from any player fight it out; the winners strip the dead (OffMapFights)
 ## Each faction's own rules are a part of their own: the church (RaidChurch), the Duke's Host

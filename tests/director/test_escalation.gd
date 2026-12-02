@@ -51,6 +51,7 @@ func when_its_lieutenants_fall_then_the_boss_himself_comes() -> void:
 	var scouts: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == "bandits" and not b.in_hall and not d.bandits.gangs.gang(b.gang_id).holds_hall)[0]
 	var g := d.bandits.gangs.gang(scouts.gang_id)
 	d.bands = d.bands.filter(func(b: Warband) -> bool: return b == scouts)   # nobody else about to fall on them
+	d.arrivals.next_in = INF   # nor anyone coming in by the roads
 	_wipe(d, scouts)
 	for i in g.lieutenants.size():
 		_run(d, int(RaidGangs.LEADER_COMES.y) + 2)

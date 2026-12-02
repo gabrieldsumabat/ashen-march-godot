@@ -79,10 +79,6 @@ const BOSSES := {
 		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"], "hp_mult": 1.5},
 }
 
-## Named arrivals that may come in partway through a raid. (The bandits' named men are the gangs'
-## bosses and lieutenants: Gangs.)
-const NOTABLES: Array[Dictionary] = []
-
 
 static func unit_name(unit_id: String) -> String:
 	return UNITS.get(unit_id, {}).get("name", unit_id)
