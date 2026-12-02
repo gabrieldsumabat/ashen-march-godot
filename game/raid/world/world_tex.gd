@@ -71,37 +71,7 @@ static func ground_material(layer_index: Texture2D, tone: Texture2D, tiles: Vect
 	return m
 
 
-## kind: rubble, ashlar, daub, burnt, slab, well
-static func wall(kind: String, stone_tint := Vector3(1, 0.96, 0.9)) -> ShaderMaterial:
-	var key := "wall_" + kind
-	if _mat.has(key):
-		return _mat[key]
-	var m := ShaderMaterial.new()
-	m.shader = shader("wall")
-	m.set_shader_parameter("grime", drawn("grime"))
-	match kind:
-		"daub", "burnt":
-			m.set_shader_parameter("albedo_tex", drawn("daubt"))
-			m.set_shader_parameter("normal_tex", drawn("daubn"))
-			m.set_shader_parameter("repeats_per_metre", Vector2(0.5, 0.25))
-			m.set_shader_parameter("burnt", 1.0 if kind == "burnt" else 0.0)
-		"ashlar":
-			m.set_shader_parameter("albedo_tex", drawn("ashlart"))
-			m.set_shader_parameter("normal_tex", drawn("ashlarn"))
-			m.set_shader_parameter("repeats_per_metre", Vector2(0.5, 0.5))
-			m.set_shader_parameter("tint", stone_tint)
-			m.set_shader_parameter("moss", 1.0)
-		_:
-			m.set_shader_parameter("albedo_tex", drawn("stonet"))
-			m.set_shader_parameter("normal_tex", drawn("stonen"))
-			m.set_shader_parameter("repeats_per_metre", Vector2(0.5, 0.5))
-			m.set_shader_parameter("tint", stone_tint * (0.7 if kind == "slab" else 1.0))
-			m.set_shader_parameter("moss", 1.0 if kind == "rubble" else 0.0)
-	_mat[key] = m
-	return m
-
-
-## A plain textured surface: thatch, bark, planks, iron, linen, leather, rock.
+## A plain textured surface: iron or rock.
 static func surface(kind: String) -> StandardMaterial3D:
 	var key := "surface_" + kind
 	if _mat.has(key):
@@ -109,50 +79,19 @@ static func surface(kind: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.roughness = 0.95
 	match kind:
-		"thatch":
-			m.albedo_texture = drawn("thatcht")
-			m.normal_enabled = true
-			m.normal_texture = drawn("thatchn")
-			m.roughness = 1.0
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		"bark":
-			m.albedo_texture = drawn("barkt")
-			m.normal_enabled = true
-			m.normal_texture = drawn("barkn")
-			m.roughness = 1.0
-		"planks":
-			m.albedo_texture = poly("weathered_planks_diff")
-			m.albedo_color = Color(0.7, 0.64, 0.56)
-		"dark_wood":
-			m.albedo_texture = poly("weathered_planks_diff")
-			m.albedo_color = Color(0.28, 0.22, 0.17)
-		"charred":
-			m.albedo_texture = poly("weathered_planks_diff")
-			m.albedo_color = Color(0.08, 0.065, 0.05)
 		"iron":
 			m.albedo_texture = poly("rust_coarse_01_diff")
 			m.albedo_color = Color(0.45, 0.43, 0.42)
 			m.metallic = 0.5
 			m.roughness = 0.7
-		"linen":
-			m.albedo_texture = poly("rough_linen_diff")
-			m.albedo_color = Color(0.78, 0.72, 0.6)
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		"leather":
-			m.albedo_texture = poly("brown_leather_diff")
 		"rock":
 			m.albedo_texture = poly("rock_boulder_dry_diff")
 			m.albedo_color = Color(0.62, 0.6, 0.56)
-		"hay":
-			m.albedo_texture = drawn("thatcht")
-			m.albedo_color = Color(1.25, 1.15, 0.85)
-		"dark":
-			m.albedo_color = Color(0.03, 0.025, 0.02)
 	_mat[key] = m
 	return m
 
 
-## Cut-out foliage. kind: fir, leaf, bush, fern, grass_clump
+## Cut-out foliage. kind: bush, fern, grass_clump
 static func foliage(kind: String) -> ShaderMaterial:
 	var key := "foliage_" + kind
 	if _mat.has(key):
@@ -160,13 +99,6 @@ static func foliage(kind: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader("foliage")
 	match kind:
-		"fir":
-			m.set_shader_parameter("albedo_tex", drawn("firt"))
-			m.set_shader_parameter("sway", 0.006)
-		"leaf":
-			m.set_shader_parameter("albedo_tex", drawn("clumpt"))
-			m.set_shader_parameter("sway", 0.013)
-			m.set_shader_parameter("rounded", true)
 		"bush":
 			m.set_shader_parameter("albedo_tex", drawn("clumpt"))
 			m.set_shader_parameter("sway", 0.035)
