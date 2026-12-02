@@ -9,13 +9,7 @@ extends RefCounted
 const STASH_W := 10
 const STASH_H := 24
 const PORTIONS_PER_MOUTH := 1.0
-const HUNGRY_DAYS_BEFORE_LOSS := 3
 const STARTING_SURVIVORS := 4   # besides Maud
-const CAMP_RAID_CHANCE := 0.1
-const HEAL_PER_NIGHT := 0.35        # of each part's health, on a full belly
-const HEAL_HUNGRY := 0.4            # how much of that heals on an empty one
-const TENDING_PER_POINT := {"maud": 0.6, "anselm": 0.4}   # silver for each point of health mended at camp, by who tends you
-const RANSOM_SHARE := 1.0 / 3.0     # of the purse, when the Order of the White Hart takes you
 
 var day := 1
 var coin := 150
@@ -45,9 +39,6 @@ var fallen := {}                # a hardcore run's end: {"day", "map", "by", "ho
 
 ## What stays on you when you unload: what is for the ruins and of no use in the cellar.
 const KEPT_ON_YOU := ["med", "key", "case"]
-const QUIET_NIGHTS := ["A quiet night. Rain on the trapdoor.", "Someone cried in their sleep. No one said who.",
-	"Maud told the story of the miller's wife and the bishop. Even you laughed.", "Frost on the inside of the trapdoor by morning.",
-	"Wind in the chimney stack all night, like a host passing.", "A fox barked on the green half the night."]
 
 
 static func new_game(seed_value := 1, run_mode := RunMode.SOFTCORE) -> Campaign:
@@ -271,74 +262,9 @@ func store_all_food() -> float:
 
 # ------------------------------------------------------------------ after a raid
 
-## Applies how a raid went: gear lost or brought home, silver banked, quest progress, a trader
-## brought home. Returns lines for the summary screen.
+## Applies how a raid went (RaidAftermath). Returns lines for the summary screen.
 func apply_raid_result(result: RaidResult) -> Array[String]:
-	var lines: Array[String] = []
-	in_raid = false
-	if RunMode.ends_run(mode, result):
-		fallen = {"day": day, "map": result.map_id, "by": result.killed_by, "how": "fell"}
-	stats.raids += 1
-	last_outcome = result.outcome
-	stats.kills += result.kills.size()
-	for k in result.kills:
-		if str(k.get("boss", "")) != "":
-			flags.bosses[k.boss] = true
-			if FactionDb.BOSSES.has(k.boss):
-				chronicle.add(day, "%s is dead. The hills are already saying who did it." % FactionDb.BOSSES[k.boss].name, "deeds", self)
-	if result.outcome == "died" and result.killed_by == "order":
-		stats.died += 1
-		var ransom := ransomed()
-		lines.append("The Order of the White Hart took you for ransom. They kept the silver you carried and %d from the purse, and sent you home in your own kit." % ransom)
-		note("The White Hart sold me back to my own people.")
-	elif result.outcome == "died" and is_over():
-		stats.died += 1
-		loadout.lose_all_but_pouch()
-		lines.append("You fell in the ruins, and nobody carried you back. Your march ends here.")
-	elif result.outcome == "died":
-		stats.died += 1
-		loadout.lose_all_but_pouch()
-		lines.append("You fell. They carried you back, but everything you had on you is gone.")
-		note("I did not come back on my own feet.")
-	else:
-		stats.extracted += 1
-		var banked := bank_coins()
-		if banked > 0:
-			lines.append("%d silver counted into the purse." % banked)
-		if result.toll > 0:
-			coin = maxi(0, coin - result.toll)
-			lines.append("Paid %d silver for the way out." % result.toll)
-		if result.key_used != "" and loadout.use_key(result.key_used):
-			lines.append("The %s stays in the lock of the way out." % ItemDb.display_name(result.key_used))
-		for f in result.freed:
-			stats.freed += 1
-			flags.rescued[f.id] = true
-			lines.append("%s is free and back at the cellar." % f.name)
-			chronicle.add(day, "%s is home, and the cellar is the better for it." % f.name, "cellar", self)
-		note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
-	lines.append_array(_church_deeds(result))
-	lines.append_array(progress.after_raid(result))
-	lines.append_array(quests.apply_raid(result, self))
-	lines.append_array(world.on_raid(result, result.searched, Dice.new(hash([day, result.map_id, "gangs"]))))
-	_hear_the_world()
-	return lines
-
-
-## What the raid did to your standing with the two sides at the church: the men of each you killed,
-## the casket lifted from under their eyes, a fall to one of them (Standing).
-func _church_deeds(result: RaidResult) -> Array[String]:
-	var lines: Array[String] = []
-	for side in Standing.SIDES:
-		var n := result.kills.filter(func(k: Dictionary) -> bool: return k.faction == side).size()
-		lines.append_array(standing.killed(side, n))
-	for e: Dictionary in result.chronicle:
-		if e.kind == "casket":
-			standing.lifted_under_guard(str(e.from))
-			lines.append("%s saw you take the casket. There is no making that good." % Wording.sentence(Standing.name_of(str(e.from))))
-			chronicle.add(day, "%s are telling everyone who took the casket from under their noses." % Wording.sentence(Standing.name_of(str(e.from))), "church", self)
-	if result.outcome == "died" and result.killed_by in Standing.SIDES:
-		standing.deed(result.killed_by, Standing.FELL)
-	return lines
+	return RaidAftermath.apply(self, result)
 
 
 ## Nobody has the casket yet: not you, and Brother Anselm has not seen it to either side. It lies in
@@ -390,118 +316,43 @@ func _give_up(item: Item) -> bool:
 	return false
 
 
-## Taken by the Order of the White Hart: they keep the silver you carry and a third of the purse at
-## home as your ransom, and leave you your kit. Returns what they took from the purse.
-func ransomed() -> int:
-	for g in loadout.all_grids():
-		for it in g.items():
-			if it.id == "coin":
-				g.remove(it)
-	var ransom := ceili(coin * RANSOM_SHARE)
-	coin -= ransom
-	return ransom
-
-
-## Silver found in a raid goes into the purse.
-func bank_coins() -> int:
-	var got := 0
-	for g in loadout.all_grids():
-		got += g.count("coin")
-		g.take("coin", g.count("coin"))
-	coin += got
-	return got
-
-
 # ------------------------------------------------------------------ the night
 
-
-## Everyone eats, the world moves, and a new day starts. Returns the morning report.
+## Everyone eats, the world moves, and a new day starts (NightPasses). Returns the morning report.
 func end_day(dice: Dice) -> Array[String]:
-	var lines: Array[String] = []
-	day += 1
-	var need := mouths() * PORTIONS_PER_MOUTH
-	if larder >= need:
-		larder -= need
-		hungry_days = 0
-		lines.append("Everyone ate. %d portions left: %.1f days." % [int(larder), days_of_food()])
-	else:
-		larder = 0.0
-		hungry_days += 1
-		lines.append("The larder ran out. Nobody ate their fill.")
-		if hungry_days >= HUNGRY_DAYS_BEFORE_LOSS and survivors.size() > 1:
-			var gone: Dictionary = survivors.pop_back()
-			hungry_days = 0
-			lines.append("%s left in the night, to take their chances on the road alone." % gone.name)
-	if larder < mouths() * 2:
-		lines.append("Food is short.")
-	_heal_overnight(hungry_days == 0, lines)
-	for it in works.morning_yield(day):
-		receive(it)
-		lines.append("The herb bed gave a %s this morning." % it.display_name().to_lower())
-	trade.new_day()
-	quests.roll_daily(self, dice.fork("daily"))
-	lines.append_array(world.advance_day(day, dice.fork("world")))
-	_hear_the_world()
-	lines.append_array(Bounties.update(self))
-	_night_event(dice.fork("night"), lines)
-	for arrival in TraderDb.arriving_on(day):
-		lines.append(arrival)
-		chronicle.add(day, arrival, "cellar", self)
-	for l in lines:
-		note(l)
-	return lines
+	return NightPasses.pass_night(self, dice)
 
 
 ## What the world did, as the camp hears it: into the Chronicle, each piece told by whoever would know.
-func _hear_the_world() -> void:
+func hear_the_world() -> void:
 	for n in world.take_heard():
 		chronicle.add(day, str(n.text), str(n.about), self)
 
 
 # ------------------------------------------------------------------ wounds
 
-## What the raid left you with. Falling costs you your kit, not your health: you wake in the cellar
-## whole. Get out alive and you bring your wounds home, to mend by the nights or pay Brother Anselm.
 func take_wounds(fractions: Dictionary, fell: bool) -> void:
-	wounds = {}
-	if fell:
-		return
-	for p in Body.PARTS:
-		var f := clampf(float(fractions.get(p, 1.0)), 0.0, 1.0)
-		if f < 0.995:
-			wounds[p] = f
+	WoundCare.take(self, fractions, fell)
 
 
 func is_hurt() -> bool:
 	return not wounds.is_empty()
 
 
-## Health still to mend, in points across all seven parts.
 func hurt_points() -> int:
-	var n := 0.0
-	for p in wounds:
-		n += (1.0 - float(wounds[p])) * float(Body.BASE[p])
-	return roundi(n)
+	return WoundCare.hurt_points(self)
 
 
-## Who tends your wounds in the cellar: Brother Anselm once he is home, and until then Maud, who
-## binds what she can and charges more for the linen.
 func tender() -> String:
-	return "anselm" if trade.is_unlocked("anselm", self) else "maud"
+	return WoundCare.tender(self)
 
 
 func tending_cost() -> int:
-	return ceili(hurt_points() * float(TENDING_PER_POINT[tender()]))
+	return WoundCare.tending_cost(self)
 
 
-## Whoever tends you (tender) mends everything, for silver.
 func tend_all() -> bool:
-	var cost := tending_cost()
-	if cost <= 0 or coin < cost:
-		return false
-	coin -= cost
-	wounds = {}
-	return true
+	return WoundCare.tend_all(self)
 
 
 ## Sergeant Brand drills the habits out of you: every talent point back, for his price
@@ -521,33 +372,6 @@ func set_out() -> bool:
 		return false
 	departed = true
 	return true
-
-
-func _heal_overnight(fed: bool, lines: Array[String]) -> void:
-	if wounds.is_empty():
-		return
-	var rate := HEAL_PER_NIGHT * (1.0 if fed else HEAL_HUNGRY)
-	for p in wounds.keys():
-		wounds[p] = float(wounds[p]) + rate
-		if wounds[p] >= 0.995:
-			wounds.erase(p)
-	lines.append("Your wounds have closed." if wounds.is_empty() else "You are still hurt. Brother Anselm, a poultice, or another night would help.")
-
-
-func _night_event(dice: Dice, lines: Array[String]) -> void:
-	var r := dice.range_f(0.0, 1.0)
-	var raid_chance := CAMP_RAID_CHANCE * works.night_raid_mult()
-	if r < raid_chance:
-		var food := minf(larder, 3.0)
-		var silver := mini(coin, 25)
-		larder -= food
-		coin -= silver
-		lines.append("Men found the cellar door in the night. They took %d portions and %d silver before you drove them off." % [int(food), silver])
-	elif r < raid_chance + 0.17 and larder >= 1.0:
-		larder -= 1.0
-		lines.append("Rats in the larder. One portion spoiled.")
-	else:
-		lines.append(str(dice.pick(QUIET_NIGHTS)))
 
 
 # ------------------------------------------------------------------ the run
@@ -579,76 +403,8 @@ func left_in_the_ruins() -> bool:
 # ------------------------------------------------------------------ saving
 
 func to_dict() -> Dictionary:
-	var over := []
-	for it in overflow:
-		over.append(it.to_dict())
-	return {"v": 1, "day": day, "coin": coin, "larder": larder, "hungry_days": hungry_days,
-		"stash": stash.to_dict(), "overflow": over, "loadout": loadout.to_dict(), "survivors": survivors.duplicate(true),
-		"trade": trade.to_dict(), "quests": quests.to_dict(), "world": world.to_dict(), "standing": standing.to_dict(), "progress": progress.to_dict(), "cart_stage": journey.cart_stage, "works": works.to_dict(),
-		"flags": flags.duplicate(true), "stats": stats.duplicate(), "journal": journal.duplicate(), "departed": departed, "wounds": wounds.duplicate(), "chronicle": chronicle.to_list(), "last_outcome": last_outcome,
-		"mode": mode, "in_raid": in_raid, "fallen": fallen.duplicate()}
+	return CampaignSave.to_dict(self)
 
 
-## Rebuilds a campaign from a save. Every value is checked: a save file is outside data.
 static func from_dict(d: Dictionary) -> Campaign:
-	var c := Campaign.new()
-	c.day = clampi(int(d.get("day", 1)), 1, 100000)
-	c.coin = clampi(int(d.get("coin", 0)), 0, 10000000)
-	c.larder = clampf(float(d.get("larder", 0.0)), 0.0, 100000.0)
-	c.hungry_days = clampi(int(d.get("hungry_days", 0)), 0, 100)
-	if d.get("works") is Dictionary:
-		c.works.load_from(d.works)
-	c.stash.height = STASH_H + c.works.extra_stash_rows()
-	if d.get("stash") is Dictionary:
-		c.stash.load_from(d.stash)
-	for raw in d.get("overflow", []):
-		var it := Item.from_dict(raw) if raw is Dictionary else null
-		if it:
-			c.overflow.append(it)
-	if d.get("loadout") is Dictionary:
-		c.loadout.load_from(d.loadout)
-		var shield := c.loadout.free_hands()
-		if shield:
-			c.receive(shield)
-	for s in d.get("survivors", []):
-		if s is Dictionary and str(s.get("name", "")) != "":
-			c.survivors.append({"name": str(s.name).left(24), "joined": int(s.get("joined", 1))})
-	c.trade.load_from(d.get("trade", {}))
-	c.quests.load_from(d.get("quests", {}))
-	c.world.load_from(d.get("world", {}))
-	c.standing.load_from(d.get("standing", {}))
-	c.progress.load_from(d.get("progress", {}))
-	if not (d.get("world", {}) as Dictionary).has("gangs") and (d.get("flags", {}) as Dictionary).get("bosses", {}).get("black_tom", false):
-		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))   # a save from before the gangs
-	c.journey.cart_stage = clampi(int(d.get("cart_stage", 0)), 0, Journey.CART_STAGES.size())
-	var raw_flags: Dictionary = d.get("flags", {})
-	c.flags = {"rescued": raw_flags.get("rescued", {}), "bosses": raw_flags.get("bosses", {}), "met": {}}
-	if raw_flags.get("met") is Dictionary:
-		for tid in raw_flags.met:
-			if TraderDb.TRADERS.has(str(tid)):
-				c.flags.met[str(tid)] = true
-	for flag in ["route_known", "intro_seen"]:
-		if raw_flags.get(flag, false):
-			c.flags[flag] = true
-	for k in c.stats:
-		c.stats[k] = maxi(0, int(d.get("stats", {}).get(k, 0)))
-	for line in d.get("journal", []):
-		c.journal.append(str(line).left(400))
-	c.departed = bool(d.get("departed", false))
-	c.chronicle.load_from(d.get("chronicle", []))
-	c.last_outcome = str(d.get("last_outcome", "")) if str(d.get("last_outcome", "")) in ["", "extracted", "died", "left"] else ""
-	c.quests.catch_up(c)
-	if not raw_flags.has("met"):
-		for tid in TraderDb.ORDER:   # a save from before the introductions: everyone here is known
-			if c.trade.is_unlocked(tid, c):
-				c.flags.met[tid] = true
-	var raw_wounds: Variant = d.get("wounds", {})
-	if raw_wounds is Dictionary:
-		c.take_wounds(raw_wounds, false)
-	c.mode = RunMode.valid(d.get("mode", RunMode.SOFTCORE))
-	c.in_raid = d.get("in_raid", false) == true
-	var raw_fallen: Variant = d.get("fallen", {})
-	if c.mode == RunMode.HARDCORE and raw_fallen is Dictionary and not (raw_fallen as Dictionary).is_empty():
-		c.fallen = {"day": clampi(int(raw_fallen.get("day", c.day)), 1, 100000), "map": str(raw_fallen.get("map", "")).left(40),
-			"by": str(raw_fallen.get("by", "")).left(40), "how": "quit" if str(raw_fallen.get("how", "")) == "quit" else "fell"}
-	return c
+	return CampaignSave.from_dict(d)
