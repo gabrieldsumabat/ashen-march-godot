@@ -1,18 +1,19 @@
 extends TestCase
 
-var layout := TileLayout.load_map("dunmere")
+var layout := MapDb.layout("dunmere")
 
 
-## Points either side of a wall: a wall tile with open ground two tiles off on both sides.
+## Points either side of a wall: a wall tile with open ground 2.5 m off on both sides.
 func _across_walls() -> Array:
+	var off := roundi(2.5 / layout.tile)
 	var out := []
-	for y in range(4, layout.height - 4):
-		for x in range(4, layout.width - 4):
+	for y in range(off, layout.height - off):
+		for x in range(off, layout.width - off):
 			var k := layout.kind(Vector2i(x, y))
 			if k != TileLayout.STONE_WALL and k != TileLayout.TIMBER_WALL:
 				continue
-			var a := Vector2i(x - 2, y)
-			var b := Vector2i(x + 2, y)
+			var a := Vector2i(x - off, y)
+			var b := Vector2i(x + off, y)
 			if layout.walkable_at(layout.tile_centre(a)) and layout.walkable_at(layout.tile_centre(b)) and layout.hushed(layout.tile_centre(a), layout.tile_centre(b)):
 				out.append([layout.tile_centre(a), layout.tile_centre(b)])
 	return out

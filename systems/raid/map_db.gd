@@ -3,12 +3,10 @@ extends RefCounted
 ## The maps. Their layout is static. A map with a "village" is a village laid out off any grid
 ## (data/villages/<id>.json, read by VillagePlan): VillagePlaces fills in its buildings,
 ## containers, zones and anchors, and VillageGrid draws the grid its paths and sight are worked
-## out on. A map with a "layout" is the browser version's tile map (data/maps/<id>.json, read by
-## TileLayout), filled in by LayoutPlaces, with positions given in tiles ("at"). A map's entry
-## here adds what neither can say: the ways in and out and their rules, locked places, quest
-## items, the traders held captive there (only traders are ever held), and the boss, and what kind
-## of place each zone is ("zone_places", for what its containers hold: LootTables.PLACES). What the
-## containers hold is rolled fresh for every raid.
+## out on. A map's entry here adds what the village cannot say: the ways in and out and their
+## rules, locked places, quest items, the traders held captive there (only traders are ever held),
+## the boss, and what kind of place each zone is ("zone_places", for what its containers hold:
+## LootTables.PLACES). What the containers hold is rolled fresh for every raid.
 ## Positions are metres on the ground plane: x east, y south (the 3D world's z).
 ##
 ## Exit rules:
@@ -149,14 +147,14 @@ static var _villages := {}
 
 static func get_map(map_id: String) -> Dictionary:
 	var entry: Dictionary = MAPS.get(map_id, {})
-	if not (entry.has("layout") or entry.has("village")):
+	if not entry.has("village"):
 		return entry
 	if not _built.has(map_id):
-		_built[map_id] = VillagePlaces.build(village(map_id), layout(map_id), entry) if entry.has("village") else LayoutPlaces.build(layout(map_id), entry)
+		_built[map_id] = VillagePlaces.build(village(map_id), layout(map_id), entry)
 	return _built[map_id]
 
 
-## The village a map is laid out as, or null if it is a tile map or not laid out at all.
+## The village a map is laid out as, or null if it is not laid out yet.
 static func village(map_id: String) -> VillagePlan:
 	var entry: Dictionary = MAPS.get(map_id, {})
 	if not entry.has("village"):
@@ -166,21 +164,13 @@ static func village(map_id: String) -> VillagePlan:
 	return _villages[map_id]
 
 
-## The grid the game works paths, sight and sound out on: drawn from the map's village, or the
-## browser version's tile map with this map's own tracks cut.
+## The grid the game works paths, sight and sound out on, drawn from the map's village; null if
+## the map is not laid out yet.
 static func layout(map_id: String) -> TileLayout:
-	var entry: Dictionary = MAPS.get(map_id, {})
-	if entry.has("village"):
-		if not _layouts.has(map_id):
-			_layouts[map_id] = VillageGrid.build(village(map_id))
-		return _layouts[map_id]
-	if not entry.has("layout"):
+	if village(map_id) == null:
 		return null
 	if not _layouts.has(map_id):
-		var l := TileLayout.load_map(str(entry.layout))
-		for track in entry.get("tracks", []):
-			l.cut_track(track)
-		_layouts[map_id] = l
+		_layouts[map_id] = VillageGrid.build(village(map_id))
 	return _layouts[map_id]
 
 

@@ -1,13 +1,10 @@
 class_name TileWorld
 extends RefCounted
-## Builds a raid map in 3D. A tile map is drawn as the browser version drew it: photographed
-## ground blended tile by tile, walls of rubble or timber-framed daub, thatched roofs on whole
-## houses and charred rafters on burnt ones, shuttered windows, doors thrown back or lying in
-## the dirt, the mill pond, every prop and container, the forest, and far hills for a horizon.
-## A village (a map with one: MapDb.village) keeps the ground, the water, the containers, the
-## forest beyond its edge and the hills, but its buildings, trees, fences and props are the
-## forged ones stood up where its plan has them (VillageDress), with their own true walls to
-## stop a man and doors that open.
+## Builds a raid map in 3D: the photographed ground blended tile by tile, the containers, the
+## forest beyond the edge and far hills for a horizon. A village (MapDb.village) also has water,
+## and its buildings, trees, fences and props are the forged ones stood up where its plan has them
+## (VillageDress), with their own true walls and doors that open. The combat test's clearing
+## (ClearingGrid) has only ground and trees, kept out of by its solid tiles.
 
 const EDGE_BAND := 26.0
 const GROUND_HALF := 420.0
@@ -20,7 +17,6 @@ var layout: TileLayout
 var map: Dictionary
 var rng: RandomNumberGenerator
 var roofed := {}          # Vector2i -> the wall height of the whole building over it
-var batch := MeshKit.Batch.new()
 var solid: StaticBody3D
 var flames: Array = []    # [Vector3, size]
 var hills: MeshInstance3D
@@ -52,19 +48,15 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	scene.add_child(w.solid)
 	var village := MapDb.village(str(map.get("village", "")))
 	w.village = village
+	w.roofed = layout.data.get("roofed", {})
+	w._ground()
 	if village:
-		w.roofed = layout.data.get("roofed", {})
-		w._ground()
 		w.dress = VillageDress.build(scene, village, true, true)
 		w.dress.stand_signs(village, w._named_places())
 		w._collide_deep_water()
 		w._streams()
 	else:
-		w._mark_roofs()
-		w._ground()
-		w._walls()
-		w._buildings()
-		w._water()
+		w._collide_solid_tiles()
 	w._props()
 	w._containers()
 	var plants := Plants.new(scene, layout, rng)
@@ -79,7 +71,6 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	plants.grow(w._ruins(), EDGE_BAND)
 	w._hills()
 	w._bounds()
-	w.batch.finish(scene)
 	w._fires()
 	return w
 
@@ -89,26 +80,12 @@ func _at(t: Vector2i, y := 0.0) -> Vector3:
 	return Vector3(p.x, y, p.y)
 
 
-func _is_whole(b: Dictionary) -> bool:
-	return b.get("roof") == "thatch" or b.get("roof") == "slab"
-
-
 func _ruins() -> Array:
 	var out := []
 	for b in map.buildings:
 		if b.get("roof") == "rafters" or (b.walled and b.get("roof") == null):
 			out.append(b)
 	return out
-
-
-func _mark_roofs() -> void:
-	for b in map.buildings:
-		if not _is_whole(b):
-			continue
-		var r: Rect2i = b.rect
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				roofed[Vector2i(x, y)] = float(b.wall_height)
 
 
 # ------------------------------------------------------------------ ground
@@ -199,58 +176,6 @@ func _blur(img: Image) -> void:
 						sum += src.get_pixel(px, py)
 						n += 1
 			img.set_pixel(x, y, Color(sum.r / n, sum.g / n, sum.b / n))
-
-
-# ------------------------------------------------------------------ walls
-
-func _walls() -> void:
-	var lists := {"rubble": [], "daub": [], "burnt": []}
-	for y in layout.height:
-		for x in layout.width:
-			var t := Vector2i(x, y)
-			var k := layout.kind(t)
-			if k == TileLayout.STONE_WALL:
-				lists.rubble.append([t, _wall_height(t, 3.9, 4.8), 2.5])
-			elif k == TileLayout.TIMBER_WALL:
-				lists["daub" if roofed.has(t) else "burnt"].append([t, _wall_height(t, 2.1, 3.4), 2.5])
-	for b in map.buildings:
-		if not _is_whole(b) or float(b.wall_height) < 2.9:
-			continue
-		var kind := "rubble" if b.wall_kind == TileLayout.STONE_WALL else "daub"
-		for d in b.door_tiles:
-			lists[kind].append([d, float(b.wall_height), 2.5, true])
-	for kind in lists:
-		_wall_multimesh(kind, lists[kind])
-	_collide_solid_tiles()
-
-
-func _wall_height(t: Vector2i, lo: float, hi: float) -> float:
-	if layout.wall_heights.has(t):
-		return layout.wall_heights[t]
-	if roofed.has(t):
-		return roofed[t]
-	return rng.randf_range(lo, hi)
-
-
-## Each entry: [tile, top, lintel_from, is_lintel]. A lintel spans from 2.5 m to the top over a door.
-func _wall_multimesh(kind: String, entries: Array) -> void:
-	if entries.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	mm.mesh = bm
-	mm.instance_count = entries.size()
-	for i in entries.size():
-		var e: Array = entries[i]
-		var top: float = e[1]
-		var bottom: float = e[2] if e.size() > 3 else 0.0
-		var p := _at(e[0], (top + bottom) * 0.5)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(T, top - bottom, T)), p))
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = WorldTex.wall(kind)
-	scene.add_child(mmi)
 
 
 ## A stream in its channel: banks falling from the ground to a bed of mud, and the water lying
@@ -345,167 +270,7 @@ func _collide_solid_tiles() -> void:
 				run_start = -1
 
 
-# ------------------------------------------------------------------ roofs, windows, doors
-
-func _buildings() -> void:
-	for b in map.buildings:
-		if not b.walled:
-			continue
-		var r: Rect2i = b.rect
-		var wood: bool = b.wall_kind == TileLayout.TIMBER_WALL
-		var hw: float = b.wall_height
-		var along_x := r.size.x >= r.size.y
-		var length := float(r.size.x if along_x else r.size.y) * T + 0.9
-		var span := float(r.size.y if along_x else r.size.x) * T + 0.5
-		var rise := span * 0.42
-		var sl := sqrt(pow(span / 2.0, 2.0) + rise * rise)
-		var th := atan2(rise, span / 2.0)
-		var ov := 0.5
-		var centre := layout.to_world(Vector2(r.position) + Vector2(r.size) * 0.5)
-		var roof: Variant = b.get("roof")
-		var base := Transform3D(Basis(Vector3.UP, 0.0 if along_x else PI / 2.0), Vector3(centre.x, hw if roof != null else 2.2, centre.y))
-		var dark := Props.wood(0x2a2018)
-		var gable_mat := WorldTex.wall("daub") if wood else WorldTex.wall("well")
-		if roof == "thatch":
-			var thatch := WorldTex.surface("thatch")
-			for sg in [-1.0, 1.0]:
-				var slope := Transform3D(Basis(Vector3.RIGHT, sg * th), Vector3(0, rise / 2.0 - sin(th) * ov / 2.0, sg * (span / 4.0 + cos(th) * ov / 2.0)))
-				batch.add_box(Vector3(length, 0.3, sl + ov), base * slope, thatch, 1.0)
-			batch.add_box(Vector3(length + 0.1, 0.26, 0.7), base * Transform3D(Basis(), Vector3(0, rise + 0.08, 0)), thatch, 1.0)
-			for sg in [-1.0, 1.0]:
-				var gable := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(sg * (length / 2.0 - 0.75), 0, 0))
-				batch.geo(gable_mat).prism(base * gable, span - 0.6, rise - 0.2, 0.3, Color.WHITE)
-			batch.add_box(Vector3(length - 0.6, 0.16, 0.16), base * Transform3D(Basis(), Vector3(0, rise - 0.22, 0)), dark)
-			var nb := maxi(1, roundi(length / 3.2))
-			for i in nb:
-				var x := -length / 2.0 + (i + 0.5) * length / nb
-				batch.add_box(Vector3(0.18, 0.18, span - 0.5), base * Transform3D(Basis(), Vector3(x, 0.02, 0)), dark)
-				batch.add_box(Vector3(0.14, rise - 0.3, 0.14), base * Transform3D(Basis(), Vector3(x, rise / 2.0 - 0.1, 0)), dark)
-				for sg in [-1.0, 1.0]:
-					batch.add_box(Vector3(0.12, 0.12, sl - 0.3), base * Transform3D(Basis(Vector3.RIGHT, sg * th), Vector3(x, rise / 2.0 - 0.14, sg * span / 4.0)), dark)
-		elif roof == "slab":
-			var flat_base := Transform3D(Basis(), Vector3(centre.x, hw, centre.y))
-			batch.add_box(Vector3(r.size.x * T + 0.1, 0.4, r.size.y * T + 0.1), flat_base * Transform3D(Basis(), Vector3(0, 0.2, 0)), WorldTex.wall("slab"))
-		elif roof == "rafters":
-			var n := floori(length / 2.2)
-			var charred := WorldTex.surface("charred")
-			for i in n:
-				if rng.randf() < 0.3:
-					continue
-				var x := -length / 2.0 + 1.0 + i * 2.2
-				for sg in [-1.0, 1.0]:
-					if rng.randf() < 0.25:
-						continue
-					batch.add_box(Vector3(0.15, 0.15, sl), base * Transform3D(Basis(Vector3.RIGHT, sg * th), Vector3(x, rise / 2.0, sg * span / 4.0)), charred)
-		if _is_whole(b) and hw >= 2.6:
-			_windows(b, wood)
-		_doors(b)
-
-
-func _windows(b: Dictionary, wood: bool) -> void:
-	var r: Rect2i = b.rect
-	var sides := []
-	for x in range(r.position.x + 1, r.end.x - 1):
-		sides.append([Vector2i(x, r.position.y), Vector2(0, -1)])
-		sides.append([Vector2i(x, r.end.y - 1), Vector2(0, 1)])
-	for y in range(r.position.y + 1, r.end.y - 1):
-		sides.append([Vector2i(r.position.x, y), Vector2(-1, 0)])
-		sides.append([Vector2i(r.end.x - 1, y), Vector2(1, 0)])
-	var pane := Props.flat(0x070605)
-	var frame := Props.wood(0x2e2218)
-	var shutter := Props.wood(0x4a3822)
-	var band := Props.iron()
-	var sill := WorldTex.wall("well")
-	for s in sides:
-		var t: Vector2i = s[0]
-		var n: Vector2 = s[1]
-		var k := layout.kind(t)
-		if (k != TileLayout.TIMBER_WALL and k != TileLayout.STONE_WALL) or rng.randf() > (0.5 if wood else 0.34):
-			continue
-		if t in b.door_tiles:
-			continue
-		for sgn in [1.0, -1.0]:
-			var p := _at(t) + Vector3(n.x * sgn * 1.012, 0, n.y * sgn * 1.012)
-			var o := Transform3D(Basis(Vector3.UP, atan2(n.x * sgn, n.y * sgn)), p)
-			if wood:
-				_piece(o, Vector3(0.74, 0.8, 0.03), pane, Vector3(0, 1.6, 0), 0.0)
-				_piece(o, Vector3(0.86, 0.07, 0.07), frame, Vector3(0, 2.04, 0.02), 0.0)
-				_piece(o, Vector3(0.9, 0.08, 0.1), frame, Vector3(0, 1.17, 0.03), 0.0)
-				for side in [-1.0, 1.0]:
-					_piece(o, Vector3(0.07, 0.86, 0.07), frame, Vector3(side * 0.4, 1.6, 0.02), 0.0)
-				_piece(o, Vector3(0.04, 0.8, 0.04), frame, Vector3(0, 1.6, 0.02), 0.0)
-				_piece(o, Vector3(0.74, 0.04, 0.04), frame, Vector3(0, 1.6, 0.02), 0.0)
-				if sgn > 0.0:
-					for side in [-1.0, 1.0]:
-						var yaw: float = side * (0.35 + rng.randf() * 0.7)
-						_piece(o, Vector3(0.36, 0.8, 0.035), shutter, Vector3(side * 0.6, 1.6, 0.06), yaw)
-						for y in [1.36, 1.84]:
-							_piece(o, Vector3(0.34, 0.04, 0.045), band, Vector3(side * 0.6, y, 0.07), yaw)
-			else:
-				_piece(o, Vector3(0.2, 1.0, 0.03), pane, Vector3(0, 1.75, 0), 0.0)
-				if sgn > 0.0:
-					_piece(o, Vector3(0.34, 0.08, 0.08), sill, Vector3(0, 1.2, 0.03), 0.0)
-					_piece(o, Vector3(0.34, 0.08, 0.08), sill, Vector3(0, 2.3, 0.03), 0.0)
-
-
-func _piece(o: Transform3D, size: Vector3, mat: Material, at: Vector3, yaw: float) -> void:
-	batch.add_box(size, o * Transform3D(Basis(Vector3.UP, yaw), at), mat)
-
-
-## A door thrown back against the wall where the house still stands, lying in the dirt where it does not.
-func _doors(b: Dictionary) -> void:
-	var leaf := Props.wood(0x3a2c1e)
-	var band := Props.iron()
-	var whole := _is_whole(b)
-	for i in b.door_tiles.size():
-		if rng.randf() < 0.25:
-			continue
-		var t: Vector2i = b.door_tiles[i]
-		var outside: Vector2 = b.doors[i]
-		var tile_p := layout.tile_centre(t)
-		var away := (outside - tile_p).normalized()
-		var o := Transform3D()
-		if whole:
-			var ox := signf(away.x)
-			var oz := signf(away.y)
-			var pos := _at(t) + Vector3(1.5 if oz != 0.0 else ox * 1.06, 0, 1.5 if ox != 0.0 else oz * 1.06)
-			o = Transform3D(Basis(Vector3.UP, 0.0 if oz != 0.0 else PI / 2.0), pos)
-		else:
-			var lie := outside + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-			o = Transform3D(Basis(Vector3.UP, rng.randf() * 6.0) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(lie.x, 0.04, lie.y))
-		batch.add_box(Vector3(0.94, 1.96, 0.07), o * Transform3D(Basis(), Vector3(0, 0.98, 0)), leaf)
-		for y in [0.45, 1.5]:
-			batch.add_box(Vector3(0.9, 0.08, 0.1), o * Transform3D(Basis(), Vector3(0, y, 0)), band)
-
-
-# ------------------------------------------------------------------ water, props, fires
-
-func _water() -> void:
-	var g := MeshKit.Geo.new()
-	for y in layout.height:
-		for x in layout.width:
-			var k := layout.kind(Vector2i(x, y))
-			if k != TileLayout.WATER and k != TileLayout.DEEP:
-				continue
-			var p := _at(Vector2i(x, y), 0.05)
-			var c := Color(0.4, 0.55, 0.6) if k == TileLayout.DEEP else Color.WHITE
-			var r := T / 2.0
-			var ids := [g.vertex(p + Vector3(-r, 0, -r), Vector3.UP, Vector2(0, 0), c), g.vertex(p + Vector3(r, 0, -r), Vector3.UP, Vector2(1, 0), c),
-				g.vertex(p + Vector3(r, 0, r), Vector3.UP, Vector2(1, 1), c), g.vertex(p + Vector3(-r, 0, r), Vector3.UP, Vector2(0, 1), c)]
-			g.quad(ids[0], ids[1], ids[2], ids[3])
-	if g.verts.is_empty():
-		return
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.03, 0.045, 0.036)
-	m.vertex_color_use_as_albedo = false
-	m.roughness = 0.06
-	m.metallic = 0.3
-	m.metallic_specular = 0.9
-	var mi := MeshInstance3D.new()
-	mi.mesh = g.commit(false)
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scene.add_child(mi)
+# ------------------------------------------------------------------ props, fires
 
 
 func _props() -> void:

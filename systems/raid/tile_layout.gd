@@ -1,9 +1,9 @@
 class_name TileLayout
 extends RefCounted
 ## A map's ground as a grid of tiles: what a raider's path, his sight and a sound are worked out
-## on. Either the browser version's layout of 2 m tiles (data/maps/<id>.json), or a fine grid
-## drawn from a village that stands on no grid at all (VillageGrid), where the grid is only a
-## picture of the real walls for finding a way round them. World positions are metres with the
+## on. It is drawn from a village that stands on no grid at all (VillageGrid) or from the combat
+## test's clearing (ClearingGrid): the grid is only a picture of the real walls for finding a way
+## round them. World positions are metres with the
 ## map's centre at the origin; +y on a Vector2 is south (the world's +z).
 
 const TILE := 2.0
@@ -37,25 +37,12 @@ var tile := TILE           # this grid's own tile, metres
 var width := 0
 var height := 0
 var tiles := PackedByteArray()
-var wall_heights := {}     # Vector2i -> metres, where the layout set one
-var data := {}             # everything else in the file: buildings, props, containers, zones...
+var data := {}             # what the world is dressed with: roofed tiles, props, fires, the wood's trees
 var _astar: AStarGrid2D
 
 
-static func path_for(id: String) -> String:
-	return "res://data/maps/%s.json" % id
 
 
-## A fresh copy of the layout as the browser version laid it out (MapDb.layout keeps the
-## copy the game plays on, with its own tracks cut).
-static func load_map(id: String) -> TileLayout:
-	var text := FileAccess.get_file_as_string(path_for(id))
-	var json := JSON.new()
-	var err := json.parse(text)
-	assert(err == OK, "bad layout " + id)
-	var layout := TileLayout.new()
-	layout._read(id, json.data)
-	return layout
 
 
 ## A grid made rather than read: square, of a given tile, every tile grass, to be drawn on (put).
@@ -75,17 +62,6 @@ func put(t: Vector2i, of_kind: int) -> void:
 		_astar = null
 
 
-func _read(id: String, d: Dictionary) -> void:
-	map_id = id
-	data = d
-	width = int(d.w)
-	height = int(d.h)
-	var s := str(d.tiles)
-	tiles.resize(width * height)
-	for i in s.length():
-		tiles[i] = ("0123456789abcdef").find(s[i])
-	for e in d.get("wallh", []):
-		wall_heights[Vector2i(int(e[0]), int(e[1]))] = float(e[2])
 
 
 # ------------------------------------------------------------------ positions
@@ -133,14 +109,6 @@ func walkable_at(p: Vector2) -> bool:
 	return not solid(to_tile(p))
 
 
-## The wall height at a wall tile: the layout's own, its building's, or a default for the kind.
-func wall_height(t: Vector2i) -> float:
-	if wall_heights.has(t):
-		return wall_heights[t]
-	for b in data.get("buildings", []):
-		if t.x >= int(b.x) and t.y >= int(b.y) and t.x < int(b.x) + int(b.w) and t.y < int(b.y) + int(b.h):
-			return float(b.wallH)
-	return 2.9 if kind(t) == TIMBER_WALL else 4.3
 
 
 func nearest_walkable(p: Vector2, max_tiles := 6) -> Vector2:
@@ -251,25 +219,10 @@ func _grid() -> AStarGrid2D:
 	return _astar
 
 
-## Cuts a two-tile track of bare earth through trees, bushes and grass along a line of tiles.
-func cut_track(points: Array) -> void:
-	for i in range(1, points.size()):
-		var a: Vector2i = points[i - 1]
-		var b: Vector2i = points[i]
-		var n := maxi(absi(b.x - a.x), absi(b.y - a.y))
-		for s in n + 1:
-			var t := Vector2i(roundi(lerpf(a.x, b.x, float(s) / maxf(1.0, n))), roundi(lerpf(a.y, b.y, float(s) / maxf(1.0, n))))
-			for o in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)]:
-				var c: Vector2i = t + o
-				if inside(c) and kind(c) in [TREE, BUSH, GRASS, REED]:
-					tiles[c.x + c.y * width] = DIRT
-	_astar = null
 
 
 # ------------------------------------------------------------------ what the layout holds
 
-func buildings() -> Array:
-	return data.get("buildings", [])
 
 
 func count(of_kind: int) -> int:

@@ -2,26 +2,9 @@ class_name Props
 extends RefCounted
 ## The things that stand about a map: chests and sacks, the well and the gallows, carts,
 ## stalls, tents, graves, hay, fires. Each is a piece made in the forge, or for crates, barrels
-## and tables a photographed model (PropPieces says which). The materials here are the old
-## tile maps' own, for their walls, doors and shutters.
+## and tables a photographed model (PropPieces says which).
 
 const LAIN := "fm/ease_fall_back"   # how a dead man by the road lies: as one felled from in front
-
-static var _wood := {}
-
-
-static func wood(hex: int) -> StandardMaterial3D:
-	if not _wood.has(hex):
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = WorldTex.poly("weathered_planks_diff")
-		m.albedo_color = _scaled(hex, 2.1)
-		m.roughness = 0.92
-		_wood[hex] = m
-	return _wood[hex]
-
-
-static func flat(hex: int) -> StandardMaterial3D:
-	return Mats.flat(Color.hex(hex << 8 | 0xff))
 
 
 static func iron() -> StandardMaterial3D:
@@ -93,8 +76,3 @@ static func _fallen_man(parent: Node3D, xf: Transform3D) -> void:
 		moves.play(LAIN)
 		moves.seek(moves.current_animation_length, true)
 		moves.speed_scale = 0.0
-
-
-static func _scaled(hex: int, k: float) -> Color:
-	var c := Color.hex(hex << 8 | 0xff)
-	return Color(c.r * k, c.g * k, c.b * k)

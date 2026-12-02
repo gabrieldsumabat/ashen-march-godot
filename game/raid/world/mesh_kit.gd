@@ -1,44 +1,9 @@
 class_name MeshKit
 extends RefCounted
-## Shapes built in code with their textures laid on in metres, so a plank or a roof shows the
-## same grain whatever its size; and a Batch that gathers everything that never moves into one
-## mesh per material.
+## Raw geometry built in code: points, facings, texture coordinates and colours, added piece by
+## piece and committed as one mesh.
 
 
-## A box whose every face is mapped in metres (one texture repeat per uv_metres).
-static func box(size: Vector3, uv_metres := 1.0) -> ArrayMesh:
-	var g := Geo.new()
-	g.box(Transform3D.IDENTITY, size, uv_metres, Color.WHITE)
-	return g.commit()
-
-
-## Static pieces gathered per material, drawn as one MeshInstance3D per material.
-class Batch:
-	var _geos := {}       # Material -> Geo
-	var shadows := true
-
-	func geo(material: Material) -> Geo:
-		if not _geos.has(material):
-			_geos[material] = Geo.new()
-		return _geos[material]
-
-	func add_box(size: Vector3, xf: Transform3D, material: Material, uv_metres := 1.0, c := Color.WHITE) -> void:
-		geo(material).box(xf, size, uv_metres, c)
-
-	func finish(parent: Node3D) -> void:
-		for material in _geos:
-			var g: Geo = _geos[material]
-			if g.verts.is_empty():
-				continue
-			var mi := MeshInstance3D.new()
-			mi.mesh = g.commit()
-			mi.material_override = material
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(mi)
-		_geos.clear()
-
-
-## Raw geometry: points, facings, texture coordinates and colours, added piece by piece.
 class Geo:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -60,30 +25,6 @@ class Geo:
 	func quad(a: int, b: int, c: int, d: int) -> void:
 		indices.append_array([a, b, c, a, c, d])
 
-	## Six faces, each mapped in metres along its own sides.
-	func box(xf: Transform3D, size: Vector3, uv_metres: float, c: Color) -> void:
-		var h := size * 0.5
-		var faces := [
-			[Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0), size.z, size.y, h.x],
-			[Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0), size.z, size.y, h.x],
-			[Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1), size.x, size.z, h.y],
-			[Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1), size.x, size.z, h.y],
-			[Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0), size.x, size.y, h.z],
-			[Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0), size.x, size.y, h.z],
-		]
-		for f in faces:
-			var n: Vector3 = f[0]
-			var u: Vector3 = f[1]
-			var v: Vector3 = f[2]
-			var w: float = f[3]
-			var hh: float = f[4]
-			var centre: Vector3 = n * float(f[5])
-			var ids := []
-			for k in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
-				var p: Vector3 = centre + u * (w * 0.5 * k[0]) + v * (hh * 0.5 * k[1])
-				var uv := Vector2((k[0] * 0.5 + 0.5) * w, (0.5 - k[1] * 0.5) * hh) / uv_metres
-				ids.append(vertex(xf * p, (xf.basis * n).normalized(), uv, c))
-			quad(ids[0], ids[3], ids[2], ids[1])
 
 	## A rough faceted ball, centred.
 	func ball(xf: Transform3D, r: float, c: Color) -> void:
@@ -101,34 +42,6 @@ class Geo:
 				var a := base + i * (segs + 1) + s
 				var b := a + segs + 1
 				quad(a, b, b + 1, a + 1)
-
-	## A triangular prism: the triangle (-w/2,0) (w/2,0) (0,h) in local x-y, depth along z.
-	func prism(xf: Transform3D, w: float, h: float, depth: float, c: Color) -> void:
-		var z0 := -depth * 0.5
-		var z1 := depth * 0.5
-		var pts := [Vector3(-w * 0.5, 0, 0), Vector3(w * 0.5, 0, 0), Vector3(0, h, 0)]
-		for side in [[z1, Vector3(0, 0, 1)], [z0, Vector3(0, 0, -1)]]:
-			var z: float = side[0]
-			var n: Vector3 = side[1]
-			var ids := []
-			for p in pts:
-				ids.append(vertex(xf * (p + Vector3(0, 0, z)), (xf.basis * n).normalized(), Vector2(p.x + w * 0.5, h - p.y), c))
-			if n.z > 0.0:
-				tri(ids[0], ids[2], ids[1])
-			else:
-				tri(ids[0], ids[1], ids[2])
-		for e in [[0, 1], [1, 2], [2, 0]]:
-			var a: Vector3 = pts[e[0]]
-			var b: Vector3 = pts[e[1]]
-			var out := Vector3(b.y - a.y, -(b.x - a.x), 0).normalized()
-			var length := a.distance_to(b)
-			var ids := [
-				vertex(xf * (a + Vector3(0, 0, z1)), (xf.basis * out).normalized(), Vector2(0, 0), c),
-				vertex(xf * (b + Vector3(0, 0, z1)), (xf.basis * out).normalized(), Vector2(length, 0), c),
-				vertex(xf * (b + Vector3(0, 0, z0)), (xf.basis * out).normalized(), Vector2(length, depth), c),
-				vertex(xf * (a + Vector3(0, 0, z0)), (xf.basis * out).normalized(), Vector2(0, depth), c),
-			]
-			quad(ids[0], ids[1], ids[2], ids[3])
 
 	## Leaf cards scattered through an ellipsoid, most near its surface and turned outward; their
 	## facings point out from the middle so the crown shades as one soft mass.
