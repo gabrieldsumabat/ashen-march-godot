@@ -467,7 +467,7 @@ each raid (`TrackObjective`): to where the Host last knew you were, then its hun
 (your last 60 s, 120 s while you bleed), freshest first; it starts at a raider, an axeman and a levy and
 grows with every break-through and every raid you get away from it, to six men with a knight.
 At the last stage a named captain comes too (the first is Ser Joss Harrow), hardened like a gang
-boss, with more men and more health for every raid he fails to take you and for every captain who
+boss, with more men for every raid he fails to take you and for every captain who
 fell before him; killed, he is gone and another comes. The Raid tab shows the stage and what it
 means for your next raid. Men run at your pace under the same load rule, a touch
 slower (`Burden.top_speed`): light, you run down one who flees; in mail you cannot.

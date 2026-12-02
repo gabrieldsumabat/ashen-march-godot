@@ -97,10 +97,8 @@ func when_a_captain_fails_to_take_you_then_he_comes_harder() -> void:
 	var h := HostNotice.new()
 	h.current_captain(Dice.new(1))
 	var before := h.captain_units().size()
-	var hp := h.captain_hp_mult()
 	h.after_raid([], 0, false, false, true, false)
 	expect(h.captain_units().size() > before)
-	expect(h.captain_hp_mult() > hp)
 
 
 func when_the_stage_changes_then_the_morning_says_so() -> void:
@@ -270,4 +268,3 @@ func when_a_captain_comes_then_he_leads_his_party_by_name() -> void:
 	var cap := d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == "captain")
 	expect_eq(cap.size(), 1)
 	expect_eq((cap[0] as Warband).title, HostNotice.FIRST_CAPTAIN)
-	expect((cap[0] as Warband).hp_mult > 1.0)

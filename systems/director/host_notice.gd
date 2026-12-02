@@ -115,10 +115,6 @@ func captain_units() -> Array[String]:
 	return units
 
 
-func captain_hp_mult() -> float:
-	return 1.4 + 0.15 * (int(captain.get("wins", 0)) + captains_fallen)
-
-
 func power_bonus() -> float:
 	return POWER * level / 100.0
 

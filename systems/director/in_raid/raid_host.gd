@@ -169,18 +169,18 @@ func _run_hunters() -> void:
 	lay_trail()
 	if hunt_at >= 0.0 and d.raid.elapsed >= hunt_at:
 		hunt_at = -1.0
-		_send_hunters(notice.hunt_units(), "", 1.0)
+		_send_hunters(notice.hunt_units(), "")
 		d.say("Hounds giving tongue on the road: a hunting party of the Host has your scent.", "threat", "host")
 	if captain_at >= 0.0 and d.raid.elapsed >= captain_at:
 		captain_at = -1.0
 		var c := notice.current_captain(d.dice)
-		var b := _send_hunters(notice.captain_units(), str(c.name), notice.captain_hp_mult())
+		var b := _send_hunters(notice.captain_units(), str(c.name))
 		if b:
 			d.say("A banner on the road: %s has come for you, with %d men." % [c.name, b.units.size() - 1], "threat", "host")
 
 
 ## A party of the Host come in by a road to track you. title: a captain's name ("" for none).
-func _send_hunters(units: Array[String], title: String, hp_mult: float) -> Warband:
+func _send_hunters(units: Array[String], title: String) -> Warband:
 	var way := d.quiet_way_in()
 	if way.is_empty():
 		return null
@@ -195,7 +195,6 @@ func _send_hunters(units: Array[String], title: String, hp_mult: float) -> Warba
 	if title != "":
 		b.title = title
 		b.leader_rank = "captain"
-		b.hp_mult = hp_mult
 		b.tactic = "line"
 	b.want = "silver"
 	d.add(b)

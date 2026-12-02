@@ -76,7 +76,7 @@ const WANTS := {
 
 const BOSSES := {
 	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "raider", "guard": ["marauder", "thrall"],
-		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"], "hp_mult": 1.5},
+		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"]},
 }
 
 
