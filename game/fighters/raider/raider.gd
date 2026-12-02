@@ -528,6 +528,10 @@ func _hit_anim(zone := "") -> String:
 
 # ------------------------------------------------------------------ struck
 
+func is_unaware() -> bool:
+	return not engaged and awareness < Senses.SUSPECT
+
+
 ## Freeze for a beat when a blade bites, then carry on.
 func hitstop(t: float) -> void:
 	hitstop_until = now() + t

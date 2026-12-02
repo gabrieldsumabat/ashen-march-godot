@@ -6,14 +6,7 @@ extends RefCounted
 ## hit is decided here at the middle of the strike, not by the clip.
 
 const RECOVER_TIME := 0.75     # open after every swing
-const RAISE_PACE := 0.95       # a heavy's wind-up plays slow, settling into the top...
-const LIGHT_RAISE_PACE := 1.15 # ...a light's is brisk but plain to see
-const HEAVY_SPEEDUP := 1.25    # gold and red heavies: the wind-up only
-const SWING_PACE := 1.8        # ...and the blow itself fast
-const TOP_SLOWS := {true: 0.4, false: 0.6}   # how far the wind-up slows as it reaches the top: a heavy's, a light's
-const HELD_CREEP := 0.15       # the pace of the held beat at the top: never a dead stop
 const HEAVY_HOLD := Vector2(0.04, 0.09)      # seconds a heavy is held at the top
-const FOLLOW_THROUGH := Vector2(1.6, 0.9)    # the pace bleeding off after the impact
 const STEP_THROUGH := 5.0      # m/s he steps in as a short blow falls
 const LONGEST := 4.0           # seconds a blow may take before he gives it up
 const DONE_AT := 0.9           # of its move, a blow is over
@@ -23,6 +16,7 @@ const CHECKED_NEXT := Vector2(0.25, 0.5)     # and to the next try after a blow 
 const DROPPED_NEXT := Vector2(0.8, 1.6)      # and after a blow dropped
 const CHAINED_NEXT := Vector2(0.35, 0.55)    # and when he comes again quickly (CombatRank chain)
 const NEXT := Vector2(0.5, 1.3)              # and otherwise, before his skill and patience
+const BACK_OFF := Vector2(0.4, 0.9)          # seconds he gives ground after a blow, now and then
 const ROLE_HEAVY := {CombatRole.BREAK: 0.25, CombatRole.HARRY: 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
 const HARRY_OFF_FOR := Vector2(1.4, 2.6)     # seconds a harrier falls back and circles after a blow
 const SWOOSH_PITCH := {true: 0.75, false: 0.9}
@@ -260,11 +254,7 @@ func _strike(t: Fighter, to: Vector3) -> void:
 
 ## A zone from a table of [share up to, zone], rolled.
 func _zone_roll(table: Array) -> String:
-	var roll := man.dice.range_f(0.0, 1.0)
-	for row: Array in table:
-		if roll < float(row[0]):
-			return str(row[1])
-	return str(table[-1][1])
+	return BlowRules.zone_roll(table, man.dice.range_f(0.0, 1.0))
 
 
 ## After a swing he is open for a moment: no guard, slow on his feet (your turn). Then he looks
@@ -278,9 +268,9 @@ func finish() -> void:
 	if man.dice.chance(float(man.rank_n.chain)):
 		man.next_attack = Fighter.now() + man.dice.range_f(CHAINED_NEXT.x, CHAINED_NEXT.y)
 	else:
-		man.next_attack = Fighter.now() + man.dice.range_f(NEXT.x, NEXT.y) / (0.6 + man.skill) * DefenceOdds.patience(man.hurt())
+		man.next_attack = Fighter.now() + SwingPace.pause_after(man.dice.range_f(NEXT.x, NEXT.y), man.skill, DefenceOdds.patience(man.hurt()))
 		if man.dice.chance(DefenceOdds.give_ground_chance(man.hurt())):
-			man.backoff_t = man.dice.range_f(0.4, 0.9)
+			man.backoff_t = man.dice.range_f(BACK_OFF.x, BACK_OFF.y)
 	Raider.release_token(man)
 
 
@@ -294,20 +284,16 @@ func _pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 		return _told_pace(mv, u, raise_end, dt)
 	var sp := 1.0
 	if u < raise_end:
-		var base := (RAISE_PACE if heavy else LIGHT_RAISE_PACE) * _swing_pace() * _tell()
 		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
-		sp = base * lerpf(1.0, TOP_SLOWS[heavy], smoothstep(0.65, 1.0, r))
-		if heavy:
-			sp *= HEAVY_SPEEDUP   # only the wind-up is quicker; the fall of the blade stays readable
+		sp = SwingPace.raise_pace(heavy, _swing_pace(), _tell(), r)
 	elif hold_left > 0.0:
-		sp = HELD_CREEP
+		sp = SwingPace.HELD_CREEP
 		hold_left -= dt
 	elif u < s_end:
 		var p := clampf((u - raise_end) / maxf(s_end - raise_end, 0.001), 0.0, 1.0)
-		sp = lerpf(SWING_PACE, SWING_PACE * 1.5, p)
+		sp = SwingPace.strike_pace(p)
 	else:
-		var q := clampf((u - s_end) / 0.15, 0.0, 1.0)
-		sp = lerpf(FOLLOW_THROUGH.x, FOLLOW_THROUGH.y, q)
+		sp = SwingPace.follow_pace((u - s_end) / SwingPace.FOLLOW_SPAN)
 	if Fighter.now() < man.hitstop_until:
 		sp = 0.0
 	return sp

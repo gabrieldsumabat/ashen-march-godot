@@ -119,7 +119,7 @@ func on_parried() -> void:
 func on_stumble(t: float, push: Vector3) -> void:
 	you.shove += push
 	you.legs.walk_vel *= STUMBLE_LOSS
-	if t >= Fighter.BROKEN_STAGGER:
+	if t >= GuardRules.BROKEN_STAGGER:
 		you.reel = push * REEL_SHARE   # broken: you keep staggering back for a while, not just one shove
 	you.jolt_v += STUMBLE_JOLT * minf(t / STUMBLE_SCALE, STUMBLE_MAX)
 	you.kick_rot += STUMBLE_KICK * minf(t / STUMBLE_SCALE, STUMBLE_MAX)

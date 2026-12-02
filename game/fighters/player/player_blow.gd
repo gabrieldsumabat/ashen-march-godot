@@ -21,7 +21,6 @@ const FAMILY_GAIN_HEAD := 3.0
 const FAMILY_GAIN_BODY := 1.5
 const MIGHT_PER_HARM := 0.04
 const AMBUSH_GAIN := 6.0
-const HIT_FALLOFF := [1.0, 0.75, 0.6, 0.5, 0.45, 0.4]   # each body the blade passes through takes it slower and blunts it
 const HITSTOP_HEAVY := 0.1
 const HITSTOP_LIGHT := 0.065
 const HITSTOP_NEXT := 0.5      # a second body hit in a swing stops the blade for this share as long
@@ -162,11 +161,10 @@ func land(h: Dictionary) -> void:
 		return
 	if hits_this_swing >= you.swing.cleave:
 		return
-	var falloff: float = HIT_FALLOFF[mini(hits_this_swing, HIT_FALLOFF.size() - 1)]
 	var staggers: bool = you.swing.stagger >= STAGGERS_AT
 	# a man who never saw you coming (Backstab, and your fieldcraft grows by it)
-	var unaware := target is Raider and not (target as Raider).engaged and (target as Raider).awareness < Senses.SUSPECT
-	var harm: float = you.swing.dmg * falloff * ((1.0 + float(you.mods.get("backstab", 0.0))) if unaware else 1.0)
+	var unaware := target.is_unaware()
+	var harm: float = BlowRules.landed_harm(you.swing.dmg, hits_this_swing, unaware, float(you.mods.get("backstab", 0.0)))
 	var blow := Blow.new(you, harm, h.zone)
 	blow.part = str(h.get("part", ""))
 	blow.heavy = staggers or you.swing.heavy
@@ -191,8 +189,8 @@ func land(h: Dictionary) -> void:
 		you.kick_rot += Vector2(HIT_KICK.x, -signf(you.view.grip.position.x) * HIT_KICK.y)
 		Fx.blood(you.get_parent(), point, (point - target.global_position - Vector3.UP).normalized() + Vector3.UP * BLOOD_LIFT, BLOOD_HEAVY if you.swing.heavy else BLOOD_LIGHT)
 		Fx.sound(you, Fx.blow_on(target.armor), point, HIT_VOLUME_HEAVY if you.swing.heavy else 0.0)
-		if target.has_method("hitstop"):
-			target.hitstop(you.hitstop)
+		if target is Raider:
+			(target as Raider).hitstop(you.hitstop)
 		# no other man is taken once it has cut through as many as it can (above), but it goes
 		# on through every part of those it is in (_cut_on)
 	elif BlowResult.is_stopped(result):
