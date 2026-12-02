@@ -149,3 +149,21 @@ func when_a_blow_does_not_know_its_part_then_it_lands_by_its_zone() -> void:
 	expect_eq(r._part_struck(Blow.new(null, 10.0, "head")), "head")
 	expect(r._part_struck(Blow.new(null, 10.0, "leg")).ends_with("_leg"))
 	r.free()
+
+
+func when_a_blow_cuts_on_through_more_parts_then_each_takes_half_what_the_last_did() -> void:
+	expect_near(BlowRules.cleave_share(0), 1.0, 0.001)
+	expect_near(BlowRules.cleave_share(1), 0.5, 0.001)
+	expect_near(BlowRules.cleave_share(2), 0.25, 0.001)
+
+
+func when_a_blow_cleaves_on_into_a_part_then_that_part_is_cut_and_nothing_else() -> void:
+	var r := Raider.new()
+	r.grow_body()
+	var blow := Blow.new(null, 20.0, "arm")
+	blow.part = "left_arm"
+	blow.cleave = true
+	r.cleave_through(blow)
+	expect_near(r.body.hp.left_arm, r.body.max_hp.left_arm - 20.0, 0.01)
+	expect_near(r.body.hp.chest, r.body.max_hp.chest, 0.01, "only the part it went into")
+	r.free()

@@ -150,7 +150,8 @@ func when_a_man_has_no_body_then_his_pose_still_goes_over() -> void:
 
 
 func when_a_blow_goes_over_the_wire_then_the_part_it_crossed_goes_with_it() -> void:
-	var p := {"man": 3, "zone": "arm", "dmg": 20.0, "heavy": false, "crushing": false, "unblockable": false, "kind": "cut", "stagger": 0.6, "pen": 0.0, "part": "left_arm"}
+	var p := {"man": 3, "zone": "arm", "dmg": 20.0, "heavy": false, "crushing": false, "unblockable": false, "kind": "cut", "stagger": 0.6, "pen": 0.0, "part": "left_arm", "cleave": true}
 	var res := PartyWire.decode(PartyWire.encode("hit", p))
 	expect(res.ok)
 	expect_eq(res.payload.part, "left_arm")
+	expect(res.payload.cleave, "and whether it is going on through him")

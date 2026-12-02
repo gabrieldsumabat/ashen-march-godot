@@ -92,8 +92,8 @@ func _view_hits(space: PhysicsDirectSpaceState3D, prev: PackedVector3Array, cur:
 			_record(space.intersect_ray(q), found)
 
 
-## Returns [{fighter, zone, part, point}] for new contacts this frame: the first part of each man
-## the weapon crossed.
+## Returns [{fighter, zone, part, point, again}] for new contacts this frame: each part of each
+## man the weapon crosses, once, in the order it crosses them.
 func step(space: PhysicsDirectSpaceState3D) -> Array:
 	var found: Array = []
 	if not active:
@@ -114,7 +114,8 @@ func step(space: PhysicsDirectSpaceState3D) -> Array:
 	return found
 
 
-## A ray's hit, if it struck a fighter this blow has not yet struck: added to found.
+## A ray's hit, if it struck a fighter, or a part of one, this blow has not yet struck: added to
+## found. "again": he was struck already, and this is another part of him the weapon goes on into.
 func _record(r: Dictionary, found: Array) -> void:
 	if r.is_empty():
 		return
@@ -122,7 +123,13 @@ func _record(r: Dictionary, found: Array) -> void:
 	if not area.has_meta("fighter"):
 		return
 	var f: Fighter = area.get_meta("fighter")
-	if f == owner_fighter or f.dead or _hit.has(f):
+	if f == owner_fighter or f.dead:
 		return
-	_hit[f] = true
-	found.append({"fighter": f, "zone": area.get_meta("zone"), "part": str(area.get_meta("part", "")), "point": r.position})
+	var part := str(area.get_meta("part", ""))
+	var again := _hit.has(f)
+	if again and (part == "" or (_hit[f] as Dictionary).has(part)):
+		return
+	if not again:
+		_hit[f] = {}
+	_hit[f][part] = true
+	found.append({"fighter": f, "zone": area.get_meta("zone"), "part": part, "point": r.position, "again": again})

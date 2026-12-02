@@ -13,6 +13,7 @@ var kind := "cut"            # cut, pierce or blunt (BlowRules)
 var stagger_power := -1.0    # how hard it staggers (-1: by whether it is heavy)
 var unblockable := false     # a red glint: no guard stops it, only a dodge
 var pen := 0.0               # the share of armour it ignores (BlowRules)
+var cleave := false          # the weapon, through his guard already, going on into another part (Fighter.cleave_through)
 
 
 func _init(by: Fighter, harm: float, at_zone: String) -> void:

@@ -1970,6 +1970,13 @@ func receive_blow(blow: Blow) -> String:
 	return "block" if guard_up and not blow.unblockable else "hit"
 
 
+func cleave_through(blow: Blow) -> void:
+	if not puppet:
+		super(blow)
+	elif puppet_struck.is_valid() and not dead:
+		puppet_struck.call(self, blow)
+
+
 func take_shove(from: Fighter, dir: Vector3) -> String:
 	if not puppet:
 		return super(from, dir)

@@ -254,6 +254,19 @@ func _struck(blow: Blow, front: bool) -> String:
 	return "hit"
 
 
+## The weapon, already through his guard, goes on into another part of him: a blow cuts every part
+## it crosses. The armour there still turns what it can; it does not stagger him again.
+func cleave_through(blow: Blow) -> void:
+	if dead:
+		return
+	if body == null:
+		_take(blow.damage * float(ZONE_MULT.get(blow.zone, 1.0)), blow.zone, blow.from, false, blow.kind, blow.pen)
+		return
+	var part := _part_struck(blow)
+	var glances := BlowRules.glances_worn(_armour_stops(part, blow.kind, blow.pen), blow.heavy, blow.kind)
+	_take(blow.damage, blow.zone, blow.from, glances, blow.kind, blow.pen, part)
+
+
 ## All your breath gone, guard down, staggering backwards (harder from a heavier weapon).
 func _broken_by(from: Fighter) -> void:
 	on_guard_broken()

@@ -12,6 +12,7 @@ const THROUGH := {
 	"super": {"cut": [0.08, 0.4], "pierce": [0.45, 0.9], "blunt": [0.4, 0.75]},
 }
 const GLANCE_STOPS := 0.6   # worn armour that stops this much of a light cut turns the edge aside
+const CLEAVE_ON := 0.5      # what a blow keeps for each part of a man it cuts through into the next
 
 
 ## The share of a blow that gets through an enemy's armour.
@@ -35,6 +36,12 @@ static func glances_worn(stops_share: float, heavy: bool, kind: String) -> bool:
 ## What worn armour stops of a blow that ignores pen of it (Fighter._through_armour).
 static func stops(prot: float, pen: float) -> float:
 	return prot * (1.0 - clampf(pen, 0.0, 1.0))
+
+
+## The share of a blow's harm a part takes when the weapon reaches it through `before` other parts
+## of the same man: each part it cuts through takes half of what the last one did.
+static func cleave_share(before: int) -> float:
+	return pow(CLEAVE_ON, maxi(before, 0))
 
 
 ## What a weapon's blows are, from its item ("type"); "cut" without one.

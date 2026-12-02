@@ -394,7 +394,7 @@ func _forget_lost() -> void:
 ## guest's body (on the host) to that guest ("struck").
 func _on_puppet_struck(target: Raider, blow: Blow) -> void:
 	var p := {"man": 0, "zone": blow.zone, "dmg": blow.damage, "heavy": blow.heavy, "crushing": blow.crushing,
-		"unblockable": blow.unblockable, "kind": blow.kind, "stagger": blow.stagger_power, "pen": blow.pen, "part": blow.part}
+		"unblockable": blow.unblockable, "kind": blow.kind, "stagger": blow.stagger_power, "pen": blow.pen, "part": blow.part, "cleave": blow.cleave}
 	if target.avatar_of >= 0:
 		if host and blow.from is Raider:
 			p.man = (blow.from as Raider).net_id
@@ -419,6 +419,7 @@ static func _blow(from: Fighter, p: Dictionary) -> Blow:
 	blow.crushing = bool(p.crushing)
 	blow.unblockable = bool(p.unblockable)
 	blow.part = str(p.get("part", "")) if str(p.get("part", "")) in Body.PARTS else ""
+	blow.cleave = bool(p.get("cleave", false))
 	blow.kind = str(p.kind) if str(p.kind) in ["cut", "pierce", "blunt"] else "cut"
 	blow.stagger_power = clampf(float(p.stagger), -1.0, 5.0)
 	blow.pen = clampf(float(p.pen), 0.0, 1.0)
@@ -433,7 +434,11 @@ func _on_hit(member: int, p: Dictionary) -> void:
 		return
 	if r.global_position.distance_to(by.global_position) > 6.0:
 		return   # nobody reaches that far: a stale or made-up blow
-	r.receive_blow(_blow(by, p))
+	var blow := _blow(by, p)
+	if blow.cleave:
+		r.cleave_through(blow)   # a guest's blow going on through another part of him
+	else:
+		r.receive_blow(blow)
 
 
 ## Guest: a man's blow reached you on the host's machine; your own guard answers it.

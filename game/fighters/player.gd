@@ -138,6 +138,7 @@ var released_early := false
 var wind_from := 0.0              # how far through the wind-up it was last set on a new course
 var buffer_t := 0.0
 var hits_this_swing := 0
+var _cut_into := {}             # this swing: man -> {"harm", "parts"} it has cut into, to go on through his other parts
 var hold := ViewHold.ONE_HAND     # how your weapon is held (ViewHold): it sets every stance and cut
 var pose_from := {}               # the weapon placed (ViewMoves) where the move in hand began
 var placed := {}                  # the weapon placed where it is now, before a step's bob and a blow's jolt are added
@@ -516,6 +517,7 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		"follow": FOLLOW * speed, "recover": (float(entry.recover) * RECOVER_WEIGHT * (1.0 + Body.ARM_WEAK * int(blow.arms)) + 0.05 * float(wdef.get("weight", 1.0))) * speed,
 	}
 	hits_this_swing = 0
+	_cut_into = {}
 	pose_from = placed
 	drag = 1.0
 
@@ -1177,8 +1179,30 @@ func _pushing(u: float, dt: float) -> void:
 		_enter(Phase.READY, 0.0)
 
 
+## Your blow, already into a man, goes on through another part of him: each part it crosses
+## takes it, less by each part it has cut through (BlowRules.cleave_share). Not a man whose guard
+## stopped it.
+func _cut_on(h: Dictionary) -> void:
+	var target: Fighter = h.fighter
+	if not _cut_into.has(target):
+		return
+	var cut: Dictionary = _cut_into[target]
+	var blow := Blow.new(self, float(cut.harm) * BlowRules.cleave_share(int(cut.parts)), h.zone)
+	blow.part = str(h.get("part", ""))
+	blow.heavy = swing.stagger >= 1.0 or swing.heavy
+	blow.kind = str(swing.get("type", "cut"))
+	blow.pen = float(swing.get("pen", 0.0))
+	blow.cleave = true
+	cut.parts = int(cut.parts) + 1
+	target.cleave_through(blow)
+	Fx.blood(get_parent(), h.point, (h.point - target.global_position - Vector3.UP).normalized() + Vector3.UP * 0.3, 8)
+
+
 func _land(h: Dictionary) -> void:
 	var target: Fighter = h.fighter
+	if h.get("again", false):
+		_cut_on(h)
+		return
 	if hits_this_swing >= swing.cleave:
 		return
 	# each body the blade passes through takes it slower and blunts it
@@ -1198,6 +1222,7 @@ func _land(h: Dictionary) -> void:
 	match result:
 		"hit", "guardbreak":
 			hits_this_swing += 1
+			_cut_into[target] = {"harm": harm, "parts": 1, "zone": h.zone}
 			var family := str(Progress.FAMILY.get(weapon_id, ""))
 			if family != "":
 				gain(family, 3.0 if h.zone == "head" else 1.5)
@@ -1214,8 +1239,8 @@ func _land(h: Dictionary) -> void:
 			Fx.sound(self, Fx.blow_on(target.armor), point, 3.0 if swing.heavy else 0.0)
 			if target.has_method("hitstop"):
 				target.hitstop(hitstop)
-			if hits_this_swing >= swing.cleave:
-				sweep.end()   # the blade is stopped in the last body it can pass through
+			# no other man is taken once it has cut through as many as it can (above), but it goes
+			# on through every part of those it is in (_cut_on)
 		"block", "parry", "glance", "guarddown":
 			# steel on steel (or on plate): the blade bounces back
 			sweep.end()
