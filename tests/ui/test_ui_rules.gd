@@ -51,3 +51,33 @@ func when_a_meter_is_full_then_it_is_green_when_low_amber_and_when_nearly_empty_
 	expect_eq(Palette.meter(1.0), Palette.GOOD, "full")
 	expect_eq(Palette.meter(0.5), Palette.WARN, "half")
 	expect_eq(Palette.meter(0.1), Palette.BAD, "nearly empty")
+
+
+func _with_own_settings(body: Callable) -> void:
+	var saved: GameSettings = Options.settings
+	Options.settings = GameSettings.defaults()
+	body.call()
+	Options.settings = saved
+	Options.apply()
+
+
+func when_the_keys_are_the_defaults_then_the_hud_legend_names_them_with_short_mouse_buttons() -> void:
+	_with_own_settings(func() -> void:
+		var hud := RaidHud.new()
+		var legend := hud._keys_legend()
+		expect(legend.contains("E search"), "search is on E: " + legend)
+		expect(legend.contains("M map"), "map is on M: " + legend)
+		expect(legend.contains("RMB+LMB shove"), "the mouse buttons are short: " + legend)
+		expect(legend.contains("1-9 quick use"), "quick use spans its keys: " + legend)
+		hud.free())
+
+
+func when_a_key_is_rebound_then_the_hud_legend_follows_it() -> void:
+	_with_own_settings(func() -> void:
+		var hud := RaidHud.new()
+		hud._keys_legend()
+		Options.settings.bind("map", KEY_J)
+		var legend := hud._keys_legend()
+		expect(legend.contains("J map"), "map is on J now: " + legend)
+		expect_false(legend.contains("M map"), "the old key is gone: " + legend)
+		hud.free())

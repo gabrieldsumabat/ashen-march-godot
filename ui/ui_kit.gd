@@ -58,6 +58,12 @@ static func rounded(ci: CanvasItem, r: Rect2, fill: Color, radius := float(SMALL
 	ci.draw_style_box(_boxes[key], r)
 
 
+## Text with a dark outline round it, so it reads against bright sky and dark wood alike.
+static func outlined(ci: CanvasItem, font: Font, at: Vector2, text: String, align: HorizontalAlignment, width: float, px: int, col: Color, outline_px := 3, shade := Palette.OUTLINE) -> void:
+	ci.draw_string_outline(font, at, text, align, width, px, outline_px, shade)
+	ci.draw_string(font, at, text, align, width, px, col)
+
+
 static func panel(bg := Palette.PANEL, border := Palette.BORDER, stripe := Color.TRANSPARENT) -> PanelContainer:
 	var p := Framed.new()
 	p.add_theme_stylebox_override("panel", panel_style(bg, border, 2, ROUND, stripe))

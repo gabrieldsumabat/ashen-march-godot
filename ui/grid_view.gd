@@ -34,7 +34,7 @@ func setup(g: ItemGrid, cell_px := CELL) -> GridView:
 func _draw() -> void:
 	# a tray lined with dark cloth: where the cells meet is a faint stitch, not a box round each
 	var tray := Vector2(grid.width * cell, grid.height * cell)
-	UiKit.rounded(self, Rect2(Vector2.ZERO, tray), Color(0.05, 0.04, 0.03, 0.55), UiKit.SMALL, Palette.BORDER.darkened(0.3), 1.0)
+	UiKit.rounded(self, Rect2(Vector2.ZERO, tray), Palette.SHADE_TRAY, UiKit.SMALL, Palette.BORDER.darkened(0.3), 1.0)
 	var stitch := Color(Palette.BORDER, 0.4)
 	for x in range(1, grid.width):
 		draw_dashed_line(Vector2(x * cell, 4), Vector2(x * cell, tray.y - 4), stitch, 1.0, 3.0)

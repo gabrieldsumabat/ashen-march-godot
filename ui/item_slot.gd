@@ -58,7 +58,7 @@ func _draw_empty() -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	UiKit.rounded(self, r, Color(0.05, 0.04, 0.03, 0.55), UiKit.SMALL + 2.0)
+	UiKit.rounded(self, r, Palette.SHADE_TRAY, UiKit.SMALL + 2.0)
 	var it := item()
 	if it:
 		ItemArt.draw_item(self, it, r, false, false, true)

@@ -70,8 +70,7 @@ class Tile:
 		if text != "":
 			var f := ThemeDB.fallback_font
 			var at := Vector2(2, size.y - 4)
-			draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, TextSize.FINE, 3, Color(0, 0, 0, 0.9))
-			draw_string(f, at, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, TextSize.FINE, colour.lightened(0.25))
+			UiKit.outlined(self, f, at, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, TextSize.FINE, colour.lightened(0.25))
 
 	func _make_custom_tooltip(_t: String) -> Object:
 		return ItemArt.tooltip(item, tip)

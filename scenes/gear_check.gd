@@ -12,7 +12,7 @@ func _ready() -> void:
 		var n := 0
 		for mark: String in ["", "cross", "fess"]:
 			for shape: String in ["buckler", "round", "kite", "heater"]:
-				var shield := ShieldModel.new(shape, [Color("6b4a2b"), Color("d8d2c4"), Color("2f4a7a")][n / 4], mark)
+				var shield := ShieldModel.new(shape, Palette.SHIELD_PAINTS[n / 4], mark)
 				shield.position = Vector3((n % 4 - 1.5) * 0.95, 1.9 - (n / 4) * 0.95 - (0.3 if shape == "kite" else 0.0) * 0.0, 0)
 				shield.rotation_degrees.y = Args.number("--turn", 20.0) * (1.0 if n % 2 == 0 else -1.0)
 				row.add_child(shield)
