@@ -73,7 +73,7 @@ func _depart() -> void:
 	if not camp.set_out():
 		return
 	Game.save()
-	screen.show_report("You set out on day %d" % camp.day, [
+	screen.overlays.show_report("You set out on day %d" % camp.day, [
 		"%d souls walk out of Dunmere behind a cart you built from its ruins." % camp.mouths(),
 		"%d raids. %d times you came back on your own feet, %d times you were carried. %d of the Duke's men and the hill folk will not follow you." % [camp.stats.raids, camp.stats.extracted, camp.stats.died, camp.stats.kills],
 		"The drovers' road runs south, past the pickets, toward safer lands.",
@@ -111,7 +111,7 @@ func _next_step(step: Dictionary) -> Control:
 	top.add_child(UiKit.label(q.name, TextSize.SECTION, Palette.TEXT))
 	top.add_child(UiKit.spacer())
 	var talk := UiKit.button("Talk to %s" % TraderDb.get_trader(q.by).name, giver.darkened(0.2), TextSize.SMALL)
-	talk.pressed.connect(func() -> void: screen.talk_quest(q))
+	talk.pressed.connect(func() -> void: screen.talks.talk_quest(q))
 	top.add_child(talk)
 	v.add_child(top)
 	v.add_child(UiKit.label("“%s”" % q.text, TextSize.COMPACT, Palette.TEXT_DIM, true))
@@ -161,7 +161,7 @@ func _ready_now() -> Control:
 func _do(e: Dictionary) -> void:
 	match str(e.kind):
 		"claim":
-			screen.claim_quest(str(e.id))
+			screen.talks.claim_quest(str(e.id))
 			return
 		"cart":
 			var stage := str(camp.journey.next_stage().get("name", "")).to_lower()

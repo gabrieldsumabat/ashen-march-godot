@@ -90,7 +90,7 @@ func when_a_quest_is_talked_over_then_its_giver_says_every_line_and_it_closes() 
 	var c := Campaign.new_game(4)
 	var saved: Campaign = Game.campaign
 	var s := _show(c, "quests")
-	s.talk_quest(QuestDb.find("m_first_light"))
+	s.talks.talk_quest(QuestDb.find("m_first_light"))
 	var talks := s.find_children("*", "Conversation", true, false)
 	expect_eq(talks.size(), 1)
 	var conv: Conversation = talks[0]
@@ -111,7 +111,7 @@ func when_a_line_has_had_time_to_come_then_it_shows_whole_to_its_last_mark() -> 
 	var c := Campaign.new_game(4)
 	var saved: Campaign = Game.campaign
 	var s := _show(c, "today")
-	var conv := s.talk("maud", [["plain", "Mind the third step. Everyone does."]])
+	var conv := s.talks.talk("maud", [["plain", "Mind the third step. Everyone does."]])
 	conv._ready()
 	conv._process(30.0)
 	expect_eq(conv._text.text, "“Mind the third step. Everyone does.”")

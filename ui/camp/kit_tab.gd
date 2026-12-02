@@ -72,7 +72,7 @@ func _slot(slot: String, px: Vector2) -> Control:
 	var view := SlotView.new().setup(camp.loadout, slot, px)
 	view.offer_for = screen.offer_text
 	view.changed.connect(_changed)
-	view.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
+	view.item_context.connect(func(it: Item, v: SlotView) -> void: ItemMenu.open(screen, it, v))
 	view.item_activated.connect(_slot_to_stash)
 	return view
 
@@ -161,7 +161,7 @@ func _grid_view(g: ItemGrid, cell: int) -> GridView:
 	gv.wanted = screen.wanted_ids()
 	gv.offer_for = screen.offer_text
 	gv.changed.connect(_changed)
-	gv.item_context.connect(func(it: Item, v: GridView) -> void: screen.item_menu(it, v))
+	gv.item_context.connect(func(it: Item, v: GridView) -> void: ItemMenu.open(screen, it, v))
 	gv.item_activated.connect(_send_across)
 	return gv
 
