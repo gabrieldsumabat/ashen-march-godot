@@ -5,7 +5,7 @@ extends Control
 ## (2026-12-01): "I want the player to discover whats going on based on their visual and sound
 ## cues instead and rely on opening the map to direct themselves."
 ##   clock       white, amber once the rules of dusk are on, red in the last two minutes
-##   speech      what a man near you says, a little above your breath, in his side's colour
+##   speech      what a man near you says, up in the sky, in his side's colour
 ##   notice      one line on what you have just done or what has just happened to your own body
 ##   prompt      what E will do, in the colour of what it offers
 ##   body        the seven parts as a surgeon's figure on vellum (BodyFigure): verdigris whole,
@@ -19,7 +19,7 @@ extends Control
 
 const SPEECH_LIFE := 5.0
 const SPEECH_MOST := 2
-const SPEECH_OVER_BREATH := 22.0   # pixels from the breath bar up to the lowest line of speech
+const SPEECH_HIGH := 0.24   # the first line of speech, as a share of the screen down: up in the sky, under a place's name
 const NOTICE_LIFE := 6.0
 const MAP_MARK := 9.0   # pixels: the radius of a way out marked on the map
 const FIGURE_SCALE := 1.25
@@ -263,11 +263,11 @@ func _meter(x: float, y: float, w: float, h: float, frac: float, col: Color, ico
 	draw_rect(Rect2(x, y, w * clampf(frac, 0.0, 1.0), h), col)
 
 
-## What the men near you have just said, a little above your breath, where the eye already is
-## in a fight (it was under the clock: "move the subtitles to a bit above the stamina bar so its
-## easier for the player to read"): the speaker, then his words, the newest lowest.
+## What the men near you have just said, up in the sky over the rooftops where it reads clearly
+## ("Bring the subtitles up higher, a bit in the sky line so its easier to read"; it was once
+## under the clock, then above the stamina bar): the speaker, then his words, the newest lowest.
 func _draw_speech(font: Font) -> void:
-	var y := size.y - 52.0 - SPEECH_OVER_BREATH - 26.0 * (_speech.size() - 1)
+	var y := size.y * SPEECH_HIGH
 	for said in _speech:
 		var a := clampf((SPEECH_LIFE - said.t) / 1.2, 0.0, 1.0)
 		var col := Palette.faction(said.faction) if said.faction != "" else Palette.TEXT
