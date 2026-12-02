@@ -41,8 +41,8 @@ static func of_gifts(pairs: Array) -> NeedsView:
 
 
 func _init() -> void:
-	add_theme_constant_override("h_separation", 6)
-	add_theme_constant_override("v_separation", 6)
+	add_theme_constant_override("h_separation", UiSpace.CLOSE)
+	add_theme_constant_override("v_separation", UiSpace.CLOSE)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL   # take the width given, wrap within it
 
 

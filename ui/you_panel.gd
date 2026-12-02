@@ -34,8 +34,8 @@ var _tabs := {}
 
 
 func _init(body: Body, make: Callable, under_health: Control = null) -> void:
-	add_theme_constant_override("separation", 8)
-	var tabs := UiKit.hbox(6)
+	add_theme_constant_override("separation", UiSpace.GAP)
+	var tabs := UiKit.hbox(UiSpace.CLOSE)
 	for leaf: Array in LEAVES:
 		var tab := UiKit.button(str(leaf[1]), Palette.GILT, TextSize.COMPACT)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -46,7 +46,7 @@ func _init(body: Body, make: Callable, under_health: Control = null) -> void:
 	var doll := YouPanel.doll(make)
 	add_child(doll)
 	_pages["equipment"] = doll
-	var health := UiKit.vbox(6)
+	var health := UiKit.vbox(UiSpace.CLOSE)
 	health.add_child(BodyPanel.new(body))
 	if under_health:
 		health.add_child(under_health)

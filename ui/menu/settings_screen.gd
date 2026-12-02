@@ -35,19 +35,19 @@ func _ready() -> void:
 	var p := UiKit.panel(Palette.PANEL, Palette.EMBER)
 	p.custom_minimum_size = Vector2(WIDTH, 640)
 	center.add_child(p)
-	var v := UiKit.vbox(10)
+	var v := UiKit.vbox(UiSpace.ROOMY)
 	p.add_child(v)
 	v.add_child(UiKit.label("Settings", TextSize.DISPLAY, Palette.EMBER))
-	_tabs = UiKit.hbox(4)
+	_tabs = UiKit.hbox(UiSpace.TIGHT)
 	v.add_child(_tabs)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_scroll)
-	_body = UiKit.vbox(12)
+	_body = UiKit.vbox(UiSpace.WIDE)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
-	var foot := UiKit.hbox(10)
+	var foot := UiKit.hbox(UiSpace.ROOMY)
 	_note = UiKit.label("", TextSize.COMPACT, Palette.TEXT_DIM, true)
 	foot.add_child(_note)
 	var done := UiKit.button("Done", Palette.GOOD, TextSize.LEAD)
@@ -123,7 +123,7 @@ func _display() -> void:
 
 func _keys() -> void:
 	var s := Options.settings
-	var head := UiKit.hbox(10)
+	var head := UiKit.hbox(UiSpace.ROOMY)
 	head.add_child(UiKit.label("Press a button, then the key or mouse button you want. Esc gives up.", TextSize.COMPACT, Palette.TEXT_DIM, true))
 	var reset := UiKit.button("Reset every key", Palette.WARN, TextSize.COMPACT)
 	reset.pressed.connect(func() -> void:
@@ -134,7 +134,7 @@ func _keys() -> void:
 	_body.add_child(head)
 	for b in GameSettings.BINDINGS:
 		var action: String = b[0]
-		var row := UiKit.hbox(10)
+		var row := UiKit.hbox(UiSpace.ROOMY)
 		var name_label := UiKit.label(b[1], TextSize.BODY, Palette.TEXT)
 		name_label.custom_minimum_size.x = ROW_LABEL + 60.0
 		row.add_child(name_label)
@@ -196,7 +196,7 @@ func _changed() -> void:
 # ------------------------------------------------------------------ rows
 
 func _row(text: String) -> HBoxContainer:
-	var row := UiKit.hbox(12)
+	var row := UiKit.hbox(UiSpace.WIDE)
 	var l := UiKit.label(text, TextSize.BODY, Palette.TEXT, true)
 	l.custom_minimum_size.x = ROW_LABEL
 	l.size_flags_horizontal = Control.SIZE_FILL
@@ -245,8 +245,8 @@ func _choices(text: String, options: Array, current: Variant, pick: Callable) ->
 	var row := _row(text)
 	var flow := HFlowContainer.new()
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 6)
-	flow.add_theme_constant_override("v_separation", 6)
+	flow.add_theme_constant_override("h_separation", UiSpace.CLOSE)
+	flow.add_theme_constant_override("v_separation", UiSpace.CLOSE)
 	row.add_child(flow)
 	for o in options:
 		var chosen: bool = o[0] == current

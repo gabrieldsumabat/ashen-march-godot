@@ -26,7 +26,7 @@ func _init(s: CampScreen) -> void:
 
 func _relic_row(it: Item) -> Control:
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var h := UiKit.hbox(10)
+	var h := UiKit.hbox(UiSpace.ROOMY)
 	row.add_child(h)
 	h.add_child(ItemTile.new(it))
 	var label := UiKit.label("%s: worth %d with whichever side has it, and half that against the other." % [it.display_name(), int(it.def().relic)], TextSize.SMALL, Palette.TEXT, true)
@@ -46,10 +46,10 @@ func _relic_row(it: Item) -> Control:
 
 func _casket_row() -> Control:
 	var row := UiKit.panel(Palette.PANEL, Palette.GOLD)
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	row.add_child(v)
 	v.add_child(UiKit.label("The Gilded Casket. Whoever has it owes you a great deal, and the other side will not forgive you. Given to the Sultan's men, their errand is done and they go home; given back to the Order, the Sultan's men come on harder.", TextSize.SMALL, Palette.TEXT, true))
-	var h := UiKit.hbox(10)
+	var h := UiKit.hbox(UiSpace.ROOMY)
 	v.add_child(h)
 	for side in Standing.SIDES:
 		var b := UiKit.button("Give it to %s" % Standing.name_of(side), Palette.faction(side), TextSize.COMPACT)

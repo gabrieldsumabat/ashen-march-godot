@@ -11,10 +11,10 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", UiSpace.ROOMY)
 	var p := camp.progress
 	add_child(UiKit.heading("You", TextSize.SECTION))
-	var head := UiKit.hbox(12)
+	var head := UiKit.hbox(UiSpace.WIDE)
 	head.add_child(UiKit.label("Level %d" % p.level, TextSize.SUBHEAD, Palette.TEXT))
 	if p.level < Progress.MOST_LEVEL:
 		head.add_child(_bar(float(p.xp) / Progress.xp_need(p.level), Palette.GOLD, "%d of %d experience to level %d: men killed, raids lived through, quests, building, captives freed." % [p.xp, Progress.xp_need(p.level), p.level + 1]))
@@ -24,8 +24,8 @@ func _init(s: CampScreen) -> void:
 	add_child(UiKit.heading("Skills grow by use", TextSize.SUBHEAD))
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", UiSpace.APART)
+	grid.add_theme_constant_override("v_separation", UiSpace.CLOSE)
 	for id in Progress.SKILLS:
 		grid.add_child(_skill(id))
 	add_child(grid)
@@ -38,9 +38,9 @@ func _init(s: CampScreen) -> void:
 func _skill(id: String) -> Control:
 	var p := camp.progress
 	var lvl := p.skill_level(id)
-	var v := UiKit.vbox(2)
+	var v := UiKit.vbox(UiSpace.HAIR)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := UiKit.hbox(8)
+	var row := UiKit.hbox(UiSpace.GAP)
 	row.add_child(UiKit.label(str(Progress.SKILLS[id][0]), TextSize.COMPACT, Palette.TEXT))
 	row.add_child(UiKit.label(str(lvl), TextSize.COMPACT, Palette.GOLD if lvl > 0 else Palette.TEXT_DIM))
 	if lvl < Progress.SKILL_MOST:
@@ -58,14 +58,14 @@ func _path(path: String) -> Control:
 	var p := camp.progress
 	var box := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	box.add_child(v)
 	var def: Dictionary = TalentDb.PATHS[path]
 	v.add_child(UiKit.label("%s, %s: %d points in it" % [def.name, def.says, p.spent_in(path)], TextSize.LEAD, Palette.EMBER))
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", UiSpace.CLOSE)
+	grid.add_theme_constant_override("v_separation", UiSpace.CLOSE)
 	for t: Dictionary in def.talents:
 		var cell := _talent(t)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -81,9 +81,9 @@ func _talent(t: Dictionary) -> Control:
 	var open := p.spent_in(TalentDb.path_of(t.id)) >= int(TalentDb.TIER_AT[int(t.tier) - 1])
 	var col := Palette.GOLD if rank > 0 else (Palette.TEXT if open else Palette.TEXT_FAINT)
 	var row := UiKit.panel(Palette.PANEL_HI if rank > 0 else Palette.PANEL, col.darkened(0.4))
-	var h := UiKit.hbox(8)
+	var h := UiKit.hbox(UiSpace.GAP)
 	row.add_child(h)
-	var v := UiKit.vbox(2)
+	var v := UiKit.vbox(UiSpace.HAIR)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UiKit.label("%s  %d/%d" % [t.name, rank, int(t.ranks)], TextSize.COMPACT, col))
 	v.add_child(UiKit.label(TalentDb.says(t) + (" (now: %s)" % TalentDb.says(t, rank) if rank > 0 and int(t.ranks) > 1 else ""), TextSize.FOOTNOTE, Palette.TEXT_DIM, true))

@@ -195,13 +195,13 @@ static func field(text: String, hint := "", px := TextSize.BODY) -> LineEdit:
 	return e
 
 
-static func hbox(gap := 8) -> HBoxContainer:
+static func hbox(gap := UiSpace.GAP) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", gap)
 	return h
 
 
-static func vbox(gap := 6) -> VBoxContainer:
+static func vbox(gap := UiSpace.CLOSE) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", gap)
 	return v

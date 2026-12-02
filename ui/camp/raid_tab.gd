@@ -17,7 +17,7 @@ func _init(s: CampScreen) -> void:
 	if map_id == "" or not map_id in MapDb.open_maps(camp.journey.cart_stage):
 		map_id = MapDb.open_maps(camp.journey.cart_stage)[0]
 		start_id = str(MapDb.get_map(map_id).starts[0].id)
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", UiSpace.ROOMY)
 	add_child(UiKit.heading("Where to go", TextSize.SECTION))
 	add_child(_places())
 	add_child(_map_card(map_id))
@@ -27,8 +27,8 @@ func _init(s: CampScreen) -> void:
 ## The maps, each a button; those not open yet are greyed, and a line under them says what opens
 ## each (the cart's stage, MapDb.shut_because).
 func _places() -> Control:
-	var v := UiKit.vbox(4)
-	var row := UiKit.hbox(6)
+	var v := UiKit.vbox(UiSpace.TIGHT)
+	var row := UiKit.hbox(UiSpace.CLOSE)
 	v.add_child(row)
 	for id in MapDb.ORDER:
 		var m := MapDb.get_map(id)
@@ -52,13 +52,13 @@ func _map_card(id: String) -> Control:
 	var m := MapDb.get_map(id)
 	var tier_col: Color = [Palette.GOOD, Palette.WARN, Palette.BAD][int(m.tier) - 1]
 	var card := UiKit.panel(Palette.PANEL_HI, Palette.BORDER, tier_col)
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	card.add_child(v)
 	v.add_child(UiKit.label(m.name, TextSize.TITLE, Palette.TEXT))
 	v.add_child(UiKit.label(m.sub, TextSize.SMALL, Palette.TEXT_DIM))
-	var facts := UiKit.hbox(12)
+	var facts := UiKit.hbox(UiSpace.WIDE)
 	facts.add_child(UiKit.Pips.new(int(m.tier), 3, tier_col))
-	var len := UiKit.hbox(4)
+	var len := UiKit.hbox(UiSpace.TIGHT)
 	len.add_child(Icons.Glyph.new("hourglass", Palette.TEXT_DIM, 14))
 	len.add_child(UiKit.label("%d min" % int(m.minutes), TextSize.SMALL, Palette.TEXT_DIM))
 	facts.add_child(len)
@@ -75,7 +75,7 @@ func _map_card(id: String) -> Control:
 		var w := float(presence.get(f, 0.0))
 		if w <= 0.01:
 			continue
-		var row := UiKit.hbox(6)
+		var row := UiKit.hbox(UiSpace.CLOSE)
 		var name := UiKit.label(FactionDb.faction_name(f), TextSize.FINE, Palette.faction(f))
 		name.custom_minimum_size.x = 170
 		row.add_child(name)
@@ -85,7 +85,7 @@ func _map_card(id: String) -> Control:
 		row.add_child(bar)
 		v.add_child(row)
 	var left := camp.world.abundance_of(id)
-	var loot := UiKit.hbox(6)
+	var loot := UiKit.hbox(UiSpace.CLOSE)
 	loot.add_child(UiKit.label("Left to find", TextSize.FINE, Palette.TEXT))
 	var lm := UiKit.Meter.new(130, 10)
 	lm.set_value(left, 1.0, "")
@@ -95,12 +95,12 @@ func _map_card(id: String) -> Control:
 
 
 func _go_column() -> Control:
-	var col := UiKit.vbox(8)
+	var col := UiKit.vbox(UiSpace.GAP)
 	var m := MapDb.get_map(map_id)
 	col.add_child(UiKit.heading("Come in by", TextSize.LEAD))
 	var ways := HFlowContainer.new()
-	ways.add_theme_constant_override("h_separation", 6)
-	ways.add_theme_constant_override("v_separation", 6)
+	ways.add_theme_constant_override("h_separation", UiSpace.CLOSE)
+	ways.add_theme_constant_override("v_separation", UiSpace.CLOSE)
 	for s in m.starts:
 		var b := UiKit.button(s.name, Palette.EMBER if s.id == start_id else Palette.BORDER, TextSize.COMPACT)
 		var sid: String = s.id
@@ -112,7 +112,7 @@ func _go_column() -> Control:
 	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", TextSize.FINE, Palette.TEXT_DIM, true))
 	var ready := ReadyCheck.of(camp.loadout, Body.from_fractions(camp.wounds))
 	var checked := UiKit.panel(Palette.PANEL, Palette.BORDER, ReadyList.SEAL[ReadyCheck.worst(ready)])
-	var lines := UiKit.vbox(6)
+	var lines := UiKit.vbox(UiSpace.CLOSE)
 	lines.add_child(UiKit.title("What you go up with", TextSize.LEAD))
 	lines.add_child(ReadyList.new(ready, 14))
 	checked.add_child(lines)

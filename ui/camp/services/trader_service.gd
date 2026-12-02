@@ -24,7 +24,7 @@ static func make(service: String, s: CampScreen) -> TraderService:
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", UiSpace.CLOSE)
 
 
 ## Saves and redraws the camp after the service did something, with a word about it.

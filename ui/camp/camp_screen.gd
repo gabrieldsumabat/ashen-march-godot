@@ -36,7 +36,7 @@ func _ready() -> void:
 	bg.color = Palette.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var root := UiKit.vbox(10)
+	var root := UiKit.vbox(UiSpace.ROOMY)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 16
 	root.offset_right = -16
@@ -44,19 +44,19 @@ func _ready() -> void:
 	root.offset_bottom = -10
 	add_child(root)
 	var bar_panel := UiKit.panel(Palette.PANEL)
-	_bar = UiKit.hbox(14)
+	_bar = UiKit.hbox(UiSpace.APART)
 	bar_panel.add_child(_bar)
 	root.add_child(bar_panel)
-	var body := UiKit.hbox(16)
+	var body := UiKit.hbox(UiSpace.APART)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 	_kit = MarginContainer.new()
 	body.add_child(_kit)
-	var side := UiKit.vbox(10)
+	var side := UiKit.vbox(UiSpace.ROOMY)
 	side.custom_minimum_size.x = SIDE_WIDTH
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(side)
-	_tabs = UiKit.hbox(4)
+	_tabs = UiKit.hbox(UiSpace.TIGHT)
 	side.add_child(_tabs)
 	_page = ScrollContainer.new()
 	_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -194,7 +194,7 @@ func _larder_tip(days: float) -> String:
 
 
 func _stat(icon: String, text: String, col: Color, tip := "") -> void:
-	var h := UiKit.hbox(5)
+	var h := UiKit.hbox(UiSpace.CLOSE)
 	h.tooltip_text = tip
 	h.mouse_filter = Control.MOUSE_FILTER_STOP if tip != "" else Control.MOUSE_FILTER_IGNORE
 	h.add_child(Icons.Glyph.new(icon, col, 18))
@@ -228,7 +228,7 @@ func _build_tabs() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 44
 		var id: String = t[0]
-		var inner := UiKit.hbox(4)
+		var inner := UiKit.hbox(UiSpace.TIGHT)
 		inner.alignment = BoxContainer.ALIGNMENT_CENTER
 		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -261,7 +261,7 @@ func _open_overlay(title: String, title_col: Color) -> VBoxContainer:
 	var p := UiKit.panel(Palette.PANEL, title_col)
 	p.custom_minimum_size = Vector2(720, 0)
 	center.add_child(p)
-	var v := UiKit.vbox(8)
+	var v := UiKit.vbox(UiSpace.GAP)
 	p.add_child(v)
 	v.add_child(UiKit.label(title, TextSize.OVERLAY, title_col))
 	return v
@@ -285,7 +285,7 @@ func show_summary(s: Dictionary) -> void:
 	elif s.outcome == "left":
 		title = "You made your way home from %s" % s.map
 	var v := _open_overlay(title, Palette.GOOD if lived else Palette.BAD)
-	var facts := UiKit.hbox(20)
+	var facts := UiKit.hbox(UiSpace.SPREAD)
 	facts.add_child(_fact("hourglass", "%.0f min" % s.minutes, Palette.TEXT))
 	facts.add_child(_fact("skull", "%d felled" % s.kills, Palette.TEXT))
 	facts.add_child(_fact("chain", "%d freed" % s.freed, Palette.GOOD if s.freed > 0 else Palette.TEXT_DIM))
@@ -319,7 +319,7 @@ func show_intro() -> void:
 
 
 func _fact(icon: String, text: String, col: Color) -> Control:
-	var h := UiKit.hbox(5)
+	var h := UiKit.hbox(UiSpace.CLOSE)
 	h.add_child(Icons.Glyph.new(icon, col, 20))
 	h.add_child(UiKit.label(text, TextSize.LEAD, col))
 	return h
@@ -426,7 +426,7 @@ func talk_quest(q: Dictionary) -> void:
 	if state == "done":
 		talk(q.by, Talk.quest(q, "done"))
 		return
-	var after := UiKit.vbox(8)
+	var after := UiKit.vbox(UiSpace.GAP)
 	if state == "locked":
 		after.add_child(UiKit.label(camp.quests.lock_reason(q, camp), TextSize.COMPACT, Palette.COLD, true))
 	else:
@@ -436,7 +436,7 @@ func talk_quest(q: Dictionary) -> void:
 	var begun := state == "active" and camp.quests.objective_progress(q, 0, camp).x > 0
 	var said: Array = PeopleDb.person(q.by).greet.ready if state == "ready" else Talk.quest(q, "nudge" if begun else "offer")
 	var c := talk(q.by, said, after)
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	if state == "ready":
 		var claim := UiKit.act("Claim", "", Palette.GOLD, TextSize.BODY)
 		claim.pressed.connect(func() -> void:

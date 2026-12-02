@@ -18,7 +18,7 @@ static var scrolled := {"kit": 0, "stash": 0}
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 16)
+	add_theme_constant_override("separation", UiSpace.APART)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_kit_column())
 	add_child(_stash_column())
@@ -28,7 +28,7 @@ func _kit_column() -> Control:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.x = KIT_WIDTH
-	var col := UiKit.vbox(10)
+	var col := UiKit.vbox(UiSpace.ROOMY)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
 	col.add_child(UiKit.heading("What you take up", TextSize.HEADING))
@@ -81,7 +81,7 @@ func _slot(slot: String, px: Vector2) -> Control:
 
 ## What stands under your health: how you are mending, and having your wounds tended.
 func _mending() -> Control:
-	var v := UiKit.vbox(4)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	if camp.is_hurt():
 		v.add_child(UiKit.label("Hurt: a third mends each night you eat", TextSize.SMALL, Palette.WARN))
 		v.add_child(_tend_button())
@@ -105,8 +105,8 @@ func _tend_button() -> Control:
 
 
 func _stash_column() -> Control:
-	var col := UiKit.vbox(8)
-	var head := UiKit.hbox(8)
+	var col := UiKit.vbox(UiSpace.GAP)
+	var head := UiKit.hbox(UiSpace.GAP)
 	head.add_child(UiKit.title("Stash", TextSize.HEADING))
 	head.add_child(UiKit.spacer())
 	var adds := camp.stash_portions()
@@ -117,7 +117,7 @@ func _stash_column() -> Control:
 		var p := camp.store_all_food()
 		screen.toast("+%d portions. The larder holds %d." % [int(p), int(camp.larder)], Palette.GOOD if p > 0 else Palette.TEXT_DIM)
 		_changed())
-	var stores := UiKit.hbox(8)
+	var stores := UiKit.hbox(UiSpace.GAP)
 	stores.add_child(food)
 	var worth := camp.valuables_worth()
 	var sell := UiKit.button("Sell valuables (%d silver)" % int(worth.silver) if int(worth.count) > 0 else "Sell valuables", Palette.GOLD if int(worth.count) > 0 else Palette.BORDER, TextSize.SMALL)
@@ -137,7 +137,7 @@ func _stash_column() -> Control:
 	col.add_child(head)
 	col.add_child(stores)
 	if not camp.overflow.is_empty():
-		var over := UiKit.hbox(8)
+		var over := UiKit.hbox(UiSpace.GAP)
 		over.add_child(UiKit.label("%d items waiting for room" % camp.overflow.size(), TextSize.COMPACT, Palette.WARN))
 		var place := UiKit.button("Place them", Palette.WARN, TextSize.SMALL)
 		place.pressed.connect(func() -> void:
@@ -164,7 +164,7 @@ static func case_title(c: Item) -> String:
 
 
 func _grid_block(title: String, g: ItemGrid, col: Color) -> Control:
-	var v := UiKit.vbox(3)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.add_child(UiKit.label(title, TextSize.SMALL, col))
 	var gv := _grid_view(g, KIT_CELL)
 	gv.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

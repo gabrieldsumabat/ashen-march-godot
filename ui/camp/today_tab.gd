@@ -15,7 +15,7 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 16)
+	add_theme_constant_override("separation", UiSpace.APART)
 	add_child(_road())
 	add_child(_greeting())
 	var step := CampAgenda.next_step(camp)
@@ -33,16 +33,16 @@ func _init(s: CampScreen) -> void:
 
 ## The three things the road needs, each a small meter, and the way out once all three are met.
 func _road() -> Control:
-	var v := UiKit.vbox(8)
-	var top := UiKit.hbox(10)
+	var v := UiKit.vbox(UiSpace.GAP)
+	var top := UiKit.hbox(UiSpace.ROOMY)
 	top.add_child(UiKit.title("The road south", TextSize.TITLE))
 	top.add_child(UiKit.label("%d days for %d mouths" % [Journey.DAYS_ON_ROAD, camp.mouths()], TextSize.SMALL, Palette.TEXT_DIM))
 	v.add_child(top)
 	var r := camp.journey.readiness(camp)
 	var grid := GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", UiSpace.APART)
+	grid.add_theme_constant_override("v_separation", UiSpace.CLOSE)
 	for need in [["bowl", "Provisions", r.provisions], ["wheel", "The cart", r.cart], ["flag", "A route south", r.route]]:
 		grid.add_child(_need(need[0], need[1], need[2]))
 	v.add_child(grid)
@@ -56,7 +56,7 @@ func _road() -> Control:
 func _need(icon: String, title: String, have: Vector2i) -> Control:
 	var met := have.x >= have.y
 	var col := Palette.GOOD if met else (Palette.WARN if have.x > 0 else Palette.BAD)
-	var h := UiKit.hbox(8)
+	var h := UiKit.hbox(UiSpace.GAP)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(Icons.Glyph.new("check" if met else icon, col, 20))
 	var title_label := UiKit.label(title, TextSize.COMPACT, Palette.TEXT)
@@ -85,10 +85,10 @@ func _greeting() -> Control:
 	var g := Talk.greeting(camp)
 	var who := str(g.who)
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.trader(who))
-	var h := UiKit.hbox(10)
+	var h := UiKit.hbox(UiSpace.ROOMY)
 	row.add_child(h)
 	h.add_child(TraderFace.make(who, 44))
-	var v := UiKit.vbox(2)
+	var v := UiKit.vbox(UiSpace.HAIR)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UiKit.label(TraderDb.get_trader(who).name, TextSize.SMALL, Palette.trader(who)))
 	v.add_child(UiKit.label("“%s”" % g.text, TextSize.COMPACT, Palette.TEXT, true))
@@ -103,9 +103,9 @@ func _next_step(step: Dictionary) -> Control:
 	var q: Dictionary = step.quest
 	var giver := Palette.trader(q.by)
 	var card := UiKit.panel(Palette.PANEL_HI, Palette.GOLD, giver)
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	card.add_child(v)
-	var top := UiKit.hbox(8)
+	var top := UiKit.hbox(UiSpace.GAP)
 	top.add_child(Icons.Glyph.new("star", Palette.GOLD, 18))
 	top.add_child(UiKit.label("Next", TextSize.SMALL, Palette.GOLD))
 	top.add_child(UiKit.label(q.name, TextSize.SECTION, Palette.TEXT))
@@ -116,7 +116,7 @@ func _next_step(step: Dictionary) -> Control:
 	v.add_child(top)
 	v.add_child(UiKit.label("“%s”" % q.text, TextSize.COMPACT, Palette.TEXT_DIM, true))
 	if step.state == "locked":
-		var why := UiKit.hbox(6)
+		var why := UiKit.hbox(UiSpace.CLOSE)
 		why.add_child(Icons.Glyph.new("lock", Palette.COLD, 16))
 		why.add_child(UiKit.label(str(step.why), TextSize.SMALL, Palette.COLD, true))
 		v.add_child(why)
@@ -137,14 +137,14 @@ func _claim_button(quest_id: String) -> Button:
 # ------------------------------------------------------------------ what to do now
 
 func _ready_now() -> Control:
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.add_child(UiKit.heading("Ready now", TextSize.SUBHEAD))
 	var list := CampAgenda.ready_now(camp)
 	if list.is_empty():
 		v.add_child(UiKit.label("Nothing waits on you down here. Go up and find what is wanted.", TextSize.SMALL, Palette.TEXT_FAINT, true))
 	for e in list:
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.GOOD)
-		var h := UiKit.hbox(10)
+		var h := UiKit.hbox(UiSpace.ROOMY)
 		row.add_child(h)
 		h.add_child(Icons.Glyph.new(str(KIND_ICONS.get(e.kind, "dot")), Palette.GOOD, 20))
 		var text := UiKit.label(e.text, TextSize.COMPACT, Palette.TEXT, true)
@@ -182,11 +182,11 @@ func _do(e: Dictionary) -> void:
 
 
 func _nearly(list: Array[Dictionary]) -> Control:
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.add_child(UiKit.label("Nearly", TextSize.BODY, Palette.WARN))
 	for e in list:
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.WARN)
-		var h := UiKit.hbox(10)
+		var h := UiKit.hbox(UiSpace.ROOMY)
 		row.add_child(h)
 		h.add_child(Icons.Glyph.new(str(KIND_ICONS.get(e.kind, "dot")), Palette.WARN, 20))
 		var text := UiKit.label("%s: short of" % e.text, TextSize.COMPACT, Palette.TEXT)
@@ -204,13 +204,13 @@ func _nearly(list: Array[Dictionary]) -> Control:
 ## What the quests, the cart and the cellar's works still want from the ruins, and the quests'
 ## errands up there.
 func _bring_back() -> Control:
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.add_child(UiKit.heading("To bring back from the ruins", TextSize.SUBHEAD))
 	var list := CampAgenda.to_bring_back(camp)
 	if list.is_empty():
 		v.add_child(UiKit.label("Nothing is wanted from up there just now.", TextSize.SMALL, Palette.TEXT_FAINT))
 	for e in list:
-		var row := UiKit.hbox(10)
+		var row := UiKit.hbox(UiSpace.ROOMY)
 		if e.has("errand"):
 			row.add_child(Icons.Glyph.new(str(e.icon), Palette.WARN, 22))
 			var what := UiKit.label(str(e.errand), TextSize.COMPACT, Palette.TEXT, true)
@@ -218,7 +218,7 @@ func _bring_back() -> Control:
 			row.add_child(what)
 		else:
 			row.add_child(ItemTile.new(Item.make(str(e.item), 1)))
-			var what := UiKit.vbox(0)
+			var what := UiKit.vbox(UiSpace.FLUSH)
 			what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			what.add_child(UiKit.label(ItemDb.display_name(str(e.item)) + (" (found up there)" if e.found else ""), TextSize.COMPACT, Palette.TEXT))
 			what.add_child(UiKit.label("for " + ", ".join(e["for"]), TextSize.FINE, Palette.TEXT_FAINT, true))

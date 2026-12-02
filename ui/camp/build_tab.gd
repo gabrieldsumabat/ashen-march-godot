@@ -16,7 +16,7 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", UiSpace.GAP)
 	add_child(_heading("The cart", "Built in stages from the stash. Each stage opens a deeper place to raid, with richer pickings."))
 	add_child(_cart())
 	add_child(_heading("Works", "Hand over materials as you find them; a level is built once all are in. Each work raises a trader's barters."))
@@ -28,7 +28,7 @@ func _init(s: CampScreen) -> void:
 
 
 func _heading(title: String, sub: String) -> Control:
-	var v := UiKit.vbox(0)
+	var v := UiKit.vbox(UiSpace.FLUSH)
 	v.add_child(UiKit.label(title, TextSize.SECTION, Palette.EMBER))
 	v.add_child(UiKit.label(sub, TextSize.FINE, Palette.TEXT_FAINT, true))
 	return v
@@ -42,13 +42,13 @@ func _work(id: String) -> Control:
 	var giving := camp.works.could_give(id, camp)
 	var stripe := Palette.GOOD if lvl == total else (Palette.WARN if giving > 0 else Palette.BORDER)
 	var card := UiKit.panel(Palette.PANEL, Palette.BORDER, stripe)
-	var h := UiKit.hbox(12)
+	var h := UiKit.hbox(UiSpace.WIDE)
 	card.add_child(h)
 	h.add_child(CampPictures.Picture.new(id, PICTURE))
-	var v := UiKit.vbox(4)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
-	var top := UiKit.hbox(10)
+	var top := UiKit.hbox(UiSpace.ROOMY)
 	top.add_child(UiKit.label(def.name, TextSize.SUBHEAD, Palette.TEXT))
 	top.add_child(UiKit.Pips.new(lvl, total, Palette.GOOD))
 	var trader := _trader_of(id)
@@ -64,7 +64,7 @@ func _work(id: String) -> Control:
 	var opens := _opens_at_market(id)
 	if opens != "":
 		v.add_child(UiKit.label(opens, TextSize.FINE, Palette.GOLD, true))
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	var works := camp.works
 	var needs := NeedsView.of_needs(next.need, camp.stash.count, next.get("tool", []), func(item_id: String) -> int: return works.handed(id, item_id))
 	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,10 +97,10 @@ static func _trader_of(work_id: String) -> String:
 func _recipe(r: Dictionary) -> Control:
 	var why := camp.works.why_not_craft(r, camp)
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var h := UiKit.hbox(10)
+	var h := UiKit.hbox(UiSpace.ROOMY)
 	row.add_child(h)
 	h.add_child(ItemTile.new(Item.make(r.out, int(r.n))))
-	var v := UiKit.vbox(3)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UiKit.label(ItemDb.display_name(r.out) + (" ×%d" % int(r.n) if int(r.n) > 1 else ""), TextSize.BODY, Palette.TEXT))
 	v.add_child(NeedsView.of_needs(r.need, camp.stash.count, r.get("tool", [])))
@@ -120,13 +120,13 @@ func _recipe(r: Dictionary) -> Control:
 ## The cart's stages: those built, the next with what it needs and its button, and what each opens.
 func _cart() -> Control:
 	var p := UiKit.panel(Palette.PANEL_HI, Palette.BORDER)
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	p.add_child(v)
 	for i in Journey.CART_STAGES.size():
 		var built := i < camp.journey.cart_stage
 		var next := i == camp.journey.cart_stage
 		var col := Palette.GOOD if built else (Palette.WARN if next else Palette.TEXT_FAINT)
-		var row := UiKit.hbox(8)
+		var row := UiKit.hbox(UiSpace.GAP)
 		row.add_child(Icons.Glyph.new("check" if built else "wheel", col, 20))
 		row.add_child(UiKit.label("The %s" % str(Journey.CART_STAGES[i].name).to_lower(), TextSize.BODY, col))
 		var opens := MapDb.opened_by_cart(i).map(func(id: String) -> String: return str(MapDb.get_map(id).name))
@@ -137,7 +137,7 @@ func _cart() -> Control:
 	if stage.is_empty():
 		v.add_child(UiKit.label("The cart is built.", TextSize.COMPACT, Palette.GOOD))
 		return p
-	var build := UiKit.hbox(10)
+	var build := UiKit.hbox(UiSpace.ROOMY)
 	var needs := NeedsView.of_needs(stage.need, camp.stash.count)
 	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	build.add_child(needs)

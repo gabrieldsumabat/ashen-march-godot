@@ -38,11 +38,11 @@ func _ready() -> void:
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", UiSpace.APART)
 	centre.add_child(row)
 	for id in _ids:
 		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 4)
+		col.add_theme_constant_override("separation", UiSpace.TIGHT)
 		row.add_child(col)
 		var face := TextureRect.new()
 		face.custom_minimum_size = Vector2(_shown, _shown)

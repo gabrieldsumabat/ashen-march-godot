@@ -39,7 +39,7 @@ func _ready() -> void:
 	var p := UiKit.panel(Palette.PANEL, Palette.EMBER)
 	p.custom_minimum_size = Vector2(380, 0)
 	center.add_child(p)
-	var v := UiKit.vbox(10)
+	var v := UiKit.vbox(UiSpace.ROOMY)
 	p.add_child(v)
 	var title := UiKit.label("Paused" if pauses else "ASHEN MARCH", TextSize.OVERLAY, Palette.EMBER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

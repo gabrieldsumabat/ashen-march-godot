@@ -31,7 +31,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var column := UiKit.vbox(12)
+	var column := UiKit.vbox(UiSpace.WIDE)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(column)
 	var title := UiKit.label("ASHEN MARCH", TextSize.MASTHEAD, Palette.EMBER)
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 28
 	column.add_child(gap)
-	var buttons := UiKit.vbox(10)
+	var buttons := UiKit.vbox(UiSpace.ROOMY)
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
 	if Game.campaign and Game.campaign.is_over():
@@ -79,7 +79,7 @@ func _ready() -> void:
 
 ## Host co-op and Join co-op, side by side; each needs a campaign of your own to bring your kit from.
 func _coop_row() -> Control:
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	var why := _why_no_coop()
 	for pair in [["Host co-op", _ask_host], ["Join co-op", _ask_join]]:
 		var b := UiKit.act(str(pair[0]), why, Palette.COLD, TextSize.HEADING)
@@ -104,7 +104,7 @@ func _ask_host() -> void:
 	var port := _field_row(v, "Port", UiKit.field(str(Net.PORT)))
 	var note := UiKit.label("", TextSize.COMPACT, Palette.BAD, true)
 	v.add_child(note)
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	var go := UiKit.button("Host", Palette.GOOD, TextSize.LEAD)
 	go.pressed.connect(func() -> void: note.text = _host(who.text, int(port.text) if port.text.is_valid_int() else Net.PORT))
 	row.add_child(go)
@@ -122,7 +122,7 @@ func _ask_join() -> void:
 	var port := _field_row(v, "Port", UiKit.field(str(Net.PORT)))
 	_join_note = UiKit.label(Net.note if Net.guesting() else "", TextSize.COMPACT, Palette.TEXT_DIM, true)
 	v.add_child(_join_note)
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	var go := UiKit.button("Join", Palette.GOOD, TextSize.LEAD)
 	go.pressed.connect(func() -> void:
 		var why := _join(who.text, where.text.strip_edges(), int(port.text) if port.text.is_valid_int() else Net.PORT)
@@ -140,7 +140,7 @@ func _ask_join() -> void:
 
 
 func _field_row(v: VBoxContainer, label_text: String, f: LineEdit) -> LineEdit:
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	var l := UiKit.label(label_text, TextSize.BODY, Palette.TEXT)
 	l.custom_minimum_size.x = 150
 	row.add_child(l)
@@ -191,9 +191,9 @@ func _fall_for_the_capture() -> void:
 static func _memorial(c: Campaign) -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BAD.darkened(0.3))
 	p.custom_minimum_size.x = BUTTON_SIZE.x
-	var v := UiKit.vbox(4)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	p.add_child(v)
-	var head := UiKit.hbox(6)
+	var head := UiKit.hbox(UiSpace.CLOSE)
 	head.add_child(Icons.Glyph.new("skull", Palette.BAD, 18))
 	head.add_child(UiKit.label("Your last march (hardcore)", TextSize.BODY, Palette.BAD))
 	v.add_child(head)
@@ -251,7 +251,7 @@ func _button(parent: Control, text: String, accent: Color, on_press: Callable) -
 func _ask_new_game() -> void:
 	var v := _open_overlay("A new campaign", Palette.EMBER)
 	v.add_child(UiKit.label("How hard is the march?", TextSize.LEAD, Palette.TEXT))
-	var cards := UiKit.hbox(10)
+	var cards := UiKit.hbox(UiSpace.ROOMY)
 	for m in RunMode.MODES:
 		cards.add_child(_mode_card(m))
 	v.add_child(cards)
@@ -260,7 +260,7 @@ func _ask_new_game() -> void:
 		v.add_child(UiKit.label("The campaign you have now (%s) will be lost." % _campaign_line(Game.campaign), TextSize.BODY, Palette.BAD, true))
 	elif Game.campaign != null:
 		v.add_child(UiKit.label("The memorial of your last march will be cleared.", TextSize.BODY, Palette.TEXT_DIM, true))
-	var row := UiKit.hbox(10)
+	var row := UiKit.hbox(UiSpace.ROOMY)
 	var yes := UiKit.button("Start over" if going else "Begin", Palette.BAD if going else Palette.GOOD, TextSize.LEAD)
 	yes.pressed.connect(func() -> void: Game.start_new_game(_mode))
 	row.add_child(yes)
@@ -282,7 +282,7 @@ func _mode_card(m: String) -> Button:
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right", "top", "bottom"]:
 		inner.add_theme_constant_override("margin_" + side, 12)
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(v)
 	var name_label := UiKit.label(str(RunMode.BADGES[m]), TextSize.SECTION, accent if chosen else Palette.TEXT)
@@ -310,7 +310,7 @@ func _open_overlay(title: String, title_col: Color) -> VBoxContainer:
 	var p := UiKit.panel(Palette.PANEL, title_col)
 	p.custom_minimum_size = Vector2(620, 0)
 	center.add_child(p)
-	var v := UiKit.vbox(10)
+	var v := UiKit.vbox(UiSpace.ROOMY)
 	p.add_child(v)
 	v.add_child(UiKit.label(title, TextSize.OVERLAY, title_col))
 	return v

@@ -15,11 +15,11 @@ var _body: VBoxContainer
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", UiSpace.GAP)
 	add_child(_search_box())
 	add_child(SellZone.new(self))
 	add_child(_sell_valuables())
-	_body = UiKit.vbox(8)
+	_body = UiKit.vbox(UiSpace.GAP)
 	add_child(_body)
 	_fill()
 
@@ -61,12 +61,12 @@ func _search_box() -> Control:
 ## and the button.
 func _offer(o: Dictionary) -> Control:
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var h := UiKit.hbox(10)
+	var h := UiKit.hbox(UiSpace.ROOMY)
 	row.add_child(h)
 	h.add_child(ItemTile.new(Item.make(o.item, int(o.n))))
-	var v := UiKit.vbox(3)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UiKit.hbox(8)
+	var top := UiKit.hbox(UiSpace.GAP)
 	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), TextSize.BODY, Palette.TEXT))
 	top.add_child(UiKit.label("%d left today" % int(o.left), TextSize.FINE, Palette.TEXT_FAINT))
 	top.add_child(UiKit.spacer())
@@ -74,7 +74,7 @@ func _offer(o: Dictionary) -> Control:
 	top.add_child(TraderFace.make(o.trader, 26))
 	v.add_child(top)
 	if o.pay == "barter":
-		var cost := UiKit.hbox(6)
+		var cost := UiKit.hbox(UiSpace.CLOSE)
 		cost.add_child(UiKit.label("for", TextSize.FINE, Palette.TEXT_DIM))
 		cost.add_child(NeedsView.of_needs(o.price, camp.stash.count))
 		v.add_child(cost)
@@ -92,21 +92,21 @@ func _offer(o: Dictionary) -> Control:
 func _shut_offer(o: Dictionary) -> Control:
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	row.modulate.a = 0.75
-	var h := UiKit.hbox(12)
+	var h := UiKit.hbox(UiSpace.WIDE)
 	row.add_child(h)
 	var tile := ItemTile.new(Item.make(o.item, int(o.n)))
 	tile.custom_minimum_size = Vector2(36, 36)
 	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(tile)
-	var v := UiKit.vbox(4)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UiKit.hbox(8)
+	var top := UiKit.hbox(UiSpace.GAP)
 	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), TextSize.COMPACT, Palette.TEXT_DIM))
 	top.add_child(UiKit.spacer())
 	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, TextSize.FINE, Palette.trader(o.trader).darkened(0.3)))
 	top.add_child(TraderFace.make(o.trader, 22))
 	v.add_child(top)
-	var why := UiKit.hbox(6)
+	var why := UiKit.hbox(UiSpace.CLOSE)
 	why.add_child(Icons.Glyph.new("lock", Palette.COLD, 13))
 	why.add_child(UiKit.label(o.shut, TextSize.SMALL, Palette.COLD, true))
 	v.add_child(why)
@@ -128,7 +128,7 @@ func _take(o: Dictionary) -> void:
 func _shut_service(sv: Dictionary) -> Control:
 	var row := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	row.modulate.a = 0.65
-	var h := UiKit.hbox(8)
+	var h := UiKit.hbox(UiSpace.GAP)
 	row.add_child(h)
 	h.add_child(Icons.Glyph.new("lock", Palette.COLD, 16))
 	var t := UiKit.label(sv.name, TextSize.BODY, Palette.TEXT_DIM)

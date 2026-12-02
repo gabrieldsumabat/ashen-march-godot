@@ -8,9 +8,9 @@ const SEAL := {ReadyCheck.GOOD: Palette.GOOD, ReadyCheck.WARN: Palette.WARN, Rea
 
 
 func _init(lines: Array[Dictionary], px := TextSize.SMALL) -> void:
-	add_theme_constant_override("separation", 3)
+	add_theme_constant_override("separation", UiSpace.TIGHT)
 	for line in lines:
-		var row := UiKit.hbox(8)
+		var row := UiKit.hbox(UiSpace.GAP)
 		row.add_child(Seal.new(str(line.state), px + 5.0))
 		var what := UiKit.label(str(line.what), px, Palette.TEXT)
 		what.custom_minimum_size.x = px * 8.5

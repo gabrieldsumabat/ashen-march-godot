@@ -19,7 +19,7 @@ const HOST_SAYS := {
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	add_theme_constant_override("separation", 12)
+	add_theme_constant_override("separation", UiSpace.WIDE)
 	add_child(_heard())
 	add_child(UiKit.heading("How things stand", TextSize.TITLE))
 	add_child(_host())
@@ -31,7 +31,7 @@ func _init(s: CampScreen) -> void:
 
 ## The news, by day, newest first: who told it, in their colour, and what they said.
 func _heard() -> Control:
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.add_child(UiKit.heading("What the camp hears", TextSize.TITLE))
 	if camp.chronicle.entries.is_empty():
 		v.add_child(UiKit.label("Nothing yet. News comes down the steps with the nights and the raids.", TextSize.SMALL, Palette.TEXT_FAINT, true))
@@ -41,7 +41,7 @@ func _heard() -> Control:
 			day = int(e.day)
 			v.add_child(UiKit.label("Day %d" % day, TextSize.FINE, Palette.TEXT_FAINT))
 		var row := UiKit.panel(Palette.PANEL, Palette.BORDER, Palette.trader(e.teller))
-		var h := UiKit.hbox(8)
+		var h := UiKit.hbox(UiSpace.GAP)
 		row.add_child(h)
 		h.add_child(TraderFace.make(str(e.teller), 30))
 		var said := UiKit.label(Talk.rumour(e), TextSize.COMPACT, Palette.TEXT, true)
@@ -55,7 +55,7 @@ func _heard() -> Control:
 ## your next raid, and the captain it has sent for you.
 func _host() -> Control:
 	var n := camp.world.notice
-	var v := UiKit.vbox(4)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.add_child(UiKit.heading("The Duke's Host", TextSize.SECTION))
 	var stage := n.stage()
 	var col := Palette.TEXT_DIM if stage == "unknown" else (Palette.WARN if stage in ["armed", "watched"] else Palette.BAD)
@@ -93,7 +93,7 @@ func _churches() -> Control:
 			held.append(map_id)
 	if held.is_empty():
 		return null
-	var v := UiKit.vbox(4)
+	var v := UiKit.vbox(UiSpace.TIGHT)
 	v.add_child(UiKit.heading("The churches", TextSize.SECTION))
 	for map_id in held:
 		var holder := camp.world.church_holder(map_id)
@@ -106,16 +106,16 @@ func _churches() -> Control:
 ## The four gangs: each in its colour, with its boss and lieutenants, its strength, what it comes
 ## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
 func _gangs() -> Control:
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.add_child(UiKit.heading("The gangs", TextSize.SECTION))
 	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", TextSize.FINE, Palette.TEXT_DIM, true))
 	var gangs := camp.world.gangs
 	for g in gangs.list:
 		var colour := GangStyles.colour(g.style)
 		var card := UiKit.panel(Palette.PANEL, Palette.BORDER, colour.lightened(0.25))
-		var col := UiKit.vbox(3)
+		var col := UiKit.vbox(UiSpace.TIGHT)
 		card.add_child(col)
-		var top := UiKit.hbox(8)
+		var top := UiKit.hbox(UiSpace.GAP)
 		top.add_child(UiKit.label(Wording.sentence(g.called()), TextSize.LEAD, colour.lightened(0.45)))
 		top.add_child(UiKit.Pips.new(mini(5, 1 + int(g.renown / 6)), 5, colour.lightened(0.3)))
 		if g.holds_hall:

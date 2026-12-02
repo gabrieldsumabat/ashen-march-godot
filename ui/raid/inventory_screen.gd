@@ -37,15 +37,15 @@ func _ready() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 28)
 	add_child(margin)
-	var v := UiKit.vbox(12)
+	var v := UiKit.vbox(UiSpace.WIDE)
 	margin.add_child(v)
-	var head := UiKit.hbox(12)
+	var head := UiKit.hbox(UiSpace.WIDE)
 	_title = UiKit.label("", TextSize.LARGE, Palette.GILT)
 	head.add_child(_title)
 	head.add_child(UiKit.spacer())
 	head.add_child(UiKit.label("Drag to move · R turns what you drag, or takes all · Double-click: send across · Right-click: eat, drink, use or move · Tab / Esc: close", TextSize.SMALL, Palette.TEXT_FAINT))
 	v.add_child(head)
-	_cols = UiKit.hbox(22)
+	_cols = UiKit.hbox(UiSpace.SPREAD)
 	_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_cols)
 
@@ -118,7 +118,7 @@ func _section(text: String, col := Palette.TEXT_DIM) -> Label:
 
 func _column_you() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var v := UiKit.vbox(10)
+	var v := UiKit.vbox(UiSpace.ROOMY)
 	p.add_child(v)
 	v.add_child(UiKit.title("You", TextSize.LEAD))
 	v.add_child(YouPanel.new(body, func(slot: String, px: Vector2) -> Control:
@@ -133,7 +133,7 @@ func _column_you() -> Control:
 
 func _column_carried() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
-	var v := UiKit.vbox(8)
+	var v := UiKit.vbox(UiSpace.GAP)
 	p.add_child(v)
 	v.add_child(UiKit.title("Carried", TextSize.LEAD))
 	var belt := loadout.item_in("belt")
@@ -156,9 +156,9 @@ func _column_carried() -> Control:
 
 func _column_target() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.CONTAINER.body if container.kind == "body" else Palette.BORDER)
-	var v := UiKit.vbox(8)
+	var v := UiKit.vbox(UiSpace.GAP)
 	p.add_child(v)
-	var head := UiKit.hbox(10)
+	var head := UiKit.hbox(UiSpace.ROOMY)
 	head.add_child(_section(container.label, Palette.CONTAINER.body if container.kind == "body" else Palette.CONTAINER.unsearched))
 	head.add_child(UiKit.spacer())
 	var all := UiKit.button("Take what he carried (R)" if container.kind == "body" else "Take all (R)", Palette.GOOD, TextSize.COMPACT)
