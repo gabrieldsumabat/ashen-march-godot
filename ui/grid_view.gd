@@ -3,7 +3,7 @@ extends Control
 ## Shows an ItemGrid and lets items be dragged between grids and equipment slots (R turns what
 ## you drag: the "turn" in the drag data). The drop
 ## highlight is green where the item fits and red where it doesn't. Double-click, Ctrl-click or
-## Shift-click asks the owner to send the item somewhere sensible (as in the browser version);
+## Shift-click asks the owner to send the item somewhere sensible;
 ## right-click asks for its actions.
 
 signal item_activated(item: Item, view: GridView)

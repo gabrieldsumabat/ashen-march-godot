@@ -226,7 +226,7 @@ func _send_across(it: Item, v: GridView, mine: bool) -> void:
 	_build()
 
 
-## Something you wear, into what you are searching (as in the browser version).
+## Something you wear, into what you are searching.
 func _slot_across(it: Item, view: SlotView) -> void:
 	if container == null or (it.contents and not it.contents.is_empty()):
 		return

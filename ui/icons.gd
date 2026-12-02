@@ -1,7 +1,7 @@
 class_name Icons
 extends RefCounted
 ## Small vector icons drawn with canvas primitives, so quests and prompts can lean on pictures
-## rather than text (decided in the browser version). draw() works on any CanvasItem.
+## rather than text. draw() works on any CanvasItem.
 
 
 static func draw(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color) -> void:

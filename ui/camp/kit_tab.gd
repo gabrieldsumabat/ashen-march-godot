@@ -1,7 +1,7 @@
 class_name KitTab
 extends HBoxContainer
 ## Yourself on the left (your body, what you wear, belt, pack, the secure pouch), the stash beside
-## it, as in the browser version: always in view whichever tab is open on the right. Drag items
+## it: always in view whichever tab is open on the right. Drag items
 ## between them, or onto a trader to sell; right-click for actions; double-click sends across.
 
 const KIT_CELL := 44
@@ -166,7 +166,7 @@ func _grid_view(g: ItemGrid, cell: int) -> GridView:
 	return gv
 
 
-## As in the browser version: from the stash onto you if its slot is free, otherwise into your
+## From the stash onto you if its slot is free, otherwise into your
 ## belt or pack; from your kit into the stash.
 func _send_across(it: Item, v: GridView) -> void:
 	if v.grid == camp.stash:

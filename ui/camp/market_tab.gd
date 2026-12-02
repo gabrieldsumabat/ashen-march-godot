@@ -138,7 +138,7 @@ func _shut_service(sv: Dictionary) -> Control:
 	return row
 
 
-## The browser version's "Sell all valuables, each to whoever pays most": never food, tools,
+## Sell all valuables, each to whoever pays most: never food, tools,
 ## building stuff or arms, nor anything a quest asks for or a barter open now takes.
 func _sell_valuables() -> Control:
 	var worth := camp.valuables_worth()
@@ -169,7 +169,7 @@ func sell(it: Item, from: ItemGrid) -> void:
 	screen.refresh()
 
 
-## Where you drop things to sell them (the browser version's "Drag things here"): to whoever pays most.
+## Where you drop things to sell them: to whoever pays most.
 class SellZone:
 	extends PanelContainer
 	const RESTING := "Drag things here to sell them to whoever pays most"
