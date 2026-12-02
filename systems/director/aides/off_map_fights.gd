@@ -47,7 +47,7 @@ func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_
 	winner.strip_field = maxf(StripObjective.FIELD, spread * 0.5 + FIELD_PADDING)
 	winner.after_strip = winner.objective_kind() if _holds_post(winner) else ""
 	winner.has_dest = false
-	winner.set_objective("strip")
+	winner.set_objective(StripObjective.KIND)
 	d.church.after_fight(winner, foe_faction)
 
 
@@ -82,7 +82,7 @@ func resolve(a: Warband, b: Warband) -> Warband:
 
 
 func _holds_post(b: Warband) -> bool:
-	return b.objective_kind() in ["guard", "gate"]
+	return b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND]
 
 
 ## Men holding a post (a hall, a gate) fight harder for it.

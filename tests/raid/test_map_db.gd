@@ -72,9 +72,9 @@ func when_a_map_names_the_day_the_church_sides_come_then_they_come_to_it() -> vo
 	var day := int(MapDb.get_map("dunmere").church_sides_from)
 	for d in range(2, day):
 		w.advance_day(d, Dice.new(d))
-	expect_eq(w.strength("dunmere", "order"), 0.0, "not before its day")
+	expect_eq(w.strength("dunmere", FactionDb.THE_ORDER), 0.0, "not before its day")
 	var news := w.advance_day(day, Dice.new(day))
-	expect(w.strength("dunmere", "order") > 0.0 and w.strength("dunmere", "mamluks") > 0.0)
+	expect(w.strength("dunmere", FactionDb.THE_ORDER) > 0.0 and w.strength("dunmere", FactionDb.MAMLUKS) > 0.0)
 	expect(news.any(func(l: String) -> bool: return l.contains("come to Dunmere")), str(news))
 
 

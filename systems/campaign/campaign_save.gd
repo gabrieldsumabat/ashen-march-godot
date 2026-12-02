@@ -10,7 +10,7 @@ const MAX_HUNGRY_DAYS := 100
 const MAX_NAME_LENGTH := 24
 const MAX_JOURNAL_LINE := 400
 const MAX_FALLEN_TEXT := 40
-const OUTCOMES := ["", "extracted", "died", "left"]
+const OUTCOMES := ["", RaidOutcome.EXTRACTED, RaidOutcome.DIED, RaidOutcome.LEFT]
 const KEPT_FLAGS := ["route_known", "intro_seen", "every_weapon"]
 
 
@@ -86,5 +86,5 @@ static func from_dict(d: Dictionary) -> Campaign:
 	var raw_fallen: Variant = d.get("fallen", {})
 	if c.mode == RunMode.HARDCORE and raw_fallen is Dictionary and not (raw_fallen as Dictionary).is_empty():
 		c.fallen = {"day": clampi(int(raw_fallen.get("day", c.day)), 1, MAX_DAY), "map": str(raw_fallen.get("map", "")).left(MAX_FALLEN_TEXT),
-			"by": str(raw_fallen.get("by", "")).left(MAX_FALLEN_TEXT), "how": "quit" if str(raw_fallen.get("how", "")) == "quit" else "fell"}
+			"by": str(raw_fallen.get("by", "")).left(MAX_FALLEN_TEXT), "how": RaidOutcome.QUIT if str(raw_fallen.get("how", "")) == RaidOutcome.QUIT else RaidOutcome.FELL}
 	return c

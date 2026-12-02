@@ -88,9 +88,9 @@ func apply(chronicle: Array, dice: Dice) -> Array[String]:
 		var g := by_who(str(e.who))
 		if g == null:
 			continue
-		if e.rank == "boss" and str(e.get("name", "")) == g.boss:
+		if e.rank == LeaderRank.BOSS and str(e.get("name", "")) == g.boss:
 			_boss_falls(g, str(e.by), dice, lines)
-		elif e.rank == "lieutenant" and g.lieutenants.has(str(e.get("name", ""))):
+		elif e.rank == LeaderRank.LIEUTENANT and g.lieutenants.has(str(e.get("name", ""))):
 			g.lieutenants.erase(str(e.name))
 			var killers := by_who(str(e.by))
 			if killers and killers != g and not g.has_grudge(killers.who()):

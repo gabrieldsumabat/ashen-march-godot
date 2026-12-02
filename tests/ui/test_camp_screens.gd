@@ -58,7 +58,7 @@ func when_the_kit_is_empty_and_the_stash_overflows_then_the_kit_tab_builds() -> 
 
 func when_a_raid_summary_is_waiting_then_the_camp_shows_it_once() -> void:
 	var saved: Campaign = Game.campaign
-	Game.summary = {"outcome": "died", "map": "Dunmere", "exit": "", "minutes": 4.0, "kills": 2, "freed": 0,
+	Game.summary = {"outcome": RaidOutcome.DIED, "map": "Dunmere", "exit": "", "minutes": 4.0, "kills": 2, "freed": 0,
 		"lines": ["Teeth: 2 of 3"], "morning": ["Everyone ate."]}
 	var s := _show(Campaign.new_game(7))
 	expect(Game.summary.is_empty())

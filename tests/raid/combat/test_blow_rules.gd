@@ -45,7 +45,7 @@ func when_a_weapon_has_no_type_then_its_blows_cut() -> void:
 func when_a_side_lets_you_be_then_your_blows_pass_through_its_men_and_theirs_through_you() -> void:
 	var you := Player.new()
 	var friend := Raider.new()
-	friend.team = "order"
+	friend.team = FactionDb.THE_ORDER
 	friend.friendly = true
 	expect(you.spares(friend))
 	expect(friend.spares(you))
@@ -59,10 +59,10 @@ func when_a_side_lets_you_be_then_your_blows_pass_through_its_men_and_theirs_thr
 func when_two_men_are_of_one_side_then_their_blows_pass_through_each_other() -> void:
 	var a := Raider.new()
 	var b := Raider.new()
-	a.team = "host"
-	b.team = "host"
+	a.team = FactionDb.HOST
+	b.team = FactionDb.HOST
 	expect(a.spares(b))
-	b.team = "order"
+	b.team = FactionDb.THE_ORDER
 	expect_false(a.spares(b))
 	a.free()
 	b.free()

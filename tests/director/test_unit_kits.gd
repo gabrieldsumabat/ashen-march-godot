@@ -104,16 +104,16 @@ func when_an_enemy_carries_a_shorter_lighter_weapon_then_his_reach_and_harm_shri
 
 
 func when_a_party_is_dressed_then_its_leader_wears_his_rank() -> void:
-	var b := Warband.of("bandits", ["marauder", "thrall"])
-	b.leader_rank = "boss"
+	var b := Warband.of(FactionDb.BANDITS, ["marauder", "thrall"])
+	b.leader_rank = LeaderRank.BOSS
 	expect(UnitKits.overrides(b, "marauder", 0).has("body"), "a boss in mail")
 	expect_false(UnitKits.overrides(b, "thrall", 1).has("body"), "his men as their kind")
-	b.leader_rank = "lieutenant"
+	b.leader_rank = LeaderRank.LIEUTENANT
 	expect_eq(UnitKits.overrides(b, "marauder", 0).head, UnitKits.LIEUTENANT_KIT.head)
 
 
 func when_the_host_sends_men_then_each_class_comes_in_its_own_kit() -> void:
-	var b := Warband.of("host", ["levy", "raider", "marauder", "halberdier", "knight"])
+	var b := Warband.of(FactionDb.HOST, ["levy", "raider", "marauder", "halberdier", "knight"])
 	for stage in 5:
 		for i in 60:
 			var dice := Dice.new(i * 11 + stage)
@@ -132,7 +132,7 @@ func when_the_host_sends_men_then_each_class_comes_in_its_own_kit() -> void:
 
 
 func when_the_host_knows_you_better_then_its_men_at_arms_wear_more_armour() -> void:
-	var b := Warband.of("host", ["raider"])
+	var b := Warband.of(FactionDb.HOST, ["raider"])
 	var mail := {}
 	for stage in [1, 3]:
 		var n := 0
@@ -146,7 +146,7 @@ func when_the_host_knows_you_better_then_its_men_at_arms_wear_more_armour() -> v
 
 
 func when_the_host_does_not_know_you_then_its_levies_come_in_rags_and_never_in_mail() -> void:
-	var b := Warband.of("host", ["levy", "levy"])
+	var b := Warband.of(FactionDb.HOST, ["levy", "levy"])
 	var armour := {}
 	for stage in 5:
 		var worn := 0.0
@@ -169,13 +169,13 @@ func when_a_kind_is_asked_whether_it_fights_two_handed_then_its_usual_weapon_say
 
 
 func when_a_side_has_its_own_shields_and_line_then_faction_db_says() -> void:
-	expect_eq(FactionDb.shield_mark("order"), "cross")
-	expect_eq(FactionDb.shield_mark("host"), "fess")
-	expect_eq(FactionDb.shield_mark("bandits"), "")
-	expect_eq(FactionDb.shield_paint("bandits", Color.RED), Color.RED, "a gang's shields are its colour")
-	expect_false(FactionDb.shield_paint("order", Color.RED) == Color.RED, "the Order's are white")
-	expect_near(FactionDb.line_spacing("order", 1.5), 1.15, 0.001)
-	expect_near(FactionDb.line_spacing("host", 1.5), 1.5, 0.001)
+	expect_eq(FactionDb.shield_mark(FactionDb.THE_ORDER), "cross")
+	expect_eq(FactionDb.shield_mark(FactionDb.HOST), "fess")
+	expect_eq(FactionDb.shield_mark(FactionDb.BANDITS), "")
+	expect_eq(FactionDb.shield_paint(FactionDb.BANDITS, Color.RED), Color.RED, "a gang's shields are its colour")
+	expect_false(FactionDb.shield_paint(FactionDb.THE_ORDER, Color.RED) == Color.RED, "the Order's are white")
+	expect_near(FactionDb.line_spacing(FactionDb.THE_ORDER, 1.5), 1.15, 0.001)
+	expect_near(FactionDb.line_spacing(FactionDb.HOST, 1.5), 1.5, 0.001)
 
 
 func when_an_enemy_carries_a_heavier_weapon_then_he_swings_it_slower() -> void:

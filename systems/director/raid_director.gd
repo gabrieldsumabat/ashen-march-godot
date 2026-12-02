@@ -113,8 +113,8 @@ func step() -> void:
 	for b in bands:
 		if b.is_gone():
 			continue
-		if b.breaking and b.objective_kind() != "leave":
-			b.set_objective("leave")
+		if b.breaking and b.objective_kind() != LeaveObjective.KIND:
+			b.set_objective(LeaveObjective.KIND)
 		if not b.engaged:
 			b.objective.step(b, self)
 		if not b.bodily and b.has_dest and not b.engaged:
@@ -129,7 +129,7 @@ func _run_dusk() -> void:
 		return
 	_dusk_told = true
 	for b in bands:
-		b.aggression = mini(3, b.aggression + 1)
+		b.aggression = mini(Aggression.SAVAGE, b.aggression + 1)
 	say("The light is going. Whatever is out here with you is growing bolder.", "threat", "")
 
 
@@ -187,13 +187,13 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 		alarm.raise(at, b.faction)
 	if b.alive_count() == 0:
 		return
-	if was_elite and not b.has_elite() and b.aggression < 3:
+	if was_elite and not b.has_elite() and b.aggression < Aggression.SAVAGE:
 		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance) * b.morale):
 			b.breaking = true
 			b.engaged = false
 			say("%s lose heart and run." % b.called(), "good", b.faction)
 			return
-	b.aggression = maxi(b.aggression, 2)
+	b.aggression = maxi(b.aggression, Aggression.BOLD)
 
 
 ## A man of a party is dead: the chronicle records whose hand struck him down.

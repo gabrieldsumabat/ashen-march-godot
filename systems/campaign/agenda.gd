@@ -20,9 +20,9 @@ static func next_step(camp: Campaign) -> Dictionary:
 	for id: String in QuestDb.PATH:
 		var q := QuestDb.find(id)
 		var state := camp.quests.state(q, camp)
-		if state == "done":
+		if state == QuestState.DONE:
 			continue
-		if state != "locked":
+		if state != QuestState.LOCKED:
 			return {"quest": q, "state": state, "why": ""}
 		if waiting.is_empty():
 			waiting = {"quest": q, "state": state, "why": camp.quests.lock_reason(q, camp)}
@@ -33,7 +33,7 @@ static func next_step(camp: Campaign) -> Dictionary:
 static func ready_now(camp: Campaign) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for q in camp.quests.all_quests():
-		if camp.quests.state(q, camp) == "ready":
+		if camp.quests.state(q, camp) == QuestState.READY:
 			out.append({"kind": "claim", "id": str(q.id), "text": "Claim: %s" % q.name})
 	if camp.journey.why_not_build(camp) == "":
 		out.append({"kind": "cart", "id": str(camp.journey.cart_stage), "text": "Build the cart's %s" % _stage_name(camp)})
@@ -73,7 +73,7 @@ static func to_bring_back(camp: Campaign) -> Array[Dictionary]:
 	var items := {}
 	var errands: Array[Dictionary] = []
 	for q in camp.quests.all_quests():
-		if camp.quests.state(q, camp) != "active":
+		if camp.quests.state(q, camp) != QuestState.ACTIVE:
 			continue
 		for i in q.objectives.size():
 			var o: Dictionary = q.objectives[i]

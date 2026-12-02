@@ -36,7 +36,7 @@ func setup(dice: Dice = null) -> void:
 		abundance[map_id] = 1.0
 	gangs.setup(dice if dice else Dice.new(1))
 	for map_id in MapDb.ORDER:
-		if has_church(map_id) and strength(map_id, "order") > 0.0 and strength(map_id, "mamluks") > 0.0:
+		if has_church(map_id) and strength(map_id, FactionDb.THE_ORDER) > 0.0 and strength(map_id, FactionDb.MAMLUKS) > 0.0:
 			church.contest(map_id)
 
 
@@ -58,7 +58,7 @@ func presence_for_raid(map_id: String, day: int) -> Dictionary:
 	var out := {}
 	for f in FactionDb.ORDER:
 		var w := strength(map_id, f)
-		if f == "host" and w > 0.0:
+		if f == FactionDb.HOST and w > 0.0:
 			w += notice.power_bonus()   # it comes in strength where it knows you
 		out[f] = w
 	return out
@@ -80,7 +80,7 @@ func strongest_on(map_id: String, among: Array) -> String:
 func on_raid(result: RaidResult, containers_searched: int, dice: Dice = null) -> Array[String]:
 	var m: Dictionary = influence.get(result.map_id, {})
 	for k in result.kills:
-		if m.has(k.faction) and k.faction != "host":
+		if m.has(k.faction) and k.faction != FactionDb.HOST:
 			m[k.faction] = maxf(0.05, float(m[k.faction]) - KILL_DENT)
 	church.apply(result.map_id, result.chronicle)
 	var news: Array[String] = []
@@ -93,15 +93,15 @@ func on_raid(result: RaidResult, containers_searched: int, dice: Dice = null) ->
 ## What the raid told the Host about you (HostNotice): its men you killed, those who saw you and
 ## lived, a way out it held that you broke through, its hunters you got away from, and your fall.
 func _host_notice(result: RaidResult) -> Array[String]:
-	var kills := result.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "death" and e.faction == "host" and e.by == "player")
+	var kills := result.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "death" and e.faction == FactionDb.HOST and e.by == "player")
 	var witnesses := 0
 	for e: Dictionary in result.chronicle:
 		if e.kind == "witnesses":
 			witnesses += int(e.n)
 	var has := func(kind: String) -> bool: return result.chronicle.any(func(e: Dictionary) -> bool: return e.kind == kind)
-	var captain_fell := kills.any(func(e: Dictionary) -> bool: return e.rank == "captain")
+	var captain_fell := kills.any(func(e: Dictionary) -> bool: return e.rank == LeaderRank.CAPTAIN)
 	_host_blood = _host_blood or not kills.is_empty()
-	return notice.after_raid(kills, witnesses, has.call("broke_through"), result.outcome == "died", has.call("hunted"), captain_fell)
+	return notice.after_raid(kills, witnesses, has.call("broke_through"), result.outcome == RaidOutcome.DIED, has.call("hunted"), captain_fell)
 
 
 ## The world moves on overnight. Returns news for the camp's morning report.
@@ -119,8 +119,8 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 		abundance[map_id] = minf(MAX_ABUNDANCE, abundance_of(map_id) + REFILL)
 	var richest := _richest_map()
 	for map_id in MapDb.ORDER:
-		var b := strength(map_id, "bandits")
-		if map_id == richest and float(MapDb.get_map(map_id).presence.get("bandits", 0.0)) > 0.0:
+		var b := strength(map_id, FactionDb.BANDITS)
+		if map_id == richest and float(MapDb.get_map(map_id).presence.get(FactionDb.BANDITS, 0.0)) > 0.0:
 			influence[map_id].bandits = minf(1.0, b + BANDIT_PULL)
 	if richest != "" and day % 3 == 0:
 		_tell(news, ["Bandits are drifting toward %s: there is still plenty to pick over." % MapDb.get_map(richest).name], "roads")
@@ -128,11 +128,11 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 		var came: Array[String] = []
 		_church_sides_come(map_id, day, came)
 		_tell(news, came, "church")
-	if church.casket_with == "mamluks":
+	if church.casket_with == FactionDb.MAMLUKS:
 		for map_id in MapDb.ORDER:
-			influence[map_id].mamluks = maxf(0.0, strength(map_id, "mamluks") - ChurchWar.LEAVING)
+			influence[map_id].mamluks = maxf(0.0, strength(map_id, FactionDb.MAMLUKS) - ChurchWar.LEAVING)
 	for map_id in MapDb.ORDER:
-		if has_church(map_id) and strength(map_id, "order") > 0.0 and strength(map_id, "mamluks") > 0.0:
+		if has_church(map_id) and strength(map_id, FactionDb.THE_ORDER) > 0.0 and strength(map_id, FactionDb.MAMLUKS) > 0.0:
 			church.contest(map_id)
 		else:
 			church.end(map_id)
@@ -170,13 +170,13 @@ func _church_sides_come(map_id: String, day: int, news: Array[String]) -> void:
 		return
 	if day == from:
 		news.append("White surcoats on the north road. The Order of the White Hart has come to %s." % m.name)
-		if church.casket_with != "mamluks":
+		if church.casket_with != FactionDb.MAMLUKS:
 			news.append("Yellow banners a mile behind them: the Sultan's men, who have chased the Order across half the world.")
-	influence[map_id].order = maxf(strength(map_id, "order"), CHURCH_SIDE_COMES)
-	if church.casket_with != "mamluks":
-		if day > from and strength(map_id, "mamluks") <= 0.0:
+	influence[map_id].order = maxf(strength(map_id, FactionDb.THE_ORDER), CHURCH_SIDE_COMES)
+	if church.casket_with != FactionDb.MAMLUKS:
+		if day > from and strength(map_id, FactionDb.MAMLUKS) <= 0.0:
 			news.append("Yellow banners on the north road: the Sultan's men have run the Order of the White Hart to ground at %s." % m.name)
-		influence[map_id].mamluks = maxf(strength(map_id, "mamluks"), CHURCH_SIDE_COMES)
+		influence[map_id].mamluks = maxf(strength(map_id, FactionDb.MAMLUKS), CHURCH_SIDE_COMES)
 
 
 static func has_church(map_id: String) -> bool:

@@ -8,25 +8,25 @@ var kind := ""
 
 static func make(objective_kind: String) -> Objective:
 	match objective_kind:
-		"patrol":
+		PatrolObjective.KIND:
 			return PatrolObjective.new()
-		"guard":
+		GuardObjective.KIND:
 			return GuardObjective.new()
-		"loot":
+		LootObjective.KIND:
 			return LootObjective.new()
-		"hunt":
+		HuntObjective.KIND:
 			return HuntObjective.new()
-		"leave":
+		LeaveObjective.KIND:
 			return LeaveObjective.new()
-		"feud":
+		FeudObjective.KIND:
 			return FeudObjective.new()
-		"gate":
+		HoldGateObjective.KIND:
 			return HoldGateObjective.new()
-		"strip":
+		StripObjective.KIND:
 			return StripObjective.new()
-		"assault":
+		AssaultObjective.KIND:
 			return AssaultObjective.new()
-		"track":
+		TrackObjective.KIND:
 			return TrackObjective.new()
 	push_error("unknown objective " + objective_kind)
 	return PatrolObjective.new()

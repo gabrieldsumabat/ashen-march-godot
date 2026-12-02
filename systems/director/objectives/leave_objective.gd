@@ -2,9 +2,11 @@ class_name LeaveObjective
 extends Objective
 ## Makes for the nearest way out and leaves the map, taking whatever it carries.
 
+const KIND := "leave"
+
 
 func _init() -> void:
-	kind = "leave"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:

@@ -38,15 +38,15 @@ func step() -> void:
 
 ## One of the Order killed by you: the brothers at the church close ranks and fight on sight.
 func on_death(b: Warband, _index: int, by_player: bool, _at: Vector2) -> void:
-	if not by_player or b.faction != "order":
+	if not by_player or b.faction != FactionDb.THE_ORDER:
 		return
 	var told := false
 	for o in d.bands:
-		if o.faction == "order" and not o.is_gone() and o.aggression < 2:
-			o.aggression = 2
+		if o.faction == FactionDb.THE_ORDER and not o.is_gone() and o.aggression < Aggression.BOLD:
+			o.aggression = Aggression.BOLD
 			if not told:
 				told = true
-				d.say("A bell at the church: the brothers of the White Hart close ranks.", "threat", "order")
+				d.say("A bell at the church: the brothers of the White Hart close ranks.", "threat", FactionDb.THE_ORDER)
 
 
 ## A party of a church side takes a post by the church: a line (the Sultan's men harry), and they
@@ -61,7 +61,7 @@ func keep(b: Warband) -> bool:
 	var ground := MapDb.layout(d.raid.map_id)
 	if ground:
 		b.post = ground.nearest_walkable(b.post)   # never inside the church's walls
-	b.follow("hold_post", "harry" if b.faction == "mamluks" else "line", "guard")
+	b.follow("hold_post", "harry" if b.faction == FactionDb.MAMLUKS else "line", "guard")
 	b.morale = 0.0
 	return true
 
@@ -73,12 +73,12 @@ func _send_assault() -> void:
 	var way := d.quiet_way_in()
 	if b == null or way.is_empty():
 		return
-	b.follow("assault", "harry" if side == "mamluks" else "line", "assault")
-	b.aggression = maxi(b.aggression, 1)
+	b.follow("assault", "harry" if side == FactionDb.MAMLUKS else "line", "assault")
+	b.aggression = maxi(b.aggression, Aggression.WARY)
 	b.pos = way.pos
 	d.add(b)
 	d.new_bands.append(b)
-	if side == "mamluks":
+	if side == FactionDb.MAMLUKS:
 		d.say("Yellow banners near %s: the Sultan's men are coming for the church." % Wording.mid(way.name), "threat", side)
 	else:
 		d.say("White surcoats near %s: the Order of the White Hart is coming to take back its church." % Wording.mid(way.name), "threat", side)
@@ -94,7 +94,7 @@ func pos() -> Vector2:
 func defender(attacker: Warband) -> Warband:
 	var best: Warband = null
 	for b in d.bands:
-		if b.is_gone() or b.breaking or b.faction != Standing.rival(attacker.faction) or b.objective_kind() != "guard":
+		if b.is_gone() or b.breaking or b.faction != Standing.rival(attacker.faction) or b.objective_kind() != GuardObjective.KIND:
 			continue
 		if best == null or b.pos.distance_to(attacker.pos) < best.pos.distance_to(attacker.pos):
 			best = b
@@ -104,7 +104,7 @@ func defender(attacker: Warband) -> Warband:
 ## They came to an empty church: nothing to fight; they look it over and go, their errand there done.
 func empty(b: Warband) -> void:
 	decided = true
-	b.set_objective("leave")
+	b.set_objective(LeaveObjective.KIND)
 
 
 ## Whether two hostile parties that meet come to blows: a party going against the church fights only
@@ -113,7 +113,7 @@ func may_fall_out(a: Warband, b: Warband) -> bool:
 	for pair: Array in [[a, b], [b, a]]:
 		var x: Warband = pair[0]
 		var y: Warband = pair[1]
-		if x.objective_kind() == "assault" and y.faction != Standing.rival(x.faction):
+		if x.objective_kind() == AssaultObjective.KIND and y.faction != Standing.rival(x.faction):
 			return false
 	return true
 
@@ -138,7 +138,7 @@ func _settle(winner: Warband) -> void:
 			b.after_strip = ""
 		elif b.faction == winner.faction:
 			if not b.engaged:
-				b.set_objective("leave")
+				b.set_objective(LeaveObjective.KIND)
 		else:
 			b.breaking = true
 	d.say("%s have beaten %s at the church. Both sides are pulling back." % [Wording.sentence(FactionDb.called(winner.faction)), FactionDb.called(Standing.rival(winner.faction))], "info", "")

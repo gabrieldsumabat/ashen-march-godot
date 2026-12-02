@@ -18,7 +18,7 @@ func when_a_gang_grows_strong_then_a_trader_puts_a_price_on_its_boss() -> void:
 	expect_eq(c.quests.bounties.size(), 1)
 	var q: Dictionary = c.quests.bounties[0]
 	expect_eq(q.objectives[0].boss, g.who())
-	expect_eq(c.quests.state(q, c), "active")
+	expect_eq(c.quests.state(q, c), QuestState.ACTIVE)
 	expect(" ".join(lines).contains("price"), str(lines))
 	Bounties.update(c)
 	expect_eq(c.quests.bounties.size(), 1, "one bounty a gang")
@@ -30,10 +30,10 @@ func when_you_kill_whoever_leads_the_gang_then_the_bounty_is_ready() -> void:
 	Bounties.update(c)
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
-	r.outcome = "extracted"
-	r.kills = [{"unit": "raider", "faction": "bandits", "boss": g.who(), "gang": g.who()}]
+	r.outcome = RaidOutcome.EXTRACTED
+	r.kills = [{"unit": "raider", "faction": FactionDb.BANDITS, "boss": g.who(), "gang": g.who()}]
 	c.quests.apply_raid(r, c)
-	expect_eq(c.quests.state(c.quests.bounties[0], c), "ready")
+	expect_eq(c.quests.state(c.quests.bounties[0], c), QuestState.READY)
 
 
 func when_black_tom_leads_the_gang_with_a_price_on_it_then_killing_him_counts() -> void:
@@ -44,9 +44,9 @@ func when_black_tom_leads_the_gang_with_a_price_on_it_then_killing_him_counts() 
 	var q: Dictionary = c.quests.bounties.filter(func(b: Dictionary) -> bool: return b.objectives[0].boss == tom.who())[0]
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
-	r.kills = [{"unit": "raider", "faction": "bandits", "boss": "black_tom", "gang": tom.who()}]
+	r.kills = [{"unit": "raider", "faction": FactionDb.BANDITS, "boss": "black_tom", "gang": tom.who()}]
 	c.quests.apply_raid(r, c)
-	expect_eq(c.quests.state(q, c), "ready")
+	expect_eq(c.quests.state(q, c), QuestState.READY)
 
 
 func when_the_gang_is_gone_then_its_bounty_is_withdrawn() -> void:

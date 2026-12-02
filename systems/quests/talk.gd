@@ -25,12 +25,12 @@ static func _reason_to_speak(camp: Campaign) -> Array:
 	var healer := "anselm" if "anselm" in here else "maud"
 	for id: String in QuestDb.PATH:
 		var q := QuestDb.find(id)
-		if camp.quests.state(q, camp) == "ready":
+		if camp.quests.state(q, camp) == QuestState.READY:
 			return [q.by, "ready"]
 	for q in camp.quests.all_quests():
-		if camp.quests.state(q, camp) == "ready":
+		if camp.quests.state(q, camp) == QuestState.READY:
 			return [q.by, "ready"]
-	if camp.last_outcome == "died":
+	if camp.last_outcome == RaidOutcome.DIED:
 		return [healer, "fell"]
 	if camp.is_hurt():
 		return [healer, "hurt"]

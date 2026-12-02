@@ -26,9 +26,9 @@ func when_you_reach_the_last_level_then_you_go_no_further() -> void:
 func when_a_raid_ends_then_your_kills_and_coming_home_give_experience() -> void:
 	var p := Progress.new()
 	var r := RaidResult.new()
-	r.outcome = "extracted"
-	r.kills = [{"unit": "levy", "faction": "bandits", "boss": ""}, {"unit": "knight", "faction": "host", "boss": ""}]
-	r.chronicle = [{"kind": "death", "faction": "bandits", "rank": "lieutenant", "by": "player"}]
+	r.outcome = RaidOutcome.EXTRACTED
+	r.kills = [{"unit": "levy", "faction": FactionDb.BANDITS, "boss": ""}, {"unit": "knight", "faction": FactionDb.HOST, "boss": ""}]
+	r.chronicle = [{"kind": "death", "faction": FactionDb.BANDITS, "rank": LeaderRank.LIEUTENANT, "by": "player"}]
 	p.after_raid(r)
 	expect_eq(p.xp, 10 + 50 + 80 + Progress.HOME_XP)
 
@@ -36,8 +36,8 @@ func when_a_raid_ends_then_your_kills_and_coming_home_give_experience() -> void:
 func when_you_fall_then_you_keep_only_what_you_killed() -> void:
 	var p := Progress.new()
 	var r := RaidResult.new()
-	r.outcome = "died"
-	r.kills = [{"unit": "raider", "faction": "host", "boss": ""}]
+	r.outcome = RaidOutcome.DIED
+	r.kills = [{"unit": "raider", "faction": FactionDb.HOST, "boss": ""}]
 	p.after_raid(r)
 	expect_eq(p.xp, 30)
 

@@ -10,9 +10,9 @@ func when_a_party_has_one_elite_and_fodder_then_it_is_elite_led() -> void:
 
 func when_bandits_pick_a_strategy_then_it_comes_from_their_playbook() -> void:
 	var d := Dice.new(3)
-	var allowed := StrategyBook.options_for("bandits", ["thrall", "levy"]).map(func(o: Array) -> String: return o[0])
+	var allowed := StrategyBook.options_for(FactionDb.BANDITS, ["thrall", "levy"]).map(func(o: Array) -> String: return o[0])
 	for i in 50:
-		expect_has(allowed, StrategyBook.choose("bandits", ["thrall", "levy"], d))
+		expect_has(allowed, StrategyBook.choose(FactionDb.BANDITS, ["thrall", "levy"], d))
 
 
 func when_every_playbook_entry_is_checked_then_it_names_a_known_strategy() -> void:

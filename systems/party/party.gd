@@ -70,12 +70,12 @@ func leave(member_id: int) -> void:
 	if m.is_host:
 		for g in members:
 			if g.in_raid and g.outcome == "":
-				g.outcome = "left"
+				g.outcome = RaidOutcome.LEFT
 		members.clear()
 		raid_active = false
 		return
 	if raid_active and m.in_raid and m.outcome == "":
-		m.outcome = "left"
+		m.outcome = RaidOutcome.LEFT
 	members.erase(m)
 
 

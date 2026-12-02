@@ -20,7 +20,7 @@ static func update(camp: Campaign) -> Array[String]:
 	var log := camp.quests
 	for q in log.bounties.duplicate():
 		var g := gangs.by_who(str(q.objectives[0].boss))
-		if g == null and log.state(q, camp) == "active":
+		if g == null and log.state(q, camp) == QuestState.ACTIVE:
 			log.bounties.erase(q)
 			log.progress.erase(q.id)
 			lines.append("The price on %s is gone with them." % q.gang_name)

@@ -11,7 +11,7 @@ static func apply(c: Campaign, result: RaidResult) -> Array[String]:
 	var lines: Array[String] = []
 	c.in_raid = false
 	if RunMode.ends_run(c.mode, result):
-		c.fallen = {"day": c.day, "map": result.map_id, "by": result.killed_by, "how": "fell"}
+		c.fallen = {"day": c.day, "map": result.map_id, "by": result.killed_by, "how": RaidOutcome.FELL}
 	c.stats.raids += 1
 	c.last_outcome = result.outcome
 	c.stats.kills += result.kills.size()
@@ -20,16 +20,16 @@ static func apply(c: Campaign, result: RaidResult) -> Array[String]:
 			c.flags.bosses[k.boss] = true
 			if FactionDb.BOSSES.has(k.boss):
 				c.chronicle.add(c.day, "%s is dead. The hills are already saying who did it." % FactionDb.BOSSES[k.boss].name, "deeds", c)
-	if result.outcome == "died" and result.killed_by == "order":
+	if result.outcome == RaidOutcome.DIED and result.killed_by == FactionDb.THE_ORDER:
 		c.stats.died += 1
 		var ransom := ransomed(c)
 		lines.append("The Order of the White Hart took you for ransom. They kept the silver you carried and %d from the purse, and sent you home in your own kit." % ransom)
 		c.note("The White Hart sold me back to my own people.")
-	elif result.outcome == "died" and c.is_over():
+	elif result.outcome == RaidOutcome.DIED and c.is_over():
 		c.stats.died += 1
 		c.loadout.lose_all_but_pouch()
 		lines.append("You fell in the ruins, and nobody carried you back. Your march ends here.")
-	elif result.outcome == "died":
+	elif result.outcome == RaidOutcome.DIED:
 		c.stats.died += 1
 		c.loadout.lose_all_but_pouch()
 		lines.append("You fell. They carried you back, but everything you had on you is gone.")
@@ -74,7 +74,7 @@ static func _church_deeds(c: Campaign, result: RaidResult) -> Array[String]:
 			c.standing.lifted_under_guard(str(e.from))
 			lines.append("%s saw you take the casket. There is no making that good." % Wording.sentence(Standing.name_of(str(e.from))))
 			c.chronicle.add(c.day, "%s are telling everyone who took the casket from under their noses." % Wording.sentence(Standing.name_of(str(e.from))), "church", c)
-	if result.outcome == "died" and result.killed_by in Standing.SIDES:
+	if result.outcome == RaidOutcome.DIED and result.killed_by in Standing.SIDES:
 		c.standing.deed(result.killed_by, Standing.FELL)
 	return lines
 

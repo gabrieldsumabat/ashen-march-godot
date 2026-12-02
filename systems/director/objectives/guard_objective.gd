@@ -2,9 +2,11 @@ class_name GuardObjective
 extends Objective
 ## Holds its post and goes back to it after a fight.
 
+const KIND := "guard"
+
 
 func _init() -> void:
-	kind = "guard"
+	kind = KIND
 
 
 func step(band: Warband, _dir: RaidDirector) -> void:

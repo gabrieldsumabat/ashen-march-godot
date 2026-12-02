@@ -139,11 +139,11 @@ func when_a_raid_ends_then_its_dead_and_witnesses_feed_the_notice() -> void:
 	w.setup(Dice.new(1))
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
-	r.outcome = "extracted"
+	r.outcome = RaidOutcome.EXTRACTED
 	for i in 2:
-		r.chronicle.append({"kind": "death", "faction": "host", "who": "host", "unit": "marauder", "rank": "", "name": "", "by": "player"})
-	r.chronicle.append({"kind": "death", "faction": "host", "who": "host", "unit": "marauder", "rank": "", "name": "", "by": "gang:1"})
-	r.chronicle.append({"kind": "witnesses", "faction": "host", "n": 1})
+		r.chronicle.append({"kind": "death", "faction": FactionDb.HOST, "who": FactionDb.HOST, "unit": "marauder", "rank": "", "name": "", "by": "player"})
+	r.chronicle.append({"kind": "death", "faction": FactionDb.HOST, "who": FactionDb.HOST, "unit": "marauder", "rank": "", "name": "", "by": "gang:1"})
+	r.chronicle.append({"kind": "witnesses", "faction": FactionDb.HOST, "n": 1})
 	w.on_raid(r, 0)
 	expect_near(w.notice.level, 2.0 * HostNotice.KILL + HostNotice.WITNESS, 0.01, "only your kills count")
 	w.advance_day(2, Dice.new(2))
@@ -156,7 +156,7 @@ func when_a_raid_ends_then_its_dead_and_witnesses_feed_the_notice() -> void:
 
 func _raid(level: float) -> RaidDirector:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {"host": 1.0}, Dice.new(21))
+	var d := RaidDirector.new(raid, {FactionDb.HOST: 1.0}, Dice.new(21))
 	var n := HostNotice.new()
 	n.level = level
 	d.host.notice = n
@@ -172,61 +172,61 @@ func _run(d: RaidDirector, seconds: int) -> void:
 func when_it_watches_for_you_then_squads_hold_ways_out() -> void:
 	var d := _raid(55.0)
 	d.populate()
-	var gates := d.bands.filter(func(b: Warband) -> bool: return b.faction == "host" and b.gate != "")
+	var gates := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.HOST and b.gate != "")
 	expect(gates.size() >= d.host.notice.gates_held(), "%d held" % gates.size())
 	expect(gates.size() <= d.raid.map.exits.size() - 2, "never every way out")
 
 
 func when_a_horn_is_blown_then_parties_in_earshot_come_and_the_far_ones_wait_for_the_runner() -> void:
 	var d := _raid(20.0)
-	var a := d.make_band("host")
+	var a := d.make_band(FactionDb.HOST)
 	a.pos = Vector2(0, 0)
 	d.add(a)
-	var near := d.make_band("host")
-	near.set_objective("patrol")
+	var near := d.make_band(FactionDb.HOST)
+	near.set_objective(PatrolObjective.KIND)
 	near.pos = Vector2(40, 0)
 	d.add(near)
-	var far := d.make_band("host")
-	far.set_objective("patrol")
+	var far := d.make_band(FactionDb.HOST)
+	far.set_objective(PatrolObjective.KIND)
 	far.pos = Vector2(-100, -100)
 	d.add(far)
 	d.host.horn(a.id, Vector2(5, 5))
-	expect_eq(near.objective_kind(), "hunt")
-	expect_eq(far.objective_kind(), "patrol", "out of earshot")
+	expect_eq(near.objective_kind(), HuntObjective.KIND)
+	expect_eq(far.objective_kind(), PatrolObjective.KIND, "out of earshot")
 	_run(d, int(RaidHost.RUNNER_AFTER) + 2)
 	expect_eq(far.hunt_point, Vector2(5, 5), "the runner got through")
 
 
 func when_the_horn_blowers_party_is_all_dead_then_no_runner_gets_through() -> void:
 	var d := _raid(20.0)
-	var a := d.make_band("host")
+	var a := d.make_band(FactionDb.HOST)
 	d.add(a)
-	var far := d.make_band("host")
-	far.set_objective("patrol")
+	var far := d.make_band(FactionDb.HOST)
+	far.set_objective(PatrolObjective.KIND)
 	far.pos = Vector2(-100, -100)
 	d.add(far)
 	d.host.horn(a.id, Vector2(5, 5))
 	for i in a.units.size():
 		a.kill(i)
 	_run(d, int(RaidHost.RUNNER_AFTER) + 2)
-	expect_eq(far.objective_kind(), "patrol")
+	expect_eq(far.objective_kind(), PatrolObjective.KIND)
 
 
 func when_the_raid_ends_then_only_living_witnesses_are_counted() -> void:
 	var d := _raid(0.0)
-	var a := d.make_band("host")
+	var a := d.make_band(FactionDb.HOST)
 	d.add(a)
 	d.host.saw_you(a)
 	a.kill(0)
-	d.closing("", "extracted")
+	d.closing("", RaidOutcome.EXTRACTED)
 	var w := d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "witnesses")
 	expect_eq(int(w[0].n), a.units.size() - 1)
 
 
 func when_you_leave_by_a_way_out_it_holds_then_it_is_a_break_through() -> void:
 	var d := _raid(40.0)
-	d.raid.held_exits["mill_road"] = "host"
-	d.closing("mill_road", "extracted")
+	d.raid.held_exits["mill_road"] = FactionDb.HOST
+	d.closing("mill_road", RaidOutcome.EXTRACTED)
 	expect(d.chronicle.any(func(e: Dictionary) -> bool: return e.kind == "broke_through"))
 
 
@@ -236,7 +236,7 @@ func when_you_are_hunted_and_have_broken_through_then_a_hunting_party_comes_in_a
 	d.populate()
 	d.host.hunt_at = 1.0
 	_run(d, 3)
-	var hunters := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == "track")
+	var hunters := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == TrackObjective.KIND)
 	expect_eq(hunters.size(), 1)
 	expect(d.chronicle.any(func(e: Dictionary) -> bool: return e.kind == "hunted"))
 
@@ -265,6 +265,6 @@ func when_a_captain_comes_then_he_leads_his_party_by_name() -> void:
 	d.populate()
 	d.host.captain_at = 1.0
 	_run(d, 3)
-	var cap := d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == "captain")
+	var cap := d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.CAPTAIN)
 	expect_eq(cap.size(), 1)
 	expect_eq((cap[0] as Warband).title, HostNotice.FIRST_CAPTAIN)

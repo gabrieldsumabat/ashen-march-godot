@@ -126,7 +126,7 @@ func after_raid(kills: Array, witnesses: int, broke_through: bool, died: bool, h
 	var before := stage_index()
 	for k: Dictionary in kills:
 		var share := float(k.get("share", 1.0))   # a co-op party's kills weigh their share (PartyScale)
-		if str(k.get("rank", "")) == "captain":
+		if str(k.get("rank", "")) == LeaderRank.CAPTAIN:
 			level += KILL_CAPTAIN
 		elif FactionDb.is_elite(str(k.get("unit", ""))):
 			level += KILL_ELITE * share

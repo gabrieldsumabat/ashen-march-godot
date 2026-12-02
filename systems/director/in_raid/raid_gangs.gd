@@ -39,12 +39,12 @@ func after_moves() -> void:
 	if d.raid.elapsed < OffMapFights.AFTER:
 		return
 	for b in d.bands:
-		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in ["leave", "feud"] or b.in_hall:
+		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall:
 			continue
 		var rival := nearest_rival(b)
 		if rival == null:
 			continue
-		b.set_objective("feud")
+		b.set_objective(FeudObjective.KIND)
 		var key := "%d:%d" % [b.gang_id, rival.gang_id]
 		if not _feuds_told.has(key):
 			_feuds_told[key] = true
@@ -58,10 +58,10 @@ func on_death(b: Warband, index: int, _by_player: bool, at: Vector2) -> void:
 	if g == null:
 		return
 	var rank := b.rank_of(index)
-	if rank == "boss":
+	if rank == LeaderRank.BOSS:
 		gang_step[g.id] = "spent"
 		return
-	if rank == "lieutenant" or (b.leader_rank == "" and b.alive_count() == 0):
+	if rank == LeaderRank.LIEUTENANT or (b.leader_rank == "" and b.alive_count() == 0):
 		send_for_next(g, at)
 
 
@@ -84,7 +84,7 @@ func make_band() -> Warband:
 ## grudge against you.
 func make_gang_band(g: Gang) -> Warband:
 	var s := GangStyles.style(g.style)
-	var b := Warband.of("bandits", g.scout_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
+	var b := Warband.of(FactionDb.BANDITS, g.scout_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
 	if b.units.is_empty():
 		return null
 	_join(b, g)
@@ -97,7 +97,7 @@ func make_gang_band(g: Gang) -> Warband:
 	b.follow(b.strategy, StrategyBook.tactic_of(b.strategy), StrategyBook.objective_of(b.strategy))
 	b.want = str(d.dice.pick(s.wants))
 	if g.has_grudge("player"):
-		b.aggression = 3
+		b.aggression = Aggression.SAVAGE
 	return b
 
 
@@ -136,15 +136,15 @@ func send_for_next(g: Gang, at: Vector2) -> void:
 	for l in g.lieutenants:
 		if not _named.has(l):
 			_named[l] = true
-			gang_step[g.id] = "lieutenant"
-			_leaders_due.append({"gang": g.id, "rank": "lieutenant", "name": l, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
+			gang_step[g.id] = LeaderRank.LIEUTENANT
+			_leaders_due.append({"gang": g.id, "rank": LeaderRank.LIEUTENANT, "name": l, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
 			return
 	if g.holds_hall or _named.has(g.boss) or not d.can_build(Gang.BOSS_UNIT):
 		gang_step[g.id] = "spent"
 		return
 	_named[g.boss] = true
-	gang_step[g.id] = "boss"
-	_leaders_due.append({"gang": g.id, "rank": "boss", "name": g.boss, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
+	gang_step[g.id] = LeaderRank.BOSS
+	_leaders_due.append({"gang": g.id, "rank": LeaderRank.BOSS, "name": g.boss, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
 
 
 func _run_leaders() -> void:
@@ -166,32 +166,32 @@ func _run_leaders() -> void:
 		d.add(b)
 		d.new_bands.append(b)
 		var from := Wording.mid(str(way.name))
-		if due.rank == "boss":
-			d.say("%s has lost his lieutenants. He comes in himself from %s, with his best men." % [g.boss, from], "threat", "bandits")
+		if due.rank == LeaderRank.BOSS:
+			d.say("%s has lost his lieutenants. He comes in himself from %s, with his best men." % [g.boss, from], "threat", FactionDb.BANDITS)
 		else:
-			d.say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), due.name, from], "threat", "bandits")
+			d.say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), due.name, from], "threat", FactionDb.BANDITS)
 
 
 ## A gang's lieutenant or boss with his party, come to see to its losses: more men than its scouts,
 ## and better (Gang.party_units); the boss leads his best.
 func _leader_band(g: Gang, rank: String, name: String) -> Warband:
 	var units: Array = g.party_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u))
-	if rank == "boss":
+	if rank == LeaderRank.BOSS:
 		units.push_front(Gang.BOSS_UNIT)
 		units.append(str(GangStyles.style(g.style).elite))
 	if units.is_empty():
 		return null
-	var b := Warband.of("bandits", units)
+	var b := Warband.of(FactionDb.BANDITS, units)
 	_join(b, g)
 	b.title = name
 	b.leader_rank = rank
-	if rank == "boss":
+	if rank == LeaderRank.BOSS:
 		b.boss_id = g.who()
-	b.aggression = maxi(2, int(GangStyles.style(g.style).aggression))
+	b.aggression = maxi(Aggression.BOLD, int(GangStyles.style(g.style).aggression))
 	b.follow("manhunt", "line", "hunt")
 	b.want = str(d.dice.pick(GangStyles.style(g.style).wants))
 	if g.has_grudge("player"):
-		b.aggression = 3
+		b.aggression = Aggression.SAVAGE
 	return b
 
 
@@ -205,16 +205,16 @@ func _add_hall_band(at: Vector2) -> void:
 	if g.boss == Gangs.BLACK_TOM:
 		b = _boss_band("black_tom")
 	elif d.can_build(Gang.BOSS_UNIT):
-		b = Warband.of("bandits", [Gang.BOSS_UNIT] + g.party_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
+		b = Warband.of(FactionDb.BANDITS, [Gang.BOSS_UNIT] + g.party_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
 		b.boss_id = g.who()
 	if b == null:
 		return
 	_join(b, g)
 	b.title = g.boss
-	b.leader_rank = "boss"
+	b.leader_rank = LeaderRank.BOSS
 	b.in_hall = true
 	_named[g.boss] = true
-	b.aggression = 3
+	b.aggression = Aggression.SAVAGE
 	b.follow("hold_post", "line", "guard")
 	b.post = at
 	b.pos = at

@@ -5,11 +5,12 @@ extends Objective
 ## it, freshest first (RaidHost.trail: kept longer while you bleed). With nothing to go on it
 ## sweeps the village from one end to the other.
 
+const KIND := "track"
 const SCENT := 25.0            # metres off your trail a huntsman picks it up
 
 
 func _init() -> void:
-	kind = "track"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:

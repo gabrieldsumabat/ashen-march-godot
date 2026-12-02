@@ -8,7 +8,7 @@ extends RefCounted
 ##   friendly  20 to 59    they let you be, unless you strike one of them
 ##   sworn     60 and up   as friendly, and they come to your side in a fight
 
-const SIDES := ["order", "mamluks"]
+const SIDES := FactionDb.CHURCH_SIDES
 const START := -10
 const HOSTILE := -30
 const FRIENDLY := 20
@@ -23,16 +23,16 @@ const TURNED := -60            # the other side, when the casket goes to its riv
 ## What each standing means for you, in a few words (the camp says it).
 const SAYS := {"hostile": "their men set on you on sight", "wary": "they warn you off", "friendly": "they let you be", "sworn": "they will fight at your side"}
 
-var score := {"order": START, "mamluks": START}
-var errand_kills := {"order": 0, "mamluks": 0}   # toward each side's errand
+var score := {FactionDb.THE_ORDER: START, FactionDb.MAMLUKS: START}
+var errand_kills := {FactionDb.THE_ORDER: 0, FactionDb.MAMLUKS: 0}   # toward each side's errand
 
 
 static func rival(side: String) -> String:
-	return "mamluks" if side == "order" else "order"
+	return FactionDb.MAMLUKS if side == FactionDb.THE_ORDER else FactionDb.THE_ORDER
 
 
 static func name_of(side: String) -> String:
-	return "the Order" if side == "order" else "the Sultan's men"
+	return "the Order" if side == FactionDb.THE_ORDER else "the Sultan's men"
 
 
 func band(side: String) -> String:

@@ -21,17 +21,17 @@ func populate() -> void:
 		var b := roll_band()
 		if b == null:
 			continue
-		if b.objective_kind() == "guard" and b.post == Vector2.ZERO:
+		if b.objective_kind() == GuardObjective.KIND and b.post == Vector2.ZERO:
 			if free_posts.is_empty():
-				var strategy := "patrol_line" if b.faction != "bandits" else "scavenge"
+				var strategy := "patrol_line" if b.faction != FactionDb.BANDITS else "scavenge"
 				b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
 			else:
 				b.post = free_posts.pop_back()
-		if b.objective_kind() == "gate":
+		if b.objective_kind() == HoldGateObjective.KIND:
 			b.gate = d.free_gate(b)
 			if b.gate != "":
 				b.post = d.gate_post(b.gate)
-		b.pos = b.post if b.objective_kind() in ["guard", "gate"] and b.post != Vector2.ZERO else _spawn_point(b)
+		b.pos = b.post if b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND] and b.post != Vector2.ZERO else _spawn_point(b)
 		d.add(b)
 	for p in d.parts:
 		p.setup()
@@ -46,9 +46,9 @@ func roll_band(arriving := false) -> Warband:
 	var factions := []
 	var weights := []
 	for f in d.presence:
-		if arriving and f == "order":
+		if arriving and f == FactionDb.THE_ORDER:
 			continue
-		if f in FactionDb.CHURCH_SIDES and (d.church.holder != "" or f == "mamluks"):
+		if f in FactionDb.CHURCH_SIDES and (d.church.holder != "" or f == FactionDb.MAMLUKS):
 			continue   # they come to the church, and only there (RaidChurch)
 		if float(d.presence[f]) > 0.0 and not _templates(f).is_empty():
 			factions.append(f)
@@ -63,7 +63,7 @@ func roll_band(arriving := false) -> Warband:
 ## added). Bandits come from the gangs unless a template is asked for. A church side keeps the church
 ## (RaidChurch.keep) unless it comes against it (assault).
 func make_band(faction: String, template_id := "", assault := false) -> Warband:
-	if faction == "bandits" and template_id == "" and d.bandits.has_gangs():
+	if faction == FactionDb.BANDITS and template_id == "" and d.bandits.has_gangs():
 		return d.bandits.make_band()
 	var templates := _templates(faction)
 	if templates.is_empty():
@@ -79,7 +79,7 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 	b.aggression = int(FactionDb.FACTIONS[faction].aggression)
 	var strategy := StrategyBook.choose(faction, b.units, d.dice)
 	b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
-	if faction == "bandits":
+	if faction == FactionDb.BANDITS:
 		b.band_no = new_band_no()
 	b.want = _want_for(b)
 	if faction in FactionDb.CHURCH_SIDES and not assault and not d.church.keep(b):
@@ -113,7 +113,7 @@ func _templates(faction: String) -> Array:
 	for t in FactionDb.FACTIONS.get(faction, {}).get("templates", []):
 		if d.raid.tier < int(t.tiers[0]) or d.raid.tier > int(t.tiers[1]):
 			continue
-		if faction == "host" and not d.host.sends(t):
+		if faction == FactionDb.HOST and not d.host.sends(t):
 			continue
 		if t.units.all(func(u: String) -> bool: return d.can_build(u)):
 			out.append(t)

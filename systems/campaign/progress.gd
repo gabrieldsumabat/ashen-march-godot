@@ -9,7 +9,7 @@ extends RefCounted
 const MOST_LEVEL := 30
 const SKILL_MOST := 20
 const KILL_XP := {"levy": 10, "thrall": 15, "marauder": 15, "raider": 30, "halberdier": 30, "knight": 50}
-const LEADER_XP := {"lieutenant": 80, "boss": 150, "captain": 150}
+const LEADER_XP := {LeaderRank.LIEUTENANT: 80, LeaderRank.BOSS: 150, LeaderRank.CAPTAIN: 150}
 const HOME_XP := 60
 const QUEST_XP := 80
 const BUILT_XP := 120
@@ -186,7 +186,7 @@ func after_raid(result: RaidResult) -> Array[String]:
 	for e: Dictionary in result.chronicle:
 		if e.kind == "death" and e.get("by", "") == "player":
 			gained += int(LEADER_XP.get(str(e.get("rank", "")), 0))
-	if result.outcome == "extracted":
+	if result.outcome == RaidOutcome.EXTRACTED:
 		gained += HOME_XP + FREED_XP * result.freed.size()
 	for id in result.gains:
 		var up := add_skill(id, float(result.gains[id]))

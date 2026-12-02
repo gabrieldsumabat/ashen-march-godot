@@ -60,7 +60,7 @@ func when_the_larder_runs_dry_for_days_then_a_survivor_leaves() -> void:
 func when_you_die_in_a_raid_then_your_gear_is_gone_but_the_pouch_stays() -> void:
 	var c := _camp()
 	c.loadout.pouch.add(Item.make("silver_ring"))
-	c.apply_raid_result(_result("died"))
+	c.apply_raid_result(_result(RaidOutcome.DIED))
 	expect_eq(c.loadout.item_in("weapon"), null)
 	expect_eq(c.loadout.pouch.count("silver_ring"), 1)
 	expect_eq(c.stats.died, 1)
@@ -69,14 +69,14 @@ func when_you_die_in_a_raid_then_your_gear_is_gone_but_the_pouch_stays() -> void
 func when_you_extract_with_silver_then_it_is_banked() -> void:
 	var c := _camp()
 	c.loadout.add_carried(Item.found("coin", 40))
-	c.apply_raid_result(_result("extracted"))
+	c.apply_raid_result(_result(RaidOutcome.EXTRACTED))
 	expect_eq(c.coin, 190)
 	expect_eq(c.loadout.coin_carried(), 0)
 
 
 func when_you_leave_by_the_ferry_then_the_toll_is_paid_from_the_purse() -> void:
 	var c := _camp()
-	var r := _result("extracted")
+	var r := _result(RaidOutcome.EXTRACTED)
 	r.toll = 30
 	c.apply_raid_result(r)
 	expect_eq(c.coin, 120)
@@ -84,7 +84,7 @@ func when_you_leave_by_the_ferry_then_the_toll_is_paid_from_the_purse() -> void:
 
 func when_a_trader_is_brought_out_then_no_mouth_is_added_to_the_cellar() -> void:
 	var c := _camp()
-	var r := _result("extracted")
+	var r := _result(RaidOutcome.EXTRACTED)
 	r.freed = [{"id": "osric", "name": "Osric the smith"}]
 	var before := c.mouths()
 	c.apply_raid_result(r)
@@ -93,7 +93,7 @@ func when_a_trader_is_brought_out_then_no_mouth_is_added_to_the_cellar() -> void
 
 func when_osric_is_brought_out_then_he_is_marked_rescued_and_not_placed_again() -> void:
 	var c := _camp()
-	var r := _result("extracted")
+	var r := _result(RaidOutcome.EXTRACTED)
 	r.freed = [{"id": "osric", "name": "Osric the smith"}]
 	c.apply_raid_result(r)
 	expect(c.flags.rescued.has("osric"))
@@ -251,7 +251,7 @@ func when_every_edge_is_good_then_the_whetstone_is_not_spent() -> void:
 func when_you_leave_by_a_key_gate_then_you_come_home_without_the_key() -> void:
 	var c := _camp()
 	c.loadout.add_carried(Item.make("undercroft_key"))
-	var r := _result("extracted")
+	var r := _result(RaidOutcome.EXTRACTED)
 	r.exit_id = "undercroft_tunnel"
 	r.key_used = "undercroft_key"
 	c.apply_raid_result(r)
@@ -300,8 +300,8 @@ func when_the_order_kills_you_then_you_keep_your_kit_but_lose_your_silver_and_a_
 	c.coin = 300
 	c.loadout.add_carried(Item.found("coin", 40))
 	var sword := c.loadout.item_in("weapon")
-	var r := _result("died")
-	r.killed_by = "order"
+	var r := _result(RaidOutcome.DIED)
+	r.killed_by = FactionDb.THE_ORDER
 	var lines := c.apply_raid_result(r)
 	expect_eq(c.loadout.item_in("weapon"), sword, "your kit is left you")
 	expect_eq(c.loadout.coin_carried(), 0, "the silver you carried is theirs")
@@ -311,7 +311,7 @@ func when_the_order_kills_you_then_you_keep_your_kit_but_lose_your_silver_and_a_
 
 func when_anyone_else_kills_you_then_your_kit_is_lost_as_before() -> void:
 	var c := _camp()
-	var r := _result("died")
+	var r := _result(RaidOutcome.DIED)
 	r.killed_by = "gang:2"
 	c.apply_raid_result(r)
 	expect_eq(c.loadout.item_in("weapon"), null)

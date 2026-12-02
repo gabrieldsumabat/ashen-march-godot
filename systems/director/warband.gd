@@ -30,7 +30,7 @@ var pos := Vector2.ZERO
 var dest := Vector2.ZERO
 var has_dest := false
 var speed := WALK
-var aggression := 1
+var aggression := Aggression.WARY
 var engaged := false
 var breaking := false        # morale gone: making for the nearest way out
 var left := false            # walked off the map
@@ -129,7 +129,7 @@ func roles() -> Array[String]:
 ## A party's leader who stays behind its line: a named leader, or the Order's first man (a knight
 ## or a sergeant), whose brothers always fight as a line before him. -1 for none.
 func captain() -> int:
-	return 0 if (title != "" or faction == "order") and units.size() > 1 and not alive.is_empty() and alive[0] else -1
+	return 0 if (title != "" or faction == FactionDb.THE_ORDER) and units.size() > 1 and not alive.is_empty() and alive[0] else -1
 
 
 func engage_range() -> float:
@@ -139,9 +139,9 @@ func engage_range() -> float:
 ## How it meets you once it has seen you: 0 it fights; 1 it warns you off (wary); 2 it gives ground
 ## (timid). Given cause (provoked), or of a side that sets on you on sight (hostile_sides), it fights.
 func stance(provoked: bool, hostile_sides: Array) -> int:
-	if provoked or aggression >= 2 or faction in hostile_sides:
+	if provoked or aggression >= Aggression.BOLD or faction in hostile_sides:
 		return 0
-	return 1 if aggression == 1 else 2
+	return 1 if aggression == Aggression.WARY else 2
 
 
 ## How messages name the party: "Black Tom's men", its gang ("the Gallows Lot"), or its faction.

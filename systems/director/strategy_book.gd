@@ -148,15 +148,15 @@ static func says(tactic: String) -> String:
 
 ## How many of a party may swing at you at once.
 static func attackers(tactic: String, aggression: int) -> int:
-	return int(TACTICS[tactic].attackers) + (1 if aggression >= 3 else 0)
+	return int(TACTICS[tactic].attackers) + (1 if aggression >= Aggression.SAVAGE else 0)
 
 
 ## How near you may come, once a party has seen you, before it sets on you: a bold or savage party
 ## at once, a wary one only if you crowd it, a timid one never (it gives ground instead).
 static func engage_range(tactic: String, aggression: int) -> float:
 	match aggression:
-		0:
+		Aggression.TIMID:
 			return 0.0
-		1:
+		Aggression.WARY:
 			return float(TACTICS[tactic].crowd)
 	return INF

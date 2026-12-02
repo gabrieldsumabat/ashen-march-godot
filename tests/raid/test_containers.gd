@@ -51,8 +51,8 @@ func when_a_captive_is_freed_twice_then_only_the_first_counts() -> void:
 func when_a_member_dies_then_freed_captives_do_not_come_home() -> void:
 	var r := _raid()
 	r.free_captive("osric", 0)
-	expect(r.result_for(0, "died").freed.is_empty())
-	expect_eq(r.result_for(0, "extracted", "old_road").freed[0].id, "osric")
+	expect(r.result_for(0, RaidOutcome.DIED).freed.is_empty())
+	expect_eq(r.result_for(0, RaidOutcome.EXTRACTED, "old_road").freed[0].id, "osric")
 
 
 func when_a_zone_is_entered_again_then_it_is_recorded_once() -> void:

@@ -87,7 +87,7 @@ func apply_raid(result: RaidResult, camp: Campaign) -> Array[String]:
 			_count(camp, "kill_boss", {"boss": str(k.get("boss", "")), "gang": str(k.get("gang", ""))}, lines)
 	for z in result.visited:
 		_count(camp, "visit", {"map": result.map_id, "zone": z}, lines)
-	if result.outcome == "extracted":
+	if result.outcome == RaidOutcome.EXTRACTED:
 		_count(camp, "extract", {"map": result.map_id}, lines)
 		for f in result.freed:
 			_count(camp, "rescue", {"captive": f.id}, lines)
@@ -103,7 +103,7 @@ func count_at_camp(kind: String, camp: Campaign) -> void:
 func _count(camp: Campaign, kind: String, event: Dictionary, lines: Array[String]) -> void:
 	var goal := QuestGoal.of(kind)
 	for q in all_quests():
-		if state(q, camp) != "active":
+		if state(q, camp) != QuestState.ACTIVE:
 			continue
 		var counts := _counts(q)
 		for i in q.objectives.size():
@@ -131,7 +131,7 @@ func _counts(q: Dictionary) -> Array:
 func wanted(camp: Campaign) -> Dictionary:
 	var out := {}
 	for q in all_quests():
-		if state(q, camp) != "active":
+		if state(q, camp) != QuestState.ACTIVE:
 			continue
 		for o in q.objectives:
 			var item := QuestGoal.of(o.kind).wants(o)
@@ -144,7 +144,7 @@ func wanted(camp: Campaign) -> Dictionary:
 func captives_wanted(camp: Campaign) -> Dictionary:
 	var out := {}
 	for q in all_quests():
-		if state(q, camp) != "active":
+		if state(q, camp) != QuestState.ACTIVE:
 			continue
 		for o in q.objectives:
 			if o.kind == "rescue" and str(o.get("captive", "")) != "":
@@ -156,7 +156,7 @@ func captives_wanted(camp: Campaign) -> Dictionary:
 func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
 	var out: Array[String] = []
 	for q in all_quests():
-		if state(q, camp) != "active":
+		if state(q, camp) != QuestState.ACTIVE:
 			continue
 		for i in q.objectives.size():
 			var o: Dictionary = q.objectives[i]
@@ -169,7 +169,7 @@ func places_to_visit(camp: Campaign, map_id: String) -> Array[String]:
 ## ready.
 func claim(quest_id: String, camp: Campaign) -> bool:
 	var q := quest(quest_id)
-	if q.is_empty() or state(q, camp) != "ready":
+	if q.is_empty() or state(q, camp) != QuestState.READY:
 		return false
 	for o in q.objectives:
 		QuestGoal.of(o.kind).pay(o, camp)

@@ -21,13 +21,13 @@ func when_only_raid_events_count_then_those_kinds_are_counted() -> void:
 
 func when_a_kill_is_matched_then_faction_units_and_map_must_all_agree() -> void:
 	var g := QuestGoal.of("kill")
-	var o := {"kind": "kill", "faction": "bandits", "map": "dunmere", "n": 3}
-	expect(g.matches(o, {"unit": "levy", "faction": "bandits", "map": "dunmere"}))
-	expect_false(g.matches(o, {"unit": "levy", "faction": "host", "map": "dunmere"}), "wrong side")
-	expect_false(g.matches(o, {"unit": "levy", "faction": "bandits", "map": "abbey"}), "wrong map")
+	var o := {"kind": "kill", "faction": FactionDb.BANDITS, "map": "dunmere", "n": 3}
+	expect(g.matches(o, {"unit": "levy", "faction": FactionDb.BANDITS, "map": "dunmere"}))
+	expect_false(g.matches(o, {"unit": "levy", "faction": FactionDb.HOST, "map": "dunmere"}), "wrong side")
+	expect_false(g.matches(o, {"unit": "levy", "faction": FactionDb.BANDITS, "map": "abbey"}), "wrong map")
 	var elites := {"kind": "kill", "units": ["knight"], "n": 1}
-	expect(g.matches(elites, {"unit": "knight", "faction": "host", "map": "hold"}), "any map")
-	expect_false(g.matches(elites, {"unit": "levy", "faction": "host", "map": "hold"}))
+	expect(g.matches(elites, {"unit": "knight", "faction": FactionDb.HOST, "map": "hold"}), "any map")
+	expect_false(g.matches(elites, {"unit": "levy", "faction": FactionDb.HOST, "map": "hold"}))
 	expect(g.text(o).contains("Kill 3") and g.text(o).contains("Dunmere"), g.text(o))
 
 
@@ -82,7 +82,7 @@ func when_a_quest_is_claimed_then_hand_overs_and_ransoms_take_what_they_ask() ->
 	QuestGoal.of("hand").pay({"item": "iron_ingot", "n": 4}, c)
 	expect_eq(c.stash.count("iron_ingot"), before - 4)
 	expect_eq(QuestGoal.of("hand").wants({"item": "iron_ingot"}), "iron_ingot")
-	expect_eq(QuestGoal.of("kill").wants({"faction": "host"}), "", "a kill wants no item")
+	expect_eq(QuestGoal.of("kill").wants({"faction": FactionDb.HOST}), "", "a kill wants no item")
 
 
 func when_saved_quests_are_loaded_then_only_real_ids_are_kept_done() -> void:

@@ -1,10 +1,10 @@
 extends TestCase
 
 
-func _fell(map_id := "dunmere", by := "bandits") -> RaidResult:
+func _fell(map_id := "dunmere", by := FactionDb.BANDITS) -> RaidResult:
 	var r := RaidResult.new()
 	r.map_id = map_id
-	r.outcome = "died"
+	r.outcome = RaidOutcome.DIED
 	r.killed_by = by
 	return r
 
@@ -25,17 +25,17 @@ func when_a_softcore_campaign_falls_then_the_kit_is_lost_and_it_goes_on() -> voi
 func when_a_hardcore_campaign_falls_then_it_is_over() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	c.day = 9
-	var lines := c.apply_raid_result(_fell("dunmere", "host"))
+	var lines := c.apply_raid_result(_fell("dunmere", FactionDb.HOST))
 	expect(c.is_over())
 	expect_eq(c.fallen.day, 9)
 	expect_eq(c.fallen.map, "dunmere")
-	expect_eq(c.fallen.by, "host")
+	expect_eq(c.fallen.by, FactionDb.HOST)
 	expect(lines.any(func(l: String) -> bool: return l.contains("march ends")))
 
 
 func when_a_hardcore_campaign_is_taken_by_the_order_then_it_pays_and_goes_on() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
-	c.apply_raid_result(_fell("dunmere", "order"))
+	c.apply_raid_result(_fell("dunmere", FactionDb.THE_ORDER))
 	expect_false(c.is_over())
 
 
@@ -43,7 +43,7 @@ func when_a_hardcore_campaign_gets_out_then_it_goes_on() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
-	r.outcome = "extracted"
+	r.outcome = RaidOutcome.EXTRACTED
 	c.apply_raid_result(r)
 	expect_false(c.is_over())
 
@@ -54,7 +54,7 @@ func when_a_hardcore_game_was_closed_in_the_ruins_then_it_counts_as_a_fall() -> 
 	var back := Campaign.from_dict(c.to_dict())
 	expect(back.left_in_the_ruins())
 	expect(back.is_over())
-	expect_eq(back.fallen.how, "quit")
+	expect_eq(back.fallen.how, RaidOutcome.QUIT)
 	expect_false(back.in_raid)
 
 
@@ -72,7 +72,7 @@ func when_a_raid_ends_then_the_campaign_is_no_longer_in_the_ruins() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	c.going_up()
 	var r := RaidResult.new()
-	r.outcome = "extracted"
+	r.outcome = RaidOutcome.EXTRACTED
 	c.apply_raid_result(r)
 	expect_false(c.in_raid)
 	expect_false(c.left_in_the_ruins())
@@ -99,14 +99,14 @@ func when_a_save_from_before_the_modes_is_loaded_then_it_is_softcore() -> void:
 
 func when_a_softcore_save_claims_a_fall_then_it_is_not_over() -> void:
 	var d := Campaign.new_game(3).to_dict()
-	d.fallen = {"day": 4, "how": "fell"}
+	d.fallen = {"day": 4, "how": RaidOutcome.FELL}
 	expect_false(Campaign.from_dict(d).is_over())
 
 
 func when_a_run_has_ended_then_its_epitaph_says_where_when_and_to_whom() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	c.day = 9
-	c.apply_raid_result(_fell("dunmere", "host"))
+	c.apply_raid_result(_fell("dunmere", FactionDb.HOST))
 	var line := RunMode.epitaph(c)
 	expect(line.begins_with("Fell on day 9 in %s, to " % MapDb.get_map("dunmere").name), line)
 	expect(line.contains("1 raid,"), line)

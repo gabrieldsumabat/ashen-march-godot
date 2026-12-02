@@ -224,11 +224,11 @@ func result_for(member_id: int, outcome: String, exit_id := "") -> RaidResult:
 	r.map_id = map_id
 	r.outcome = outcome
 	r.exit_id = exit_id
-	r.toll = toll_for(exit_id) if outcome == "extracted" else 0
-	r.key_used = key_for(exit_id) if outcome == "extracted" else ""
+	r.toll = toll_for(exit_id) if outcome == RaidOutcome.EXTRACTED else 0
+	r.key_used = key_for(exit_id) if outcome == RaidOutcome.EXTRACTED else ""
 	r.kills = l.kills.duplicate(true)
 	r.visited = l.visited.duplicate()
-	r.freed = l.freed.duplicate(true) if outcome == "extracted" else []
+	r.freed = l.freed.duplicate(true) if outcome == RaidOutcome.EXTRACTED else []
 	r.searched = l.searched.size()
 	r.minutes = elapsed / 60.0
 	return r

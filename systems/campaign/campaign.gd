@@ -396,7 +396,7 @@ func left_in_the_ruins() -> bool:
 		return false
 	stats.raids += 1
 	stats.died += 1
-	fallen = {"day": day, "map": "", "by": "", "how": "quit"}
+	fallen = {"day": day, "map": "", "by": "", "how": RaidOutcome.QUIT}
 	return true
 
 

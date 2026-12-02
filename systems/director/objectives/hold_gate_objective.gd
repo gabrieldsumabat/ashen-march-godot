@@ -4,16 +4,18 @@ extends Objective
 ## and goes back to it after a fight. While it stands there the way out is told as held
 ## (RaidState.held_exits).
 
+const KIND := "gate"
+
 
 func _init() -> void:
-	kind = "gate"
+	kind = KIND
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
 	if band.gate == "":
 		band.gate = dir.free_gate(band)
 		if band.gate == "":
-			band.set_objective("patrol")
+			band.set_objective(PatrolObjective.KIND)
 			return
 		band.post = dir.gate_post(band.gate)
 	if band.pos.distance_to(band.post) > Warband.ARRIVE:

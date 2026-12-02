@@ -17,7 +17,7 @@ func when_the_log_says_something_then_it_starts_with_a_capital() -> void:
 
 func when_bandits_come_for_medicine_then_the_log_says_medicine_not_physic() -> void:
 	expect_eq(FactionDb.seeking("physic"), "medicine")
-	expect_eq(FactionDb.called("bandits"), "the Hill Bandits")
+	expect_eq(FactionDb.called(FactionDb.BANDITS), "the Hill Bandits")
 
 
 func when_a_chest_stands_in_a_named_place_then_the_log_says_where() -> void:

@@ -8,7 +8,7 @@ func _camp() -> Campaign:
 	return c
 
 
-func _result(outcome := "extracted") -> RaidResult:
+func _result(outcome := RaidOutcome.EXTRACTED) -> RaidResult:
 	var r := RaidResult.new()
 	r.map_id = "dunmere"
 	r.outcome = outcome
@@ -18,8 +18,8 @@ func _result(outcome := "extracted") -> RaidResult:
 
 func when_the_game_starts_then_quests_of_absent_traders_are_locked() -> void:
 	var c := _camp()
-	expect_eq(c.quests.state(QuestDb.find("o_forge"), c), "locked")
-	expect_eq(c.quests.state(QuestDb.find("m_teeth"), c), "active")
+	expect_eq(c.quests.state(QuestDb.find("o_forge"), c), QuestState.LOCKED)
+	expect_eq(c.quests.state(QuestDb.find("m_teeth"), c), QuestState.ACTIVE)
 
 
 func when_a_quest_follows_another_then_it_stays_locked_until_that_is_done() -> void:
@@ -27,13 +27,13 @@ func when_a_quest_follows_another_then_it_stays_locked_until_that_is_done() -> v
 	var q := QuestDb.find("m_black_tom")
 	expect(c.quests.lock_reason(q, c).contains("Teeth"))
 	c.quests.done["m_teeth"] = true
-	expect_eq(c.quests.state(q, c), "active")
+	expect_eq(c.quests.state(q, c), QuestState.ACTIVE)
 
 
 func when_bandits_are_killed_in_dunmere_then_teeth_counts_them() -> void:
 	var c := _camp()
 	var r := _result()
-	r.kills = [{"unit": "thrall", "faction": "bandits", "boss": ""}, {"unit": "levy", "faction": "host", "boss": ""}]
+	r.kills = [{"unit": "thrall", "faction": FactionDb.BANDITS, "boss": ""}, {"unit": "levy", "faction": FactionDb.HOST, "boss": ""}]
 	c.quests.apply_raid(r, c)
 	expect_eq(c.quests.objective_progress(QuestDb.find("m_teeth"), 0, c), Vector2i(1, 3))
 
@@ -41,8 +41,8 @@ func when_bandits_are_killed_in_dunmere_then_teeth_counts_them() -> void:
 # Kills count even if you die (as in the browser version); rescues only when you get out.
 func when_the_raider_dies_then_kills_still_count_but_rescues_do_not() -> void:
 	var c := _camp()
-	var r := _result("died")
-	r.kills = [{"unit": "thrall", "faction": "bandits", "boss": ""}]
+	var r := _result(RaidOutcome.DIED)
+	r.kills = [{"unit": "thrall", "faction": FactionDb.BANDITS, "boss": ""}]
 	r.freed = []
 	c.quests.apply_raid(r, c)
 	expect_eq(c.quests.objective_progress(QuestDb.find("m_teeth"), 0, c).x, 1)
@@ -62,16 +62,16 @@ func when_osric_is_freed_and_brought_out_then_the_smith_quest_is_ready() -> void
 	var r := _result()
 	r.freed = [{"id": "osric", "name": "Osric the smith"}]
 	c.quests.apply_raid(r, c)
-	expect_eq(c.quests.state(QuestDb.find("m_free_osric"), c), "ready")
+	expect_eq(c.quests.state(QuestDb.find("m_free_osric"), c), QuestState.READY)
 
 
 func when_a_locked_quest_sees_its_event_then_nothing_is_counted() -> void:
 	var c := _camp()
 	var r := _result()
-	r.kills = [{"unit": "raider", "faction": "bandits", "boss": "black_tom"}]
+	r.kills = [{"unit": "raider", "faction": FactionDb.BANDITS, "boss": "black_tom"}]
 	c.quests.apply_raid(r, c)
 	c.quests.done["m_teeth"] = true
-	expect_eq(c.quests.state(QuestDb.find("m_black_tom"), c), "active", "the kill came before the quest opened")
+	expect_eq(c.quests.state(QuestDb.find("m_black_tom"), c), QuestState.ACTIVE, "the kill came before the quest opened")
 
 
 func when_found_items_are_in_the_stash_then_a_found_only_hand_in_is_ready() -> void:
@@ -79,9 +79,9 @@ func when_found_items_are_in_the_stash_then_a_found_only_hand_in_is_ready() -> v
 	c.day = 3
 	c.stash.add(Item.make("tally", 6))
 	var q := QuestDb.find("y_tallies")
-	expect_eq(c.quests.state(q, c), "active", "bought tallies don't count")
+	expect_eq(c.quests.state(q, c), QuestState.ACTIVE, "bought tallies don't count")
 	c.stash.add(Item.found("tally", 6))
-	expect_eq(c.quests.state(q, c), "ready")
+	expect_eq(c.quests.state(q, c), QuestState.READY)
 
 
 func when_a_ready_quest_is_claimed_then_goods_go_and_rewards_come() -> void:
@@ -114,8 +114,8 @@ func when_the_ransom_is_paid_then_anselm_arrives() -> void:
 func when_black_tom_dies_then_his_quest_completes_and_brand_can_be_freed() -> void:
 	var c := _camp()
 	c.quests.done["m_teeth"] = true
-	var r := _result("died")
-	r.kills = [{"unit": "raider", "faction": "bandits", "boss": "black_tom"}]
+	var r := _result(RaidOutcome.DIED)
+	r.kills = [{"unit": "raider", "faction": FactionDb.BANDITS, "boss": "black_tom"}]
 	c.quests.apply_raid(r, c)
 	expect(c.quests.claim("m_black_tom", c))
 	expect(c.trade.is_unlocked("brand", c))

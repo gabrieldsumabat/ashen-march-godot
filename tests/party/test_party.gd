@@ -40,7 +40,7 @@ func when_a_guest_leaves_mid_raid_then_they_are_marked_left() -> void:
 	p.start_raid("dunmere", "south_ford")
 	var m := p.member(id)
 	p.leave(id)
-	expect_eq(m.outcome, "left")
+	expect_eq(m.outcome, RaidOutcome.LEFT)
 	expect_eq(p.size(), 1)
 
 
@@ -49,7 +49,7 @@ func when_the_host_quits_then_every_guest_still_up_is_left() -> void:
 	var guest := p.member(p.join("Wulf"))
 	p.start_raid("dunmere", "south_ford")
 	p.leave(p.host().id)
-	expect_eq(guest.outcome, "left")
+	expect_eq(guest.outcome, RaidOutcome.LEFT)
 	expect_eq(p.size(), 0)
 
 
@@ -58,18 +58,18 @@ func when_the_host_extracts_then_the_raid_goes_on_for_the_guests() -> void:
 	var p := Party.solo("Host")
 	var gid := p.join("Wulf")
 	p.start_raid("dunmere", "south_ford")
-	p.mark_out(p.host().id, "extracted")
+	p.mark_out(p.host().id, RaidOutcome.EXTRACTED)
 	expect_false(p.members_up().is_empty(), "the guest is still up")
-	p.mark_out(gid, "died")
+	p.mark_out(gid, RaidOutcome.DIED)
 	expect(p.members_up().is_empty(), "no one is left up")
 
 
 func when_marked_out_twice_then_the_first_outcome_stands() -> void:
 	var p := Party.solo("Host")
 	p.start_raid("dunmere", "south_ford")
-	p.mark_out(0, "extracted")
-	p.mark_out(0, "died")
-	expect_eq(p.host().outcome, "extracted")
+	p.mark_out(0, RaidOutcome.EXTRACTED)
+	p.mark_out(0, RaidOutcome.DIED)
+	expect_eq(p.host().outcome, RaidOutcome.EXTRACTED)
 
 
 func when_a_name_has_markup_then_it_is_stripped() -> void:
