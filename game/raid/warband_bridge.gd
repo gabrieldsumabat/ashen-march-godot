@@ -153,7 +153,38 @@ func _physics_process(dt: float) -> void:
 			_watch_for_disengage(b, list, dt)
 		else:
 			_walk(b, list)
+			if deal:
+				_tend_party(b, list)
 		_report(b, list)
+
+
+## Out of the fight, a party sees to its own (FieldKit): a man with nothing for his wound is handed
+## it by one who has; and if its knight or its boss is hurt and none of them has anything left that
+## would help him, it makes for the way out.
+func _tend_party(b: Warband, list: Array) -> void:
+	var men := members(b)
+	for r in men:
+		if r.body == null or not FieldKit.injured(r.body) or FieldKit.pick(r.meds, r.body) != null:
+			continue
+		for mate in men:
+			var given := FieldKit.lend(r.body, mate.meds) if mate != r else null
+			if given:
+				r.meds.append(given)
+				break
+	if b.objective_kind() == "leave":
+		return
+	var all_meds: Array[Item] = []
+	for r in men:
+		all_meds.append_array(r.meds)
+	for i in list.size():
+		var r: Raider = list[i]
+		if r == null or not is_instance_valid(r) or r.dead or r.body == null:
+			continue
+		var head := r.kind == "knight" or (i == 0 and b.leader_rank in ["boss", "captain"])
+		if head and FieldKit.must_leave(r.body, all_meds):
+			b.set_objective("leave")
+			director.say("%s are pulling out: %s is hurt, and they have nothing left to bind him with." % [b.called(), r.display_name], "info", b.faction)
+			return
 
 
 ## A party in a fight shares what it sees (Senses.party_knows): while any of them sees the man
@@ -503,7 +534,7 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 		var boss := b.boss_id if index == 0 else ""
 		raid.record_kill(member, unit, b.faction, boss, b.who() if index == 0 and b.leader_rank == "boss" else "")
 		kill_made.emit(member, {"unit": unit, "faction": b.faction, "boss": boss})
-	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
+	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {}, (who as Raider).meds if who is Raider else [])
 	_fallen.append({"at": who.global_position, "faction": b.faction, "t": raid.elapsed, "seen": {}})
 	# the rest of the party re-forms around who is left
 	if b.engaged:
@@ -515,11 +546,14 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 	killed.emit(b, index)
 
 
-## A fallen man's body: his pockets, a boss's purse and keepsakes, a last man's band's haul, and the
-## kit he wore (kit: what he was dressed in; rolled afresh if he never had a body).
-func _drop_body(b: Warband, index: int, at3: Vector3, kit := {}) -> void:
+## A fallen man's body: his pockets and the dressings he did not use (meds), a boss's purse and
+## keepsakes, a last man's band's haul, and the kit he wore (kit: what he was dressed in; rolled
+## afresh if he never had a body).
+func _drop_body(b: Warband, index: int, at3: Vector3, kit := {}, meds: Array = []) -> void:
 	var unit := b.units[index]
 	var items := LootRoller.roll(FactionDb.UNITS[unit].loot, raid.tier, _dice)
+	for m in meds:
+		items.append(m)   # the dressings he did not use (FieldKit)
 	if index == 0 and FactionDb.BOSSES.has(b.boss_id):
 		var boss: Dictionary = FactionDb.BOSSES[b.boss_id]
 		items.append_array(LootRoller.roll(boss.loot, raid.tier, _dice))
@@ -540,7 +574,7 @@ func _drop_offstage_dead(b: Warband, list: Array) -> void:
 	for i in list.size():
 		var r: Raider = list[i]
 		if r and not r.dead and not b.alive[i]:
-			_drop_body(b, i, r.global_position, r.kit)
+			_drop_body(b, i, r.global_position, r.kit, r.meds)
 			_remove(r)
 			list[i] = null
 

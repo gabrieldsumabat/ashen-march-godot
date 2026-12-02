@@ -225,6 +225,8 @@ var _rising := false
 
 # the director's orders: in a raid it moves a party until one of them notices you (engaged =
 # false); in the arena everyone starts engaged
+var meds: Array[Item] = []     # what he carries to dress his wounds (FieldKit); left on his body
+var _treating := {}            # {"item", "left"}: a wound he is dressing, out of a fight
 var friendly := false          # his side lets you be (Standing): he watches you but does not set on you unless struck
 var engaged := true
 var order_pos := Vector3.ZERO
@@ -338,6 +340,9 @@ func engage() -> void:
 	if engaged or dead:
 		return
 	engaged = true
+	_treating = {}   # whatever he was binding waits
+	if state == "treat":
+		_set_state("idle")
 	looking = false
 	lost_t = 0.0
 	if target and is_instance_valid(target) and target.is_inside_tree():
@@ -629,6 +634,8 @@ func _ready() -> void:
 	fighter_ready()
 	grow_body()
 	wounded.connect(_on_wounded)
+	if not puppet:
+		meds = FieldKit.roll(_dice)
 	_take_forged_moves()
 	_build_body(float(T.get("scale", 1.0)))
 	_arm(_weapon_model())
@@ -928,6 +935,7 @@ func resists_stagger(power: float) -> bool:
 
 
 func on_hurt(heavy: bool, zone: String) -> void:
+	_treating = {}   # struck while binding a wound: he leaves it
 	if friendly and last_attacker != null and last_attacker.is_player_side():
 		friendly = false   # struck: whatever his side thinks of you, he does not let that be
 	engage()
@@ -1143,6 +1151,8 @@ func _live(dt: float) -> void:
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
+	if FieldKit.may_dress(engaged) and state != "flee" and _dress_wounds(dt):
+		return
 	if not engaged and state != "flee":
 		_follow_order(dt)
 		return
@@ -1227,6 +1237,39 @@ func _live(dt: float) -> void:
 ## the blow he means will land (Spacing.commits).
 func _into_reach(fwd: Vector3) -> Vector3:
 	return fwd * SPEED * pace * (body.pace_mult() if body else 1.0)
+
+
+## Out of the fight, he sees to himself (FieldKit): stands, binds a bleed or salves a hurt for as
+## long as it takes (ItemUse.seconds), watching all the while. True while he is at it. Set on again,
+## or struck, he leaves it half done (engage, on_hurt).
+func _dress_wounds(dt: float) -> bool:
+	if body == null:
+		return false
+	if _treating.is_empty():
+		var it := FieldKit.pick(meds, body)
+		if it == null:
+			return false
+		_treating = {"item": it, "left": ItemUse.seconds(it)}
+		raise_guard(false)
+		_set_state("treat")
+		_play(idle_anim, 0.25)
+		loco_anim = idle_anim
+		Fx.sound(self, "cloth", global_position + Vector3.UP, -4.0)
+		say("Binds his wounds")
+	if layout:
+		_sense(dt)
+		if engaged:
+			return false
+	_idle_move(Vector3.ZERO, dt)
+	_treating.left = float(_treating.left) - dt
+	if float(_treating.left) <= 0.0:
+		var it: Item = _treating.item
+		if ItemUse.use(it, null, body).used_up:
+			meds.erase(it)
+		sync_health()
+		_treating = {}
+		_set_state("idle")
+	return true
 
 
 ## How fast his man is going from him, m/s (coming at him: less than nothing).
