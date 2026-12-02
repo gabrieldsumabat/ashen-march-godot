@@ -6,7 +6,7 @@ extends SceneTree
 ## hangs on a man standing straight, the man himself left out), turned a little to the light,
 ## and photographed square-on with nothing behind it, into
 ## assets/ui/items/<item id>.png at PX pixels to a cell of the grid. ItemPictures draws these
-## where one exists, and its old flat drawings for everything else.
+## where one exists, and an icon for everything else.
 ##   godot --path . -s tools/bake_item_pictures.gd          (needs a window: it renders)
 ## Run it again when a model or an item's size in the grid changes, then --import.
 

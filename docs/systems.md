@@ -335,15 +335,16 @@ raid decisions. This should overhaul the player tab UI too"). First pass:
   clean up the text"): everything without a forged model (armour, packs, food, medicine, materials,
   valuables, keys; the tabs' and the works' little pictures) is still drawn in code from the browser
   version's shapes, but every solid shape is now inked round, lit along its upper left edges, and a square
-  thing has its corners worn (`ItemPictures.Painter`, `CampPictures._box`). A trader's face is a round
+  thing has its corners worn (`CampPictures._box`; the items' own drawings went once every item had a
+  photograph or an icon, 2026-12-02). A trader's face is a round
   portrait in a frame of their colour (`TraderFace`), and stands beside their name on every line of the
   Market. Tab names are a size smaller so that none is cut off.
 - **Icons for the things with no model** (the user, asked whether to bring in a free set: "Yes, download"):
   88 items (armour, packs and belts, food, medicine, materials, tools, valuables, quest things, keys) are
   shown by an icon of the game-icons.net set (CC BY 3.0, credited in `assets/CREDITS.md`), drawn in the
   item's own colour over its shadow (`tools/make_item_icons.gd` holds which icon each item uses and writes
-  `assets/ui/icons/<id>.png`; `ItemPictures.icon`). The code-drawn pictures remain as the fallback for an
-  item with neither a photograph nor an icon, and for the tabs' and the works' pictures.
+  `assets/ui/icons/<id>.png`; `ItemPictures.icon`). Every item has a photograph or an icon (a test holds
+  it); the tabs' and the works' pictures are still drawn in code (`CampPictures`).
 - **The things you use and the quest's things have pictures of their own** (the user: "create custom icons
   for all of the quest and usable items ... We can leave the food and crafting material as icons to
   differentiate them"): the eight medicines, the whetstone, the four keys and the key ring, and the five
@@ -367,8 +368,7 @@ raid decisions. This should overhaul the player tab UI too"). First pass:
 - **Item pictures from the forged models** (the user: "shift away from the blocky style to match the new
   graphics direction"): every weapon and shield is shown as a photograph of its own forged model
   (`tools/bake_item_pictures.gd` writes `assets/ui/items/<id>.png`; `ItemPictures.photograph`), and so is every piece of armour for the head, body and legs, as it hangs on a man standing with his arms let down, the man left out ("all of the equipment to have their icon match how they look in game"). Run the tool
-  again when a model or an item's size in the grid changes. Still the old flat drawings: armour, packs and
-  belts, food, medicine, materials, valuables and keys, the empty-slot marks and the tabs' little pictures.
+  again when a model or an item's size in the grid changes. Everything else is an icon.
 - Not done yet: the pages themselves (Today, Market, Quests, Build, Chronicle, You) keep their old layout
   under the new look, and so do the main menu and settings.
 

@@ -37,7 +37,7 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 		var aspect := float(cells.x) / float(cells.y)
 		var s := Vector2(pic.size.y * aspect, pic.size.y) if pic.size.x / pic.size.y > aspect else Vector2(pic.size.x, pic.size.x / aspect)
 		pic = Rect2(pic.get_center() - s * 0.5, s)
-	ItemPictures.draw(ci, item.id, cells, pic, (item.rotated != turn) and not fit)
+	ItemPictures.draw(ci, item.id, pic, (item.rotated != turn) and not fit)
 	UiKit.rounded(ci, Rect2(r.position + Vector2(6, r.size.y - 5), Vector2(r.size.x - 12, 3)), tier, 1.5)
 	var font := ThemeDB.fallback_font
 	if item.count > 1:
