@@ -179,3 +179,23 @@ func when_both_silver_and_stuff_are_short_then_the_silver_is_named_first() -> vo
 	var c := Campaign.new_game(2)
 	c.coin = 0
 	expect_eq(c.can_afford({"silver": 5, "stuff": {"nails": 99}}), "Needs 5 silver")
+
+func when_a_new_game_begins_then_only_maud_is_met_and_the_intro_is_still_to_see() -> void:
+	var c := Campaign.new_game(1)
+	expect(c.has_met("maud"), "Maud is the one who took you in")
+	expect_false(c.has_seen_intro(), "the intro not yet shown")
+	c.see_intro()
+	expect(c.has_seen_intro(), "seen once, never again")
+
+
+func when_a_trader_is_here_and_unmet_then_they_are_next_to_introduce_themself_once() -> void:
+	var c := Campaign.new_game(1)
+	var next := c.next_to_meet()
+	if next == "":
+		for tid: String in TraderDb.ORDER:
+			expect(c.has_met(tid) or not c.trade.is_unlocked(tid, c), "%s is here, unmet, yet nobody comes forward" % tid)
+		return
+	expect(c.trade.is_unlocked(next, c), "%s is here" % next)
+	c.meet(next)
+	expect(c.has_met(next), "met once")
+	expect_ne(c.next_to_meet(), next, "and not introduced twice")

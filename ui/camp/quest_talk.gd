@@ -64,11 +64,9 @@ func claim_quest(quest_id: String) -> void:
 
 ## A trader here you have not met yet introduces themself, once.
 func introduce() -> void:
-	for tid in TraderDb.ORDER:
-		if camp.trade.is_unlocked(tid, camp) and not camp.flags.get("met", {}).has(tid):
-			if not camp.flags.has("met"):
-				camp.flags.met = {}
-			camp.flags.met[tid] = true
-			Game.save()
-			talk(tid, PeopleDb.person(tid).greet.first).finished.connect(introduce)
-			return
+	var tid := camp.next_to_meet()
+	if tid == "":
+		return
+	camp.meet(tid)
+	Game.save()
+	talk(tid, PeopleDb.person(tid).greet.first).finished.connect(introduce)

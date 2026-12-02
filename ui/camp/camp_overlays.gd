@@ -53,7 +53,7 @@ func show_intro() -> void:
 			"Go up into the ruins. Bring back food for the larder, timber and iron for a cart, and keep what physic you find to bind your own wounds. When there is enough to feed everyone on a long road, you can lead them south to safer lands.",
 			"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it."]:
 		v.add_child(UiKit.label(line, TextSize.BODY, Palette.TEXT, true))
-	screen.camp.flags.intro_seen = true
+	screen.camp.see_intro()
 	Game.save()
 	_close_button(v, "Begin")
 

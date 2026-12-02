@@ -89,6 +89,31 @@ func receive(item: Item) -> void:
 		overflow.append(item)
 
 
+## The trader here whom you have not met yet and who should introduce themself next; "" for none.
+func next_to_meet() -> String:
+	for tid: String in TraderDb.ORDER:
+		if trade.is_unlocked(tid, self) and not has_met(tid):
+			return tid
+	return ""
+
+
+func has_met(trader_id: String) -> bool:
+	return (flags.get("met", {}) as Dictionary).has(trader_id)
+
+
+func meet(trader_id: String) -> void:
+	if not flags.get("met") is Dictionary:
+		flags.met = {}
+	flags.met[trader_id] = true
+
+
+func has_seen_intro() -> bool:
+	return flags.get("intro_seen", false) == true
+
+
+func see_intro() -> void:
+	flags.intro_seen = true
+
 ## For testing the weapons: one of every weapon (but the cellar's rough hatchet) into the stash,
 ## once a campaign (Game's --all-weapons). Returns how many came.
 func give_every_weapon() -> int:

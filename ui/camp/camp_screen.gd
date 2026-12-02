@@ -76,7 +76,7 @@ func _ready() -> void:
 	if not Game.summary.is_empty():
 		overlays.show_summary(Game.summary)
 		Game.summary = {}
-	elif not camp.flags.get("intro_seen", false):
+	elif not camp.has_seen_intro():
 		if not Args.has("--no-intro"):
 			overlays.show_intro()
 	if Args.given("--talk"):

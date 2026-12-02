@@ -21,7 +21,7 @@ static func of_needs(need: Dictionary, have: Callable, tools: Array = [], given 
 		v.add_child(Tile.new(id, text, col, tip))
 	for t in tools:
 		var has := int(have.call(t)) > 0
-		v.add_child(Tile.new(t, "tool", Palette.COLD if has else Palette.BAD, "A tool: kept, not spent. " + ("You have one." if has else "You have none.")))
+		v.add_child(Tile.new(t, "tool", Palette.GOOD if has else Palette.BAD, "A tool: kept, not spent. " + ("You have one." if has else "You have none.")))
 	return v
 
 
