@@ -49,7 +49,7 @@ static func _trim(s: PackedFloat32Array) -> PackedFloat32Array:
 	return s.slice(maxi(0, first - pad), mini(s.size(), last + pad))
 
 
-static func _save(s: PackedFloat32Array, gain: float, path: String) -> void:
+static func _save(s: PackedFloat32Array, gain: float, path: String) -> Error:
 	var data := PackedByteArray()
 	data.resize(s.size() * 2)
 	var fade := mini(int(0.01 * RATE), s.size() / 2)
@@ -64,4 +64,4 @@ static func _save(s: PackedFloat32Array, gain: float, path: String) -> void:
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = RATE
 	w.data = data
-	w.save_to_wav(ProjectSettings.globalize_path(path))
+	return w.save_to_wav(ProjectSettings.globalize_path(path))
