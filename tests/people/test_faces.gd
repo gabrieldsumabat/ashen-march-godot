@@ -17,7 +17,7 @@ func when_each_trader_is_looked_up_then_they_have_a_body_of_their_own_and_forged
 			expect(piece == "" or FileAccess.file_exists("res://assets/people/%s.glb" % piece), "%s's %s" % [id, piece])
 		for slot: String in entry.wear:
 			expect_eq(str(WornDb.PIECES[entry.wear[slot]].slot), slot, id)
-		expect(MoveBook.MOVES.has(str(entry.idle)), "%s stands in %s" % [id, entry.idle])
+		expect(MoveKeys.MOVES.has(str(entry.idle)), "%s stands in %s" % [id, entry.idle])
 		expect(Faces.MOODS.has(str(entry.rest)), id)
 	expect_eq(bodies.size(), TRADER_IDS.size(), "no two traders share a body")
 

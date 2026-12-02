@@ -87,7 +87,7 @@ After forging a new world piece set `meshes/generate_lods=false` in its `.gltf.i
 
 ## Moves
 
-`MoveBook` (`game/people/moves/`) holds keyed poses; `PoseRig` solves them weapon first: a pose
+`MoveKeys` (`game/people/moves/`) holds the keyed poses and `MoveBook` reads them; `PoseRig` solves them weapon first: a pose
 says where the grip is and where the blade points, the hand goes on it the one way a fist holds
 it, the arm is solved back to the shoulder, and the wrist is held to what a wrist does.
 

@@ -20,7 +20,7 @@ const SPEED := 3.0
 const FALL_TIME := 0.83
 const LIE_TIME := 0.6
 const RISE_PACE := 1.3
-const RISE_TIME := MoveBook.RISE / RISE_PACE
+const RISE_TIME := MoveKeys.RISE / RISE_PACE
 
 # struck
 const BREAKS_BELOW := 0.2      # fodder this hurt may break and run...
@@ -647,7 +647,7 @@ func on_death(killer: Fighter) -> void:
 
 
 ## He falls where he stands and lies as he fell: on his back when the blow came from in front of
-## him, on his face when it came from behind (MoveBook.FALLS). A fall made beforehand, like every
+## him, on his face when it came from behind (MoveKeys.FALLS). A fall made beforehand, like every
 ## other move: a body left to physics flailed.
 func _fall(from: Vector3) -> void:
 	fell = true

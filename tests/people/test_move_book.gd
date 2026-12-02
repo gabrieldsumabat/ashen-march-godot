@@ -154,11 +154,11 @@ func when_a_spear_is_driven_hard_then_it_goes_further_than_a_quick_thrust() -> v
 func when_a_man_is_knocked_down_then_he_gets_up_from_his_back_into_his_own_stance() -> void:
 	for set_name: String in ["sword", "long", "pole", "spear"]:
 		var rise := set_name + "_rise"
-		expect_near(MoveBook.length(rise), MoveBook.RISE, 0.001)
+		expect_near(MoveBook.length(rise), MoveKeys.RISE, 0.001)
 		expect((MoveBook.controls_at(rise, 0.0).hips as Vector3).y < -0.8, "%s begins on the ground" % rise)
 		expect_eq(MoveBook.move_of(rise).ends, set_name)
 		var before := (MoveBook.controls_at(rise, 0.0).hips as Vector3).y
-		for f in range(1, int(MoveBook.RISE * MoveBook.FPS) + 1):
+		for f in range(1, int(MoveKeys.RISE * MoveBook.FPS) + 1):
 			var now := (MoveBook.controls_at(rise, f / MoveBook.FPS).hips as Vector3).y
 			expect(now > before - 0.01, "%s frame %d: he sinks again" % [rise, f])
 			before = now
