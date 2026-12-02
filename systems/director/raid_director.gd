@@ -207,14 +207,6 @@ func can_build(unit: String) -> bool:
 	return spawnable.is_empty() or unit in spawnable
 
 
-## The first man of a party who is not an elite, to fill it out for each extra player.
-func fodder_of(units: Array) -> String:
-	for u in units:
-		if not FactionDb.is_elite(u):
-			return u
-	return units[0]
-
-
 ## Every bandit band comes for one thing; parties of the same band share it.
 func _want_for(b: Warband) -> String:
 	var wants: Array = FactionDb.FACTIONS[b.faction].wants

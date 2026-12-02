@@ -26,9 +26,6 @@ const GOLD := Color("f0c95a")
 const COLD := Color("6f9cc4")
 
 const HEALTH := Color("a8302a")
-const BREATH := Color("cfb24a")
-const ENERGY := Color("b8834a")
-const WATER := Color("4a86b8")
 
 const FACTIONS := {
 	"host": Color("c0392b"),

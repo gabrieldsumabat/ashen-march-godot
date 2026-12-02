@@ -21,8 +21,8 @@ func when_the_rank_rises_then_he_reads_you_sooner_and_more_often() -> void:
 
 
 func when_a_man_is_rank_1_then_he_strikes_only_light_blows() -> void:
-	expect_false(CombatRank.strikes_heavy(1))
-	expect(CombatRank.strikes_heavy(2))
+	expect_eq(float(CombatRank.numbers(1).heavy), 0.0)
+	expect(float(CombatRank.numbers(2).heavy) > 0.0)
 
 
 func when_a_man_is_rank_2_then_his_heavies_can_be_blocked_and_from_3_some_cannot() -> void:

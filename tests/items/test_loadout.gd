@@ -34,15 +34,13 @@ func when_a_key_is_on_a_key_ring_then_it_still_counts_as_carried() -> void:
 	var ring := Item.make("keyring")
 	ring.contents.add(Item.make("reeve_key"))
 	l.add_carried(ring)
-	expect(l.has_key("reeve_key"))
 	expect_has(l.keys_carried(), "reeve_key")
 
 
-func when_wearing_mail_then_the_loadout_is_heavy_and_armoured() -> void:
+func when_wearing_mail_then_the_loadout_is_heavy() -> void:
 	var l := _kit()
 	l.equip(Item.make("mail_hauberk"), "body")
 	expect(l.wears_heavy())
-	expect_eq(l.armor_class(), "armored")
 
 
 func when_the_wearer_dies_then_only_the_pouch_is_kept() -> void:
@@ -86,8 +84,8 @@ func when_a_key_on_a_key_ring_is_used_then_it_is_gone_and_the_ring_stays() -> vo
 	ring.contents.add(Item.make("sacristy_key"))
 	l.add_carried(ring)
 	expect(l.use_key("reeve_key"))
-	expect_false(l.has_key("reeve_key"))
-	expect(l.has_key("sacristy_key"))
+	expect_lacks(l.keys_carried(), "reeve_key")
+	expect_has(l.keys_carried(), "sacristy_key")
 	expect_eq(l.count_carried("keyring"), 1)
 
 

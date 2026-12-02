@@ -32,15 +32,15 @@ func when_the_key_is_carried_then_the_tunnel_opens() -> void:
 
 func when_dusk_has_not_fallen_then_the_drovers_gate_is_shut() -> void:
 	var r := _raid()
-	expect_false(r.can_extract("drovers_gate", NOBODY))
+	expect_eq(r.exit_state("drovers_gate", NOBODY).state, "closed")
 	r.advance(r.dusk_at())
-	expect(r.can_extract("drovers_gate", NOBODY))
+	expect_ne(r.exit_state("drovers_gate", NOBODY).state, "closed")
 
 
 func when_wearing_heavy_armour_then_the_mill_race_is_closed() -> void:
 	var r := _raid()
-	expect(r.can_extract("mill_race", NOBODY))
-	expect_false(r.can_extract("mill_race", {"coin": 0, "keys": [], "heavy": true}))
+	expect_ne(r.exit_state("mill_race", NOBODY).state, "closed")
+	expect_eq(r.exit_state("mill_race", {"coin": 0, "keys": [], "heavy": true}).state, "closed")
 
 
 func when_extracting_by_the_ferry_then_the_toll_is_owed() -> void:

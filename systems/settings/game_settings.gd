@@ -115,13 +115,6 @@ static func label_of(action: String) -> String:
 	return action
 
 
-static func first_keys(action: String) -> Array:
-	for b in BINDINGS:
-		if b[0] == action:
-			return (b[2] as Array).duplicate()
-	return []
-
-
 static func bindable(action: String) -> bool:
 	return BINDINGS.any(func(b: Array) -> bool: return b[0] == action)
 

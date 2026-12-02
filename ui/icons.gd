@@ -3,9 +3,6 @@ extends RefCounted
 ## Small vector icons drawn with canvas primitives, so quests and prompts can lean on pictures
 ## rather than text (decided in the browser version). draw() works on any CanvasItem.
 
-const KINDS := ["skull", "crown", "hand", "eye", "door", "chain", "coin", "bowl", "sun", "wheel", "lock", "hourglass",
-	"star", "cross", "flask", "sword", "shield", "dot", "check", "flag", "pack", "moon"]
-
 
 static func draw(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color) -> void:
 	var w := maxf(1.5, s * 0.12)

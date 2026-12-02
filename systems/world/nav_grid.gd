@@ -90,10 +90,6 @@ func mark_tight(c: Vector2i) -> void:
 		tight[c.x + c.y * side] = 1
 
 
-func is_tight(c: Vector2i) -> bool:
-	return inside(c) and tight[c.x + c.y * side] == 1
-
-
 ## All the ground a man can walk to from a place: 1 for each cell he can come to, in a grid the
 ## shape of this one. easy: without going through any squeeze. It walks the whole map (about
 ## half a second for a village): for checking a map (MapRules), not for a man finding his way.

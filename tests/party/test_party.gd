@@ -59,9 +59,9 @@ func when_the_host_extracts_then_the_raid_goes_on_for_the_guests() -> void:
 	var gid := p.join("Wulf")
 	p.start_raid("dunmere", "south_ford")
 	p.mark_out(p.host().id, "extracted")
-	expect_false(p.everyone_out())
+	expect_false(p.members_up().is_empty(), "the guest is still up")
 	p.mark_out(gid, "died")
-	expect(p.everyone_out())
+	expect(p.members_up().is_empty(), "no one is left up")
 
 
 func when_marked_out_twice_then_the_first_outcome_stands() -> void:
@@ -70,13 +70,6 @@ func when_marked_out_twice_then_the_first_outcome_stands() -> void:
 	p.mark_out(0, "extracted")
 	p.mark_out(0, "died")
 	expect_eq(p.host().outcome, "extracted")
-
-
-func when_more_players_are_in_the_party_then_it_is_harder() -> void:
-	var p := Party.solo("Host")
-	expect_near(p.difficulty(), 1.0, 0.0001)
-	p.join("Wulf")
-	expect(p.difficulty() > 1.0)
 
 
 func when_a_name_has_markup_then_it_is_stripped() -> void:

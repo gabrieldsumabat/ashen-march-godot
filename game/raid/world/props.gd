@@ -5,13 +5,9 @@ extends RefCounted
 ## and tables a photographed model (PropPieces says which). The materials here are the old
 ## tile maps' own, for their walls, doors and shutters.
 
-const WOOD := 0x3c2c1c
-const STONE := 0x6a6862
-const IRON := 0x4b4f54
 const LAIN := "fm/ease_fall_back"   # how a dead man by the road lies: as one felled from in front
 
 static var _wood := {}
-static var _cloth := {}
 
 
 static func wood(hex: int) -> StandardMaterial3D:
@@ -24,27 +20,12 @@ static func wood(hex: int) -> StandardMaterial3D:
 	return _wood[hex]
 
 
-static func cloth(hex: int) -> StandardMaterial3D:
-	if not _cloth.has(hex):
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = WorldTex.poly("rough_linen_diff")
-		m.albedo_color = _scaled(hex, 1.6)
-		m.roughness = 1.0
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_cloth[hex] = m
-	return _cloth[hex]
-
-
 static func flat(hex: int) -> StandardMaterial3D:
 	return Mats.flat(Color.hex(hex << 8 | 0xff))
 
 
 static func iron() -> StandardMaterial3D:
 	return WorldTex.surface("iron")
-
-
-static func stone() -> ShaderMaterial:
-	return WorldTex.wall("well")
 
 
 ## A photographed model set down at xf, darkened from clean and new to years in the wet.

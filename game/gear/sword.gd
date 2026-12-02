@@ -13,23 +13,6 @@ const KINDS := ["sword", "axe", "spear", "halberd", "greatsword", "longsword", "
 var kind := "sword"
 
 
-static func crunchy(col: Color, size := 16, lo := 0.7, hi := 1.0) -> StandardMaterial3D:
-	var n := FastNoiseLite.new()
-	n.frequency = 0.4
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	for y in size:
-		for x in size:
-			var v: float = lerp(lo, hi, n.get_noise_2d(x, y) * 0.5 + 0.5)
-			img.set_pixel(x, y, Color(v, v, v))
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * 6.0
-	return m
-
-
 ## The part of each kind that strikes: [base, tip].
 const STRIKES := {
 	"sword": [Vector3(0, 0.12, 0), Vector3(0, BLADE_LEN + 0.1, 0)],

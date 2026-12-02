@@ -8,7 +8,6 @@ extends RefCounted
 ## built yet.
 
 const MAX_MEMBERS := 4
-const DIFFICULTY_PER_GUEST := 0.35
 
 var members: Array[PartyMember] = []
 var raid_active := false
@@ -107,20 +106,11 @@ func members_up() -> Array[PartyMember]:
 	return out
 
 
-func everyone_out() -> bool:
-	return members_up().is_empty()
-
-
 func end_raid() -> void:
 	raid_active = false
 	for m in members:
 		m.in_raid = false
 		m.dropped_in = false
-
-
-## How much harder a raid is for this many players (the director adds parties and fodder).
-func difficulty() -> float:
-	return 1.0 + DIFFICULTY_PER_GUEST * (members.size() - 1)
 
 
 func _add(member_name: String) -> PartyMember:

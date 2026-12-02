@@ -30,10 +30,6 @@ const BLOCK_RADIUS := {"well": 1.1, "cart": 0.95, "gallows": 0.9, "stall": 0.95,
 const FALLEN := ["courier"]
 
 
-static func kinds() -> Array:
-	return FORGED.keys() + MODELS.keys()
-
-
 ## The forged piece a prop of this kind is, by a roll of any size; "" if it is not forged.
 static func piece(kind: String, roll: int) -> String:
 	var choice: Array = FORGED.get(kind, [])

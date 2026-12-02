@@ -15,7 +15,6 @@ extends RefCounted
 ## Places are in the eye's frame: x to the right, y up, -z ahead, metres.
 
 const ONE_HAND := "one_hand"
-const TWO_HAND := "two_hand"
 const POLE := "pole"
 const SHIELD := "shield"
 

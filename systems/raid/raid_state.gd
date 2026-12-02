@@ -108,10 +108,6 @@ func _exit_by_rule(exit_id: String, carrier: Dictionary) -> Dictionary:
 	return {"state": "closed", "reason": "Unknown rule"}
 
 
-func can_extract(exit_id: String, carrier: Dictionary) -> bool:
-	return exit_state(exit_id, carrier).state != "closed"
-
-
 func toll_for(exit_id: String) -> int:
 	var e := MapDb.exit_def(map_id, exit_id)
 	return int(e.get("cost", 0)) if str(e.get("rule", "")) == "toll" else 0

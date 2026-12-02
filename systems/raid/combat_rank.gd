@@ -51,11 +51,6 @@ static func reads_charge(rank: int, held: float) -> bool:
 	return held >= float(numbers(rank).charge_read)
 
 
-## Whether he strikes heavy blows at all.
-static func strikes_heavy(rank: int) -> bool:
-	return float(numbers(rank).heavy) > 0.0
-
-
 ## Whether he parries, shoves and feints.
 static func is_cunning(rank: int) -> bool:
 	return bool(numbers(rank).shoves)

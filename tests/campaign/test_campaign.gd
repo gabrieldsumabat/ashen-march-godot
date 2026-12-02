@@ -255,7 +255,7 @@ func when_you_leave_by_a_key_gate_then_you_come_home_without_the_key() -> void:
 	r.exit_id = "undercroft_tunnel"
 	r.key_used = "undercroft_key"
 	c.apply_raid_result(r)
-	expect_false(c.loadout.has_key("undercroft_key"))
+	expect_false(c.loadout.keys_carried().has("undercroft_key"))
 
 
 func when_the_stash_holds_only_drink_then_nothing_would_go_in_the_larder() -> void:

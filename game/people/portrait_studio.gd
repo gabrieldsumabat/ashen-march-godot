@@ -62,13 +62,6 @@ static func portrait(trader_id: String) -> Portrait:
 	return p
 
 
-## Frees every face; the next ask makes them afresh.
-static func clear() -> void:
-	if is_instance_valid(_studio):
-		_studio.queue_free()
-	_studio = null
-
-
 static func _open_studio() -> PortraitStudio:
 	if is_instance_valid(_studio):
 		return _studio

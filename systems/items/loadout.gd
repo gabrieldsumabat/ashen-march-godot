@@ -130,10 +130,6 @@ func count_carried(item_id: String) -> int:
 	return n
 
 
-func has_key(key_id: String) -> bool:
-	return count_carried(key_id) > 0
-
-
 ## Takes one of a key from what you carry, a key ring included: a key opens its lock once and
 ## stays in it. False if you carry none.
 func use_key(key_id: String) -> bool:
@@ -159,11 +155,6 @@ func keys_carried() -> Array[String]:
 
 func coin_carried() -> int:
 	return count_carried("coin")
-
-
-func armor_class() -> String:
-	var body: Item = slots.body
-	return body.def().get("armor", "none") if body else "none"
 
 
 func wears_heavy() -> bool:

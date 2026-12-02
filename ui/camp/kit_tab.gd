@@ -4,7 +4,6 @@ extends HBoxContainer
 ## it, as in the browser version: always in view whichever tab is open on the right. Drag items
 ## between them, or onto a trader to sell; right-click for actions; double-click sends across.
 
-const SLOT := Vector2(84, 84)
 const KIT_CELL := 44
 const STASH_CELL := 46
 const KIT_WIDTH := 372.0

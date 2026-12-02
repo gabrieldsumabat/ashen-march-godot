@@ -221,13 +221,6 @@ class Painter:
 		if col.a >= SOLID:
 			inked(out)
 
-	func curve(a: Vector2, ctrl: Vector2, b: Vector2, col: Color, width: float) -> void:
-		var pts := PackedVector2Array()
-		for i in 13:
-			var t := i / 12.0
-			pts.append(at(a.x, a.y).lerp(at(ctrl.x, ctrl.y), t).lerp(at(ctrl.x, ctrl.y).lerp(at(b.x, b.y), t), t))
-		ci.draw_polyline(pts, col, width, true)
-
 	func shaft(top: float) -> void:
 		line(0.5, top, 0.5, 1.0 - e, WOOD, 4)
 

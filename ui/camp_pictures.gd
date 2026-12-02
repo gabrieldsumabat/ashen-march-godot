@@ -8,8 +8,6 @@ extends RefCounted
 ##          sealed letter), journey (a cart), works (a hammer and saw: Build), chronicle (a scroll
 ##          and a quill), you, raid (a ladder up to the light)
 
-const KINDS := ["kitchen", "door", "shelves", "garden", "bench", "today", "traders", "quests", "journey", "works", "chronicle", "you", "raid"]
-
 const WOOD := Color(0.42, 0.28, 0.16)
 const WOOD_LIGHT := Color(0.6, 0.42, 0.24)
 const WOOD_DARK := Color(0.26, 0.17, 0.1)

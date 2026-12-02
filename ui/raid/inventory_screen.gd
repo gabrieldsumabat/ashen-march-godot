@@ -131,15 +131,6 @@ func _column_you() -> Control:
 	return p
 
 
-func _at_risk() -> float:
-	var n := 0.0
-	for slot in Loadout.SLOTS:
-		var it := loadout.item_in(slot)
-		if it:
-			n += it.value()
-	return n
-
-
 func _column_carried() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var v := UiKit.vbox(8)

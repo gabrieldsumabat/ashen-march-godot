@@ -42,10 +42,6 @@ var data := {}             # everything else in the file: buildings, props, cont
 var _astar: AStarGrid2D
 
 
-static func exists(id: String) -> bool:
-	return FileAccess.file_exists(path_for(id))
-
-
 static func path_for(id: String) -> String:
 	return "res://data/maps/%s.json" % id
 

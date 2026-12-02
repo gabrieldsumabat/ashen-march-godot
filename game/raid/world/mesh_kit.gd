@@ -25,13 +25,6 @@ class Batch:
 	func add_box(size: Vector3, xf: Transform3D, material: Material, uv_metres := 1.0, c := Color.WHITE) -> void:
 		geo(material).box(xf, size, uv_metres, c)
 
-	## Centred on xf's origin, like a cylinder you would set down by its middle.
-	func add_cylinder(r_top: float, r_bottom: float, h: float, segs: int, xf: Transform3D, material: Material, c := Color.WHITE) -> void:
-		geo(material).cylinder(xf, r_top, r_bottom, h, segs, c)
-
-	func add_ball(r: float, xf: Transform3D, material: Material, c := Color.WHITE) -> void:
-		geo(material).ball(xf, r, c)
-
 	func finish(parent: Node3D) -> void:
 		for material in _geos:
 			var g: Geo = _geos[material]
@@ -91,44 +84,6 @@ class Geo:
 				var uv := Vector2((k[0] * 0.5 + 0.5) * w, (0.5 - k[1] * 0.5) * hh) / uv_metres
 				ids.append(vertex(xf * p, (xf.basis * n).normalized(), uv, c))
 			quad(ids[0], ids[3], ids[2], ids[1])
-
-	## A tapering tube from y=0 to y=h. uv_u repeats round it, uv_v up it. jitter and lift
-	## (one value per segment) push the bottom ring out and up: a fir skirt's ragged rim.
-	func tube(xf: Transform3D, r_bottom: float, r_top: float, h: float, segs: int, uv_u: float, uv_v: float, c_bottom: Color, c_top: Color, jitter := PackedFloat32Array(), lift := PackedFloat32Array()) -> void:
-		var base := verts.size()
-		var slope := (r_bottom - r_top) / maxf(h, 0.001)
-		for ring in 2:
-			var r := r_bottom if ring == 0 else r_top
-			for s in segs + 1:
-				var a := TAU * s / segs
-				var j := 1.0 if jitter.is_empty() or ring == 1 else jitter[s % segs]
-				var dy := 0.0 if lift.is_empty() or ring == 1 else lift[s % segs]
-				var p := Vector3(cos(a) * r * j, (0.0 if ring == 0 else h) + dy, sin(a) * r * j)
-				var n := Vector3(cos(a), slope, sin(a)).normalized()
-				vertex(xf * p, (xf.basis * n).normalized(), Vector2(float(s) / segs * uv_u, (1.0 - ring) * uv_v), c_bottom if ring == 0 else c_top)
-		for s in segs:
-			quad(base + s, base + s + 1, base + segs + 2 + s, base + segs + 1 + s)
-
-	func disc(xf: Transform3D, r: float, y: float, segs: int, up: bool, c: Color) -> void:
-		var n := Vector3.UP if up else Vector3.DOWN
-		var centre := vertex(xf * Vector3(0, y, 0), (xf.basis * n).normalized(), Vector2(0.5, 0.5), c)
-		var ring := []
-		for s in segs:
-			var a := TAU * s / segs
-			ring.append(vertex(xf * Vector3(cos(a) * r, y, sin(a) * r), (xf.basis * n).normalized(), Vector2(0.5 + cos(a) * 0.5, 0.5 + sin(a) * 0.5), c))
-		for s in segs:
-			if up:
-				tri(centre, ring[s], ring[(s + 1) % segs])
-			else:
-				tri(centre, ring[(s + 1) % segs], ring[s])
-
-	func cylinder(xf: Transform3D, r_top: float, r_bottom: float, h: float, segs: int, c: Color) -> void:
-		var base := xf * Transform3D(Basis(), Vector3(0, -h * 0.5, 0))
-		tube(base, r_bottom, r_top, h, segs, TAU * maxf(r_top, r_bottom), h, c, c)
-		if r_top > 0.0:
-			disc(base, r_top, h, segs, true, c)
-		if r_bottom > 0.0:
-			disc(base, r_bottom, 0.0, segs, false, c)
 
 	## A rough faceted ball, centred.
 	func ball(xf: Transform3D, r: float, c: Color) -> void:

@@ -101,10 +101,6 @@ const MAPS := {
 const ORDER := ["dunmere", "abbey", "hold"]
 
 
-static func has(map_id: String) -> bool:
-	return MAPS.has(map_id)
-
-
 ## The maps you can raid (built in 3D), in ORDER.
 static func built() -> Array[String]:
 	var out: Array[String] = []
