@@ -183,3 +183,11 @@ func when_a_quest_is_handed_in_then_its_quest_items_stop_turning_up() -> void:
 	c.quests.done["m_black_tom"] = true
 	expect(c.quests.spent_items().has("tom_seal"))
 	expect_false(c.quests.spent_items().has("reeve_key"), "only quest items: his key still drops")
+
+
+func when_a_quest_gains_an_objective_after_a_save_then_its_new_objective_starts_at_nothing() -> void:
+	var c := _camp()
+	c.quests.load_from({"progress": {"o_forge": [1]}})
+	var forge := c.quests.quest("o_forge")
+	expect_eq(c.quests.objective_progress(forge, 0, c).x, 1, "the counted visit kept")
+	expect_eq(c.quests.objective_progress(forge, 1, c).x, 0, "the objective the save never knew")

@@ -114,13 +114,16 @@ func _count(camp: Campaign, kind: String, event: Dictionary, lines: Array[String
 			lines.append("%s: %d of %d" % [q.name, counts[i], goal.need(o)])
 
 
+## A quest's counts, one an objective. A save from before the quest gained or lost an objective
+## is fitted to it, the new ones at nothing.
 func _counts(q: Dictionary) -> Array:
-	if not progress.has(q.id):
-		var zeros := []
-		zeros.resize(q.objectives.size())
-		zeros.fill(0)
-		progress[q.id] = zeros
-	return progress[q.id]
+	var counts: Array = progress.get(q.id, [])
+	var was := counts.size()
+	counts.resize(q.objectives.size())
+	for i in range(was, counts.size()):
+		counts[i] = 0
+	progress[q.id] = counts
+	return counts
 
 
 ## Items a quest that is active right now still wants: id -> true (starred in grids, and never
