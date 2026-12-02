@@ -69,6 +69,11 @@ const LEAN_WALK := 0.007
 const LEAN_FOLLOW := 0.001
 
 var you: Player
+var jolt_v := Vector3.ZERO       # the speed of the guard's jolt, which springs it home
+var block_roll := 0.0            # the head tipped by a blocked blow
+var lean_z := 0.0                # the head's lean into sideways movement
+var lean_in := 0.0               # metres the eye has gone forward with a thrust (Stroke.leant_in)
+var last_hand := Vector3.ZERO
 
 
 func _init(player: Player) -> void:
@@ -87,10 +92,10 @@ func on_blocked(heavy: bool) -> void:
 		strength *= BEHIND_BLOCK
 	# it lands like a hit: the head is thrown back, sight dims at the edges, the breath is knocked
 	# out of you (the shove and the stun come with it: on_stumble)
-	you.jolt_v += Vector3(side.x * GUARD_JOLT.x, GUARD_JOLT.y, GUARD_JOLT.z) * strength
+	jolt_v += Vector3(side.x * GUARD_JOLT.x, GUARD_JOLT.y, GUARD_JOLT.z) * strength
 	you.kick_rot += Vector2(GUARD_KICK.x, side.x * GUARD_KICK.y) * strength
 	you.shake = GUARD_SHAKE * strength
-	you.block_roll += -side.x * GUARD_ROLL * strength
+	block_roll += -side.x * GUARD_ROLL * strength
 	you.impact_flash = minf(1.0, GUARD_FLASH * strength)
 	var at := guard_contact()
 	if you.shield_on_arm:
@@ -107,7 +112,7 @@ func on_parried() -> void:
 	if you.shield_on_arm:
 		you.posing.shield_punch = 1.0
 	var side := blow_side()
-	you.jolt_v += Vector3(side.x * PARRY_JOLT.x, PARRY_JOLT.y, PARRY_JOLT.z)
+	jolt_v += Vector3(side.x * PARRY_JOLT.x, PARRY_JOLT.y, PARRY_JOLT.z)
 	you.kick_rot += Vector2(PARRY_KICK.x, side.x * PARRY_KICK.y)
 	you.shake = PARRY_SHAKE
 	var at := guard_contact()
@@ -121,7 +126,7 @@ func on_stumble(t: float, push: Vector3) -> void:
 	you.legs.walk_vel *= STUMBLE_LOSS
 	if t >= GuardRules.BROKEN_STAGGER:
 		you.reel = push * REEL_SHARE   # broken: you keep staggering back for a while, not just one shove
-	you.jolt_v += STUMBLE_JOLT * minf(t / STUMBLE_SCALE, STUMBLE_MAX)
+	jolt_v += STUMBLE_JOLT * minf(t / STUMBLE_SCALE, STUMBLE_MAX)
 	you.kick_rot += STUMBLE_KICK * minf(t / STUMBLE_SCALE, STUMBLE_MAX)
 
 
@@ -131,7 +136,7 @@ func on_guard_broken() -> void:
 	you.shake = maxf(you.shake, BROKEN_SHAKE)
 	you.impact_flash = 1.0
 	you.kick_rot += Vector2(BROKEN_KICK, randf_range(-BROKEN_KICK_SIDE, BROKEN_KICK_SIDE))
-	you.jolt_v += Vector3(randf_range(-BROKEN_JOLT.x, BROKEN_JOLT.x), BROKEN_JOLT.y, BROKEN_JOLT.z)
+	jolt_v += Vector3(randf_range(-BROKEN_JOLT.x, BROKEN_JOLT.x), BROKEN_JOLT.y, BROKEN_JOLT.z)
 	Fx.sound(you, "clang" if you.guard_rings() else "knock", guard_contact(), 2.0, 0.75)
 	Fx.sound(you, "thud", you.global_position + Vector3.UP * 1.2, 0.0)
 	you.voice("pain", -2.0)
@@ -180,9 +185,9 @@ func guard_contact() -> Vector3:
 ## The head goes with the blow a little: the camera leans along the cut.
 func lean_with_blow() -> void:
 	if you.phase == Player.Phase.STRIKE:
-		var dh := you.view.grip.position - you.last_hand
+		var dh := you.view.grip.position - last_hand
 		you.kick_rot += Vector2(dh.y * STRIKE_LEAN_UP, -dh.x * STRIKE_LEAN_SIDE)
-	you.last_hand = you.view.grip.position
+	last_hand = you.view.grip.position
 
 
 func kick_home(dt: float) -> void:
@@ -199,9 +204,9 @@ func camera_feel(dt: float) -> void:
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * you.shake * SHAKE_JITTER
 	you.cam.position = bob + jitter
 	# the guard's jolt: a stiff, damped spring back to where the hands were
-	you.jolt_v += (-JOLT_STIFF * you.jolt - JOLT_DAMP * you.jolt_v) * dt
-	you.jolt += you.jolt_v * dt
-	you.block_roll = lerpf(you.block_roll, 0.0, 1.0 - pow(ROLL_FADE, dt))
+	jolt_v += (-JOLT_STIFF * you.jolt - JOLT_DAMP * jolt_v) * dt
+	you.jolt += jolt_v * dt
+	block_roll = lerpf(block_roll, 0.0, 1.0 - pow(ROLL_FADE, dt))
 	you.reel = you.reel * pow(REEL_FADE, dt)
 	you.shove = you.shove * pow(SHOVE_FADE, dt)
 	you.impact_flash = maxf(0.0, you.impact_flash - dt * FLASH_FADE)
@@ -211,10 +216,10 @@ func camera_feel(dt: float) -> void:
 	# a dodge dips the head and leans into it
 	var dodging := you.legs.dodge_t > 0.0
 	you.cam.position.y -= DODGE_DIP * clampf(you.legs.dodge_t / PlayerMovement.DODGE_TIME, 0.0, 1.0)
-	you.lean_z = lerp(you.lean_z, -side_v * (LEAN_DODGE if dodging else LEAN_WALK), 1.0 - pow(LEAN_FOLLOW, dt))
-	you.cam.rotation.z = you.lean_z + you.block_roll
-	you.lean_in = lerpf(you.lean_in, _leaning_in(), 1.0 - pow(LEAN_RATE, dt))
-	you.cam.position.z -= you.lean_in
+	lean_z = lerp(lean_z, -side_v * (LEAN_DODGE if dodging else LEAN_WALK), 1.0 - pow(LEAN_FOLLOW, dt))
+	you.cam.rotation.z = lean_z + block_roll
+	lean_in = lerpf(lean_in, _leaning_in(), 1.0 - pow(LEAN_RATE, dt))
+	you.cam.position.z -= lean_in
 
 
 ## How far you lean into the blow in hand: with a thrust as it is driven home and held there, and

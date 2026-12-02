@@ -35,6 +35,10 @@ const STRIKE_SWOOSH_LIGHT := 1.25
 const STRIKE_SWOOSH_HEAVY := 0.9
 
 var you: Player
+var chain_i := -1                 # where he is in his chain of light blows, and of heavy ones
+var heavy_i := -1
+var chain_reset := 0.0            # seconds the chain goes on for, after a blow is spent
+var attack_held := false
 var released_early := false
 var wind_from := 0.0              # how far through the wind-up it was last set on a new course
 var buffer_t := 0.0
@@ -45,13 +49,19 @@ func _init(player: Player) -> void:
 	you = player
 
 
+## A new weapon in hand begins its chains again.
+func reset_chain() -> void:
+	chain_i = -1
+	heavy_i = -1
+
+
 func tick(dt: float) -> void:
 	buffer_t = max(0.0, buffer_t - dt)
-	you.chain_reset = max(0.0, you.chain_reset - dt)
+	chain_reset = max(0.0, chain_reset - dt)
 
 
 func press_attack() -> void:
-	you.attack_held = true
+	attack_held = true
 	if you.dead or you.busy or you.stagger_t > 0.0 or you.stumble_t > 0.0:
 		return
 	if you.guard_up:
@@ -62,7 +72,7 @@ func press_attack() -> void:
 
 
 func release_attack() -> void:
-	you.attack_held = false
+	attack_held = false
 	if you.phase == Player.Phase.WINDUP:
 		if not released_early:
 			var course := WindUp.let_go(you.phase_t, you.phase_len)
@@ -101,14 +111,14 @@ func start_light() -> bool:
 	if not BreathRules.can_swing(you.stamina, you.blows.breath_cost(false)):
 		you.say(OUT_OF_BREATH)   # no blow is begun that cannot be paid for whole
 		return false
-	if you.phase == Player.Phase.READY and you.chain_reset <= 0.0:
-		you.chain_i = -1
-		you.heavy_i = -1
+	if you.phase == Player.Phase.READY and chain_reset <= 0.0:
+		chain_i = -1
+		heavy_i = -1
 	var chain: Array = you.wdef.light
-	you.chain_i = (you.chain_i + 1) % chain.size()
+	chain_i = (chain_i + 1) % chain.size()
 	var speed := CHAIN_SPEED if can_chain() else 1.0  # follow-ups flow faster
-	you.blows.begin(chain[you.chain_i], false, speed)
-	released_early = not you.attack_held
+	you.blows.begin(chain[chain_i], false, speed)
+	released_early = not attack_held
 	wind_from = 0.0
 	enter(Player.Phase.WINDUP, you.swing.windup)
 	return true
@@ -250,8 +260,8 @@ func _winding_up(u: float) -> void:
 		return
 	if _may_grow_heavy():
 		var hchain: Array = you.wdef.heavy
-		you.heavy_i = (you.heavy_i + 1) % hchain.size()
-		you.blows.begin(hchain[you.heavy_i], true, 1.0)
+		heavy_i = (heavy_i + 1) % hchain.size()
+		you.blows.begin(hchain[heavy_i], true, 1.0)
 		enter(Player.Phase.CHARGE, CHARGE_DRAW_TIME)
 	else:
 		enter(Player.Phase.STRIKE, you.swing.strike)
@@ -260,14 +270,14 @@ func _winding_up(u: float) -> void:
 ## Whether the blow being wound up is still held, and so will be a heavy one if it is held to the
 ## top: only with the breath for a heavy; without it, it falls as the light it began as.
 func _may_grow_heavy() -> bool:
-	return you.phase == Player.Phase.WINDUP and you.attack_held and not released_early and BreathRules.can_swing(you.stamina, you.blows.breath_cost(true))
+	return you.phase == Player.Phase.WINDUP and attack_held and not released_early and BreathRules.can_swing(you.stamina, you.blows.breath_cost(true))
 
 
 ## The keys of the blow the weapon is being drawn for: the next heavy blow's while a wind-up is
 ## still held, otherwise those of the blow in hand (WindUp).
 func drawn_toward() -> Array:
 	var heavies: Array = you.wdef.heavy
-	var next := str(heavies[(you.heavy_i + 1) % heavies.size()].cut)
+	var next := str(heavies[(heavy_i + 1) % heavies.size()].cut)
 	return ViewMoves.cut(you.hold, WindUp.drawn_for(str(you.swing.kind), next, _may_grow_heavy()))
 
 
@@ -276,7 +286,7 @@ func _charging() -> void:
 	var tremble := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * CHARGE_TREMBLE * minf(you.phase_t, 1.0)
 	var drawn := you.posing.shifted(you.swing.keys[0], WindUp.HELD_BACK + tremble)
 	you.posing.apply(ViewMoves.between(you.pose_from, drawn, PlayerPose.ease_out(minf(you.phase_t / CHARGE_DRAW_TIME, 1.0))))
-	if not you.attack_held and you.phase_t >= CHARGE_LET_GO:
+	if not attack_held and you.phase_t >= CHARGE_LET_GO:
 		_release_heavy()
 
 
@@ -305,7 +315,7 @@ func _following_through(u: float) -> void:
 ## slowly; the weight drops a little on the way, not a straight line.
 func _recovering(u: float) -> void:
 	you.posing.apply(Stroke.brought_back(you.pose_from, you.posing.stance("ready"), u, you.weapon_weight()))
-	you.chain_reset = CHAIN_WINDOW
+	chain_reset = CHAIN_WINDOW
 	if buffer_t > 0.0:
 		buffer_t = 0.0
 		start_light()
@@ -321,7 +331,7 @@ func _pushing(u: float, dt: float) -> void:
 		_do_push_hit()
 	if u < 1.0:
 		return
-	if you.attack_held:
+	if attack_held:
 		you.blows.begin(you.wdef.push_attack, false, PUSH_STAB_SPEED)
 		enter(Player.Phase.STRIKE, you.swing.strike)
 	else:

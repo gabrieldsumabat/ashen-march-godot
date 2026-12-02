@@ -57,17 +57,17 @@ func _blows(you: Variant, id: String) -> void:
 	var heavies: Array = you.wdef.heavy
 	for which in lights.size():
 		you.phase = 0
-		you.chain_reset = 1.0
-		you.chain_i = which - 1
-		you.attack_held = false
+		you.swings.chain_reset = 1.0
+		you.swings.chain_i = which - 1
+		you.swings.attack_held = false
 		you._start_light()
 		await _blow(you, "%s light %d (%s)" % [id, which + 1, lights[which].cut], -1)
 	for which in heavies.size():
 		you.phase = 0
-		you.chain_reset = 1.0
-		you.heavy_i = which - 1
-		you.chain_i = which - 1
-		you.attack_held = true
+		you.swings.chain_reset = 1.0
+		you.swings.heavy_i = which - 1
+		you.swings.chain_i = which - 1
+		you.swings.attack_held = true
 		you._start_light()
 		await _blow(you, "%s heavy %d (%s)" % [id, which + 1, heavies[which].cut], HELD_FOR)
 
@@ -75,8 +75,8 @@ func _blows(you: Variant, id: String) -> void:
 ## The light chain on quick presses, each blow begun out of the last, once round and one more.
 func _chain(you: Variant, id: String) -> void:
 	you.phase = 0
-	you.chain_reset = 0.0
-	you.attack_held = false
+	you.swings.chain_reset = 0.0
+	you.swings.attack_held = false
 	for press in (you.wdef.light as Array).size() + 1:
 		you.press_attack()
 		for frame in TAP:
@@ -99,8 +99,8 @@ func _guard_and_push(you: Variant, id: String) -> void:
 ## A light blow let go, and the guard thrown up as soon as it is recovering.
 func _guard_out_of_a_blow(you: Variant, id: String) -> void:
 	you.phase = 0
-	you.chain_reset = 1.0
-	you.chain_i = -1
+	you.swings.chain_reset = 1.0
+	you.swings.chain_i = -1
 	you.press_attack()
 	for frame in TAP:
 		await physics_frame
@@ -116,7 +116,7 @@ func _guard_out_of_a_blow(you: Variant, id: String) -> void:
 
 
 func _rest(you: Variant, frames: int) -> void:
-	you.attack_held = false
+	you.swings.attack_held = false
 	for wait in frames:
 		await physics_frame
 
