@@ -18,7 +18,7 @@ func _init(s: CampScreen) -> void:
 		map_id = MapDb.open_maps(camp.journey.cart_stage)[0]
 		start_id = str(MapDb.get_map(map_id).starts[0].id)
 	add_theme_constant_override("separation", 10)
-	add_child(UiKit.label("Where to go", 19, Palette.EMBER))
+	add_child(UiKit.heading("Where to go", 19))
 	add_child(_places())
 	add_child(_map_card(map_id))
 	add_child(_go_column())
@@ -97,7 +97,7 @@ func _map_card(id: String) -> Control:
 func _go_column() -> Control:
 	var col := UiKit.vbox(8)
 	var m := MapDb.get_map(map_id)
-	col.add_child(UiKit.label("Come in by", 16, Palette.EMBER))
+	col.add_child(UiKit.heading("Come in by", 16))
 	var ways := HFlowContainer.new()
 	ways.add_theme_constant_override("h_separation", 6)
 	ways.add_theme_constant_override("v_separation", 6)
@@ -110,10 +110,13 @@ func _go_column() -> Control:
 		ways.add_child(b)
 	col.add_child(ways)
 	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", 12, Palette.TEXT_DIM, true))
-	var weapon := camp.loadout.item_in("weapon")
-	if weapon == null:
-		col.add_child(UiKit.label("You have no weapon: you'll take the cellar's rough old hatchet up with you. No trader will give a coin for it.", 13, Palette.WARN, true))
-	col.add_child(UiKit.label("At risk: %d silver of kit" % int(camp.loadout.total_value() - camp.loadout.pouch.total_value()), 13, Palette.WARN))
+	var ready := ReadyCheck.of(camp.loadout, Body.from_fractions(camp.wounds))
+	var checked := UiKit.panel(Palette.PANEL, Palette.BORDER, ReadyList.SEAL[ReadyCheck.worst(ready)])
+	var lines := UiKit.vbox(6)
+	lines.add_child(UiKit.title("What you go up with", 16))
+	lines.add_child(ReadyList.new(ready, 14))
+	checked.add_child(lines)
+	col.add_child(checked)
 	if camp.departed:
 		col.add_child(UiKit.label("You have already set out. Start a new game to play again.", 13, Palette.GOOD, true))
 	if Net.guesting():
@@ -121,7 +124,7 @@ func _go_column() -> Control:
 		return col
 	if Net.hosting():
 		col.add_child(UiKit.label("Your party goes up with you: %s." % (", ".join(Net.lobby.guest_names()) if not Net.lobby.guest_names().is_empty() else "nobody has joined yet"), 13, Palette.COLD, true))
-	var go := UiKit.button("Go up", Palette.EMBER, 20)
+	var go := UiKit.button({ReadyCheck.GOOD: "Go up", ReadyCheck.WARN: "Go up as you are", ReadyCheck.BAD: "Go up anyway"}[ReadyCheck.worst(ready)], ReadyList.SEAL[ReadyCheck.worst(ready)], 20)
 	go.custom_minimum_size.y = 56
 	go.disabled = camp.departed
 	go.pressed.connect(func() -> void:

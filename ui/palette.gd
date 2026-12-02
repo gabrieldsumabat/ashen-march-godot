@@ -8,10 +8,12 @@ extends RefCounted
 ##   blue    locked or cold: needs a key
 ## Factions and traders each have their own colour, used on cards, enemy sashes and messages.
 
-const BG := Color("15120f")
-const PANEL := Color("211c17")
-const PANEL_HI := Color("2d261f")
-const BORDER := Color("4a3f33")
+const BG := Color("14100c")
+const PANEL := Color("241c14")        # old oak
+const PANEL_HI := Color("33281b")     # tooled leather
+const BORDER := Color("6a5636")       # tarnished brass
+const GILT := Color("d2ad5c")         # the gold leaf of a heading and of a frame's inner rule
+const RUBRIC := Color("b5412f")       # the red a scribe writes what matters in
 const TEXT := Color("e8dcc6")
 const TEXT_DIM := Color("a39580")
 const TEXT_FAINT := Color("6b6258")

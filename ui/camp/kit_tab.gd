@@ -32,23 +32,8 @@ func _kit_column() -> Control:
 	var col := UiKit.vbox(10)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
-	col.add_child(_body_block())
-	col.add_child(UiKit.label("What you take up", 18, Palette.EMBER))
-	var slots := GridContainer.new()
-	slots.columns = 4
-	slots.add_theme_constant_override("h_separation", 8)
-	slots.add_theme_constant_override("v_separation", 8)
-	for s in Loadout.SLOTS:
-		var box := UiKit.vbox(2)
-		box.add_child(UiKit.label(s.capitalize(), 12, Palette.TEXT_DIM))
-		var sv := SlotView.new().setup(camp.loadout, s, SLOT)
-		sv.offer_for = screen.offer_text
-		sv.changed.connect(_changed)
-		sv.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
-		sv.item_activated.connect(_slot_to_stash)
-		box.add_child(sv)
-		slots.add_child(box)
-	col.add_child(slots)
+	col.add_child(UiKit.heading("What you take up", 18))
+	col.add_child(YouPanel.new(Body.from_fractions(camp.wounds), _slot, _mending()))
 	var belt := camp.loadout.item_in("belt")
 	var pack := camp.loadout.item_in("pack")
 	if belt:
@@ -67,13 +52,10 @@ func _kit_column() -> Control:
 		_changed())
 	col.add_child(unload)
 	col.add_child(_grid_block("Secure pouch: kept if you fall", camp.loadout.pouch, Palette.GOLD))
-	var kg := camp.loadout.total_weight()
-	var facts := "Carrying %.1f kg · pace %d%% · worth %d silver at risk" % [kg, roundi(Burden.pace(kg) * 100.0), int(camp.loadout.total_value() - camp.loadout.pouch.total_value())]
-	col.add_child(UiKit.label(facts, 13, Palette.WARN if Burden.burdened(kg) else Palette.TEXT_DIM))
+	col.add_child(UiKit.heading("Before you go up", 18))
+	col.add_child(ReadyList.new(ReadyCheck.of(camp.loadout, Body.from_fractions(camp.wounds))))
 	if camp.loadout.wears_heavy():
 		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", 13, Palette.WARN))
-	if camp.loadout.item_in("weapon") == null:
-		col.add_child(UiKit.label("You have no weapon.", 14, Palette.BAD))
 	keep_scroll(scroll, scrolled, "kit")
 	return scroll
 
@@ -89,18 +71,25 @@ static func keep_scroll(scroll: ScrollContainer, memo: Dictionary, key: String) 
 
 ## Your wounds from the last raid, healing: a third each night you eat; Brother Anselm mends
 ## them all for silver.
-func _body_block() -> Control:
+## One of your slots, for the outline of yourself (YouPanel): it takes what fits it from the
+## stash, offers what a trader would give, and sends what is in it back to the stash.
+func _slot(slot: String, px: Vector2) -> Control:
+	var view := SlotView.new().setup(camp.loadout, slot, px)
+	view.offer_for = screen.offer_text
+	view.changed.connect(_changed)
+	view.item_context.connect(func(it: Item, v: SlotView) -> void: screen.item_menu(it, v))
+	view.item_activated.connect(_slot_to_stash)
+	return view
+
+
+## What stands under your health: how you are mending, and having your wounds tended.
+func _mending() -> Control:
 	var v := UiKit.vbox(4)
-	var top := UiKit.hbox(10)
-	top.add_child(UiKit.label("Your body", 18, Palette.EMBER))
 	if camp.is_hurt():
-		top.add_child(UiKit.label("Hurt: a third mends each night you eat", 13, Palette.WARN))
-	else:
-		top.add_child(UiKit.label("Whole", 13, Palette.GOOD))
-	v.add_child(top)
-	v.add_child(BodyPanel.new(Body.from_fractions(camp.wounds)))
-	if camp.is_hurt():
+		v.add_child(UiKit.label("Hurt: a third mends each night you eat", 13, Palette.WARN))
 		v.add_child(_tend_button())
+	else:
+		v.add_child(UiKit.label("Whole", 13, Palette.GOOD))
 	return v
 
 
@@ -121,7 +110,7 @@ func _tend_button() -> Control:
 func _stash_column() -> Control:
 	var col := UiKit.vbox(8)
 	var head := UiKit.hbox(8)
-	head.add_child(UiKit.label("Stash", 18, Palette.EMBER))
+	head.add_child(UiKit.title("Stash", 18))
 	head.add_child(UiKit.spacer())
 	var adds := camp.stash_portions()
 	var food := UiKit.button("All food to the larder (+%d)" % roundi(adds) if adds > 0.0 else "No food for the larder", Palette.GOOD if adds > 0.0 else Palette.BORDER, 13)

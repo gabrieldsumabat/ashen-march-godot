@@ -67,9 +67,8 @@ static func part_colour(body: Body, part: String) -> Color:
 ## in ink, as a page is.
 static func draw_leaf(ci: CanvasItem, pos: Vector2, scale: float) -> void:
 	var leaf := Rect2(pos - Vector2.ONE * MARGIN * scale, (SIZE + Vector2.ONE * MARGIN * 2.0) * scale)
-	ci.draw_rect(leaf, VELLUM)
-	ci.draw_rect(leaf, INK, false, 2.0)
-	ci.draw_rect(leaf.grow(-4.0 * scale), VELLUM_EDGE, false, 1.0)
+	UiKit.rounded(ci, leaf, VELLUM, 7.0 * scale, INK, 2.0)
+	UiKit.rounded(ci, leaf.grow(-4.0 * scale), Color.TRANSPARENT, 4.0 * scale, VELLUM_EDGE, 1.0)
 
 
 ## Draws the figure at pos, scaled. pulse: a 0..1 beat for the heavy-bleed outline.
@@ -97,6 +96,18 @@ static func draw_figure(ci: CanvasItem, body: Body, pos: Vector2, scale: float, 
 	for line: Array in PEN_BOTH:
 		_pen(ci, line, pos, scale, false)
 		_pen(ci, line, pos, scale, true)
+
+
+## The figure's bare outline, every part in one wash and one line: what the slots of what you
+## wear stand on (YouPanel).
+static func draw_outline(ci: CanvasItem, pos: Vector2, scale: float, wash: Color, line: Color) -> void:
+	for part in Body.PARTS:
+		var edge := _outline(part)
+		for i in edge.size():
+			edge[i] = pos + edge[i] * scale
+		ci.draw_colored_polygon(edge, wash)
+		edge.append(edge[0])
+		ci.draw_polyline(edge, line, 1.5, true)
 
 
 ## One of the pen's lines, or its mirror on the figure's right.

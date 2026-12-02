@@ -40,7 +40,7 @@ func _ready() -> void:
 	var v := UiKit.vbox(12)
 	margin.add_child(v)
 	var head := UiKit.hbox(12)
-	_title = UiKit.label("", 22, Palette.EMBER)
+	_title = UiKit.label("", 22, Palette.GILT)
 	head.add_child(_title)
 	head.add_child(UiKit.spacer())
 	head.add_child(UiKit.label("Drag to move · R turns what you drag, or takes all · Double-click: send across · Right-click: eat, drink, use or move · Tab / Esc: close", 13, Palette.TEXT_FAINT))
@@ -120,11 +120,14 @@ func _column_you() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var v := UiKit.vbox(10)
 	p.add_child(v)
-	v.add_child(_section("You", Palette.EMBER))
-	v.add_child(BodyPanel.new(body))
-	v.add_child(_section("Equipment"))
-	v.add_child(_slots(func(slot: String) -> ItemSlot: return SlotView.new().setup(loadout, slot, Vector2(96, 86)), _slot_across))
-	v.add_child(UiKit.label("Carrying %.1f kg · %d silver at risk" % [loadout.total_weight(), roundi(_at_risk())], 13, Palette.TEXT_DIM))
+	v.add_child(UiKit.title("You", 16))
+	v.add_child(YouPanel.new(body, func(slot: String, px: Vector2) -> Control:
+		var view := SlotView.new().setup(loadout, slot, px)
+		view.changed.connect(_build)
+		view.item_activated.connect(_slot_across)
+		return view))
+	v.add_child(UiKit.heading("How you stand", 16))
+	v.add_child(ReadyList.new(ReadyCheck.of(loadout, body)))
 	return p
 
 
@@ -159,7 +162,7 @@ func _column_carried() -> Control:
 	var p := UiKit.panel(Palette.PANEL, Palette.BORDER)
 	var v := UiKit.vbox(8)
 	p.add_child(v)
-	v.add_child(_section("Carried", Palette.EMBER))
+	v.add_child(UiKit.title("Carried", 16))
 	var belt := loadout.item_in("belt")
 	var pack := loadout.item_in("pack")
 	if belt:

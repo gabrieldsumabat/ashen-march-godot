@@ -13,7 +13,7 @@ func _init(s: CampScreen) -> void:
 	camp = s.camp
 	add_theme_constant_override("separation", 10)
 	var p := camp.progress
-	add_child(UiKit.label("You", 19, Palette.EMBER))
+	add_child(UiKit.heading("You", 19))
 	var head := UiKit.hbox(12)
 	head.add_child(UiKit.label("Level %d" % p.level, 17, Palette.TEXT))
 	if p.level < Progress.MOST_LEVEL:
@@ -21,7 +21,7 @@ func _init(s: CampScreen) -> void:
 	var free := p.points_free()
 	head.add_child(UiKit.label("%d talent point%s to spend" % [free, "" if free == 1 else "s"] if free > 0 else "No talent points to spend", 14, Palette.GOOD if free > 0 else Palette.TEXT_DIM))
 	add_child(head)
-	add_child(UiKit.label("Skills grow by use", 17, Palette.EMBER))
+	add_child(UiKit.heading("Skills grow by use", 17))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -29,7 +29,7 @@ func _init(s: CampScreen) -> void:
 	for id in Progress.SKILLS:
 		grid.add_child(_skill(id))
 	add_child(grid)
-	add_child(UiKit.label("Talents", 17, Palette.EMBER))
+	add_child(UiKit.heading("Talents", 17))
 	add_child(UiKit.label("One point a level. A path's higher talents open as you put points into it. Sergeant Brand will drill the habits out of you again, for silver.", 12, Palette.TEXT_DIM, true))
 	for path in TalentDb.ORDER:
 		add_child(_path(path))

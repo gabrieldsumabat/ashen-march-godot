@@ -30,7 +30,7 @@ func _init(s: CampScreen) -> void:
 			return sa < sb
 		return a.get("daily", false) and not b.get("daily", false))
 	if not off.is_empty():
-		add_child(UiKit.label("Off the path", 17, Palette.EMBER))
+		add_child(UiKit.heading("Off the path", 17))
 		for q in off:
 			add_child(_card(q))
 	add_child(_done_fold())

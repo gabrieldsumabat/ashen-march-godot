@@ -1,15 +1,21 @@
 class_name ItemPictures
 extends RefCounted
-## Every item's picture, drawn in code as the browser version drew it: a sword's blade and cross,
-## a helm's dome and nasal, a loaf, a turnip, a coin. Each is drawn in the browser's own space
-## (40 px to a grid cell) and scaled to the tile it sits in.
+## Every item's picture. A thing with a forged model (every weapon and shield) is shown as a
+## photograph of that model (tools/bake_item_pictures.gd, assets/ui/items/<id>.png), so what is in
+## the stash is the thing you will hold: the user (2026-12-01) wanted the UI to "shift away from
+## the blocky style to match the new graphics direction". Everything else is still drawn in code
+## as the browser version drew it (a loaf, a turnip, a coin), in the browser's own space (40 px
+## to a grid cell), scaled to the tile it sits in.
 
 const CELL := 40.0
+const PHOTOS := "res://assets/ui/items/%s.png"
 const STEEL := Color("#a3a9af")
 const DARK := Color("#5f656b")
 const WOOD := Color("#6b4a2b")
 const LEATHER := Color("#4a321f")
 const LINEN := Color("#d8d0b8")
+
+static var _photos := {}   # item id -> its photograph, or null
 
 ## item id -> [picture, colour, options]
 const PIC := {
@@ -49,8 +55,25 @@ const PIC := {
 }
 
 
+## The photograph of an item's forged model, or null for an item that has none.
+static func photograph(item_id: String) -> Texture2D:
+	if not _photos.has(item_id):
+		var path := PHOTOS % item_id
+		_photos[item_id] = load(path) if ResourceLoader.exists(path) else null
+	return _photos[item_id]
+
+
 ## Draws the item's picture to fill r. rotated: the item lies on its side in the grid.
 static func draw(ci: CanvasItem, item_id: String, cells: Vector2i, r: Rect2, rotated := false) -> void:
+	var photo := photograph(item_id)
+	if photo:
+		if rotated:
+			ci.draw_set_transform(r.position + Vector2(r.size.x, 0), PI / 2.0, Vector2.ONE)
+			ci.draw_texture_rect(photo, Rect2(Vector2.ZERO, Vector2(r.size.y, r.size.x)), false)
+		else:
+			ci.draw_texture_rect(photo, r, false)
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	var spec: Array = PIC.get(item_id, ["box", "#777777"])
 	var w := cells.x * CELL
 	var h := cells.y * CELL

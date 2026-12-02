@@ -13,7 +13,7 @@ func _init(s: CampScreen) -> void:
 	camp = s.camp
 	add_theme_constant_override("separation", 12)
 	add_child(_heard())
-	add_child(UiKit.label("How things stand", 20, Palette.EMBER))
+	add_child(UiKit.heading("How things stand", 20))
 	add_child(_host())
 	var church := _churches()
 	if church:
@@ -24,7 +24,7 @@ func _init(s: CampScreen) -> void:
 ## The news, by day, newest first: who told it, in their colour, and what they said.
 func _heard() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("What the camp hears", 20, Palette.EMBER))
+	v.add_child(UiKit.heading("What the camp hears", 20))
 	if camp.chronicle.entries.is_empty():
 		v.add_child(UiKit.label("Nothing yet. News comes down the steps with the nights and the raids.", 13, Palette.TEXT_FAINT, true))
 	var day := -1
@@ -48,7 +48,7 @@ func _heard() -> Control:
 func _host() -> Control:
 	var n := camp.world.notice
 	var v := UiKit.vbox(4)
-	v.add_child(UiKit.label("The Duke's Host", 19, Palette.EMBER))
+	v.add_child(UiKit.heading("The Duke's Host", 19))
 	var stage := n.stage()
 	var col := Palette.TEXT_DIM if stage == "unknown" else (Palette.WARN if stage in ["armed", "watched"] else Palette.BAD)
 	v.add_child(UiKit.label(str(HOST_SAYS[stage]), 14, col, true))
@@ -94,7 +94,7 @@ func _churches() -> Control:
 	if held.is_empty():
 		return null
 	var v := UiKit.vbox(4)
-	v.add_child(UiKit.label("The churches", 19, Palette.EMBER))
+	v.add_child(UiKit.heading("The churches", 19))
 	for map_id in held:
 		var holder := camp.world.church_holder(map_id)
 		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(Standing.rival(holder))], 13, Palette.faction(holder), true))
@@ -107,7 +107,7 @@ func _churches() -> Control:
 ## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
 func _gangs() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("The gangs", 19, Palette.EMBER))
+	v.add_child(UiKit.heading("The gangs", 19))
 	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", 12, Palette.TEXT_DIM, true))
 	var gangs := camp.world.gangs
 	for g in gangs.list:

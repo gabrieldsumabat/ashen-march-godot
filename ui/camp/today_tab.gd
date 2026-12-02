@@ -35,7 +35,7 @@ func _init(s: CampScreen) -> void:
 func _road() -> Control:
 	var v := UiKit.vbox(8)
 	var top := UiKit.hbox(10)
-	top.add_child(UiKit.label("The road south", 20, Palette.EMBER))
+	top.add_child(UiKit.title("The road south", 20))
 	top.add_child(UiKit.label("%d days for %d mouths" % [Journey.DAYS_ON_ROAD, camp.mouths()], 13, Palette.TEXT_DIM))
 	v.add_child(top)
 	var r := camp.journey.readiness(camp)
@@ -138,7 +138,7 @@ func _claim_button(quest_id: String) -> Button:
 
 func _ready_now() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("Ready now", 17, Palette.EMBER))
+	v.add_child(UiKit.heading("Ready now", 17))
 	var list := CampAgenda.ready_now(camp)
 	if list.is_empty():
 		v.add_child(UiKit.label("Nothing waits on you down here. Go up and find what is wanted.", 13, Palette.TEXT_FAINT, true))
@@ -205,7 +205,7 @@ func _nearly(list: Array[Dictionary]) -> Control:
 ## errands up there.
 func _bring_back() -> Control:
 	var v := UiKit.vbox(6)
-	v.add_child(UiKit.label("To bring back from the ruins", 17, Palette.EMBER))
+	v.add_child(UiKit.heading("To bring back from the ruins", 17))
 	var list := CampAgenda.to_bring_back(camp)
 	if list.is_empty():
 		v.add_child(UiKit.label("Nothing is wanted from up there just now.", 13, Palette.TEXT_FAINT))

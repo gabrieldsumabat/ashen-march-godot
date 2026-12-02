@@ -40,7 +40,7 @@ func _fill() -> void:
 			for o in shut:
 				_body.add_child(_shut_offer(o))
 	if search.strip_edges() == "":
-		_body.add_child(UiKit.label("Services", 17, Palette.EMBER))
+		_body.add_child(UiKit.heading("Services", 17))
 		for sv in Market.services(camp):
 			_body.add_child(TraderService.make(sv.service, screen) if sv.shut == "" else _shut_service(sv))
 

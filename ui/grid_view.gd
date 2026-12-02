@@ -30,17 +30,19 @@ func setup(g: ItemGrid, cell_px := CELL) -> GridView:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
-	for y in grid.height:
-		for x in grid.width:
-			draw_rect(Rect2(x * cell, y * cell, cell, cell), Palette.BORDER.darkened(0.35), false, 1.0)
+	# a tray lined with dark cloth: where the cells meet is a faint stitch, not a box round each
+	UiKit.rounded(self, Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.03, 0.55), UiKit.SMALL, Palette.BORDER.darkened(0.3), 1.0)
+	var stitch := Color(Palette.BORDER, 0.22)
+	for x in range(1, grid.width):
+		draw_dashed_line(Vector2(x * cell, 4), Vector2(x * cell, size.y - 4), stitch, 1.0, 3.0)
+	for y in range(1, grid.height):
+		draw_dashed_line(Vector2(4, y * cell), Vector2(size.x - 4, y * cell), stitch, 1.0, 3.0)
 	for e in grid.entries:
 		var it: Item = e.item
 		ItemArt.draw_item(self, it, _rect_of(it, e.x, e.y), wanted.has(it.id), it == _hover)
 	if not _drop.is_empty():
 		var col: Color = Palette.GOOD if _drop.ok else Palette.BAD
-		draw_rect(_drop.rect, Color(col, 0.25))
-		draw_rect(_drop.rect, col, false, 2.0)
+		UiKit.rounded(self, _drop.rect, Color(col, 0.25), UiKit.SMALL, col, 2.0)
 
 
 func _rect_of(it: Item, x: int, y: int) -> Rect2:

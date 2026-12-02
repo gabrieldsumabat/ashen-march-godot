@@ -16,7 +16,7 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 	var base := Palette.category(item.category()).darkened(0.62)
 	if hovered:
 		base = base.lightened(0.14)
-	ci.draw_rect(r.grow(-1), base)
+	UiKit.rounded(ci, r.grow(-1.5), base, UiKit.SMALL, tier.darkened(0.25), 1.0)
 	var d := item.def()
 	var cells := Vector2i(int(d.w), int(d.h))
 	var pic := r.grow(-3)
@@ -25,8 +25,7 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 		var s := Vector2(pic.size.y * aspect, pic.size.y) if pic.size.x / pic.size.y > aspect else Vector2(pic.size.x, pic.size.x / aspect)
 		pic = Rect2(pic.get_center() - s * 0.5, s)
 	ItemPictures.draw(ci, item.id, cells, pic, (item.rotated != turn) and not fit)
-	ci.draw_rect(r.grow(-1), Color(0, 0, 0, 0.5), false, 1.0)
-	ci.draw_rect(Rect2(r.position + Vector2(2, r.size.y - 3), Vector2(r.size.x - 4, 2)), tier)
+	UiKit.rounded(ci, Rect2(r.position + Vector2(6, r.size.y - 5), Vector2(r.size.x - 12, 3)), tier, 1.5)
 	var font := ThemeDB.fallback_font
 	if item.count > 1:
 		var n := "×%d" % item.count
@@ -38,7 +37,7 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 	elif d.has("pool"):
 		frac = float(item.uses) / float(d.pool)
 	if frac >= 0.0:
-		ci.draw_rect(Rect2(r.position + Vector2(3, r.size.y - 7), Vector2((r.size.x - 6) * frac, 3)), Palette.meter(frac))
+		UiKit.rounded(ci, Rect2(r.position + Vector2(6, r.size.y - 9), Vector2(maxf((r.size.x - 12) * frac, 3.0), 3)), Palette.meter(frac), 1.5)
 	if item.found_in_raid:
 		ci.draw_circle(r.position + Vector2(7, r.size.y - 10), 3.0, Palette.GOOD)
 	if wanted:

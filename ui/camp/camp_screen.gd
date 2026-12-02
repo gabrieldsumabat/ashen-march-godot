@@ -130,7 +130,7 @@ func toast(text: String, col := Palette.TEXT_DIM) -> void:
 
 func _build_bar() -> void:
 	UiKit.clear(_bar)
-	_bar.add_child(UiKit.label("ASHEN MARCH", 20, Palette.EMBER))
+	_bar.add_child(UiKit.title("ASHEN MARCH", 20))
 	var badge := UiKit.label(str(RunMode.BADGES[camp.mode]), 14, Palette.BAD if camp.mode == RunMode.HARDCORE else Palette.TEXT_DIM)
 	badge.tooltip_text = str(RunMode.RULES[camp.mode])
 	badge.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -293,7 +293,7 @@ func show_summary(s: Dictionary) -> void:
 	for line in s.lines:
 		var col := Palette.GOLD if str(line).contains(" of ") or str(line).contains("done") else Palette.TEXT
 		v.add_child(UiKit.label(str(line), 15, col, true))
-	v.add_child(UiKit.label("The night", 18, Palette.EMBER))
+	v.add_child(UiKit.heading("The night", 18))
 	for line in s.morning:
 		v.add_child(UiKit.label(str(line), 14, Palette.TEXT_DIM, true))
 	_close_button(v)

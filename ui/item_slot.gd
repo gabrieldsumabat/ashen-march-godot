@@ -45,13 +45,13 @@ func _draw_empty() -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, Color(0, 0, 0, 0.35))
+	UiKit.rounded(self, r, Color(0.05, 0.04, 0.03, 0.55), UiKit.SMALL + 2.0)
 	var it := item()
 	if it:
 		ItemArt.draw_item(self, it, r, false, false, true)
 	else:
 		_draw_empty()
-	draw_rect(r, Palette.GOOD if _drop == 1 else (Palette.BAD if _drop == -1 else Palette.BORDER), false, 2.0)
+	UiKit.rounded(self, r, Color.TRANSPARENT, UiKit.SMALL + 2.0, Palette.GOOD if _drop == 1 else (Palette.BAD if _drop == -1 else Palette.BORDER), 2.0)
 
 
 func _gui_input(e: InputEvent) -> void:

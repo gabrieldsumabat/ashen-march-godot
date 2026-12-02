@@ -306,6 +306,36 @@ axe, spear, halberd, bill, poleaxe, hammer, staff or pitchfork, or that is struc
 knocks (a recorded blow on wood) and throws no sparks. Not done: a guest in co-op still sees sparks on
 every block.
 
+**The camp's screens and the kit screen** (begun 2026-12-01; the user: "keep the medieval fantasy theme
+evident on the UI while making it much easier for the player to process whats going and decide on their in
+raid decisions. This should overhaul the player tab UI too"). First pass:
+
+- **One look** (`UiKit`, `Palette`): panels are boards of old oak framed in tarnished brass with a rule of gold
+  leaf inside and a stud at each corner (`UiKit.Framed`); a heading is written in gold after a scribe's mark
+  and ruled off (`UiKit.title`, `UiKit.heading`); buttons are raised leather.
+- **What you go up with** (`ReadyCheck`, `ReadyList`): seven lines, each with a wax seal (green in hand,
+  amber lacking, red do not go like this) and one short line: weapon, harness, your body, dressings, food
+  and drink, room, load. It stands under your kit in the camp, above the button on Go up (which reads "Go
+  up", "Go up as you are" or "Go up anyway" by the worst line), and in the kit screen in a raid (Tab) as
+  "How you stand".
+- **Yourself on two leaves** (`YouPanel`; the user: "the equipment icons to be like tarkov and represent where
+  they would go on a person, make it a toggle between health and equipment with the equipment showing on the
+  first tab and health on the second"): Equipment is a man's outline with a slot where each thing is worn or
+  held (helm over the head, coat on the chest, belt at the waist, hose on the legs, weapon by one hand,
+  shield by the other, pack behind the shoulder); Health is the surgeon's figure with its numbers and how
+  you are mending. The same in the camp and in the kit screen in a raid; the leaf showing is kept.
+- **Nothing is a bare square** (the user, asked what was blocky: "The UI itself, the icons are a step in the
+  right direction"): boards, buttons, slots, item tiles, meters and the figure's leaf have worn, rounded
+  corners and a soft shadow under them (`UiKit.ROUND`, `UiKit.SMALL`, `UiKit.rounded`); a grid is a tray lined
+  with dark cloth, its cells marked by a faint stitch and not a box round each; pips are round.
+- **Item pictures from the forged models** (the user: "shift away from the blocky style to match the new
+  graphics direction"): every weapon and shield is shown as a photograph of its own forged model
+  (`tools/bake_item_pictures.gd` writes `assets/ui/items/<id>.png`; `ItemPictures.photograph`). Run the tool
+  again when a model or an item's size in the grid changes. Still the old flat drawings: armour, packs and
+  belts, food, medicine, materials, valuables and keys, the empty-slot marks and the tabs' little pictures.
+- Not done yet: the pages themselves (Today, Market, Quests, Build, Chronicle, You) keep their old layout
+  under the new look, and so do the main menu and settings.
+
 **Finding your way in the dark** (decided 2026-12-01; the user: "add labels to the map ... make the map feel
 more alive with some of the bandits carrying torches to cast shadows and road signs. The player can also
 raise their torch with the q button"):
