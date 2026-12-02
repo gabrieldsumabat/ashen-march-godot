@@ -158,12 +158,24 @@ static func draw(ci: CanvasItem, kind: String, r: Rect2) -> void:
 			_tri(ci, p, [0.24, 0.22], [0.5, 0.6], [0.76, 0.22], Color(SKY, 0.25))   # light falling
 
 
+const INK := Color(0.09, 0.06, 0.04, 0.85)   # the pen every solid shape is inked round with
+
+
+## A board or a block: its corners worn, inked round (a wash over something else is left plain).
 static func _box(ci: CanvasItem, r: Rect2, u0: float, v0: float, u1: float, v1: float, col: Color) -> void:
-	ci.draw_rect(Rect2(r.position + Vector2(u0, v0) * r.size, Vector2(u1 - u0, v1 - v0) * r.size), col)
+	var box := Rect2(r.position + Vector2(u0, v0) * r.size, Vector2(u1 - u0, v1 - v0) * r.size).abs()
+	if col.a < 0.9 or minf(box.size.x, box.size.y) < 3.0:
+		ci.draw_rect(box, col)
+		return
+	UiKit.rounded(ci, box, col, minf(3.0, minf(box.size.x, box.size.y) * 0.3), INK, 1.0)
 
 
 static func _tri(ci: CanvasItem, p: Callable, a: Array, b: Array, c: Array, col: Color) -> void:
-	ci.draw_colored_polygon(PackedVector2Array([p.call(a[0], a[1]), p.call(b[0], b[1]), p.call(c[0], c[1])]), col)
+	var shape := PackedVector2Array([p.call(a[0], a[1]), p.call(b[0], b[1]), p.call(c[0], c[1])])
+	ci.draw_colored_polygon(shape, col)
+	if col.a >= 0.9:
+		shape.append(shape[0])
+		ci.draw_polyline(shape, INK, 1.0, true)
 
 
 ## Half an ellipse hanging below (depth > 0) or standing above (depth < 0) a line at v.

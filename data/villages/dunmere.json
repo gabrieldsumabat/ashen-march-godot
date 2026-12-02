@@ -361,7 +361,14 @@
 		{"kind": "brazier", "at": [24.4, -31]},
 		{"kind": "brazier", "at": [27.8, -31]},
 		{"kind": "fire", "at": [-66, 54]},
-		{"kind": "fire", "at": [74, -40]}
+		{"kind": "fire", "at": [74, -40]},
+		{"kind": "brazier", "at": [-2.8, -7.7]},
+		{"kind": "brazier", "at": [3.6, 5.6]},
+		{"kind": "brazier", "at": [17.0, 4.5]},
+		{"kind": "brazier", "at": [-36.5, -30.0]},
+		{"kind": "brazier", "at": [-56.5, -24.0]},
+		{"kind": "brazier", "at": [33.9, 31.9]},
+		{"kind": "brazier", "at": [0.2, 60.2]}
 	],
 	"containers": [
 		{"kind": "chest", "in": "hall", "spot": [-0.9, -0.82]},

@@ -279,7 +279,7 @@ to direct themselves"). `RaidHud`:
   (who has seen you, who is coming for the church, which gangs have fallen on each other, the day's weather
   and what is going round the camps) is no longer written out: `RaidDirector.say` still records it for the
   trace, but the HUD does not show it.
-- **Speech** (`RaidDirector.speak`, `RaidHud.speak`): what a man near you says is printed under the clock in
+- **Speech** (`RaidDirector.speak`, `RaidHud.speak`): what a man near you says is printed a little above your breath bar (it was under the clock) in
   his side's colour for five seconds: a party that means to fight shouts on seeing you (`Wording.SIGHTED`),
   a wary one warns you off, a timid one pleads.
 - **Notice** (`RaidHud.notice`): one line, the latest only, on what you have just done or what has just
@@ -315,22 +315,49 @@ raid decisions. This should overhaul the player tab UI too"). First pass:
   and ruled off (`UiKit.title`, `UiKit.heading`); buttons are raised leather.
 - **What you go up with** (`ReadyCheck`, `ReadyList`): seven lines, each with a wax seal (green in hand,
   amber lacking, red do not go like this) and one short line: weapon, harness, your body, dressings, food
-  and drink, room, load. It stands under your kit in the camp, above the button on Go up (which reads "Go
+  and drink, room, load. It stands above the button on Go up (which reads "Go
   up", "Go up as you are" or "Go up anyway" by the worst line), and in the kit screen in a raid (Tab) as
   "How you stand".
+- **Dark, not parchment** (2026-12-01): a version with every screen as brown ink on a bright page of vellum was
+  tried and dropped. The user: "Its too bright for the inraid screen", then "Lets do the in raid color for
+  both i think the parchment is too bright". An illuminated capital on each heading was tried after it and
+  dropped too: it broke the heading's first word in two.
+- **The other pictures as pen and wash** (the user: "convert all the icons including the trader icons and
+  clean up the text"): everything without a forged model (armour, packs, food, medicine, materials,
+  valuables, keys; the tabs' and the works' little pictures) is still drawn in code from the browser
+  version's shapes, but every solid shape is now inked round, lit along its upper left edges, and a square
+  thing has its corners worn (`ItemPictures.Painter`, `CampPictures._box`). A trader's face is a round
+  portrait in a frame of their colour (`TraderFace`), and stands beside their name on every line of the
+  Market. Tab names are a size smaller so that none is cut off.
+- **Icons for the things with no model** (the user, asked whether to bring in a free set: "Yes, download"):
+  88 items (armour, packs and belts, food, medicine, materials, tools, valuables, quest things, keys) are
+  shown by an icon of the game-icons.net set (CC BY 3.0, credited in `assets/CREDITS.md`), drawn in the
+  item's own colour over its shadow (`tools/make_item_icons.gd` holds which icon each item uses and writes
+  `assets/ui/icons/<id>.png`; `ItemPictures.icon`). The code-drawn pictures remain as the fallback for an
+  item with neither a photograph nor an icon, and for the tabs' and the works' pictures.
+- **The things you use and the quest's things have pictures of their own** (the user: "create custom icons
+  for all of the quest and usable items ... We can leave the food and crafting material as icons to
+  differentiate them"): the eight medicines, the whetstone, the four keys and the key ring, and the five
+  quest things each have a small model put together for the purpose (`tools/item_props.gd`), photographed
+  by the same tool as the equipment. So a picture in colour is equipment or something to use or hand in,
+  and a plain pale icon is food, drink, a material, a tool of the works, a valuable, a pack or a belt.
 - **Yourself on two leaves** (`YouPanel`; the user: "the equipment icons to be like tarkov and represent where
   they would go on a person, make it a toggle between health and equipment with the equipment showing on the
   first tab and health on the second"): Equipment is a man's outline with a slot where each thing is worn or
   held (helm over the head, coat on the chest, belt at the waist, hose on the legs, weapon by one hand,
   shield by the other, pack behind the shoulder); Health is the surgeon's figure with its numbers and how
   you are mending. The same in the camp and in the kit screen in a raid; the leaf showing is kept.
+  A fallen man's gear is laid out on the same outline (`YouPanel.doll`), and an empty slot shows the faint
+  shape of what belongs in it (`ItemSlot.BELONGS`). Taking all from a body (R) takes what is loose (in his belt,
+  his pack and his pockets) and leaves what he wears on him ("the grab all should not take equipment just belt
+  and pack").
 - **Nothing is a bare square** (the user, asked what was blocky: "The UI itself, the icons are a step in the
   right direction"): boards, buttons, slots, item tiles, meters and the figure's leaf have worn, rounded
   corners and a soft shadow under them (`UiKit.ROUND`, `UiKit.SMALL`, `UiKit.rounded`); a grid is a tray lined
   with dark cloth, its cells marked by a faint stitch and not a box round each; pips are round.
 - **Item pictures from the forged models** (the user: "shift away from the blocky style to match the new
   graphics direction"): every weapon and shield is shown as a photograph of its own forged model
-  (`tools/bake_item_pictures.gd` writes `assets/ui/items/<id>.png`; `ItemPictures.photograph`). Run the tool
+  (`tools/bake_item_pictures.gd` writes `assets/ui/items/<id>.png`; `ItemPictures.photograph`), and so is every piece of armour for the head, body and legs, as it hangs on a man standing with his arms let down, the man left out ("all of the equipment to have their icon match how they look in game"). Run the tool
   again when a model or an item's size in the grid changes. Still the old flat drawings: armour, packs and
   belts, food, medicine, materials, valuables and keys, the empty-slot marks and the tabs' little pictures.
 - Not done yet: the pages themselves (Today, Market, Quests, Build, Chronicle, You) keep their old layout
@@ -346,14 +373,37 @@ raise their torch with the q button"):
   with a board along each road that leaves it naming where that road leads: a way out, or a part of the
   village. A road that only runs on into another is followed to where that one leads. Dunmere has seven.
   The lettering is lit like everything else, so at night you read a sign by torchlight.
-- **Torch-bearers** (`TorchBearers`, `TorchArm`, `Torch`): one man of every party carries a lit torch, and a
-  party of five or more a second, if it has a man with a hand to spare (a one-handed weapon and no
-  shield). His left arm is brought up after his move has posed him, so he fights with it in his hand. The
+- **Torch-bearers** (`TorchBearers`, `TorchArm`, `Torch`): one man of every party carries a torch, if it has a
+  man with a hand to spare (a one-handed weapon and no shield), and only once it is dark ("one fighter
+  with a torch when its dark so they can see. When its bright they dont need it"): it is lit when night
+  has fallen 35% of the way (`TorchBearers.DARK_ENOUGH`, about a third of the way through a raid). His left arm is brought up after his move has posed him, so he fights with it in his hand. The
   torch casts shadows for an eye within 30 m of it and goes out when he dies.
 - **Your torch** (Q, `Player.toggle_torch`): out, it is held up on your left whenever that hand is free (only the  torch is drawn, standing up from the bottom of the screen to the middle of its height; the arm is not):
-  always beside a one-handed weapon, and at the ready with a two-handed weapon or a shield, coming down for
-  a blow or a guard and up again after. Held up, you are seen half as far again (`Player.TORCH_SEEN`). The
+  beside a one-handed weapon it stays up whatever you do, shield or no shield, until a blow lands on you and
+  knocks it down ("The player torch should only drop once the player is hit, guard and parry or attack should
+  not drop the torch with a 1h weapon. This includes blocking with a shield"); with a two-handed weapon it is
+  up at the ready and comes down for a blow or a guard. Held up, you are seen half as far again (`Player.TORCH_SEEN`). The
   arena's "last weapon" test key moved from Q to F5. Not done: other players in co-op do not see your torch.
+
+**Creeping about at night** (2026-12-01; the user: "The raids should be darker with more reliance on the
+torches for light. I want a sense of the player creeping around at night"): the blue hour a raid begins in is
+a little dimmer than it was and lasts its first tenth, night has fallen with a third of the raid left
+(`RaidState.NIGHT_FALLS`: "start a bit brighter and have it fade to that level of darkness at the 1/3 time
+left"), and by night you see the outline of a thing against a paler sky and nothing of what is on it
+("see the outline of stuff but not be able to read details without a torch"): the sky is kept clear of the
+fog that hid it (`volumetric_fog_sky_affect`). By night
+there is little but outlines away from a fire (`RaidSky.SKY`). Torches carry further and burn brighter
+(`Torch.REACH`, `LIGHT`, `LIGHT_HELD`). Your own torch does not glare on what you hold beside it ("reduce the
+reflection of the torch light so its not blinding the player on their sword"): the weapon, the shield and
+your arms are on a render layer of their own (`ViewModel.HELD_LAYER`) that its light is kept off, and are lit
+by a seventh of it instead (`Flame.spare`, `ViewModel.TORCH_ON_HELD`).
+
+**Fires at the village's hotspots** (2026-12-01; the user: "add some torches in the village sparely spread out
+at hotspots like the well. This should help guide the player"): seven braziers stand in Dunmere besides the
+two at the hall's door and the two camp fires (`data/villages/dunmere.json` "fires"): by the well, the
+crossroads, the smithy, the church, the tithe barn, the mill and the south bridge, each on open ground off
+the road. By night they are the points of light you steer between. Not done: enemy parties do not make for
+a fire because it is lit; they go where their objectives take them.
 
 **Told before it falls** (`SwingTell`, decided 2026-12-01): a blow with a greatsword or a polearm
 is gathered up to the top of a wide wind-up (0.4 s light, 0.5 heavy), hangs there (0.12, 0.2 s) and
@@ -624,7 +674,7 @@ nothing back), and 2.5 s after the guard is broken.
 walks them in formation along planned routes, turns the party on you when one is sure of you, reports
 positions, fights and deaths back, and turns the dead into bodies to search. `brawls.gd` plays out
 fights between hostile parties within 70 m of you: each fighter turns on the nearest enemy of the
-other party, and anyone you strike turns on you. Their pips go amber while they fight someone else.
+other party, and anyone you strike turns on you.
 
 **Next steps:** tune how often parties clash (the green, where looters and patrols meet, can turn
 bloody fast); feints and yielding from the browser version; the Ash cultists.
@@ -706,9 +756,12 @@ Factions and traders each have their own colour, used on cards, enemy sashes and
 | `item_pictures.gd` | Every item's picture, drawn in code as the browser version drew it |
 | `body_figure.gd`, `body_panel.gd` | The seven-part body figure, coloured by health, with bleeds and breaks marked |
 
-In the world: container pips (amber unsearched, dim searched, blue locked, gold for a quest item,
-red for a body, dark when empty), exit lanterns and rings (green, amber, red), and a pip over
-every enemy (white unaware, amber watching you, red fighting you, green running).
+In the world: a small yellow glow over anything with something left to take (`ContainerProp`: fainter
+once searched, pulsing if a quest wants something in it, blue if it is locked, gone when empty; a body the
+same as a chest), and exit
+lanterns and rings (green, amber, red). Nothing floats over an enemy: the pip that showed what he knew
+(white, amber, red, green) was taken out on 2026-12-01 ("small yellow glow above items that can be looted
+but remove the glow above the enemy"), on the host, on a guest and out of the pose sent between them.
 
 **Next steps:** tooltips that compare gear; prompts that name the keys as bound; sounds tied to the colours'
 meanings (a chime for gold, a horn for red).

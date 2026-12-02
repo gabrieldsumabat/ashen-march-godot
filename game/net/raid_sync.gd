@@ -14,7 +14,6 @@ const POSE_EVERY := 1.0 / 15.0
 const PLAYER_EVERY := 1.0 / 20.0
 const LOST_AFTER := 2.0        # seconds: a man the host no longer poses has gone (fled, walked off)
 const CORPSE_FOR := 5.0        # seconds a fallen body's bones are sent as it falls, before it is taken as lying still
-const PIP_HEIGHT := 2.45
 const SILENT_FOR := 30.0     # seconds: a guest the host has not heard from this long is not waited for
 
 var scene: RaidScene
@@ -23,7 +22,6 @@ var men := {}            # net id -> Raider: the host's men (on the host the rea
 var avatars := {}        # party member -> Raider: the other players' bodies
 var looks := {}          # party member -> PartyWire.LOOK, the last each sent
 var _heard := {}         # guest: net id -> game time it was last posed
-var _pips := {}          # guest: Raider -> its pip
 var _pose_t := 0.0
 var _player_t := 0.0
 var _clock_t := 0.0
@@ -105,7 +103,6 @@ func _physics_process(dt: float) -> void:
 			_clock_t = 0.0
 			_forget_lost()
 			_send_look()
-		_update_pips()
 
 
 # ------------------------------------------------------------------ the players
@@ -334,20 +331,11 @@ func _send_poses() -> void:
 		var clip := ("w/" + r.state) if r.ap == null else String(r.ap.current_animation)
 		poses.append({"id": id, "x": r.global_position.x, "y": r.global_position.y, "z": r.global_position.z, "yaw": r.rotation.y,
 			"clip": clip, "t": r.ap.current_animation_position if r.ap and clip != "" else 0.0,
-			"sp": r.ap.get_playing_speed() if r.ap and clip != "" else 1.0, "g": r.guard_up, "pip": _pip_of(r),
+			"sp": r.ap.get_playing_speed() if r.ap and clip != "" else 1.0, "g": r.guard_up,
 			"hp": r.health / maxf(r.max_health, 1.0)})
 	if not poses.is_empty():
 		Net.to_guests("men", {"poses": poses}, false)
 	_send_corpses()
-
-
-## What a man's pip shows to anyone: running, fighting one of the players, fighting another, wary.
-func _pip_of(r: Raider) -> String:
-	if r.state == "flee":
-		return "breaking"
-	if r.engaged:
-		return "hostile" if scene.bridge.is_player(r.target) else "wary"
-	return "wary" if r.awareness > Senses.SUSPECT else "unaware"
 
 
 # ------------------------------------------------------------------ puppets (guest)
@@ -364,7 +352,6 @@ func _make_puppet(d: Dictionary) -> void:
 	Muster.dress_puppet(r, d)
 	men[id] = r
 	_heard[id] = r.now()
-	_pips[r] = Mats.pip(r, PIP_HEIGHT if r.kind != "knight" else 2.7, Palette.AWARENESS.unaware)
 
 
 ## A body that lay there before you came: the man as he was, lying as the host's lies.
@@ -387,9 +374,6 @@ func _on_poses(poses: Array) -> void:
 			continue
 		r.take_pose(pose)
 		_heard[int(pose.id)] = r.now()
-		var pip: Variant = _pips.get(r)
-		if pip and is_instance_valid(pip) and Palette.AWARENESS.has(str(pose.pip)):
-			(pip as MeshInstance3D).material_override = Mats.glow(Palette.AWARENESS[str(pose.pip)])
 
 
 ## A man the host no longer poses has fled or walked off: he goes here too.
@@ -401,20 +385,7 @@ func _forget_lost() -> void:
 			continue
 		if not r.dead and r.now() - float(_heard.get(id, r.now())) > LOST_AFTER:
 			men.erase(id)
-			_pips.erase(r)
 			r.queue_free()
-
-
-func _update_pips() -> void:
-	for r in _pips.keys():
-		var pip: Variant = _pips[r]
-		if not is_instance_valid(r) or not is_instance_valid(pip) or r.dead:
-			if is_instance_valid(pip):
-				(pip as Node).queue_free()
-			_pips.erase(r)
-			continue
-		(pip as Node3D).visible = r.global_position.distance_to(scene.player.global_position) < WarbandBridge.PIP_RANGE
-		(pip as Node3D).rotation.y += 0.05
 
 
 # ------------------------------------------------------------------ blows

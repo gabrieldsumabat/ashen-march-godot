@@ -291,9 +291,12 @@ func seen_mult() -> float:
 	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0) * lerpf(1.0, TORCH_SEEN, torch_raised)
 
 
-## Takes your torch out, or puts it away (Q). Out, it is held up in your left hand whenever that
-## hand is free: always beside a weapon held in one hand, and at the ready with a weapon held in
-## two or with a shield, coming down for a blow or a guard and up again after.
+## Takes your torch out, or puts it away (Q). Beside a weapon held in one hand it stays up
+## whatever you do (strike, guard, parry, with a shield on that arm or without) until a blow
+## lands on you, which knocks it down: you take it out again yourself. The user (2026-12-01):
+## "The player torch should only drop once the player is hit, guard and parry or attack should
+## not drop the torch with a 1h weapon. This includes blocking with a shield." A weapon held in
+## both hands needs the hand: the torch is up at the ready, and comes down for a blow or a guard.
 func toggle_torch() -> void:
 	torch_out = not torch_out
 
@@ -301,7 +304,7 @@ func toggle_torch() -> void:
 func _torch_wanted() -> bool:
 	if not torch_out or dead:
 		return false
-	if hold == ViewHold.ONE_HAND and shield_on_arm == null:
+	if hold == ViewHold.ONE_HAND:
 		return true
 	return phase == Phase.READY and not guard_up and guard_blend < 0.05
 
@@ -772,6 +775,7 @@ func on_staggered(_t: float) -> void:
 
 
 func on_hurt(heavy: bool, zone: String) -> void:
+	torch_out = false   # a blow that lands knocks the torch down
 	voice("pain" if heavy else "oof")
 	if zone == "leg":
 		leg_hurt_t = 4.0   # a cut leg slows you for a while
@@ -1244,7 +1248,7 @@ func _apply_pose(to: Dictionary) -> void:
 	var size := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
 	var torch_place := ViewMoves.torch(torch_raised)
 	torch_place.origin += bob * 1.4
-	view.pose(ViewMoves.nudged(to, about_grip), _shield_place(), size.x / maxf(size.y, 1.0), torch_place, torch_raised, cam.fov)
+	view.pose(ViewMoves.nudged(to, about_grip), _shield_place(), size.x / maxf(size.y, 1.0), torch_place, torch_raised)
 
 
 ## Ease out with an overshoot of strength s (0 = none): goes a little past 1 and settles.

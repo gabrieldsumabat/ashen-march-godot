@@ -177,6 +177,7 @@ var shield_mark := ""                   # and its device (ShieldModel)
 var model: Node3D
 var skel: Skeleton3D
 var torch_arm: TorchArm   # the torch he carries and the arm that holds it up, if he carries one
+static var night := 1.0    # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
 var ap: AnimationPlayer
 var sword: Sword
 var forged := false            # he fights with the moves made from scratch (FORGED)

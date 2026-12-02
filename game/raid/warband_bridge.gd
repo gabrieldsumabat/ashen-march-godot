@@ -10,8 +10,8 @@ extends Node
 ##     crowd it; a timid one gives ground. Men of the same side near by come to look.
 ##   - positions, fights and deaths go back to the director
 ##   - the dead become searchable bodies with what they carried
-## Above each enemy a pip shows what they know: white unaware, amber watching, red fighting,
-## green running.
+## Nothing floats over a man to say what he knows (it did: a pip, white, amber, red or green): you
+## read him by what he does, and by his torch in the dark.
 ## In co-op every player is someone to hunt (players: you, and the other players' bodies on the
 ## host): a man watches and fights whoever of them is nearest, and a kill counts for whoever struck it.
 
@@ -24,7 +24,6 @@ const FORMATION := [Vector2(0, 0), Vector2(-1.6, 1.8), Vector2(1.6, 1.8), Vector
 	Vector2(-3.4, 3.0), Vector2(3.4, 3.0), Vector2(-1.8, 6.4), Vector2(1.8, 6.4), Vector2(0, 7.4)]   # room for a co-op party's (PartyScale.MOST_MEN)
 const DISENGAGE_DISTANCE := 32.0
 const DISENGAGE_AFTER := 6.0
-const PIP_RANGE := 40.0
 const LEAVE_UNSEEN := 25.0
 const STRAGGLE := 5.0
 const WAYPOINT_REACHED := 1.4
@@ -47,7 +46,6 @@ var member_of := Callable()   # (Fighter) -> a player's party member (RaidSync s
 var brawls: Brawls
 var bodies := {}     # band id -> Array (Raider or null), by member index
 var _dice: Dice
-var _pips := {}      # Raider -> MeshInstance3D
 var _lost := {}      # band id -> seconds the player has been out of reach
 var _routes := {}    # band id -> {"dest": Vector2, "points": Array[Vector2]}
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
@@ -103,14 +101,14 @@ func spawn(b: Warband) -> void:
 		r.global_position = _ground(at) + Vector3(0, 0.1, 0)
 		r.rotation.y = _dice.range_f(0.0, TAU)
 		Muster.dress(r, b, i, director.bandits.gang_of(b))
-		_pips[r] = Mats.pip(r, 2.45 if r.kind != "knight" else 2.7, Palette.AWARENESS.unaware)
 		r.died.connect(_on_died.bind(b.id, i))
 		r.noticed.connect(_on_noticed.bind(b.id))
 		r.provoked.connect(_on_provoked.bind(b.id))
 		list.append(r)
 	var spare: Array = list.map(func(man: Variant) -> bool: return man != null and (man as Raider).free_hand())
-	for i in TorchBearers.pick(spare):
-		(list[i] as Raider).carry_torch()
+	var bearer := TorchBearers.pick(spare)
+	if bearer >= 0:
+		(list[bearer] as Raider).carry_torch()
 	bodies[b.id] = list
 	spawned.emit(b)
 
@@ -156,7 +154,6 @@ func _physics_process(dt: float) -> void:
 		else:
 			_walk(b, list)
 		_report(b, list)
-		_update_pips(b, list)
 
 
 ## A party in a fight shares what it sees (Senses.party_knows): while any of them sees the man
@@ -211,12 +208,6 @@ func _forget_freed() -> void:
 			var who: Variant = list[i]
 			if typeof(who) == TYPE_OBJECT and not is_instance_valid(who):
 				list[i] = null
-	for who: Variant in _pips.keys():
-		if not is_instance_valid(who):
-			var pip: Variant = _pips[who]
-			if is_instance_valid(pip):
-				(pip as Node).queue_free()
-			_pips.erase(who)
 
 
 ## Walk to the director's order: the leader goes to the destination, the rest keep formation,
@@ -514,9 +505,6 @@ func _on_died(who: Fighter, band_id: int, index: int) -> void:
 		kill_made.emit(member, {"unit": unit, "faction": b.faction, "boss": boss})
 	_drop_body(b, index, who.global_position, (who as Raider).kit if who is Raider else {})
 	_fallen.append({"at": who.global_position, "faction": b.faction, "t": raid.elapsed, "seen": {}})
-	if is_instance_valid(_pips.get(who)):
-		(_pips[who] as Node).queue_free()
-	_pips.erase(who)
 	# the rest of the party re-forms around who is left
 	if b.engaged:
 		var roles := b.roles()
@@ -572,25 +560,7 @@ func _report(b: Warband, list: Array) -> void:
 		director.report_position(b.id, leader.map_pos())
 
 
-func _update_pips(b: Warband, list: Array) -> void:
-	for member in list:
-		var r := member as Raider
-		if r == null or r.dead or not _pips.has(r):
-			continue
-		var pip: MeshInstance3D = _pips[r]
-		var to := player.global_position - r.global_position
-		var d := to.length()
-		pip.visible = d < PIP_RANGE
-		var state := "unaware"
-		if b.breaking or r.state == "flee":
-			state = "breaking"
-		elif r.engaged:
-			# fighting you: red; fighting someone else: amber, an opening
-			state = "hostile" if is_player(r.target) else "wary"
-		elif d < maxf(r.notice_range, 4.0) * 1.8:
-			state = "wary"
-		pip.material_override = Mats.glow(Palette.AWARENESS[state])
-		pip.rotation.y += 0.05
+
 
 
 # ------------------------------------------------------------------ the players (co-op)
@@ -705,7 +675,6 @@ func _remove(r: Raider) -> void:
 		for other in list:
 			if other and is_instance_valid(other) and other != r and other.target == r:
 				other.retarget(nearest_player(other.global_position))
-	_pips.erase(r)
 	r.queue_free()
 
 

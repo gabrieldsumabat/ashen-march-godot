@@ -496,7 +496,9 @@ func _smite_nearest() -> void:
 
 
 func _apply_sky() -> void:
-	world.set_horizon(sky.apply(raid.sky()))
+	var now := raid.sky()
+	Raider.night = float(now.t)
+	world.set_horizon(sky.apply(now))
 
 
 func _refresh_exits() -> void:

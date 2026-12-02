@@ -11,6 +11,7 @@ const IN_FIST := 0.07                      # metres from the hand bone to the mi
 
 var torch: Torch
 var flame: Flame
+var dead := false
 
 var _upper := -1
 var _lower := -1
@@ -31,13 +32,26 @@ func _ready() -> void:
 	flame = Torch.flame()
 	torch.add_child(flame)
 	flame.position = Torch.head()
+	_show(TorchBearers.lit(Raider.night))
 
 
 ## The torch goes out and is let fall from sight: its bearer is dead.
 func put_out() -> void:
-	active = false
-	torch.visible = false
-	flame.dim = 0.0
+	dead = true
+	_show(false)
+
+
+## By day and at dusk he carries no torch: it is lit when night has fallen far enough to need it
+## (TorchBearers.lit), and his arm comes up to hold it.
+func _process(_dt: float) -> void:
+	if not dead and TorchBearers.lit(Raider.night) != torch.visible:
+		_show(not torch.visible)
+
+
+func _show(lit: bool) -> void:
+	active = lit
+	torch.visible = lit
+	flame.dim = 1.0 if lit else 0.0
 
 
 func _process_modification() -> void:

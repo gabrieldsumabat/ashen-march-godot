@@ -4,8 +4,6 @@ extends ItemSlot
 ## dropping onto a full slot swaps, the old item going back where the new one came from. An empty
 ## slot shows what belongs there.
 
-const ICON := {"weapon": "sword", "shield": "shield", "head": "shield", "body": "shield", "legs": "shield", "belt": "pack", "pack": "pack"}
-
 var loadout: Loadout
 
 
@@ -44,8 +42,3 @@ func take_out(it: Item) -> bool:
 func put_back(it: Item) -> void:
 	loadout.equip(it, slot)
 	queue_redraw()
-
-
-func _draw_empty() -> void:
-	Icons.draw(self, ICON.get(slot, "dot"), size * 0.5 - Vector2(0, 6), 30.0, Palette.TEXT_FAINT)
-	draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 8), slot.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.TEXT_FAINT)

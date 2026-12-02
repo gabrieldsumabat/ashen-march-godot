@@ -50,6 +50,29 @@ voice line is which cry. The rest of the game's sound is made in code (`game/aud
 The camp's serif face is Georgia, a font that ships with Windows, named in `ui/serif.tres`: the game
 ships no font file.
 
+## Item icons
+
+`ui/icons/*.png` (88 icons, for every item with no forged model) are drawn from the icons of
+**game-icons.net** (https://game-icons.net), licensed **CC BY 3.0**
+(https://creativecommons.org/licenses/by/3.0/), downloaded 2026-12-01 as
+https://game-icons.net/archives/svg/zip/ffffff/transparent/game-icons.net.svg.zip and redrawn at 128 px by
+`tools/make_item_icons.gd` (which lists which icon each item uses, and prints who drew each). By:
+
+- **Lorc** (http://lorcblog.blogspot.com): lamellar, locked-chest, hood, barbute, visored-helm, leather-vest,
+  mail-shirt, armor-vest, breastplate, trousers, swap-bag, belt-buckles, bandage-roll, scalpel, tree-branch,
+  square-bottle, shiny-apple, cheese-wedge, wheat, beer-stein, nails, metal-bar, cartwheel, stone-block,
+  claw-hammer, pincers, sewing-needle, comb, gems, candle-holder, wine-glass, vanilla-flower, holy-grail,
+  tattered-banner, tied-scroll, scroll-unfurled, wax-seal, treasure-map, key, skeleton-key
+- **Delapouite** (https://delapouite.com): turban, closed-barbute, sleeveless-jacket, leg-armor, shoulder-bag,
+  backpack, light-backpack, slipknot, belt-armor, keyring, arm-bandage, covered-jar, arm-sling, bread, raddish,
+  steak, honey-jar, waterskin, planks, rolled-cloth, rope-coil, herbs-bundle, animal-hide, coal-pile, candles,
+  flint-spark, hand-saw, two-coins, tally-mark-5, ring, prayer-beads, powder-bag, sewing-string, book-cover,
+  crucifix, metal-plate, notebook, knight-banner, boss-key, house-keys
+- **Skoll**: brodie-helmet, pestle-mortar, ham-shank, open-treasure-chest
+- **Irongamer**: armored-pants
+- **Lucas** (lucasms): belt
+- **DarkZaitzev** (http://darkzaitzev.deviantart.com): fish-cooked, cauldron
+
 ## Source packs (on disk, not in git)
 
 The bake tools read these. They are git-ignored, and the game never loads them.

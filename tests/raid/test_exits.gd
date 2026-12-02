@@ -77,8 +77,8 @@ func when_the_raid_runs_on_then_the_sky_goes_from_dusk_to_night() -> void:
 		r.elapsed = r.duration * share
 		return r.sky()
 	expect_eq(at.call(0.0), {"from": "dusk", "to": "night", "t": 0.0}, "a raid begins at dusk")
-	expect_eq(at.call(0.25), {"from": "dusk", "to": "night", "t": 0.0}, "and dusk holds a while")
-	var turning: Dictionary = at.call(0.6)
+	expect_eq(at.call(0.08), {"from": "dusk", "to": "night", "t": 0.0}, "and dusk holds a little while")
+	var turning: Dictionary = at.call(0.3835)
 	expect(turning.from == "dusk" and turning.to == "night" and absf(float(turning.t) - 0.5) < 0.01, "halfway to night")
-	expect(is_equal_approx(float(at.call(0.92).t), 1.0), "night has fallen before the end")
+	expect(float(at.call(0.6).t) < 1.0 and is_equal_approx(float(at.call(0.67).t), 1.0), "night has fallen with a third of the raid left")
 	expect(is_equal_approx(float(at.call(1.0).t), 1.0), "and it stays night")

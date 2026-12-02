@@ -1,6 +1,6 @@
 extends TestCase
 
-const HEAD := Vector3(0.0, 0.5, 0.0)   # a torch's head up its shaft from the fist (Torch.head)
+const HEAD := Vector3(0.0, 0.675, 0.0)   # the top of a torch up its shaft from the fist, as big as it is drawn in your hand (Torch.LONG, BELOW, HELD_SCALE)
 
 
 func when_a_torch_is_held_up_then_its_head_is_in_view_and_to_the_left_of_the_middle() -> void:

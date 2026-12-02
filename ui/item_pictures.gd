@@ -3,12 +3,16 @@ extends RefCounted
 ## Every item's picture. A thing with a forged model (every weapon and shield) is shown as a
 ## photograph of that model (tools/bake_item_pictures.gd, assets/ui/items/<id>.png), so what is in
 ## the stash is the thing you will hold: the user (2026-12-01) wanted the UI to "shift away from
-## the blocky style to match the new graphics direction". Everything else is still drawn in code
-## as the browser version drew it (a loaf, a turnip, a coin), in the browser's own space (40 px
-## to a grid cell), scaled to the tile it sits in.
+## the blocky style to match the new graphics direction". Everything else (a loaf, a helm, a key)
+## is an icon of the game-icons.net set (tools/make_item_icons.gd, assets/ui/icons/<id>.png;
+## credited in assets/CREDITS.md), a white shape drawn in the item's own colour over its shadow.
+## An item with neither falls back to the browser version's shapes drawn in code (Painter), in the
+## browser's own space (40 px to a grid cell), as a pen-and-wash drawing.
 
 const CELL := 40.0
 const PHOTOS := "res://assets/ui/items/%s.png"
+const ICONS := "res://assets/ui/icons/%s.png"
+const SHOWS_AT := 0.62   # how bright an icon must be to read on a dark tile
 const STEEL := Color("#a3a9af")
 const DARK := Color("#5f656b")
 const WOOD := Color("#6b4a2b")
@@ -16,6 +20,7 @@ const LEATHER := Color("#4a321f")
 const LINEN := Color("#d8d0b8")
 
 static var _photos := {}   # item id -> its photograph, or null
+static var _icons := {}    # item id -> its icon, or null
 
 ## item id -> [picture, colour, options]
 const PIC := {
@@ -63,6 +68,20 @@ static func photograph(item_id: String) -> Texture2D:
 	return _photos[item_id]
 
 
+## The icon of an item that has no forged model, or null for an item that has none.
+static func icon(item_id: String) -> Texture2D:
+	if not _icons.has(item_id):
+		var path := ICONS % item_id
+		_icons[item_id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[item_id]
+
+
+## The colour an icon is drawn in: the item's own, lifted until it shows on a dark tile.
+static func shown_in(own: Color) -> Color:
+	var lifted := own.lerp(Color("#e8dcc6"), 0.3)
+	return lifted if lifted.v >= SHOWS_AT else Color.from_hsv(lifted.h, lifted.s * 0.8, SHOWS_AT)
+
+
 ## Draws the item's picture to fill r. rotated: the item lies on its side in the grid.
 static func draw(ci: CanvasItem, item_id: String, cells: Vector2i, r: Rect2, rotated := false) -> void:
 	var photo := photograph(item_id)
@@ -75,6 +94,13 @@ static func draw(ci: CanvasItem, item_id: String, cells: Vector2i, r: Rect2, rot
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
 	var spec: Array = PIC.get(item_id, ["box", "#777777"])
+	var shape := icon(item_id)
+	if shape:
+		var side := minf(r.size.x, r.size.y) * 0.84
+		var at := Rect2(r.get_center() - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+		ci.draw_texture_rect(shape, Rect2(at.position + Vector2(1.5, 2.0), at.size), false, Color(0, 0, 0, 0.6))
+		ci.draw_texture_rect(shape, at, false, shown_in(Color(spec[1]) if spec.size() > 1 and spec[1] != "" else STEEL))
+		return
 	var w := cells.x * CELL
 	var h := cells.y * CELL
 	var size := Vector2(w, h)
@@ -89,8 +115,15 @@ static func draw(ci: CanvasItem, item_id: String, cells: Vector2i, r: Rect2, rot
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## The browser's canvas helpers, in unit coordinates of the picture (0..1 across and down).
+## The browser's canvas helpers, in unit coordinates of the picture (0..1 across and down), each
+## drawing as a pen would: a solid shape is filled, then inked round its edge, the edges that face
+## the light (up and to the left) left pale. A wash laid over a shape (anything see-through) is
+## not inked.
 class Painter:
+	const INK := Color(0.09, 0.06, 0.04, 0.9)
+	const LIT := Color(1.0, 0.96, 0.86, 0.38)
+	const PEN := 1.25
+	const SOLID := 0.9   # a colour less see-through than this is a shape; more, a wash over one
 	var ci: CanvasItem
 	var w: float
 	var h: float
@@ -110,27 +143,60 @@ class Painter:
 	func py(v: float) -> float:
 		return v / h
 
+	## Inks round a closed shape: dark, but pale where an edge faces the light.
+	func inked(shape: PackedVector2Array) -> void:
+		var middle := Vector2.ZERO
+		for point in shape:
+			middle += point
+		middle /= maxf(shape.size(), 1.0)
+		for i in shape.size():
+			var a := shape[i]
+			var b := shape[(i + 1) % shape.size()]
+			var out := (b - a).orthogonal().normalized()
+			if out.dot((a + b) * 0.5 - middle) < 0.0:
+				out = -out
+			ci.draw_line(a, b, LIT if out.dot(Vector2(-0.707, -0.707)) > 0.3 else INK, PEN, true)
+
 	func poly(pts: Array, col: Color) -> void:
 		var out := PackedVector2Array()
 		for q in pts:
 			out.append(at(q[0], q[1]))
 		ci.draw_colored_polygon(out, col)
+		if col.a >= SOLID:
+			inked(out)
 
 	func line(x1: float, y1: float, x2: float, y2: float, col: Color, width: float) -> void:
 		var a := at(x1, y1)
 		var b := at(x2, y2)
+		if width >= 3.0 and col.a >= SOLID:   # a shaft or a strap: inked down both sides
+			ci.draw_line(a, b, INK, width + PEN * 1.4, true)
+			ci.draw_circle(a, width * 0.5 + PEN * 0.7, INK)
+			ci.draw_circle(b, width * 0.5 + PEN * 0.7, INK)
 		ci.draw_line(a, b, col, width, true)
 		ci.draw_circle(a, width * 0.5, col)
 		ci.draw_circle(b, width * 0.5, col)
+		if width >= 3.0 and col.a >= SOLID:
+			var lit := (b - a).orthogonal().normalized() * width * 0.25
+			if lit.dot(Vector2(-1, -1)) < 0.0:
+				lit = -lit
+			ci.draw_line(a + lit, b + lit, Color(LIT, 0.22), maxf(1.0, width * 0.25), true)
 
 	func circ(x: float, y: float, r: float, col: Color) -> void:
 		ci.draw_circle(at(x, y), r, col)
+		if col.a >= SOLID and r >= 2.5:
+			ci.draw_arc(at(x, y), r, 0.0, TAU, 28, INK, PEN, true)
+			ci.draw_arc(at(x, y), r * 0.62, PI * 1.05, PI * 1.5, 8, LIT, PEN, true)
 
 	func ring(x: float, y: float, r: float, col: Color, width: float) -> void:
 		ci.draw_arc(at(x, y), r, 0, TAU, 32, col, width, true)
 
 	func rect(x: float, y: float, rw: float, rh: float, col: Color) -> void:
-		ci.draw_rect(Rect2(at(x, y), Vector2(rw * w, rh * h)), col)
+		var box := Rect2(at(x, y), Vector2(rw * w, rh * h)).abs()
+		if col.a < SOLID or minf(box.size.x, box.size.y) < 3.0:
+			ci.draw_rect(box, col)
+			return
+		UiKit.rounded(ci, box, col, minf(3.0, minf(box.size.x, box.size.y) * 0.3), INK, 1.0)
+		ci.draw_line(box.position + Vector2(2.5, 1.6), Vector2(box.end.x - 2.5, box.position.y + 1.6), LIT, 1.0, true)
 
 	func ellipse(cx: float, cy: float, rx: float, ry: float, rot: float, col: Color) -> void:
 		var out := PackedVector2Array()
@@ -139,6 +205,8 @@ class Painter:
 			var a := TAU * i / 24.0
 			out.append(c + Vector2(cos(a) * rx, sin(a) * ry).rotated(rot))
 		ci.draw_colored_polygon(out, col)
+		if col.a >= SOLID and minf(rx, ry) >= 2.5:
+			inked(out)
 
 	## The upper half of a circle (canvas angles PI to 2 PI), then on through the given points.
 	func dome(cx: float, cy: float, r: float, then: Array, col: Color) -> void:
@@ -150,6 +218,8 @@ class Painter:
 		for q in then:
 			out.append(at(q[0], q[1]))
 		ci.draw_colored_polygon(out, col)
+		if col.a >= SOLID:
+			inked(out)
 
 	func curve(a: Vector2, ctrl: Vector2, b: Vector2, col: Color, width: float) -> void:
 		var pts := PackedVector2Array()

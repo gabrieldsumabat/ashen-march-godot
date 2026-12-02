@@ -70,7 +70,8 @@ func _offer(o: Dictionary) -> Control:
 	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 15, Palette.TEXT))
 	top.add_child(UiKit.label("%d left today" % int(o.left), 12, Palette.TEXT_FAINT))
 	top.add_child(UiKit.spacer())
-	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader).darkened(0.2)))
+	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader)))
+	top.add_child(TraderFace.make(o.trader, 26))
 	v.add_child(top)
 	if o.pay == "barter":
 		var cost := UiKit.hbox(6)
@@ -103,6 +104,7 @@ func _shut_offer(o: Dictionary) -> Control:
 	top.add_child(UiKit.label(ItemDb.display_name(o.item) + (" ×%d" % int(o.n) if int(o.n) > 1 else ""), 14, Palette.TEXT_DIM))
 	top.add_child(UiKit.spacer())
 	top.add_child(UiKit.label(TraderDb.get_trader(o.trader).name, 12, Palette.trader(o.trader).darkened(0.3)))
+	top.add_child(TraderFace.make(o.trader, 22))
 	v.add_child(top)
 	var why := UiKit.hbox(6)
 	why.add_child(Icons.Glyph.new("lock", Palette.COLD, 13))

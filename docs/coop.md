@@ -42,7 +42,7 @@ written (`game/net/`, `systems/party/`); what it left out is listed below.
    host each guest is a **remote player**: a Fighter on your side that enemies see, hear, read the
    wind-ups of, shove and strike, exactly as they do you.
 3. **Enemies** (host to guests, 15 a second, unreliable): each man's position, facing, the clip he
-   plays and how far through it, guard up, his pip, his health. Reliable events: a party arriving
+   plays and how far through it, guard up, his health. Reliable events: a party arriving
    (its id, men, kits and colours, so `Muster` dresses them the same on every machine), a death (each
    machine ragdolls its own), his cries and words, steel on steel. On a guest the men are puppets:
    `Raider`s with no brain, moved and posed from the stream.
@@ -59,7 +59,7 @@ written (`game/net/`, `systems/party/`); what it left out is listed below.
 5. **Containers.** One searcher at a time (`RaidState.open_container` by member id). A guest asks
    `open` {container, the keys they carry}; the host claims it for them and sends what it holds; the
    guest searches it in the usual inventory screen; closing sends `close` with what is left, which
-   the host takes as its contents, and every machine updates its pip. A body dropped on the host is
+   the host takes as its contents, and every machine updates its glow. A body dropped on the host is
    announced to all. A party stripping a body leaves alone one a player has open.
 6. **The director's news**: every message (horns, arrivals, the bell) goes to everyone; a party's
    herald (horn, shouts, howl) plays from its road on each machine; the clock goes out every second

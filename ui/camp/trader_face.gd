@@ -5,6 +5,8 @@ extends Control
 ## many times it is on screen) in a frame of their colour; talking and moods go through here too
 ## (set_talking, set_mood), so the faces change in one place.
 
+static var _locket: ShaderMaterial
+
 var trader_id := ""
 var _size := 48.0
 
@@ -30,12 +32,25 @@ static func make(id: String, px: float) -> TraderFace:
 		var sb := StyleBoxFlat.new()
 		sb.draw_center = false
 		sb.border_color = Palette.trader(id).darkened(0.2)
-		sb.set_border_width_all(maxi(1, roundi(px * 0.03)))
+		sb.set_border_width_all(maxi(2, roundi(px * 0.05)))
+		sb.set_corner_radius_all(roundi(px * 0.5))
+		sb.anti_aliasing = true
+		pic.material = _round()
 		frame.add_theme_stylebox_override("panel", sb)
 		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		f.add_child(frame)
 	return f
+
+
+## Cuts a face to a round, as a portrait in a locket is: everything outside the circle is clear.
+static func _round() -> ShaderMaterial:
+	if _locket == null:
+		var cut := Shader.new()
+		cut.code = "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = texture(TEXTURE, UV);\n\tCOLOR.a *= 1.0 - smoothstep(0.47, 0.5, distance(UV, vec2(0.5)));\n}\n"
+		_locket = ShaderMaterial.new()
+		_locket.shader = cut
+	return _locket
 
 
 ## Their mouth moves while their words come.
@@ -53,8 +68,7 @@ func _draw() -> void:
 	var col := Palette.trader(trader_id)
 	var r := Rect2(Vector2.ZERO, Vector2(_size, _size))
 	if get_child_count() == 0:
-		draw_rect(r, Palette.PANEL_HI)
-		draw_rect(r, col.darkened(0.2), false, maxf(1.0, _size * 0.04))
+		UiKit.rounded(self, r, Palette.PANEL_HI, _size * 0.5, col.darkened(0.2), maxf(2.0, _size * 0.05))
 		var font := get_theme_default_font()
 		var px := int(_size * 0.5)
 		var letter := str(TraderDb.get_trader(trader_id).get("name", "?")).trim_prefix("Brother ").trim_prefix("Sergeant ").left(1)

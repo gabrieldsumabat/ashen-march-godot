@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _flat := {}
 static var _glow := {}
+static var _mote_shape: GradientTexture2D   # the soft round a mote is drawn with
 
 
 static func flat(col: Color) -> StandardMaterial3D:
@@ -40,6 +41,39 @@ static func box(size: Vector3, col: Color, at: Vector3, parent: Node3D, rot_deg 
 	mi.material_override = flat(col)
 	mi.position = at
 	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+	return mi
+
+
+## A small soft glow hanging over a thing: a mote of light, seen the same from every side and
+## through nothing (it is hidden by what stands before it).
+static func mote(parent: Node3D, height: float, col: Color, across := 0.16) -> MeshInstance3D:
+	if _mote_shape == null:
+		var fades := Gradient.new()
+		fades.set_color(0, Color(1, 1, 1, 1))
+		fades.set_color(1, Color(1, 1, 1, 0))
+		fades.add_point(0.35, Color(1, 1, 1, 0.55))
+		_mote_shape = GradientTexture2D.new()
+		_mote_shape.gradient = fades
+		_mote_shape.fill = GradientTexture2D.FILL_RADIAL
+		_mote_shape.fill_from = Vector2(0.5, 0.5)
+		_mote_shape.fill_to = Vector2(1.0, 0.5)
+		_mote_shape.width = 64
+		_mote_shape.height = 64
+	var glows := StandardMaterial3D.new()
+	glows.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glows.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glows.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glows.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	glows.albedo_texture = _mote_shape
+	glows.albedo_color = col
+	var mi := MeshInstance3D.new()
+	var flat_shape := QuadMesh.new()
+	flat_shape.size = Vector2.ONE * across
+	mi.mesh = flat_shape
+	mi.material_override = glows
+	mi.position = Vector3(0, height, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 

@@ -68,7 +68,6 @@ const CONTAINER := {"unsearched": Color("e8a040"), "searched": Color("8a6a3a"), 
 	"locked": COLD, "quest": GOLD, "body": Color("c86450")}
 
 ## The pip above an enemy's head: what they know about you.
-const AWARENESS := {"unaware": Color("d8d8d0"), "wary": WARN, "hostile": BAD, "breaking": GOOD}
 
 
 static func faction(faction_id: String) -> Color:

@@ -18,6 +18,8 @@ extends Node3D
 ## and nothing is left stretched back to a body standing somewhere else. No clip plays on them.
 
 const ARM_BONES: Array[String] = ["upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]
+const HELD_LAYER := 1 << 9     # the render layer of everything you hold and of your arms: your own torch lights it less
+const TORCH_ON_HELD := 0.14    # the share of your torch's light that falls on what you hold: more, and the blade beside it glares
 const NEAR_FADE := Vector2(0.1, 0.2)   # metres from the eye: an arm nearer than this dithers away
 
 var hold := ViewHold.ONE_HAND
@@ -27,7 +29,7 @@ var shield_at: Node3D           # the shield's place
 var shield: ShieldModel
 var torch_at: Node3D            # the torch's place
 var torch: Torch                # the torch in your left hand, while it is out
-var torch_flame: Flame          # its flame: drawn where the torch's head is seen to be, not through the lens
+var torch_flame: Flame          # its flame: part of the torch, wrapped round its head
 var arms := {}                  # side -> ArmBones
 var solved := {}                # side -> what its arm last came to (ViewArm.solve)
 var radii := ViewHold.USUAL.duplicate()
@@ -136,13 +138,15 @@ func light_torch(out: bool) -> void:
 		return
 	if out:
 		torch = Torch.new()
+		torch.scale = Vector3.ONE * Torch.HELD_SCALE
 		torch_at.add_child(torch)
 		_through_lens(torch)
 		torch_flame = Torch.flame(true)
-		add_child(torch_flame)
+		torch_flame.spare(HELD_LAYER, TORCH_ON_HELD)
+		torch_flame.position = Torch.head()
+		torch.add_child(torch_flame)
 	else:
 		torch.queue_free()
-		torch_flame.queue_free()
 		torch = null
 		torch_flame = null
 	if shield and is_instance_valid(shield):
@@ -153,15 +157,13 @@ func light_torch(out: bool) -> void:
 ## Puts the weapon where it is this frame, and the shield, and works the arms back from them.
 ## placed: the weapon placed (ViewMoves), in the eye's frame. shield_place: likewise. aspect: how
 ## wide the view is for its height, for what counts as seen. torch_place: where the torch is, if
-## it is out; lit: how far it burns (0 to 1); camera_fov: the game's own field of view, for where
-## its flame is seen to be.
-func pose(placed: Dictionary, shield_place := Transform3D.IDENTITY, aspect := ViewHold.VIEW_ASPECT, torch_place := Transform3D.IDENTITY, lit := 1.0, camera_fov := ViewHold.VIEW_FOV) -> void:
+## it is out; lit: how far it burns (0 to 1).
+func pose(placed: Dictionary, shield_place := Transform3D.IDENTITY, aspect := ViewHold.VIEW_ASPECT, torch_place := Transform3D.IDENTITY, lit := 1.0) -> void:
 	grip.transform = placed.at
 	solved = ViewHold.arms_on(hold, placed, radii, arms, ViewHold.VIEW_FOV, aspect)
 	if torch:
 		torch_at.transform = torch_place
 		solved.erase("l")
-		torch_flame.position = ViewHold.seen_at(torch_place * Torch.head(), camera_fov)
 		torch_flame.dim = lit
 	elif shield and is_instance_valid(shield):
 		shield_at.transform = shield_place
@@ -234,6 +236,7 @@ func _through_lens(thing: Node3D) -> void:
 		parts.append(thing)
 	for part: MeshInstance3D in parts:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.layers = HELD_LAYER
 		for surface in part.mesh.get_surface_count():
 			var drawn := part.get_active_material(surface)
 			if drawn is BaseMaterial3D and not (drawn as BaseMaterial3D).use_fov_override:

@@ -21,7 +21,7 @@ const MAN := {"id": "int", "kind": "id", "slots": "ids", "kit": "items", "shirt"
 	"mark": "id", "team": "id", "name": "text", "style": "id", "faction": "id", "rank": "id", "x": "float", "z": "float", "yaw": "float"}
 ## Where a man is and what he is doing, many times a second.
 const POSE := {"id": "int", "x": "float", "y": "float", "z": "float", "yaw": "float", "clip": "clip", "t": "float",
-	"sp": "float", "g": "bool", "pip": "id", "hp": "float"}
+	"sp": "float", "g": "bool", "hp": "float"}
 ## A player's body and swing, many times a second.
 const PLAYER := {"member": "int", "x": "float", "y": "float", "z": "float", "yaw": "float", "pitch": "float",
 	"vx": "float", "vz": "float", "crouch": "bool", "guard": "bool", "held": "float", "swing": "int", "phase": "int",
@@ -54,7 +54,7 @@ const KINDS := {
 	"corpse": {"id": "int", "pose": "floats", "still": "bool"},
 	"voice": {"id": "int", "line": "id"},
 	"blow": {"id": "int", "result": "id", "x": "float", "y": "float", "z": "float"},
-	"say": {"text": "text", "sev": "id", "faction": "id"},
+	"say": {"who": "text", "line": "text", "faction": "id"},
 	"clock": {"t": "float", "held": [HELD]},
 	"box": BOX,
 	"opened": {"container": "id", "ok": "bool", "why": "text", "key": "id"},

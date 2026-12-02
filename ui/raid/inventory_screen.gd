@@ -131,24 +131,6 @@ func _column_you() -> Control:
 	return p
 
 
-## A grid of equipment slots, three across, each named: made by make (slot -> ItemSlot); a slot's
-## double-click goes to activated.
-func _slots(make: Callable, activated: Callable) -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	for slot in Loadout.SLOTS:
-		var cell := UiKit.vbox(2)
-		cell.add_child(UiKit.label(slot.capitalize(), 11, Palette.TEXT_FAINT))
-		var view: ItemSlot = make.call(slot)
-		view.changed.connect(_build)
-		view.item_activated.connect(activated)
-		cell.add_child(view)
-		grid.add_child(cell)
-	return grid
-
-
 func _at_risk() -> float:
 	var n := 0.0
 	for slot in Loadout.SLOTS:
@@ -188,13 +170,18 @@ func _column_target() -> Control:
 	var head := UiKit.hbox(10)
 	head.add_child(_section(container.label, Palette.CONTAINER.body if container.kind == "body" else Palette.CONTAINER.unsearched))
 	head.add_child(UiKit.spacer())
-	var all := UiKit.button("Take all (R)", Palette.GOOD, 14)
+	var all := UiKit.button("Take what he carried (R)" if container.kind == "body" else "Take all (R)", Palette.GOOD, 14)
+	all.tooltip_text = "Everything loose: what is in his belt, his pack and his pockets. What he wears stays on him: drag it off, or double-click it."
 	all.pressed.connect(take_all)
 	head.add_child(all)
 	v.add_child(head)
 	if container.kind == "body":
 		v.add_child(_section("What he wore"))
-		v.add_child(_slots(func(slot: String) -> ItemSlot: return GearSlotView.new().setup(container, slot, Vector2(96, 86)), _take_gear))
+		v.add_child(YouPanel.doll(func(slot: String, px: Vector2) -> Control:
+			var view := GearSlotView.new().setup(container, slot, px)
+			view.changed.connect(_build)
+			view.item_activated.connect(_take_gear)
+			return view))
 		for slot in ["belt", "pack"]:
 			var worn: Item = container.gear.get(slot)
 			if worn and worn.contents:
@@ -267,20 +254,20 @@ func _take_gear(it: Item, view: GearSlotView) -> void:
 	_build()
 
 
+## Takes everything loose, as far as you have room for it: what is in a fallen man's belt and
+## pack, and what is in his pockets or in the thing searched. What he wears and holds (his
+## weapon, his armour, the belt and the pack themselves) stays on him to be taken piece by piece:
+## "the grab all should not take equipment just belt and pack" (the user, 2026-12-01).
 func take_all() -> void:
 	if container == null:
 		return
-	for slot in Loadout.SLOTS:
+	for slot in ["belt", "pack"]:
 		var worn: Item = container.gear.get(slot)
-		if worn == null:
+		if worn == null or worn.contents == null:
 			continue
-		if worn.contents:
-			for it in worn.contents.items():
-				if worn.contents.remove(it) and not loadout.add_carried(it):
-					worn.contents.add(it)
-		container.take_gear(slot)
-		if not loadout.pick_up(worn):
-			container.put_gear(slot, worn)
+		for it in worn.contents.items():
+			if worn.contents.remove(it) and not loadout.add_carried(it):
+				worn.contents.add(it)
 	for it in container.grid.items():
 		if container.grid.remove(it) and not loadout.add_carried(it):
 			container.grid.add(it)

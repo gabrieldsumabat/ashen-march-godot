@@ -39,12 +39,12 @@ func when_an_id_has_strange_characters_then_it_is_refused() -> void:
 
 
 func when_a_clip_name_has_a_slash_then_it_is_kept_but_an_id_may_not() -> void:
-	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "mx/walk_f", "t": 0.2, "sp": 1.0, "g": false, "pip": "wary", "hp": 1.0}
+	var pose := {"id": 3, "x": 0, "y": 0, "z": 0, "yaw": 0, "clip": "mx/walk_f", "t": 0.2, "sp": 1.0, "g": false, "hp": 1.0}
 	var res := PartyWire.decode(PartyWire.encode("men", {"poses": [pose]}))
 	expect(res.ok)
 	expect_eq(res.payload.poses[0].clip, "mx/walk_f")
-	pose.pip = "a/b"
-	expect_false(PartyWire.decode(PartyWire.encode("men", {"poses": [pose]})).ok)
+	expect(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "v_warrior_call"})).ok)
+	expect_false(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "a/b"})).ok, "an id with a slash in it is refused")
 
 
 func when_one_entry_of_a_list_is_bad_then_the_whole_message_is_refused() -> void:
@@ -97,9 +97,9 @@ func when_gear_goes_out_and_back_then_each_slot_keeps_its_item() -> void:
 
 
 func when_text_has_control_characters_then_they_are_dropped() -> void:
-	var res := PartyWire.decode(PartyWire.encode("say", {"text": "A horn\u0007 sounds", "sev": "threat", "faction": "host"}))
+	var res := PartyWire.decode(PartyWire.encode("say", {"who": "The Rooks", "line": "A horn\u0007 sounds", "faction": "host"}))
 	expect(res.ok)
-	expect_eq(res.payload.text, "A horn sounds")
+	expect_eq(res.payload.line, "A horn sounds")
 
 
 func when_the_text_is_not_json_then_it_is_refused() -> void:

@@ -6,6 +6,11 @@ extends Control
 ## asks for the item's menu. What it holds and what fits it are the slot kind's own (SlotView,
 ## GearSlotView).
 
+## What an empty slot shows the shape of: a thing whose icon it borrows (ItemPictures.icon), or
+## failing that a mark of Icons.
+const BELONGS := {"head": "kettle_helm", "body": "mail_hauberk", "legs": "plate_greaves", "belt": "leather_belt", "pack": "rucksack"}
+const MARK := {"weapon": "sword", "shield": "shield"}
+
 signal changed
 signal item_context(item: Item, view: ItemSlot)
 signal item_activated(item: Item, view: ItemSlot)
@@ -38,9 +43,17 @@ func put_back(_it: Item) -> void:
 	pass
 
 
-## What an empty slot shows.
+## What an empty slot shows: the faint shape of what belongs in it, and its name under that. The
+## same for your own slots and for a fallen man's.
 func _draw_empty() -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(0, size.y * 0.5 + 4), slot.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.TEXT_FAINT)
+	var across := minf(size.x, size.y - 16.0) * 0.6
+	var middle := Vector2(size.x * 0.5, (size.y - 14.0) * 0.5)
+	var shape := ItemPictures.icon(str(BELONGS.get(slot, "")))
+	if shape:
+		draw_texture_rect(shape, Rect2(middle - Vector2.ONE * across * 0.5, Vector2.ONE * across), false, Color(Palette.TEXT_FAINT, 0.5))
+	else:
+		Icons.draw(self, str(MARK.get(slot, "dot")), middle, across * 0.8, Color(Palette.TEXT_FAINT, 0.6))
+	draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 7), slot.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.TEXT_FAINT)
 
 
 func _draw() -> void:

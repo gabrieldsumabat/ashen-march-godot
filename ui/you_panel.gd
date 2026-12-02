@@ -43,13 +43,7 @@ func _init(body: Body, make: Callable, under_health: Control = null) -> void:
 		tabs.add_child(tab)
 		_tabs[leaf[0]] = tab
 	add_child(tabs)
-	var doll := Doll.new()
-	for slot: String in Loadout.SLOTS:
-		var place: Rect2 = PLACES[slot]
-		var view: Control = make.call(slot, place.size)
-		view.position = place.position
-		view.size = place.size
-		doll.add_child(view)
+	var doll := YouPanel.doll(make)
 	add_child(doll)
 	_pages["equipment"] = doll
 	var health := UiKit.vbox(6)
@@ -59,6 +53,19 @@ func _init(body: Body, make: Callable, under_health: Control = null) -> void:
 	add_child(health)
 	_pages["health"] = health
 	_turn_to(showing)
+
+
+## A man's outline with a slot where each thing is worn or held: yours, or a fallen man's.
+## make: slot name, its size -> the slot's own control.
+static func doll(make: Callable) -> Control:
+	var outline := Doll.new()
+	for slot: String in Loadout.SLOTS:
+		var place: Rect2 = PLACES[slot]
+		var view: Control = make.call(slot, place.size)
+		view.position = place.position
+		view.size = place.size
+		outline.add_child(view)
+	return outline
 
 
 func _turn_to(leaf: String) -> void:

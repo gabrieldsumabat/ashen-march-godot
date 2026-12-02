@@ -24,6 +24,8 @@ func setup(g: ItemGrid, cell_px := CELL) -> GridView:
 	grid = g
 	cell = cell_px
 	custom_minimum_size = Vector2(g.width * cell, g.height * cell)
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # a tray is as wide as its cells, never stretched to its column:
+	size_flags_vertical = Control.SIZE_SHRINK_BEGIN     # stretched, it showed room where nothing can be put
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	tooltip_text = " "
 	return self
@@ -31,12 +33,13 @@ func setup(g: ItemGrid, cell_px := CELL) -> GridView:
 
 func _draw() -> void:
 	# a tray lined with dark cloth: where the cells meet is a faint stitch, not a box round each
-	UiKit.rounded(self, Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.03, 0.55), UiKit.SMALL, Palette.BORDER.darkened(0.3), 1.0)
-	var stitch := Color(Palette.BORDER, 0.22)
+	var tray := Vector2(grid.width * cell, grid.height * cell)
+	UiKit.rounded(self, Rect2(Vector2.ZERO, tray), Color(0.05, 0.04, 0.03, 0.55), UiKit.SMALL, Palette.BORDER.darkened(0.3), 1.0)
+	var stitch := Color(Palette.BORDER, 0.4)
 	for x in range(1, grid.width):
-		draw_dashed_line(Vector2(x * cell, 4), Vector2(x * cell, size.y - 4), stitch, 1.0, 3.0)
+		draw_dashed_line(Vector2(x * cell, 4), Vector2(x * cell, tray.y - 4), stitch, 1.0, 3.0)
 	for y in range(1, grid.height):
-		draw_dashed_line(Vector2(4, y * cell), Vector2(size.x - 4, y * cell), stitch, 1.0, 3.0)
+		draw_dashed_line(Vector2(4, y * cell), Vector2(tray.x - 4, y * cell), stitch, 1.0, 3.0)
 	for e in grid.entries:
 		var it: Item = e.item
 		ItemArt.draw_item(self, it, _rect_of(it, e.x, e.y), wanted.has(it.id), it == _hover)

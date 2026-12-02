@@ -3,7 +3,12 @@ extends Node
 ## The raid's sky and air, moved through the raid as the light fails (RaidState.sky). You go up at
 ## dusk to scavenge, so a raid begins in the blue hour, the sun already down: cold blue shadow
 ## everywhere, a last glow along the horizon, and fires and lit doorways the things you steer by.
-## From there it falls to night, the weather dimming and fogging it. The user chose this of four
+## From there it falls to night, the weather dimming and fogging it. It was darkened again the same
+## day, to outlines by night (the shapes of things against a paler sky, with no colour and no
+## detail to read: "I still want to see the outline of stuff but not be able to read details
+## without a torch"): "The raids should be darker with more reliance on
+## the torches for light. I want a sense of the player creeping around at night." What you see by
+## is fire: a torch, yours or theirs (Torch), a hearth, a lit doorway. The user chose this of four
 ## looks shown (2026-12-01): "more shadowy and dark to represent the theme of the player going up
 ## at dusk to scavenge".
 ##
@@ -14,10 +19,10 @@ extends Node
 
 const SUN_YAW := -59.0
 const SKY := {
-	"dusk": {"top": Color(0.06, 0.09, 0.18), "horizon": Color(0.4, 0.32, 0.36), "haze": Color(0.14, 0.16, 0.22), "sun": Color(0.55, 0.62, 0.85), "energy": 0.8, "pitch": -30.0,
-		"fog": 0.012, "shade": Color(0.22, 0.28, 0.45), "ambient": 0.9, "exposure": 1.25, "saturation": 0.8, "contrast": 1.1, "flames": 1.6},
-	"night": {"top": Color(0.012, 0.018, 0.045), "horizon": Color(0.07, 0.075, 0.12), "haze": Color(0.045, 0.055, 0.085), "sun": Color(0.5, 0.6, 0.9), "energy": 0.3, "pitch": -42.0,
-		"fog": 0.016, "shade": Color(0.15, 0.2, 0.37), "ambient": 0.4, "exposure": 1.2, "saturation": 0.7, "contrast": 1.12, "flames": 2.0},
+	"dusk": {"top": Color(0.07, 0.1, 0.19), "horizon": Color(0.42, 0.34, 0.37), "haze": Color(0.13, 0.15, 0.21), "sun": Color(0.55, 0.62, 0.85), "energy": 0.85, "pitch": -30.0,
+		"fog": 0.012, "shade": Color(0.22, 0.28, 0.45), "ambient": 1.15, "exposure": 1.32, "saturation": 0.8, "contrast": 1.1, "flames": 1.6},
+	"night": {"top": Color(0.07, 0.095, 0.17), "horizon": Color(0.24, 0.27, 0.38), "haze": Color(0.06, 0.07, 0.11), "sun": Color(0.5, 0.6, 0.9), "energy": 0.16, "pitch": -42.0,
+		"fog": 0.016, "shade": Color(0.15, 0.2, 0.36), "ambient": 0.42, "exposure": 1.2, "saturation": 0.6, "contrast": 1.05, "flames": 2.4},
 }
 
 var env: Environment
@@ -41,8 +46,8 @@ static func build(parent: Node3D, weather_kind: String) -> RaidSky:
 	s.env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	s.env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	s.env.glow_enabled = true
-	s.env.glow_intensity = 0.7
-	s.env.glow_bloom = 0.08
+	s.env.glow_intensity = 0.5   # enough to warm the air round a fire, not enough to make a lamp of it
+	s.env.glow_bloom = 0.03
 	s.env.ssao_enabled = true
 	s.env.ssao_intensity = 2.2
 	s.env.volumetric_fog_enabled = true
@@ -53,6 +58,7 @@ static func build(parent: Node3D, weather_kind: String) -> RaidSky:
 	s.env.fog_density = 0.006
 	s.env.fog_aerial_perspective = 0.6
 	s.env.fog_sky_affect = 0.3
+	s.env.volumetric_fog_sky_affect = 0.25   # the sky stays paler than what stands against it: by night that is all you see things by
 	s.env.adjustment_enabled = true
 	var we := WorldEnvironment.new()
 	we.environment = s.env

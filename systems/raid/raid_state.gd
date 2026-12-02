@@ -4,7 +4,7 @@ extends RefCounted
 ## captives, and what each party member has done. Built by RaidSetup; the host owns it.
 
 const DUSK_SHARE := 0.6   # dusk falls 60% of the way through the raid
-const NIGHT_FALLS: Array[float] = [0.3, 0.9]   # the shares of the raid between which the sky goes from the blue hour to night
+const NIGHT_FALLS: Array[float] = [0.1, 0.667]   # the shares of the raid between which the sky goes from the blue hour to night
 
 var map_id: String
 var map: Dictionary
@@ -51,7 +51,8 @@ func darkness() -> float:
 
 ## The sky through the raid, as "dusk" and "night" and how far between them (0 the first, 1 the
 ## second). You go up at dusk, so a raid begins with the sun already down: the blue hour holds for
-## the first part of it, then night comes on steadily and has fallen a little before the end.
+## the first tenth of it, then night comes on steadily and has fallen with a third of the raid
+## still to run (the user: "fade to that level of darkness at the 1/3 time left in the raid").
 ## (The rules that turn at dusk, is_dusk and darkness, keep their own times.)
 func sky() -> Dictionary:
 	var k := elapsed / maxf(1.0, duration)

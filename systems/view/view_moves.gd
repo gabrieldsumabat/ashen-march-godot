@@ -182,7 +182,7 @@ const RIM_OVER := 0.45   # metres a raised shield's top may stand above where it
 ## height, so that it lights what is ahead without standing in front of it (the user, 2026-12-01:
 ## "just draw the torch and no hand? The torch can extend upwards into the middle of the screen").
 ## low: where it comes up from and goes down to. shaft: the way it stands.
-const TORCH := {"low": Vector3(-0.3, -1.0, -0.36), "raised": Vector3(-0.3, -0.42, -0.5), "shaft": Vector3(0.0, 0.95, -0.31)}
+const TORCH := {"low": Vector3(-0.3, -1.0, -0.36), "raised": Vector3(-0.3, -0.58, -0.5), "shaft": Vector3(0.0, 0.95, -0.31)}
 const WHIP := 0.45       # how far the blade lags the hand early in a cut, then whips through (Stroke)
 
 static var _arms := {}
