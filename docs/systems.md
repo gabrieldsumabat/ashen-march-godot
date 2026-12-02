@@ -49,6 +49,8 @@ or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rol
   for; a line gets a note only for a reason or a unit.
 - **Check a map:** `sh tools/check_map.sh <map id>` holds a built map to the rules every map must
   keep (`MapRules`: see "The rules a map must keep").
+- **See where a village's places fell:** `godot --headless --path . -s res://tools/print_map.gd -- <map id>`
+  prints its buildings, zones, starts, exits and the rest of its generated places, each where it stands.
 - **Replay a raid:** `sh tools/replay.sh [seed] [seconds]` prints what the fighters did; every
   roll follows from the seed, so the same code prints the same lines. Diff a run on the old code
   against the new to prove a change to the fighters changed nothing.
