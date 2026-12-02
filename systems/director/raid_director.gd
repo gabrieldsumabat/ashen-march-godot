@@ -3,7 +3,6 @@ extends RefCounted
 ## Controls the factions during a raid. Nobody simply stands where they were put: every party
 ## has an objective from its strategy, and the director gives it its next errand once a second.
 ##   - parties are rolled from the campaign's faction presence on the map (PartyRoller)
-##   - a faction that answers for its dead sends its nearest party hunting a while after a kill (RaidAlarm)
 ##   - looting parties compete with you for the containers
 ##   - more parties come in by the roads as the clock runs down (RaidArrivals)
 ##   - at dusk every party grows bolder
@@ -34,7 +33,6 @@ var host := RaidHost.new(self)
 var bandits := RaidGangs.new(self)
 var roller := PartyRoller.new(self)
 var arrivals := RaidArrivals.new(self)
-var alarm := RaidAlarm.new(self)
 var fights := OffMapFights.new(self)
 var gates := RaidGates.new(self)
 ## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
@@ -105,7 +103,6 @@ func tick(dt: float, player_positions: Array[Vector2]) -> void:
 
 
 func step() -> void:
-	alarm.step()
 	arrivals.step()
 	for p in parts:
 		p.step()
@@ -184,8 +181,6 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	for p in parts:
 		p.on_death(b, index, by_player, at)
 	var was_elite := FactionDb.is_elite(b.units[index])
-	if by_player and FactionDb.FACTIONS[b.faction].answers_alarm:
-		alarm.raise(at, b.faction)
 	if b.alive_count() == 0:
 		return
 	if was_elite and not b.has_elite() and b.aggression < Aggression.SAVAGE:

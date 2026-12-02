@@ -28,7 +28,7 @@ const THE_ORDER := "order"
 const MAMLUKS := "mamluks"
 
 const FACTIONS := {
-	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": Aggression.BOLD, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "answers_alarm": false, "infights": false, "wants": ["silver", "iron"],
+	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": Aggression.BOLD, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
 		# what it sends follows how far you have made it notice you (HostNotice "notice", mostly the men
 		# of it you kill): a levy or two roaming at first; its squads once it is armed against you; its
@@ -41,7 +41,7 @@ const FACTIONS := {
 			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5, "notice": "watched"},
 			{"id": "household", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0, "notice": "hunted"},
 		]},
-	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": Aggression.WARY, "answers_alarm": false, "infights": true, "wants": ["food", "iron", "silver", "physic"],
+	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": Aggression.WARY, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
 		"templates": [
 			{"id": "pickers", "units": ["thrall", "levy"], "tiers": [1, 3], "weight": 3.0},
@@ -49,13 +49,13 @@ const FACTIONS := {
 			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "answers_alarm": false, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
+	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
 			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
 			{"id": "brothers", "units": ["halberdier", "raider", "marauder"], "tiers": [1, 3], "weight": 2.0},
 		]},
-	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "answers_alarm": false, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
+	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
 		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
 		"templates": [
 			{"id": "harriers", "units": ["raider", "thrall", "thrall"], "tiers": [1, 3], "weight": 2.0},
