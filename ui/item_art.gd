@@ -54,6 +54,8 @@ static var works: CampWorks = null
 ## What a piece of armour is made of, as said (BlowRules: a point goes through cloth, a club through
 ## anything but plate).
 const STUFF := {"cloth": "cloth: points go through it", "mail": "mail: clubs go through it", "plate": "plate"}
+## The colour each kind of damage is written in (a weapon's tooltip).
+const KIND_COLOURS := {"cut": Palette.BAD, "pierce": Palette.COLD, "blunt": Palette.EMBER}
 const KIND := {"weapon": "Weapon", "shield": "Shield", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
 	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Medicine", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
 	"valuable": "Valuables", "key": "Key", "quest": "Asked for"}
@@ -77,14 +79,43 @@ static func tooltip(item: Item, offer := "") -> Control:
 	return p
 
 
-## A weapon's damage, kind by kind, the most first: "23 cut · 8 pierce".
+## A weapon's damage, kind by kind, the most first, each in its colour: "23 cut · 8 pierce".
 static func _damage_line(harm: float, mix: Dictionary) -> String:
 	var kinds := mix.keys()
 	kinds.sort_custom(func(a: String, b: String) -> bool: return float(mix[a]) > float(mix[b]))
 	var parts := PackedStringArray()
 	for k: String in kinds:
-		parts.append("%d %s" % [roundi(harm * float(mix[k])), k])
+		parts.append("[color=#%s]%d %s[/color]" % [_hex(KIND_COLOURS[k]), roundi(harm * float(mix[k])), k])
 	return " · ".join(parts)
+
+
+## A weapon's numbers on one line, the names dim: reach, how long a blow takes, the stamina a light
+## and a heavy cost, and what blocking with it costs (green better than most, red worse).
+static func _weapon_numbers(d: Dictionary) -> String:
+	var dim := _hex(Palette.TEXT_DIM)
+	var guard := float(d.guard)
+	var block_col := Palette.GOOD if guard < 0.95 else (Palette.BAD if guard > 1.05 else Palette.TEXT)
+	return "[color=#%s]Reach[/color] %.1f m · [color=#%s]Speed[/color] %.2f s · [color=#%s]Stamina[/color] %d / %d · [color=#%s]Block[/color] [color=#%s]×%.2f[/color]" % [
+		dim, float(d.reach), dim, float(d.blow), dim, roundi(GuardRules.swing_cost(float(d.stam), false)), roundi(GuardRules.swing_cost(float(d.stam), true)),
+		dim, _hex(block_col), guard]
+
+
+## What sets a weapon apart, as short tags in gold: "Two-handed · Free parries".
+static func _weapon_tags(d: Dictionary) -> String:
+	var tags := PackedStringArray()
+	if d.get("two_hand", false):
+		tags.append("Two-handed")
+	if d.get("parry_free", false):
+		tags.append("Free parries")
+	if d.get("crush", false):
+		tags.append("Crushes guards")
+	if float(d.get("shield_wear", 1.0)) > 1.0:
+		tags.append("Shield-biter ×%d" % roundi(float(d.shield_wear)))
+	if float(d.get("windup", 1.0)) > 1.0:
+		tags.append("Slow wind-up")
+	if d.has("pen"):
+		tags.append("Ignores %d%% armour" % roundi(float(d.pen) * 100.0))
+	return "" if tags.is_empty() else "[color=#%s]%s[/color]" % [_hex(Palette.GILT), " · ".join(tags)]
 
 
 static func tooltip_text(item: Item, offer := "") -> String:
@@ -93,24 +124,11 @@ static func tooltip_text(item: Item, offer := "") -> String:
 	var lines: Array[String] = []
 	lines.append("[b][color=#%s]%s[/color][/b]   [color=#%s]%s[/color]" % [_hex(Palette.value_tier(item.value()).lightened(0.25)), item.display_name(), _hex(Palette.TEXT_DIM), str(KIND.get(cat, "Goods")).to_upper()])
 	if cat == "weapon" and d.has("dmg"):
-		lines.append("Damage %s" % _damage_line(float(d.dmg), BlowRules.mix_of(d)))
-		lines.append("Reach %.1f m · a blow every %.2fs" % [float(d.reach), float(d.blow)])
-		lines.append_array(_weapon_breath(d))
-		var extra := PackedStringArray()
-		if d.get("two_hand", false):
-			extra.append("Two-handed")
-		if d.has("pen"):
-			extra.append("ignores %d%% of armour" % roundi(float(d.pen) * 100.0))
-		if d.get("crush", false):
-			extra.append("crushes through a guard held without a shield, and knocks the wind out of a man without one")
-		if float(d.get("shield_wear", 1.0)) > 1.0:
-			extra.append("bites a shield %d times as fast" % roundi(float(d.shield_wear)))
-		if d.get("parry_free", false):
-			extra.append("parries cost no breath")
-		if float(d.get("windup", 1.0)) > 1.0:
-			extra.append("slow to draw back")
-		if not extra.is_empty():
-			lines.append(" · ".join(extra))
+		lines.append(_damage_line(float(d.dmg), BlowRules.mix_of(d)))
+		lines.append(_weapon_numbers(d))
+		var tags := _weapon_tags(d)
+		if tags != "":
+			lines.append(tags)
 	if cat == "shield":
 		lines.append_array(_shield_lines(d))
 	if d.has("prot"):
@@ -183,20 +201,6 @@ static func _hex(c: Color) -> String:
 	return c.to_html(false)
 
 
-## What a weapon does to breath (GuardRules): its swings to yours, its blows to a guard, and how
-## well it guards you.
-static func _weapon_breath(d: Dictionary) -> Array[String]:
-	var stam := float(d.stam)
-	var kg := float(d.weight)
-	var guard := float(d.guard)
-	var how := "well" if guard < 0.8 else ("poorly" if guard > 1.05 else "fairly")
-	return [
-		"Swinging it costs your breath: a light %d, a heavy %d, of %d" % [roundi(GuardRules.swing_cost(stam, false)), roundi(GuardRules.swing_cost(stam, true)), roundi(GuardRules.BREATH)],
-		"Struck on a guard it takes %d breath with a light, %d with a heavy" % [roundi(GuardRules.guard_damage(kg, false, 1.0)), roundi(GuardRules.guard_damage(kg, true, 1.0))],
-		"Guards %s: blows on it cost you ×%.2f breath, half that from in front of you and twice from behind" % [how, guard],
-	]
-
-
 ## What a shield does for your guard (GuardRules): the breath blows on it cost, the parry window
 ## it gives, and what it needs.
 static func _shield_lines(d: Dictionary) -> Array[String]:
@@ -220,7 +224,7 @@ static func _shield_lines(d: Dictionary) -> Array[String]:
 static func _condition(item: Item) -> String:
 	var pct := "[color=#%s]%d%%[/color]" % [_hex(Palette.meter(item.condition)), roundi(item.condition * 100.0)]
 	if item.category() == "weapon":
-		return "Edge %s · its blows do %d%% of their harm (a whetstone puts it back)" % [pct, roundi(ItemUse.edge_share(item.condition) * 100.0)]
+		return "Edge " + pct
 	if not Mending.is_armour(item):
 		return "Condition " + pct
 	var line := "Condition %s · it stops %d%% of the above" % [pct, roundi(Mending.stops_share(item.condition) * 100.0)]
@@ -292,11 +296,11 @@ static func versus(item: Item) -> String:
 	var c := cur.def()
 	var parts: Array[String] = []
 	if d.has("dmg") and c.has("dmg"):
-		parts.append(_diff(float(d.dmg) - float(c.dmg), " harm", true, 0))
-		parts.append(_diff(float(d.reach) - float(c.reach), " m reach", true, 1))
-		parts.append(_diff(float(d.blow) - float(c.blow), "s a blow", false, 2))
-		parts.append(_diff(GuardRules.swing_cost(float(d.stam), false) - GuardRules.swing_cost(float(c.stam), false), " breath a light", false, 1))
-		parts.append(_diff(float(d.guard) - float(c.guard), "× breath on guard", false, 2))
+		parts.append(_diff(float(d.dmg) - float(c.dmg), " dmg", true, 0))
+		parts.append(_diff(float(d.reach) - float(c.reach), " m", true, 1))
+		parts.append(_diff(float(d.blow) - float(c.blow), " s", false, 2))
+		parts.append(_diff(GuardRules.swing_cost(float(d.stam), false) - GuardRules.swing_cost(float(c.stam), false), " stamina", false, 1))
+		parts.append(_diff(float(d.guard) - float(c.guard), "× block", false, 2))
 	elif d.has("block") and c.has("block"):
 		parts.append(_diff(float(d.block) - float(c.block), "× breath on guard", false, 2))
 		parts.append(_diff(GuardRules.parry_window(d) - GuardRules.parry_window(c), "s to parry", true, 2))
@@ -311,7 +315,7 @@ static func versus(item: Item) -> String:
 	var name := cur.display_name().to_lower()
 	if shown.is_empty():
 		return "Much the same as your %s." % name
-	return "Against your %s: %s" % [name, " · ".join(PackedStringArray(shown))]
+	return "vs your %s: %s" % [name, " · ".join(PackedStringArray(shown))]
 
 
 ## A difference shown signed, in green if it is better and red if worse.

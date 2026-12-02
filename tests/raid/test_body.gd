@@ -296,3 +296,19 @@ func when_a_cut_does_10_to_20_then_it_may_bleed_but_never_heavily() -> void:
 func when_a_cut_does_20_or_more_then_it_may_bleed_heavily() -> void:
 	var b := Body.new()
 	expect("heavy_bleed" in b.wound("chest", 20.0, "cut", Sure.new()))
+
+
+func when_hardiness_makes_a_part_a_little_bigger_then_a_whole_part_is_never_shown_over_its_whole() -> void:
+	var b := Body.new(1.03)
+	for p in Body.PARTS:
+		var s := b.shown(p)
+		expect(s.x <= s.y, "%s shown %d/%d" % [p, s.x, s.y])
+		expect_eq(s.x, s.y, "%s is whole" % p)
+
+
+func when_a_part_is_hurt_then_it_is_shown_less_than_whole() -> void:
+	var b := Body.new(1.03)
+	b.hurt("chest", 21.0)
+	var s := b.shown("chest")
+	expect_eq(s.y, 88)
+	expect_eq(s.x, ceili(85.0 * 1.03 - 21.0))

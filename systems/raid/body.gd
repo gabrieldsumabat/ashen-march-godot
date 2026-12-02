@@ -58,6 +58,14 @@ func fraction(part: String) -> float:
 	return clampf(hp[part] / max_hp[part], 0.0, 1.0)
 
 
+## A part's health and its whole as whole numbers to show: never more than the whole (hardiness
+## makes a part's whole a fraction over its base, 35.4 shown as 35), and a part only just touched
+## not yet shown as hurt.
+func shown(part: String) -> Vector2i:
+	var whole := roundi(max_hp[part])
+	return Vector2i(mini(ceili(maxf(hp[part], 0.0)), whole), whole)
+
+
 func total() -> float:
 	var n := 0.0
 	for p in PARTS:

@@ -146,7 +146,8 @@ static func draw_numbers(ci: CanvasItem, body: Body, pos: Vector2, font_size := 
 		var col := part_colour(body, part).lightened(0.35)
 		var name := str(Body.NAMES[part]).capitalize()
 		_outlined(ci, font, Vector2(pos.x, y), name, font_size, col)
-		_outlined(ci, font, Vector2(pos.x + 92, y), "%d/%d" % [ceili(maxf(body.hp[part], 0.0)), int(body.max_hp[part])], font_size, col)
+		var shown := body.shown(part)
+		_outlined(ci, font, Vector2(pos.x + 92, y), "%d/%d" % [shown.x, shown.y], font_size, col)
 		y += font_size + 4
 	return y - pos.y
 
