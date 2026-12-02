@@ -11,6 +11,7 @@ extends RefCounted
 static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
 	var r: Raider = Raider.new()
 	r.kind = b.units[i]
+	r.dice = dice.fork("man %d %d" % [b.id, i])
 	r.kit = UnitKits.roll(r.kind, dice, UnitKits.overrides(b, r.kind, i, host_stage))
 	if b.style != "":
 		r.shirt = GangStyles.colour(b.style)

@@ -43,7 +43,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 		coming = {}
 	if not coming.is_empty() and _read_swing != float(coming.id):
 		_read_swing = float(coming.id)
-		if randf() < DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null):
+		if man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 			man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
@@ -71,10 +71,10 @@ func read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 
 ## His guard up in time, timed for a parry if he is cunning, or a step back out of reach.
 func _answer(lead: float, react: float, fwd: Vector3) -> void:
-	if Fighter.now() >= man.no_block_until and randf() < DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null):
-		var parries := man.is_cunning() and randf() < ShieldRules.parry_odds(man.parry_skill, man.shield_def())
-		man.block_at = Fighter.now() + (maxf(react, lead - randf_range(PARRY_EARLY.x, PARRY_EARLY.y)) if parries else react)
-	elif randf() < DefenceOdds.step_back_chance(man.skill, man.hurt()):
+	if Fighter.now() >= man.no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
+		var parries := man.is_cunning() and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
+		man.block_at = Fighter.now() + (maxf(react, lead - man.dice.range_f(PARRY_EARLY.x, PARRY_EARLY.y)) if parries else react)
+	elif man.dice.chance(DefenceOdds.step_back_chance(man.skill, man.hurt())):
 		man.velocity += -fwd * STEP_BACK
 		man.backoff_t = maxf(man.backoff_t, STEP_BACK_GIVES)
 
@@ -82,7 +82,7 @@ func _answer(lead: float, react: float, fwd: Vector3) -> void:
 func _shove_a_held_guard(p: Fighter, dist: float, fwd: Vector3) -> bool:
 	if man.is_cunning() and p.guard_up and Fighter.now() - p.guard_since > SHOVES_AFTER and dist < SHOVE_WITHIN and not _shoved_guard:
 		_shoved_guard = true
-		if randf() < SHOVES:
+		if man.dice.chance(SHOVES):
 			man.say("Shove")
 			man.velocity += fwd * SHOVE_STEP
 			Fx.sound(man, "thud", man.global_position + fwd + Vector3.UP, -2.0)

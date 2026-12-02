@@ -76,7 +76,7 @@ func move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool
 		man.push = clampf(dist, reach + 0.3, HOLD_FROM)
 	var step := _part_step(dist, fwd, right, flanked, reach, dt)
 	if _bandit_backs_off(dist, reach, dt):
-		man.backoff_t = randf_range(GIVE_GROUND_FOR.x, GIVE_GROUND_FOR.y)
+		man.backoff_t = man.dice.range_f(GIVE_GROUND_FOR.x, GIVE_GROUND_FOR.y)
 	if (man.backoff_t > 0.0 or winded) and dist < reach + GIVES_GROUND_WITHIN:
 		step = _give_ground(fwd, right)
 	step *= man.pace * (man.body.pace_mult() if man.body else 1.0)
@@ -110,7 +110,7 @@ func _part_step(dist: float, fwd: Vector3, right: Vector3, flanked: bool, reach:
 
 ## A bandit faced by a raised guard, near enough, now and then gives ground.
 func _bandit_backs_off(dist: float, reach: float, dt: float) -> bool:
-	return man.team.begins_with("bandits") and not man.boss_voice and man.target.guard_up and dist < reach + BANDIT_WARY_WITHIN and man.backoff_t <= 0.0 and randf() < dt * BANDIT_BACKS_OFF
+	return man.team.begins_with("bandits") and not man.boss_voice and man.target.guard_up and dist < reach + BANDIT_WARY_WITHIN and man.backoff_t <= 0.0 and man.dice.chance(dt * BANDIT_BACKS_OFF)
 
 
 ## Backing away; with a wall at his back, round the side instead.
@@ -202,7 +202,7 @@ func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vect
 
 func _flip_now_and_then() -> void:
 	if Fighter.now() > man.circle_flip:
-		man.circle_flip = Fighter.now() + randf_range(KEEP_FLIP.x, KEEP_FLIP.y)
+		man.circle_flip = Fighter.now() + man.dice.range_f(KEEP_FLIP.x, KEEP_FLIP.y)
 		man.circle_dir = -man.circle_dir
 
 
@@ -267,9 +267,9 @@ func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 		man.provoked.emit(man)
 		return
 	if man.standoff == 2 and dist < TIMID_RUN and man.backoff_t <= 0.0:
-		man.backoff_t = randf_range(TIMID_RUNS_FOR.x, TIMID_RUNS_FOR.y)
+		man.backoff_t = man.dice.range_f(TIMID_RUNS_FOR.x, TIMID_RUNS_FOR.y)
 		man.voice("fear")
-	if randf() < dt * TAUNTS:
+	if man.dice.chance(dt * TAUNTS):
 		man.voice("taunt", -3.0)
 	_flip_now_and_then()
 	if man.backoff_t > 0.0:

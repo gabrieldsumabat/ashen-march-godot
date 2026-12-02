@@ -71,7 +71,7 @@ var speaker := randi() % 8      # whose voice (Sounds.voice): each man keeps his
 var boss_voice := false
 var _stride := 0.0
 var worn := {}                 # with a body: "head", "body", "legs" -> the armour Item on each
-var _dice := Dice.new(randi())
+var dice := Dice.new(randi())  # every roll of his own: Muster seeds it from the raid's seed
 
 
 static func now() -> float:
@@ -298,7 +298,7 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, mix := {"
 			part = body_part(zone, from)
 		var by_kind := _through_armour(part, amount, mix, quiet, pen)
 		amount = BlowRules.total(by_kind)
-		for what in body.wound(part, amount, BlowRules.main_kind(by_kind), _dice):
+		for what in body.wound(part, amount, BlowRules.main_kind(by_kind), dice):
 			wounded.emit(part, what)
 		sync_health()
 		if not quiet:
@@ -409,12 +409,12 @@ func body_part(zone: String, from: Fighter) -> String:
 		"head":
 			return "head"
 		"stomach":
-			return side + "_arm" if _dice.chance(0.15) else "belly"
+			return side + "_arm" if dice.chance(0.15) else "belly"
 		"leg":
 			return side + "_leg"
 		"arm":
 			return side + "_arm"
-	return side + "_arm" if _dice.chance(0.3) else "chest"
+	return side + "_arm" if dice.chance(0.3) else "chest"
 
 
 ## power: how hard the thing that staggers us hits (a push about 0.5, a heavy blow 1.0+, a parry 2.0).

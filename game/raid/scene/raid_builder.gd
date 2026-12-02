@@ -32,6 +32,7 @@ func spawn_player() -> void:
 	var debug := scene.debug
 	var player := Player.new()
 	scene.player = player
+	player.dice = Dice.new(raid.seed_value).fork("you")
 	player.arena_controls = false
 	scene.add_child(player)
 	var start := MapDb.start_def(raid.map_id, raid.start_id)

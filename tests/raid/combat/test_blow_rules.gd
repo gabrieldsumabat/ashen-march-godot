@@ -122,8 +122,8 @@ func when_an_enemy_is_hit_hard_enough_then_he_bleeds_like_you() -> void:
 	var r := Raider.new()
 	r.max_health = 75.0
 	r.grow_body()
-	r._dice = Sure.new()
-	var got := r.body.wound("left_leg", 25.0, "cut", r._dice)
+	r.dice = Sure.new()
+	var got := r.body.wound("left_leg", 25.0, "cut", r.dice)
 	expect("heavy_bleed" in got)
 	r.free()
 

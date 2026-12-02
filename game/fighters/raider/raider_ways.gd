@@ -62,7 +62,7 @@ static func open_near(p: Vector2) -> Vector2:
 ## A place he could stand, somewhere round a point.
 func spot_near(at: Vector3, radius: float) -> Vector3:
 	for i in SPOT_TRIES:
-		var p := Vector2(at.x, at.z) + Vector2(randf_range(-radius, radius), randf_range(-radius, radius))
+		var p := Vector2(at.x, at.z) + Vector2(man.dice.range_f(-radius, radius), man.dice.range_f(-radius, radius))
 		if open_at(p):
 			return Vector3(p.x, at.y, p.y)
 	return at

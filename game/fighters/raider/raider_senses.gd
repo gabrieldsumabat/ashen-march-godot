@@ -24,7 +24,7 @@ const GRUMBLES := 0.6          # and grumbles on giving up
 
 var man: Raider
 var _sense_t := 0.0
-var _glance_t := randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
+var _glance_t := -1.0          # seconds to his next glance; -1 until his first look
 var _glance_left := 0.0
 var _glance_from := 0.0
 var _glance_to := 0.0
@@ -104,10 +104,12 @@ func glance(dt: float, standing: bool) -> void:
 		var aim := _glance_to if _glance_left > GLANCE_BACK else _glance_from
 		man.rotation.y = lerp_angle(man.rotation.y, aim, 1.0 - exp(-GLANCE_TURN_RATE * dt))
 		return
+	if _glance_t < 0.0:
+		_glance_t = man.dice.range_f(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
 	_glance_t -= dt
 	if _glance_t <= 0.0:
-		_glance_t = randf_range(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
-		turn_toward_angle(man.rotation.y + randf_range(-Senses.GLANCE_TURN, Senses.GLANCE_TURN))
+		_glance_t = man.dice.range_f(Senses.GLANCE_EVERY.x, Senses.GLANCE_EVERY.y)
+		turn_toward_angle(man.rotation.y + man.dice.range_f(-Senses.GLANCE_TURN, Senses.GLANCE_TURN))
 
 
 ## He turns his head that way at once (a sound, a glance), and back again after.
@@ -131,12 +133,12 @@ func come_to_look(at: Vector3, aware := 0.35, cry := "huh", search := 0) -> void
 	if man.engaged or man.dead or man.state == "flee":
 		return
 	man.awareness = maxf(man.awareness, aware)
-	if not man.looking and cry != "" and randf() < CRIES:
+	if not man.looking and cry != "" and man.dice.chance(CRIES):
 		man.voice(cry, -4.0)
 	man.looking = true
 	_poi = at
 	_look_t = 0.0
-	_look_wait = randf_range(LOOK_WAIT.x, LOOK_WAIT.y)
+	_look_wait = man.dice.range_f(LOOK_WAIT.x, LOOK_WAIT.y)
 	man.search_left = maxi(man.search_left, search)
 
 
@@ -160,10 +162,10 @@ func look_about(dt: float) -> void:
 		man.awareness = maxf(man.awareness, SEARCH_AWARE)
 		_poi = man.ways.spot_near(man.last_seen, SEARCH_ROUND)
 		_look_t = 0.0
-		_look_wait = randf_range(SEARCH_WAIT.x, SEARCH_WAIT.y)
+		_look_wait = man.dice.range_f(SEARCH_WAIT.x, SEARCH_WAIT.y)
 		return
 	man.looking = false
-	if randf() < GRUMBLES:
+	if man.dice.chance(GRUMBLES):
 		man.voice("hmph", -4.0)
 
 
@@ -215,4 +217,4 @@ static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
 	for f in tree.get_nodes_in_group("fighters"):
 		var r := f as Raider
 		if r and not r.engaged and not r.dead and r.global_position.distance_to(at) < reach:
-			r.senses.come_to_look(at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.35)
+			r.senses.come_to_look(at + Vector3(r.dice.range_f(-1, 1), 0, r.dice.range_f(-1, 1)), 0.35)

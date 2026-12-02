@@ -55,13 +55,13 @@ func _init(raider: Raider) -> void:
 ## will reach: a heavy now and then (more for a breaker or a harrier; a levy has none).
 func plan() -> void:
 	var T := man.T
-	var wants_heavy := man.heavy_chance > 0.0 and randf() < man.heavy_chance + float(ROLE_HEAVY.get(man.role, 0.0))
+	var wants_heavy := man.heavy_chance > 0.0 and man.dice.chance(man.heavy_chance + float(ROLE_HEAVY.get(man.role, 0.0)))
 	var strikes_heavy := wants_heavy and not (T.heavy as Array).is_empty() and _can_pay(true)
 	_next = {"anim": _any(T.heavy if strikes_heavy else T.light), "heavy": strikes_heavy}
 
 
-static func _any(pool: Array) -> String:
-	return str(pool[randi() % pool.size()])
+func _any(pool: Array) -> String:
+	return str(man.dice.pick(pool))
 
 
 ## Whether he has the breath for the whole of a blow (BreathRules.can_swing).
@@ -107,10 +107,10 @@ func start() -> void:
 		plan()
 	heavy = bool(_next.heavy)
 	if man.role == "harry":
-		man.harry_until = Fighter.now() + randf_range(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
+		man.harry_until = Fighter.now() + man.dice.range_f(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		man.circle_dir = -man.circle_dir
-	feint = heavy and randf() < float(man.T.feint)
-	hold_left = randf_range(HEAVY_HOLD.x, HEAVY_HOLD.y) if heavy else 0.0
+	feint = heavy and man.dice.chance(float(man.T.feint))
+	hold_left = man.dice.range_f(HEAVY_HOLD.x, HEAVY_HOLD.y) if heavy else 0.0
 	if man.told_wide:
 		hold_left = SwingTell.hang(heavy, _swing_pace() * _tell())
 	_landed = false
@@ -120,7 +120,7 @@ func start() -> void:
 	var anim := str(_next.anim)
 	_next = {}
 	man.play(anim, 0.25, 1.0)
-	unblockable = heavy and randf() < man.unblockable_chance
+	unblockable = heavy and man.dice.chance(man.unblockable_chance)
 	man.voice("call" if unblockable else ("taunt" if heavy else "effort"), 4.0 if unblockable else 0.0)
 	if heavy:
 		man.douse()
@@ -167,7 +167,7 @@ func _feint_into_a_light() -> void:
 	man.say("Feint")
 	drop()
 	_next = {"anim": _any(man.T.light), "heavy": false}
-	man.next_attack = Fighter.now() + randf_range(FEINT_NEXT.x, FEINT_NEXT.y)
+	man.next_attack = Fighter.now() + man.dice.range_f(FEINT_NEXT.x, FEINT_NEXT.y)
 	man.back_to_idle(0.15)
 
 
@@ -195,7 +195,7 @@ func _check() -> void:
 	if Fighter.trace:
 		print("EV %.2f %s: checks his blow" % [Fighter.now(), man.display_name])
 	drop()
-	man.next_attack = Fighter.now() + randf_range(CHECKED_NEXT.x, CHECKED_NEXT.y)
+	man.next_attack = Fighter.now() + man.dice.range_f(CHECKED_NEXT.x, CHECKED_NEXT.y)
 	man.back_to_idle(0.15)
 
 
@@ -205,7 +205,7 @@ func drop() -> void:
 	man.ap.speed_scale = 1.0
 	man.douse()
 	Raider.release_token(man)
-	man.next_attack = Fighter.now() + randf_range(DROPPED_NEXT.x, DROPPED_NEXT.y)
+	man.next_attack = Fighter.now() + man.dice.range_f(DROPPED_NEXT.x, DROPPED_NEXT.y)
 
 
 ## How far a blow of his reaches: as far as it was last seen to (BlowReach), or a guess from his
@@ -263,8 +263,8 @@ func _strike(t: Fighter, to: Vector3) -> void:
 
 
 ## A zone from a table of [share up to, zone], rolled.
-static func _zone_roll(table: Array) -> String:
-	var roll := randf()
+func _zone_roll(table: Array) -> String:
+	var roll := man.dice.range_f(0.0, 1.0)
 	for row: Array in table:
 		if roll < float(row[0]):
 			return str(row[1])
@@ -279,12 +279,12 @@ func finish() -> void:
 	man.set_state("recover")
 	man.play(man.idle_anim, 0.25)
 	man.loco_anim = man.idle_anim
-	if randf() < float(man.rank_n.chain):
-		man.next_attack = Fighter.now() + randf_range(CHAINED_NEXT.x, CHAINED_NEXT.y)
+	if man.dice.chance(float(man.rank_n.chain)):
+		man.next_attack = Fighter.now() + man.dice.range_f(CHAINED_NEXT.x, CHAINED_NEXT.y)
 	else:
-		man.next_attack = Fighter.now() + randf_range(NEXT.x, NEXT.y) / (0.6 + man.skill) * DefenceOdds.patience(man.hurt())
-		if randf() < DefenceOdds.give_ground_chance(man.hurt()):
-			man.backoff_t = randf_range(0.4, 0.9)
+		man.next_attack = Fighter.now() + man.dice.range_f(NEXT.x, NEXT.y) / (0.6 + man.skill) * DefenceOdds.patience(man.hurt())
+		if man.dice.chance(DefenceOdds.give_ground_chance(man.hurt())):
+			man.backoff_t = man.dice.range_f(0.4, 0.9)
 	Raider.release_token(man)
 
 

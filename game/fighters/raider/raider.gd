@@ -238,7 +238,7 @@ func engage() -> void:
 	lost_t = 0.0
 	if target and is_instance_valid(target) and target.is_inside_tree():
 		last_seen = target.global_position
-	next_attack = now() + randf_range(ENGAGES_IN.x, ENGAGES_IN.y)
+	next_attack = now() + dice.range_f(ENGAGES_IN.x, ENGAGES_IN.y)
 	noticed.emit(self)
 
 
@@ -304,15 +304,15 @@ func reseat() -> bool:
 
 func _ready() -> void:
 	if kit.is_empty() and not puppet and UnitKits.has(kind):
-		kit = UnitKits.roll(kind, Dice.new(randi()))   # every man wears something, whatever made him
+		kit = UnitKits.roll(kind, dice.fork("kit"))   # every man wears something, whatever made him
 	_read_kind()
 	set_rank(CombatRank.of(kind))
-	pace = randf_range(0.9, 1.1) * float(T.pace)
+	pace = dice.range_f(0.9, 1.1) * float(T.pace)
 	fighter_ready()
 	grow_body()
 	wounded.connect(_on_wounded)
 	if not puppet:
-		meds = FieldKit.roll(_dice)
+		meds = FieldKit.roll(dice)
 	_take_forged_moves()
 	outfit.build(float(T.get("scale", 1.0)))
 	outfit.arm(kit_weapon_model())
@@ -564,7 +564,7 @@ func on_hurt(heavy: bool, zone: String) -> void:
 		say("Unflinching")   # he takes the wound but the blow keeps coming
 		return
 	voice("pain" if heavy else "oof")
-	if T.pool == "fodder" and health < max_health * BREAKS_BELOW and randf() < BREAKS:
+	if T.pool == "fodder" and health < max_health * BREAKS_BELOW and dice.chance(BREAKS):
 		flee()
 		return
 	# poise: the blow staggers (and interrupts) only if it is strong enough for this enemy.
@@ -573,7 +573,7 @@ func on_hurt(heavy: bool, zone: String) -> void:
 		blows.drop()
 		set_state("hurt")
 		play(_hit_anim(zone), 0.08, 1.3)
-		next_attack = now() + randf_range(NEXT_AFTER_HURT.x, NEXT_AFTER_HURT.y)
+		next_attack = now() + dice.range_f(NEXT_AFTER_HURT.x, NEXT_AFTER_HURT.y)
 		return
 	_flinch(zone)
 
@@ -811,7 +811,7 @@ func _fight(dist: float, fwd: Vector3, dt: float) -> void:
 func _raise_his_guard() -> void:
 	block_at = -1.0
 	raise_guard(true)
-	block_until = now() + randf_range(RaiderDefence.BLOCK_FOR.x, RaiderDefence.BLOCK_FOR.y)
+	block_until = now() + dice.range_f(RaiderDefence.BLOCK_FOR.x, RaiderDefence.BLOCK_FOR.y)
 	set_state("guard")
 	play(guard_anim(), 0.1, 1.0)
 
@@ -825,7 +825,7 @@ func _into_reach(fwd: Vector3) -> Vector3:
 
 ## His next short intention between blows (Footwork).
 func _pick_footwork() -> void:
-	var f := Footwork.pick(_dice)
+	var f := Footwork.pick(dice)
 	step_intent = f.intent
 	if f.turn:
 		circle_dir = -circle_dir
