@@ -109,27 +109,18 @@ var phase := Phase.READY
 var phase_t := 0.0
 var phase_len := 0.0
 var swing := {}
-var chain_i := -1
-var heavy_i := -1
-var chain_reset := 0.0
-var attack_held := false
 var hold := ViewHold.ONE_HAND     # how your weapon is held (ViewHold): it sets every stance and cut
 var pose_from := {}               # the weapon placed (ViewMoves) where the move in hand began
 var placed := {}                  # the weapon placed where it is now, before a step's bob and a blow's jolt are added
 var guard_blend := 0.0
 var hitstop := 0.0
 var drag := 1.0
-var last_hand := Vector3.ZERO
 var torso := Vector2.ZERO     # the torso's turn (yaw) and lean (pitch) with the swing
 
 # what a blow does to your view
 var bob_phase := 0.0
 var shake := 0.0
 var jolt := Vector3.ZERO      # the guard knocked back by a blocked blow (camera space), springs home
-var jolt_v := Vector3.ZERO
-var block_roll := 0.0         # the head tipped by a blocked blow
-var lean_z := 0.0             # the head's lean into sideways movement
-var lean_in := 0.0            # metres the eye has gone forward with a thrust (Stroke.leant_in)
 var impact_flash := 0.0       # a blow on the guard dims the edges of sight, as a hit reddens them
 var kick_rot := Vector2.ZERO   # camera kick (pitch, yaw), decays
 var hurt_flash := 0.0
@@ -186,8 +177,7 @@ func equip(id: String, model := "") -> void:
 	sweep.lens = true
 	sweep.view_reach = float(wdef.get("view_reach", 2.0))
 	phase = Phase.READY
-	chain_i = -1
-	heavy_i = -1
+	swings.reset_chain()
 	posing.apply(posing.stance("ready"))
 	say(weapon_name())
 

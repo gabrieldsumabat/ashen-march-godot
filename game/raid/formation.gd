@@ -17,22 +17,18 @@ static func deal(members: Array, spacing := Raider.LINE_SPACING) -> void:
 	var foe: Fighter = (line[0] if not line.is_empty() else captain).target
 	if foe == null or not is_instance_valid(foe):
 		return
-	var centre := Vector3.ZERO
+	var places: Array[Vector3] = []
 	for r: Raider in line:
-		centre += r.global_position
-	centre = centre / line.size() if not line.is_empty() else captain.global_position
-	var dir := foe.global_position - centre
-	dir.y = 0.0
-	if dir.length() < 0.01:
+		places.append(r.global_position)
+	var centre := FormationSlots.middle(places) if not line.is_empty() else captain.global_position
+	var dir := FormationSlots.facing(centre, foe.global_position)
+	if dir == Vector3.ZERO:
 		return
-	dir = dir.normalized()
-	var right := Vector3.UP.cross(dir)
-	# each keeps the side of the line he is already on, so nobody walks through another
-	line.sort_custom(func(a: Raider, b: Raider) -> bool: return (a.global_position - centre).dot(right) < (b.global_position - centre).dot(right))
-	for k in line.size():
-		var r: Raider = line[k]
+	var order := FormationSlots.across_the_line(places, centre, dir)
+	for k in order.size():
+		var r: Raider = line[order[k]]
 		r.line_dir = dir
-		r.line_slot = k - (line.size() - 1) * 0.5
+		r.line_slot = FormationSlots.line_slot(k, line.size())
 		r.line_spacing = spacing
 	if captain:
 		captain.line_dir = dir

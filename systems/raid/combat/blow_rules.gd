@@ -19,6 +19,13 @@ const THROUGH := {
 }
 const GLANCE_STOPS := 0.6   # worn armour that stops this much of a light cut turns the edge aside
 const CLEAVE_ON := 0.5      # what a blow keeps for each part of a man it cuts through into the next
+const BEHIND_MULT := 1.5     # a blow caught from behind with no guard up lands this much harder
+const HEAVY_POWER := 1.2     # the stagger power of a heavy blow that carries none of its own
+const LIGHT_POWER := 0.6     # and of a light one
+const WEAR_PER_HARM := 0.0022   # condition armour loses for each point of a blow
+const BLUNT_SPARES := 0.4    # a fully blunt blow wears armour this much less than an edge does
+const TURNS_BELOW := 0.4     # armour that lets less than this share of a blow through turns it
+const HIT_FALLOFF := [1.0, 0.75, 0.6, 0.5, 0.45, 0.4]   # each body the blade passes through takes it slower and blunts it
 
 
 ## The share of a blow that gets through an enemy's armour.
@@ -128,3 +135,33 @@ static func total(by_kind: Dictionary) -> float:
 	for k in by_kind:
 		n += float(by_kind[k])
 	return n
+
+
+## How hard a blow staggers: its own power, or by whether it is a heavy when it has none (below 0).
+static func stagger_power(own: float, heavy: bool) -> float:
+	return own if own >= 0.0 else (HEAVY_POWER if heavy else LIGHT_POWER)
+
+
+## Condition a piece of armour loses taking a blow of this harm and mix.
+static func armour_wear(harm: float, mix: Dictionary) -> float:
+	return harm * WEAR_PER_HARM * (1.0 - BLUNT_SPARES * float(mix.get("blunt", 0.0)))
+
+
+## Whether the armour turned a blow of this harm: too little of it got through.
+static func turned_aside(got_through: float, harm: float) -> bool:
+	return got_through < harm * TURNS_BELOW
+
+
+## The harm a blow of the player's does to the man it lands on, after hits_before men already
+## taken in this swing: slower for each, and more to one who never saw it coming (backstab).
+static func landed_harm(swing_harm: float, hits_before: int, unaware: bool, backstab := 0.0) -> float:
+	var falloff: float = HIT_FALLOFF[mini(hits_before, HIT_FALLOFF.size() - 1)]
+	return swing_harm * falloff * ((1.0 + backstab) if unaware else 1.0)
+
+
+## A zone from a table of [share up to, zone], by a roll of 0..1; the last row takes what is over.
+static func zone_roll(table: Array, roll: float) -> String:
+	for row: Array in table:
+		if roll < float(row[0]):
+			return str(row[1])
+	return str(table[-1][1])

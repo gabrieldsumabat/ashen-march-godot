@@ -21,6 +21,7 @@ const GLANCE_BACK := 0.8       # seconds turning back after a glance
 const GLANCE_TURN_RATE := 7.0
 const CRIES := 0.7             # the chance he cries out on going to look
 const GRUMBLES := 0.6          # and grumbles on giving up
+const LOOK_AT_HIS_MAN := 0.25  # seconds between looks at whether anything stands between him and his man
 
 var man: Raider
 var _sense_t := 0.0
@@ -31,6 +32,7 @@ var _glance_to := 0.0
 var _poi := Vector3.ZERO       # the place he is going to look at
 var _look_t := 0.0
 var _look_wait := 0.0
+var _target_look := 0.0        # when he next looks at whether anything stands between him and his man
 
 
 func _init(raider: Raider) -> void:
@@ -218,3 +220,13 @@ static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
 		var r := f as Raider
 		if r and not r.engaged and not r.dead and r.global_position.distance_to(at) < reach:
 			r.senses.come_to_look(at + Vector3(r.dice.range_f(-1, 1), 0, r.dice.range_f(-1, 1)), 0.35)
+
+
+## Whether anything stands between him and his man (a table, a wall's end): looked at a few times
+## a second. With something in the way he goes round it, and does not swing across it.
+func look_at_his_man() -> void:
+	if man.nav == null or Fighter.now() < _target_look:
+		return
+	_target_look = Fighter.now() + LOOK_AT_HIS_MAN + man.ways.route.stagger * 0.2
+	var his := man.target.map_pos()
+	man.target_clear = man.nav.clear(man.map_pos(), his) or not man.nav.open_at(his)

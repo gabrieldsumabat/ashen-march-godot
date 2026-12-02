@@ -168,3 +168,37 @@ func when_a_blow_cleaves_on_into_a_part_then_that_part_is_cut_and_nothing_else()
 	expect_near(r.body.hp.left_arm, r.body.max_hp.left_arm - 20.0, 0.01)
 	expect_near(r.body.hp.chest, r.body.max_hp.chest, 0.01, "only the part it went into")
 	r.free()
+
+
+func when_a_blow_carries_no_stagger_power_then_a_heavy_staggers_more_than_a_light() -> void:
+	expect(BlowRules.stagger_power(-1.0, true) > BlowRules.stagger_power(-1.0, false), "a heavy staggers more")
+	expect_eq(BlowRules.stagger_power(0.3, true), 0.3, "a blow's own power stands")
+
+
+func when_a_blunt_blow_strikes_armour_then_it_wears_it_less_than_an_edge_does() -> void:
+	expect(BlowRules.armour_wear(10.0, {"blunt": 1.0}) < BlowRules.armour_wear(10.0, {"cut": 1.0}), "a club spares the armour")
+	expect_near(BlowRules.armour_wear(10.0, {"cut": 1.0}), 10.0 * BlowRules.WEAR_PER_HARM, 0.0001)
+
+
+func when_armour_lets_little_through_then_the_blow_is_turned_aside() -> void:
+	expect(BlowRules.turned_aside(3.0, 10.0), "a third of it getting through is turned")
+	expect_false(BlowRules.turned_aside(5.0, 10.0), "half of it is not")
+
+
+func when_a_swing_goes_through_a_second_man_then_it_does_less_harm_to_him() -> void:
+	expect_eq(BlowRules.landed_harm(10.0, 0, false), 10.0, "the first man takes all of it")
+	expect(BlowRules.landed_harm(10.0, 1, false) < 10.0, "the second takes less")
+	expect_eq(BlowRules.landed_harm(10.0, 99, false), 10.0 * BlowRules.HIT_FALLOFF[-1], "the falloff stops at the last step")
+
+
+func when_a_man_never_saw_the_blow_coming_then_a_backstab_adds_to_its_harm() -> void:
+	expect_near(BlowRules.landed_harm(10.0, 0, true, 0.5), 15.0, 0.001, "an ambush hits half again")
+	expect_near(BlowRules.landed_harm(10.0, 0, false, 0.5), 10.0, 0.001, "a man who is watching takes no extra")
+
+
+func when_a_zone_is_rolled_then_the_table_is_walked_to_the_first_share_that_covers_it() -> void:
+	var table := [[0.4, "head"], [0.8, "chest"], [1.0, "leg"]]
+	expect_eq(BlowRules.zone_roll(table, 0.0), "head", "the bottom of the table")
+	expect_eq(BlowRules.zone_roll(table, 0.4), "chest", "a share ends before its own number")
+	expect_eq(BlowRules.zone_roll(table, 0.79), "chest", "inside the middle row")
+	expect_eq(BlowRules.zone_roll(table, 1.0), "leg", "a roll past every row takes the last")

@@ -13,6 +13,8 @@ const SHOVE_STEP := 0.8
 const SHOVE_BREATH := 25.0     # breath a raised guard loses to a shove from a man of its own weight
 const BRACED := {"down": "away", "away": "step", "step": "step", "unmoved": "unmoved"}
 const SHOVE_SPEED := {"down": 5.0, "away": 4.5, "step": 2.0, "unmoved": 0.0}   # m/s he is sent back
+const SHOVE_POWER := 0.5       # the stagger power of a shove: a gold heavy shrugs it off
+const SHOVE_STAGGER := {"down": 1.0, "away": 0.75, "step": 0.3}   # seconds he reels
 
 
 ## What a shove does: "down", "away", "step" or "unmoved". kg: what each wears and carries.

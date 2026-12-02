@@ -21,7 +21,6 @@ const FAMILY_GAIN_HEAD := 3.0
 const FAMILY_GAIN_BODY := 1.5
 const MIGHT_PER_HARM := 0.04
 const AMBUSH_GAIN := 6.0
-const HIT_FALLOFF := [1.0, 0.75, 0.6, 0.5, 0.45, 0.4]   # each body the blade passes through takes it slower and blunts it
 const HITSTOP_HEAVY := 0.1
 const HITSTOP_LIGHT := 0.065
 const HITSTOP_NEXT := 0.5      # a second body hit in a swing stops the blade for this share as long
@@ -162,11 +161,10 @@ func land(h: Dictionary) -> void:
 		return
 	if hits_this_swing >= you.swing.cleave:
 		return
-	var falloff: float = HIT_FALLOFF[mini(hits_this_swing, HIT_FALLOFF.size() - 1)]
 	var staggers: bool = you.swing.stagger >= STAGGERS_AT
 	# a man who never saw you coming (Backstab, and your fieldcraft grows by it)
-	var unaware := target is Raider and not (target as Raider).engaged and (target as Raider).awareness < Senses.SUSPECT
-	var harm: float = you.swing.dmg * falloff * ((1.0 + float(you.mods.get("backstab", 0.0))) if unaware else 1.0)
+	var unaware := target.is_unaware()
+	var harm: float = BlowRules.landed_harm(you.swing.dmg, hits_this_swing, unaware, float(you.mods.get("backstab", 0.0)))
 	var blow := Blow.new(you, harm, h.zone)
 	blow.part = str(h.get("part", ""))
 	blow.heavy = staggers or you.swing.heavy
@@ -174,36 +172,35 @@ func land(h: Dictionary) -> void:
 	blow.stagger_power = you.swing.stagger
 	var result := target.receive_blow(blow)
 	var point: Vector3 = h.point
-	match result:
-		"hit", "guardbreak":
-			hits_this_swing += 1
-			cut_into[target] = {"harm": harm, "parts": 1, "zone": h.zone}
-			var family := str(Progress.FAMILY.get(you.weapon_id, ""))
-			if family != "":
-				you.gain(family, FAMILY_GAIN_HEAD if h.zone == "head" else FAMILY_GAIN_BODY)
-			you.gain("might", harm * MIGHT_PER_HARM)
-			if unaware:
-				you.gain("fieldcraft", AMBUSH_GAIN)
-			if you.weapon_item and you.weapon_item.def().get("cond", false):
-				you.weapon_item.condition = maxf(MIN_CONDITION, you.weapon_item.condition - WEAR_PER_HIT)
-			you.hitstop = (HITSTOP_HEAVY if you.swing.heavy else HITSTOP_LIGHT) * (1.0 if hits_this_swing == 1 else HITSTOP_NEXT)
-			you.drag = DRAG / hits_this_swing
-			you.shake = SHAKE_HEAVY if you.swing.heavy else SHAKE_LIGHT
-			you.kick_rot += Vector2(HIT_KICK.x, -signf(you.view.grip.position.x) * HIT_KICK.y)
-			Fx.blood(you.get_parent(), point, (point - target.global_position - Vector3.UP).normalized() + Vector3.UP * BLOOD_LIFT, BLOOD_HEAVY if you.swing.heavy else BLOOD_LIGHT)
-			Fx.sound(you, Fx.blow_on(target.armor), point, HIT_VOLUME_HEAVY if you.swing.heavy else 0.0)
-			if target.has_method("hitstop"):
-				target.hitstop(you.hitstop)
-			# no other man is taken once it has cut through as many as it can (above), but it goes
-			# on through every part of those it is in (_cut_on)
-		"block", "parry", "glance", "guarddown":
-			# steel on steel (or on plate): the blade bounces back
-			you.sweep.end()
-			you.hitstop = BLOCKED_HITSTOP
-			var rings: bool = Contact.rings_on_harness(you.weapon_model()) if result == "glance" else target.guard_rings()
-			Fx.stopped(you, point, (you.cam.global_position - point).normalized() + Vector3.UP * 0.5, rings, BLOCKED_SPARKS_HEAVY if you.swing.heavy else BLOCKED_SPARKS_LIGHT, 0.0, BLOCKED_SPARK_SCALE if result == "parry" else 1.0)
-			you.pose_from = you.placed
-			you.shake = BLOCKED_SHAKE
-			you.kick_rot += BLOCKED_KICK
-			if result == "block" or result == "glance":
-				you.swings.enter(Player.Phase.RECOIL, BLOCKED_RECOIL)
+	if BlowResult.is_through(result):
+		hits_this_swing += 1
+		cut_into[target] = {"harm": harm, "parts": 1, "zone": h.zone}
+		var family := str(Progress.FAMILY.get(you.weapon_id, ""))
+		if family != "":
+			you.gain(family, FAMILY_GAIN_HEAD if h.zone == "head" else FAMILY_GAIN_BODY)
+		you.gain("might", harm * MIGHT_PER_HARM)
+		if unaware:
+			you.gain("fieldcraft", AMBUSH_GAIN)
+		if you.weapon_item and you.weapon_item.def().get("cond", false):
+			you.weapon_item.condition = maxf(MIN_CONDITION, you.weapon_item.condition - WEAR_PER_HIT)
+		you.hitstop = (HITSTOP_HEAVY if you.swing.heavy else HITSTOP_LIGHT) * (1.0 if hits_this_swing == 1 else HITSTOP_NEXT)
+		you.drag = DRAG / hits_this_swing
+		you.shake = SHAKE_HEAVY if you.swing.heavy else SHAKE_LIGHT
+		you.kick_rot += Vector2(HIT_KICK.x, -signf(you.view.grip.position.x) * HIT_KICK.y)
+		Fx.blood(you.get_parent(), point, (point - target.global_position - Vector3.UP).normalized() + Vector3.UP * BLOOD_LIFT, BLOOD_HEAVY if you.swing.heavy else BLOOD_LIGHT)
+		Fx.sound(you, Fx.blow_on(target.armor), point, HIT_VOLUME_HEAVY if you.swing.heavy else 0.0)
+		if target is Raider:
+			(target as Raider).hitstop(you.hitstop)
+		# no other man is taken once it has cut through as many as it can (above), but it goes
+		# on through every part of those it is in (_cut_on)
+	elif BlowResult.is_stopped(result):
+		# steel on steel (or on plate): the blade bounces back
+		you.sweep.end()
+		you.hitstop = BLOCKED_HITSTOP
+		var rings: bool = Contact.rings_on_harness(you.weapon_model()) if result == BlowResult.GLANCE else target.guard_rings()
+		Fx.stopped(you, point, (you.cam.global_position - point).normalized() + Vector3.UP * 0.5, rings, BLOCKED_SPARKS_HEAVY if you.swing.heavy else BLOCKED_SPARKS_LIGHT, 0.0, BLOCKED_SPARK_SCALE if result == BlowResult.PARRY else 1.0)
+		you.pose_from = you.placed
+		you.shake = BLOCKED_SHAKE
+		you.kick_rot += BLOCKED_KICK
+		if result == BlowResult.BLOCK or result == BlowResult.GLANCE:
+			you.swings.enter(Player.Phase.RECOIL, BLOCKED_RECOIL)

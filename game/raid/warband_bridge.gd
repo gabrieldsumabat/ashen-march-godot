@@ -22,8 +22,6 @@ signal killed(band: Warband, index: int)
 signal spawned(band: Warband)
 signal kill_made(member: int, kill: Dictionary)   # a player's kill: which party member, {"unit", "faction", "boss"}
 
-const FORMATION := [Vector2(0, 0), Vector2(-1.6, 1.8), Vector2(1.6, 1.8), Vector2(0, 3.4), Vector2(-1.8, 4.2), Vector2(1.8, 4.2), Vector2(0, 5.4),
-	Vector2(-3.4, 3.0), Vector2(3.4, 3.0), Vector2(-1.8, 6.4), Vector2(1.8, 6.4), Vector2(0, 7.4)]   # room for a co-op party's (PartyScale.MOST_MEN)
 const BRAWL_EVERY := 0.5
 const ROLES_EVERY := 1.0
 const FALLEN_EVERY := 0.5
@@ -83,7 +81,7 @@ func spawn(b: Warband) -> void:
 		if not b.alive[i]:
 			list.append(null)
 			continue
-		var at: Vector2 = b.pos + FORMATION[i % FORMATION.size()]
+		var at: Vector2 = b.pos + FormationSlots.party_offset(i)
 		at = RaiderWays.open_near(at)   # nobody starts inside a wall
 		var r := Muster.man(b, i, dice, director.host.kit_stage())
 		r.target = nearest_player(ground(at))
