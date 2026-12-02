@@ -305,7 +305,7 @@ func _draw_extraction(font: Font) -> void:
 	if st.state == "closed":
 		_txt(font, Vector2(0, c.y), "%s is shut: %s" % [name, st.reason], HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.HEADING, Palette.BAD)
 		return
-	var frac: float = scene.extract_t / scene.EXTRACT_TIME
+	var frac := scene.way_out.progress()
 	var col: Color = Palette.EXIT_STATE[st.state]
 	draw_arc(c, 30, 0, TAU, 40, Color(0, 0, 0, 0.5), 7.0)
 	draw_arc(c, 30, -PI / 2, -PI / 2 + TAU * frac, 40, col, 7.0)

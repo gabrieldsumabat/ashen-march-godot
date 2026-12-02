@@ -39,6 +39,11 @@ func nearest_pos(from: Vector3) -> Vector3:
 	return best
 
 
+## How far through slipping away by the way out you stand in, 0 to 1.
+func progress() -> float:
+	return scene.extract_t / EXTRACT_TIME
+
+
 ## Standing in an open way out long enough takes you out by it; a shut one only tells you so.
 func update_extraction(dt: float) -> void:
 	var player := scene.player
