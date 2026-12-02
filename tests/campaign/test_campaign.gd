@@ -51,7 +51,7 @@ func when_night_falls_with_enough_food_then_everyone_eats_one_portion() -> void:
 func when_the_larder_runs_dry_for_days_then_a_survivor_leaves() -> void:
 	var c := _camp()
 	var before := c.survivors.size()
-	for i in Campaign.HUNGRY_DAYS_BEFORE_LOSS:
+	for i in NightPasses.HUNGRY_DAYS_BEFORE_LOSS:
 		c.larder = 0.0
 		c.end_day(Dice.new(100 + i))
 	expect_eq(c.survivors.size(), before - 1)
@@ -154,7 +154,7 @@ func when_a_hurt_night_passes_fed_then_each_wound_mends_a_third() -> void:
 	c.take_wounds({"left_arm": 0.3}, false)
 	c.larder = 100.0
 	c.end_day(Dice.new(1))
-	expect_near(float(c.wounds.left_arm), 0.3 + Campaign.HEAL_PER_NIGHT, 0.001)
+	expect_near(float(c.wounds.left_arm), 0.3 + WoundCare.HEAL_PER_NIGHT, 0.001)
 
 
 func when_a_wound_is_nearly_whole_then_a_night_closes_it() -> void:
