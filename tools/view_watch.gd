@@ -33,7 +33,7 @@ func _run() -> void:
 			other.queue_free()
 	you.bot = true
 	you.arena_controls = false
-	(load("res://game/fighters/fighter.gd") as GDScript).set("trace", false)
+	(load("res://game/fighters/fight_trace.gd") as GDScript).set("on", false)
 	var weapons: Array = ((load("res://game/gear/weapons.gd") as GDScript).get("ALL") as Dictionary).keys()
 	if Args.given("--weapon"):
 		weapons = Args.list("--weapon")

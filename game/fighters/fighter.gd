@@ -40,7 +40,6 @@ const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
 var last_hit_power := 0.0
 var last_attacker: Fighter   # who the last blow came from (for reactions)
 var feint_at := -100.0       # when he last broke off a swing to bait a guard (your feints)
-static var trace := false     # print every event (the arena, and a raid run with --trace)
 ## Co-op (RaidSync): told of every blow that lands on anyone here, (fighter, blow, result), so the
 ## other machines see it; and of every cry, (fighter, kind).
 static var blow_heard := Callable()
@@ -131,8 +130,7 @@ func say(text: String) -> void:
 	last_event = text
 	last_event_at = now()
 	event.emit(text)
-	if trace:
-		print("EV %.2f %s: %s" % [now(), display_name, text])
+	FightTrace.event(display_name, text)
 
 
 func raise_guard(up: bool) -> void:

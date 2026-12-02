@@ -63,7 +63,7 @@ func read() -> void:
 	still = Args.has("--still")
 	trace = Args.has("--trace")
 	if trace:
-		Fighter.trace = true
+		FightTrace.on = true
 	open = Args.text("--open")
 	smite = Args.has("--smite")
 	hurt = Args.has("--hurt")
@@ -173,8 +173,8 @@ func _print_trace() -> void:
 	var bridge := scene.bridge
 	var frames := Engine.get_physics_frames()
 	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
-	print("MINDS %.2f ms a frame for every man's thinking and walking, of it %.2f ms finding ways" % [Raider.tally.mind_us / MS_PER_S / frames, Raider.tally.way_us / MS_PER_S / frames])
-	print("TALLY t=%.0f stretches %d stuck %d blows %d landed %d checked %d, %.2f ms a frame all told, %d reached you" % [raid.elapsed, Raider.tally.stretches, Raider.tally.stuck, Raider.tally.blows, Raider.tally.landed, Raider.tally.checked, _frame_ms / maxf(_frames, 1), _hunt_reached.size()])
+	FightTrace.minds(frames, _frame_ms / maxf(_frames, 1))
+	FightTrace.tally(raid.elapsed, ", %d reached you" % _hunt_reached.size())
 	for b in director.bands:
 		if b.is_gone():
 			continue

@@ -66,7 +66,7 @@ const WAVES := [
 
 
 func _ready() -> void:
-	Fighter.trace = true
+	FightTrace.on = true
 	time_of_day = Args.text("--time", time_of_day)
 	turtle = Args.has("--turtle")
 	versus = Args.text("--versus")
@@ -222,7 +222,7 @@ func _physics_process(dt: float) -> void:
 	_tally_t += dt
 	if _tally_t >= 5.0:
 		_tally_t = 0.0
-		print("TALLY t=%.0f stretches %d stuck %d blows %d landed %d checked %d" % [Fighter.now(), Raider.tally.stretches, Raider.tally.stuck, Raider.tally.blows, Raider.tally.landed, Raider.tally.checked])
+		FightTrace.tally(Fighter.now())
 	if boss:
 		_formation_t += dt
 		if _formation_t >= 1.0:

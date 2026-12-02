@@ -29,7 +29,7 @@ func toward(goal: Vector3) -> Vector3:
 	if Raider.nav:
 		var began := Time.get_ticks_usec()
 		step = route.next(Raider.nav, here, step, Fighter.now(), RaiderWays._may_find_a_way)
-		Raider.tally.way_us += Time.get_ticks_usec() - began
+		FightTrace.way_us += Time.get_ticks_usec() - began
 	var d := Vector3(step.x - here.x, 0.0, step.y - here.y)
 	return d.normalized() if d.length() > 0.12 else Vector3.ZERO
 
@@ -94,10 +94,9 @@ func step_for(wish: Vector3) -> Vector3:
 func watch_step(dt: float, going: Vector3) -> void:
 	var before := watch.stretches
 	var held := watch.feed(dt, going.length(), man.map_pos())
-	Raider.tally.stretches += watch.stretches - before
+	FightTrace.stretches += watch.stretches - before
 	if not held:
 		return
-	Raider.tally.stuck += 1
 	var was := route.corners.slice(0, 2)
 	var was_goal := route.goal
 	var against := _pressed_against()
@@ -107,8 +106,7 @@ func watch_step(dt: float, going: Vector3) -> void:
 	_dodge_until = Fighter.now() + StuckWatch.SIDESTEP_FOR
 	if watch.in_a_row >= StuckWatch.GIVE_UP and reseat():
 		watch.in_a_row = 0
-	if Fighter.trace:
-		print("STUCK %.1f %s %s at (%.1f, %.1f) %d in a row, against %s, going to %s by %s" % [Fighter.now(), man.display_name, man.role, man.global_position.x, man.global_position.z, watch.in_a_row, against, str(was_goal), str(was)])
+	FightTrace.held(man.display_name, man.role, man.global_position, watch.in_a_row, against, was_goal, was)
 
 
 ## What he is pressed against, for the trace: "a man", or the piece of the world, or "nothing".

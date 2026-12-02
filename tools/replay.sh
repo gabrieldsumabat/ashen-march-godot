@@ -9,5 +9,4 @@ FPS=60
 cd "$(dirname "$0")/.."
 "$G" --headless --path . --import >/dev/null 2>&1
 "$G" --headless --fixed-fps $FPS --quit-after $(( ${2:-120} * FPS )) --path . res://scenes/raid.tscn -- --no-save --seed=${1:-7} --trace 2>&1 \
-	| grep -E '^(EV|BLOW|STUCK|TALLY)|SCRIPT ERROR' \
-	| sed -E 's/, [0-9.]+ ms a frame all told//'
+	| grep -E '^(EV|BLOW|STUCK|TALLY)|SCRIPT ERROR'

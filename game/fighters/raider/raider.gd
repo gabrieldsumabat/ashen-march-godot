@@ -60,10 +60,6 @@ static var nav: NavGrid = null
 static var dusk := 0.0
 static var night := 1.0        # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
 static var raid_time := 999.0
-## Counted for the test runs (--trace): stretches men meant to walk and those they stood stuck
-## through (StuckWatch), blows swung, those that came to someone and those checked unswung, and
-## the microseconds spent on every man's frame (mind_us) and of that on finding ways (way_us).
-static var tally := {"stretches": 0, "stuck": 0, "blows": 0, "landed": 0, "checked": 0, "mind_us": 0, "way_us": 0}
 ## A blow or a shove that reaches a puppet goes to wherever his mind is (RaidSync):
 ## (puppet, blow) and (puppet, by, dir).
 static var puppet_struck := Callable()
@@ -700,7 +696,7 @@ func _lie(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	var began := Time.get_ticks_usec()
 	_live(dt)
-	tally.mind_us += Time.get_ticks_usec() - began
+	FightTrace.mind_us += Time.get_ticks_usec() - began
 
 
 ## One frame of him: a puppet is moved from the wire; a man of his own mind notices, thinks,

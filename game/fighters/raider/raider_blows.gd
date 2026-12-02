@@ -191,9 +191,7 @@ func _creep_or_check(mv: Dictionary, u: float, w_end: float, lands_at: float, st
 ## His man has gone too far for the blow he is winding up (Spacing.checks): he lets it go unswung
 ## and comes on, rather than cut the air a pace short of him. It costs him nothing but the moment.
 func _check() -> void:
-	Raider.tally.checked += 1
-	if Fighter.trace:
-		print("EV %.2f %s: checks his blow" % [Fighter.now(), man.display_name])
+	FightTrace.check(man.display_name)
 	drop()
 	man.next_attack = Fighter.now() + man.dice.range_f(CHECKED_NEXT.x, CHECKED_NEXT.y)
 	man.back_to_idle(0.15)
@@ -237,10 +235,8 @@ func _land() -> void:
 			continue
 		_strike(t, to)
 		came_to += 1
-	Raider.tally.blows += 1
-	Raider.tally.landed += 1 if came_to > 0 else 0
-	if Fighter.trace and man.target and is_instance_valid(man.target):
-		print("BLOW %.2f %s %s reach %.2f, his man %.2f m off: %s" % [Fighter.now(), man.display_name, man.ap.current_animation, reach, man.global_position.distance_to(man.target.global_position), "came to him" if came_to > 0 else "short"])
+	var off := man.global_position.distance_to(man.target.global_position) if man.target and is_instance_valid(man.target) else 0.0
+	FightTrace.blow(man.display_name, man.ap.current_animation, reach, off, came_to > 0)
 
 
 ## The blow comes to one man: where on him, how hard, and the sparks or the blood.
