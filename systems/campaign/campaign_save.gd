@@ -11,7 +11,7 @@ const MAX_NAME_LENGTH := 24
 const MAX_JOURNAL_LINE := 400
 const MAX_FALLEN_TEXT := 40
 const OUTCOMES := ["", "extracted", "died", "left"]
-const KEPT_FLAGS := ["route_known", "intro_seen"]
+const KEPT_FLAGS := ["route_known", "intro_seen", "every_weapon"]
 
 
 static func to_dict(c: Campaign) -> Dictionary:

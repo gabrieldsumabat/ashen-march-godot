@@ -351,3 +351,10 @@ func when_every_weapon_is_given_then_the_stash_holds_one_of_each_and_only_once()
 	expect_eq(c.stash.count("greatsword") + c.overflow.filter(func(it: Item) -> bool: return it.id == "greatsword").size(), 1)
 	expect_eq(c.stash.count("rough_hatchet"), 0, "not the cellar's hatchet")
 	expect_eq(c.give_every_weapon(), 0, "once a campaign")
+
+
+func when_every_weapon_was_given_then_a_reloaded_campaign_does_not_give_it_again() -> void:
+	var c := Campaign.new_game(1)
+	expect(c.give_every_weapon() > 0)
+	var loaded := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	expect_eq(loaded.give_every_weapon(), 0, "a second set of every weapon after loading the save")
