@@ -142,7 +142,7 @@ func open_container(container_id: String, member_id: int, carrier: Dictionary) -
 		if not c.lock_key in carrier.get("keys", []):
 			return {"ok": false, "reason": "Locked: needs the %s" % ItemDb.display_name(c.lock_key)}
 		used_key = c.lock_key
-		_turn(used_key)
+		turn_key(used_key)
 	c.claimed_by = member_id
 	c.searched = true
 	var mine: Array = _ledger(member_id).searched
@@ -151,12 +151,16 @@ func open_container(container_id: String, member_id: int, carrier: Dictionary) -
 	return {"ok": true, "reason": "", "grid": c.grid, "used_key": used_key}
 
 
-## A key turned in a lock: it stays there, and every lock of its own here is open.
-func _turn(key: String) -> void:
+## A key turned in a lock: it stays there, and every lock of its own here is open. Returns the
+## containers it opened.
+func turn_key(key: String) -> Array[String]:
 	turned[key] = true
-	for other in containers.values():
-		if (other as RaidContainer).lock_key == key:
-			(other as RaidContainer).unlocked = true
+	var opened: Array[String] = []
+	for c: RaidContainer in containers.values():
+		if c.lock_key == key:
+			c.unlocked = true
+			opened.append(c.id)
+	return opened
 
 
 func release_container(container_id: String, member_id: int) -> void:

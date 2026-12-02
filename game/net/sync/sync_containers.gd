@@ -34,8 +34,8 @@ func ask_free(key: String) -> void:
 
 ## Host: a guest cut a captive loose.
 func on_free(member: int, p: Dictionary) -> void:
-	sync.scene.free_captive_for(str(p.captive), member)
-	Net.to_guests("freed", {"captive": str(p.captive), "by": member})
+	if sync.scene.free_captive_for(str(p.captive), member):
+		Net.to_guests("freed", {"captive": str(p.captive), "by": member})
 
 
 func on_open(member: int, p: Dictionary) -> void:
@@ -44,6 +44,8 @@ func on_open(member: int, p: Dictionary) -> void:
 	if res.ok:
 		Net.send(member, "box", RaidSnapshot.box(raid.container(str(p.container))))
 		sync.scene.refresh_prop(str(p.container))
+		if str(res.used_key) != "":
+			tell_turned(str(res.used_key))
 	Net.send(member, "opened", {"container": str(p.container), "ok": res.ok, "why": str(res.reason), "key": str(res.get("used_key", ""))})
 
 
@@ -85,3 +87,15 @@ func on_body_dropped(container_id: String) -> void:
 	var c := sync.scene.raid.container(container_id)
 	if c:
 		Net.to_guests("box", RaidSnapshot.box(c))
+
+
+## Host: a key turned in a lock here; every guest's locks of it open, and its gates.
+func tell_turned(key: String) -> void:
+	Net.to_guests("turned", {"key": key})
+
+
+## Guest: a key turned on the host's machine.
+func on_turned(p: Dictionary) -> void:
+	for id in sync.scene.raid.turn_key(str(p.key)):
+		sync.scene.refresh_prop(id)
+	sync.scene.way_out.refresh()

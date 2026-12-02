@@ -61,6 +61,7 @@ const KINDS := {
 	"box": BOX,
 	"opened": {"container": "id", "ok": "bool", "why": "text", "key": "id"},
 	"freed": {"captive": "id", "by": "int"},
+	"turned": {"key": "id"},
 	"kill": {"unit": "id", "faction": "id", "boss": "id"},
 	"struck": BLOW,
 	"shoved": {"man": "int", "x": "float", "z": "float"},

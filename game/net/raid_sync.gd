@@ -204,9 +204,9 @@ func _on_message(member: int, kind: String, p: Dictionary) -> void:
 			if host:
 				Net.to_guests("look", look, true, member)
 		"gone":
+			if host and int(p.member) != member:
+				return   # only the lobby, as one leaves, says who has gone; a guest may not say it of another
 			players.leave(int(p.member))
-			if host:
-				Net.to_guests("gone", p, true, member)
 		"out":
 			_on_out(member, p)
 		"hit":
@@ -266,6 +266,8 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 			containers.on_opened(p)
 		"freed":
 			scene.captive_freed(str(p.captive), int(p.by))
+		"turned":
+			containers.on_turned(p)
 		"kill":
 			scene.raid.record_kill(Net.me, str(p.unit), str(p.faction), str(p.boss))
 

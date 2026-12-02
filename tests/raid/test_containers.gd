@@ -35,6 +35,14 @@ func when_locked_and_no_key_is_carried_then_it_will_not_open() -> void:
 	expect(str(res.reason).contains("Reeve's Key"))
 
 
+func when_word_comes_that_a_key_turned_then_every_lock_of_it_here_opens() -> void:
+	var r := _raid()
+	var opened := r.turn_key("reeve_key")
+	expect(opened.has("strongroom_coffer"), "the coffer it fits: %s" % str(opened))
+	expect(r.open_container("strongroom_coffer", 1, NOBODY).ok, "open to a member with no key")
+	expect(r.turned.has("reeve_key"), "and the key known to be in its lock")
+
+
 func when_the_key_opens_a_lock_then_it_stays_open_for_everyone() -> void:
 	var r := _raid()
 	expect(r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false}).ok)

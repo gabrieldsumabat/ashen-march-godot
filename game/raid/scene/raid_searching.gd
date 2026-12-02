@@ -70,6 +70,8 @@ func interact_container(id: String) -> void:
 	if res.used_key != "" and loadout.use_key(res.used_key):
 		hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info")
 		Sounds.flat(scene, "lock", KEY_DB)
+		if scene.sync and scene.sync.host:
+			scene.sync.containers.tell_turned(res.used_key)
 	if first:
 		search_first(raid.container(id))
 	search(raid.container(id))
