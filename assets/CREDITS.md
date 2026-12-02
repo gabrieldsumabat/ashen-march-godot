@@ -22,7 +22,6 @@ The moves are our own (`anims/forged_lib.res`, baked from `MoveBook` by `tools/f
 | `drawn/` | The browser version's own textures, saved from it: fir boughs, leaf clumps, cloud and grime; and the eight ground layers baked from the Poly Haven photographs by `tools/bake_ground.gd` | ours, and CC0 1.0 for the photographs in them |
 | `gear/` | The weapons and shields forged by `forge/arms.py`; their pictures in `gear/tex/` are painted by the forge, the wood from the Poly Haven planks above | ours, and CC0 1.0 for the photograph in them |
 | `world/` | The buildings, trees, fences and props forged by `forge/house.py`, `forge/tree.py` and `forge/props.py`; their pictures in `world/tex/` are made from the Poly Haven photographs above and painted by the forge | ours, and CC0 1.0 for the photographs in them |
-| `../data/maps/` | Dunmere, St Osyth's Abbey and Aldric's Hold as the browser version laid them out, exported tile by tile | ours |
 
 The Poly Haven files were fetched for the browser version on 2026-11-24 and copied from it on
 2026-11-26. The eight village models were fetched from Poly Haven on 2026-11-30. Each asset's page is `https://polyhaven.com/a/<asset>`.

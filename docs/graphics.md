@@ -1,9 +1,8 @@
 # Forged graphics: how everything seen is made
 
-Status: **done for everything a player sees** (2026-11-29 to 2026-12-01). This began as the plan
-for the equipment overhaul; it is now the reference for working on the graphics. The history of
-how each part was reached, and what was tried before, is in git
-(`git log -- docs/equipment-graphics-plan.md`).
+The reference for working on the graphics. Everything a player sees was forged between
+2026-11-29 and 2026-12-01; how each part was reached, and what was tried before, is in git's
+history (`git log --follow -- docs/graphics.md`).
 
 ## What was decided
 
@@ -85,8 +84,6 @@ After forging a new world piece set `meshes/generate_lods=false` in its `.gltf.i
   forged pieces; the Order's surcoat is forged over each of its coats.
 - **First-person arms** are the same body and sleeves, cut by bone (`MeshCut`, `ViewModel`).
 - **The body on the HUD** is `BodyFigure.OUTLINES`.
-
-New pieces go through review one row at a time in [wardrobe-review.md](wardrobe-review.md).
 
 ## Moves
 
@@ -183,13 +180,15 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
 - **Not played by hand since the conversion:** stripping a body in a real raid; co-op (doors are
   not shared between players); a raider knocked down getting up; a spear in both hands (no kit
   rolls a spear; only co-op avatars and `--wear=spear`); walking the arena's wood.
-- **Awaiting the user's review:** the pieces added 2026-12-01 (wardrobe-review.md).
+- **Not yet reviewed by the user:** `sash`, the marks (`mark_hood`, `mark_band`, `mark_cap`,
+  `mark_scarf`), `turban`, `gambeson_order`, `brigandine_order`, `wimple`, `gown_maud`,
+  `headscarf`, `gown_ysolde`, `habit`, `smith_apron`, `rope_bonds` and the beards.
+  `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in `shots/wardrobe/`.
 - **Weak:** hair and beards are cut-out cards (edges softened by alpha-to-coverage, beards thinned
   toward their edge); the firs are flat cards; the
   wrecked cart reads as a box on end; nothing sways; no stitching on hems; the fighting men share
   one face; Maud and Ysolde wear clothes cut on the man's shape; a spear beside a shield is
   carried point-up like a sword; a shield push lowers the shield.
 - **Unbuilt:** the abbey and the hold, to be made as villages like Dunmere.
-- **No longer used by the game, not deleted:** the tile-map wall drawing in `TileWorld`.
 - **Budgets were never measured:** the body is 27k triangles against a first guess of 14k; the
   user's machine plays it. A raid frame on the green is about 3.7 million primitives.

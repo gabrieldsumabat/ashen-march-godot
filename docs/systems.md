@@ -9,7 +9,7 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 | Folder | What is in it |
 |---|---|
 | `systems/<raid, quests, director, campaign, items, party, people, world, view, settings, common>/` | The rules, pure logic, tested headless |
-| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (collision shapes and plain meshes), `fx.gd`, `controls.gd` (the keys), audio |
+| `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (a fighter's collision shapes), `fx.gd`, `controls.gd` (the keys), audio |
 | `game/fighters/` | Fighter, Player, Raider, a `Blow` between them; `CharacterModel` builds the skeleton every person stands on, with the forged moves |
 | `game/people/`, `systems/people/`, `systems/items/worn_*.gd` | How people look: `Dresser` (the forged body and what is worn on it, put on and taken off), `WornMesh`, `WornDb` and `WornLook` (which item shows as which forged piece), `ManLook` (a man's own hair and beard), `Faces` and `FaceLife` (the traders' bodies, clothes and living faces), `Portrait`; `moves/` the forged moves (`MoveBook`, `PoseRig`) |
 | `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
@@ -31,12 +31,22 @@ shapes, `Fighter.add_collider` for the capsule he stands in; `Fighter.now` (game
 wall clock) and `map_pos`; `Args` for any command-line option; `UiKit.act` for a button you may
 or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rolled quest's shape.
 
-## Rules for the code (decided 2026-11-26)
+## Rules for the code (decided 2026-11-26, extended 2026-12-02)
 
 - **Tests before game logic.** Every backend rule is tested headless before scenes use it.
 - **Test names say the rule:** `when_<situation>_then_<outcome>`, with a comment only when the
-  reason isn't obvious.
-- **No generalized comments.** A class gets a short header saying what it is for; code says the rest.
+  reason isn't obvious. A failed check says what it found (`expect(..., "what was wrong")`); a
+  test that only repeats another is cut.
+- **One responsibility a file**, in the folder you would look for it first (`systems/raid/combat/`
+  for a fighting rule, `systems/raid/survival/` for the body and its needs).
+- **Numbers at the top.** A file's tunable numbers are its first declarations, or live in a data
+  table (`ItemDb`, `Raider.TYPES`, `MapDb.MAPS`); never inline in a function.
+- **Nothing unused.** No function, constant, asset or doc that nothing reaches; git keeps the
+  history.
+- **Read like English.** Names say what a thing is or does; a function is short enough to read
+  at a glance.
+- **Comments only for what the code cannot say:** a class gets a short header saying what it is
+  for; a line gets a note only for a reason or a unit.
 - **Check a map:** `sh tools/check_map.sh <map id>` holds a built map to the rules every map must
   keep (`MapRules`: see "The rules a map must keep").
 - **Run the tests:** `sh tools/test.sh` (all) or `sh tools/test.sh <filter>`. A script error
@@ -47,30 +57,27 @@ or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rol
 The map is static; the loot is dynamic. Dunmere is a village laid out off any grid
 (`data/villages/dunmere.json`, read by `VillagePlan` in `systems/world/`; since 2026-11-30): its
 forged walls are what stops a walker, and a half-metre grid is drawn from it (`VillageGrid`) only
-for paths, sight and sound. The browser version's tile maps (`data/maps/<id>.json`, 120 × 120
-tiles of 2 m) remain for the maps not yet rebuilt as villages.
+for paths, sight and sound.
 
 | File | What it does |
 |---|---|
-| `tile_layout.gd` | A map's tiles (grass, dirt, floors, walls, trees, water...), world and tile positions, what is solid or opaque, sight lines, and routes round walls and trees (Godot's A* grid, straightened) |
-| `layout_places.gd` | Turns a layout into what MapDb hands out: named buildings, containers with stable ids (`smithy_toolbox`, `strongroom_coffer`), zones, anchors for the director |
-| `map_db.gd` | The maps. A built map names its layout and adds, in tiles, what the layout can't say: exits and their rules, locked rooms, quest items, captives, the boss, tracks cut through the woods, the day the church's two sides come (`church_sides_from`). Lookups for zones, the church, captives and the built maps |
+| `tile_layout.gd` | A grid of tiles (grass, dirt, floors, walls, trees, water...) drawn from a village or the arena's clearing: world and tile positions, what is solid or opaque, sight lines, and routes round walls and trees (Godot's A* grid, straightened) |
+| `map_db.gd` | The maps. A built map names its village and adds what the village can't say: exits and their rules, locked rooms, quest items, captives, the boss, the day the church's two sides come (`church_sides_from`). Lookups for zones, the church, captives and the built maps |
 | `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places the traders still held (only traders are ever captive), picks the weather and the day's event |
 | `raid_state.gd` | The raid in progress: the clock, dusk and the sky's turn (`sky()`), exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
-| `footwork.gd` | How a man moves about you between blows: a short intention (hold, drift, dart in, give ground, rush), kept for a beat |
-| `spacing.gd` | Where a man stands to fight and when he commits, by the reach of the blow he means to strike: the band he does his footwork in, whether a blow begun now will have arrived when it falls, how fast he follows a man who backs away, when he checks a blow |
-| `blow_reach.gd` | How far a blow reaches: as far as the weapon's tip was seen to go, and what he takes it to be next time |
+| `senses.gd`, `hearing.gd` | What a man notices of you, and where you hear a sound come from |
 | `stuck_watch.gd` | Notices a man who means to walk and is going nowhere, and says which way he steps to get clear |
+| `torch_bearers.gd` | Which man of a party carries its torch, and when it is lit |
+| `raid_result.gd` | How one member's raid ended, handed to their campaign |
+| `weather.gd` | The sky and the day's word from the hills, the same for everyone on a given day |
+| `combat/` | The fighting rules. `BlockRules` (a blocked blow's stun and shove, the side it comes from), `BreathRules` (what swings and blocks cost, and breath coming back), `ShieldRules`, `ShoveRules`, `SwingPace` (feet and turn in a swing), `DefenceOdds` (an enemy saving his life), `BlowRules` (armour), `BlowReach`, `CombatRank`, `Contact`, `SwingTell`; `Footwork` (how a man moves about you between blows) and `Spacing` (where he stands to fight and when he commits, by the reach of the blow he means) |
+| `survival/` | The body in seven parts (`Body`), its wounds and medicine (`ItemUse`), hunger and thirst (`Vitals`), what you carry weighing on you (`Burden`), and what an enemy carries to bind his own wounds (`FieldKit`) |
 
 **Starting a raid** (`systems/campaign/raid_launch.gd`, `RaidLaunch.begin`): the one way a raid
 begins, from the camp and from the raid scene run on its own. It rolls the raid for the campaign
 (abundance, rescued captives, spent quest items, the casket rule) and sets up its director with
 everything the campaign knows (gangs, the church's holder, the Host's notice, Ghost, the sides
 that let you be).
-| `raid_result.gd` | How one member's raid ended, handed to their campaign |
-| `body.gd` | The body in seven parts (the browser version's): head, chest, belly, arms, legs, each with its own health; light and heavy bleeds, broken limbs, ruined parts that pass their hurt on; what each medicine does |
-| `vitals.gd`, `item_use.gd` | Hunger and thirst in a raid (out of food: half your breath, slow to come back; out of water: every limb wears away; a ruined belly drains both twice as fast); eating, drinking, binding and setting wounds, sharpening; the quick-use numbers and H |
-| `weather.gd` | The sky and the day's word from the hills, the same for everyone on a given day |
 
 Items, shared by every system, are in `systems/items/`: `item_db.gd` (every item), `item.gd`,
 `item_grid.gd` (the Tarkov grid), `loadout.gd` (slots and the secure pouch), `loot_tables.gd`
@@ -80,7 +87,7 @@ and `loot_roller.gd`.
 smithy (some there every raid), food and firewood in the houses, grain at the barn and the mill,
 stores in the undercroft, physic and rations in the soldiers' camps, silver plate in the church
 (a silver goblet there every raid), the strongroom and the hall. Each container's place comes from
-the map (`LayoutPlaces`: its building, room or zone; a map entry's `zone_places` names what kind
+the map (`VillagePlaces`: its building, room or zone; a map entry's `zone_places` names what kind
 of place a zone is). A store (crate, sack, barrel, chest, toolbox, desk) draws from its own table
 and from its place's goods (`LootTables.PLACES`), and what `KEPT_ONLY` names is in a store only
 where it is kept; woodpiles, altars, arms racks, caches and the dead hold what they are. Looting
@@ -105,15 +112,13 @@ legs slow you, arms slow your blows and guard. Wounds go home with you and mend 
 night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
 
 **3D side:** `game/raid/raid_scene.gd` (`RaidScene`) runs the raid. `game/raid/world/` builds the
-map: `tile_world.gd` (the ground, water and hills, and for a village the forged buildings, trees,
-fences and props stood up by `VillageDress`; a tile map's walls and roofs drawn as the browser
-version drew them), `plants.gd` (grass, ferns, stones, and the forged forest beyond the map's
+map: `tile_world.gd` (the ground, water and hills, and the village's forged buildings, trees,
+fences and props stood up by `VillageDress`), `plants.gd` (grass, ferns, stones, and the forged forest beyond the map's
 edge), `props.gd` (each container and prop as its forged piece, `PropPieces`), `world_tex.gd` (textures and materials), `mesh_kit.gd`,
 `raid_sky.gd` (the sky, sun and air through the raid), and the shaders.
 `container_prop.gd`, `exit_marker.gd` and `captive_prop.gd` are the glowing markers.
 
-**Next steps:** St Osyth's Abbey and Aldric's Hold (their layouts are already exported to
-`data/maps/`); dropping items on the ground; weight slowing you down; locked doors that swing.
+**Next steps:** St Osyth's Abbey and Aldric's Hold, laid out as forged villages; dropping items on the ground; weight slowing you down; locked doors that swing.
 
 ## 2. Quest and Trader System: `systems/quests/`
 
@@ -232,7 +237,7 @@ third of your purse as ransom (`Campaign.ransomed`).
 
 **No beasts** (decided 2026-11-29): the game has only men. Wolves, war hounds and their dens, the
 "wolves" day and the wolf pelt were removed for the equipment overhaul
-([equipment-graphics-plan.md](equipment-graphics-plan.md)); a wolf still howls far off at dusk
+([graphics.md](graphics.md)); a wolf still howls far off at dusk
 (`Ambience`). The Host's hunting parties are all men and follow your trail themselves.
 
 **Lines and captains** (decided 2026-11-26): a line's men (`Formation`) stand shoulder to shoulder
@@ -411,7 +416,7 @@ falls in 0.16 s; the gathering and hanging together last 0.5 to 0.75 s whatever 
 raider plays the move's keyed wind-up and fall at whatever pace takes those times
 (`Raider._told_pace`); one-handed blows keep their own.
 
-**Saving his life** (`GuardRules`): a man who sees your blow coming gets his guard up by his skill,
+**Saving his life** (`DefenceOdds`): a man who sees your blow coming gets his guard up by his skill,
 harder the more he is hurt, or steps back out of reach; badly hurt he gives ground more and swings
 less. **Weight**: each kind carries what its kit weighs (`UnitKits.expected_load`), which slows
 him, gives him momentum and slows his breath, as your own load does (`Burden`): levies run down
@@ -586,9 +591,7 @@ its plan to the rules a plan alone can be held to (ways in, rooms, places and co
 the walls as the plan draws them: add the map to
 `when_dunmere_is_laid_out_then_its_plan_keeps_the_rules_a_plan_can_be_held_to`); then
 `sh tools/check_map.sh <id>` holds the stood-up map, furniture and all, to all six, and
-`--hunt=45 --trace` shows where men still stick. The browser version's tile maps (the Abbey, the
-Hold) have no walk grid until they are villages: on them men walk straight.
-
+`--hunt=45 --trace` shows where men still stick.
 Measured over 1800 frames with `--still --hunt=45` (stuck stretches of those walked; the watch
 was made stricter along the way, so the "before" figures are on a looser rule, by which the
 half-finished work already stood at 3 of 291 behind the hall):
@@ -600,7 +603,7 @@ half-finished work already stood at 3 of 291 behind the hall):
 | Inside the hall (`--at=28,-37`) | 114 of 381, nobody reached you | 11 to 16 of 280, four or five reached you |
 | In the burnt stables (`--at=40,-21`) | 80 of 349 | 12 to 26 of 250 |
 
-**Blocking** (`systems/raid/guard_rules.gd`): a blocked blow lands like a hit, as in
+**Blocking** (`systems/raid/combat/`: `BlockRules`, `BreathRules`, `ShieldRules`, `ShoveRules`): a blocked blow lands like a hit, as in
 Vermintide: you are shoved back and stunned for about half a second (longer for a heavy or a
 heavier weapon, shorter if your own weapon is heavy enough to brace with). **Breath**: a swing
 costs the swinger breath by his weapon's stamina figure (ItemDb "stam"), a heavy 1.65 times it and a

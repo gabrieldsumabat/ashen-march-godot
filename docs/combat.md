@@ -42,7 +42,7 @@ Breath is a 50-point stamina bar (built; more with Vigor).
   hold one. Now your guard beaten down still stops that blow, as the browser version's does:
   you lose your breath and stagger for 0.9 s with the guard gone, and that is the opening. An
   enemy's beaten guard still lets half your blow through. From the front a full bar holds any
-  man's ordinary blow (`tests/raid/test_guard_rules.gd`).
+  man's ordinary blow (`tests/raid/combat/test_breath_rules.gd`).
 - **Holding the guard through a blow** brings it up as soon as the blow is spent, as pressing
   it then would: before, a guard pressed during the blow waited out the whole recovery.
 - **Parry:** "parrying only working if u face your target". A parry beats even a glinting heavy.
@@ -70,7 +70,7 @@ wears (`Burden.fight_speed`).
 **Where he stands and when he commits (2026-12-01).** The user found the enemy swinging short
 and asked for "a full overhaul on pathing ... and their combat AI". Everything a man does about
 distance now goes by the reach of the blow he means to strike next, which he settles before he
-strikes it (`Raider._plan_blow`, `Spacing`, `tests/raid/test_spacing.gd`), not by a figure for
+strikes it (`Raider._plan_blow`, `Spacing`, `tests/raid/combat/test_spacing.gd`), not by a figure for
 his kind:
 
 - **Footwork** is done in a band from 0.35 m to 1.05 m outside that reach (a sword at about
@@ -196,6 +196,6 @@ left heavy (`left_heavy`) are the approved model. Build every new cut to these r
   one set for each hold, and the user added two rules: a sword always swings edge first, and it
   does not turn over on its way back to the ready. `tests/view/` holds them and
   `tools/view_report.gd` measures them; see "First person" in
-  [equipment-graphics-plan.md](equipment-graphics-plan.md).
+  [graphics.md](graphics.md).
 - The weapon and arms are drawn through a lens of their own (62 degrees), so a key's place is
   judged in that view, not the game's.

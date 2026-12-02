@@ -32,7 +32,7 @@ the real thing").
 
 | Browser | Godot |
 |---|---|
-| The tile map, its look, ways out by rule, captives, hunger and thirst, extraction | Ported (2026-11-26) |
+| The map, ways out by rule, captives, hunger and thirst, extraction | Ported (2026-11-26); the map is a forged village since 2026-11-30 |
 | Searching takes time: a chest's things show as "?" and turn up one by one (`ui-inv.js` search) | Missing: everything shows at once |
 | Dropping things on the ground in heaps, picking them up again | Missing |
 | Locked doors that a key opens and that swing | Partial: the locks are on the containers |
@@ -45,7 +45,7 @@ the real thing").
 | HUD: what the quests ask, on screen, with counts | Missing |
 | The way you went: your path over the map, where men fell, where it ended (the reckoning) | Missing |
 | Skill and experience earned in the raid, shown at the end | Missing |
-| Abbey and Hold | Partial: layouts exported to `data/maps/`, not built |
+| Abbey and Hold | Missing: to be laid out as forged villages like Dunmere |
 
 ## 3. Character and body
 
@@ -85,7 +85,7 @@ the real thing").
 | Wary groups warn you off before they fight; bandits back away from a raised guard | Ported (2026-11-26) |
 | Roles dealt afresh each second to whoever is best placed, each fought its own way (press face to face, flank from your back, hold closing a pace at a time, wait out of it); going round walls by the map in a fight; more than one man swinging at once | Ported (2026-11-26) |
 | Named bosses of the other maps: Hob Crowmaster, Captain Aldric | Missing (their maps aren't built) |
-| Faces that move: brows, lids, a mouth that follows the voice | Deferred (block people, decided 2026-11-26) |
+| Faces that move: brows, lids, a mouth that follows the voice | Ported for the traders (`FaceLife`, 2026-11-30); the fighting men share one still face |
 
 ## 6. Camp
 
@@ -102,23 +102,23 @@ the real thing").
 | Night events: a stranger leaves something, Maud mends your armour, rats in the larder, folk you freed leave gifts; story beats on set days | Partial: raids and rats; no freed folk (only traders are held, decided 2026-11-27) |
 | Maud leaves a knife, linen and salve when you have nothing | Missing |
 | The briefing before you go up: the map with your way in and the open ways out, danger, a checklist (weapon, bandages, a pot, a pack, load, wounds, fed, larder), insurance, what is asked of you | Partial: choosing the map and way in |
-| Skills and Journal tabs (ventures, how well you know each place); settings (volume, mouse); a save file to keep or carry; a title and pause screen; iron-man mode and best days | Missing |
+| Skills and Journal tabs (ventures, how well you know each place); settings (volume, mouse); a save file to keep or carry; a title and pause screen; iron-man mode and best days | Partial: settings, a main menu and hardcore (one life); no Skills or Journal tab, no best days |
 
 ## 7. Co-op (`net.js`)
 
 | Browser | Godot |
 |---|---|
-| Two to four players, browser to browser, a room code, pairing by hand if the broker is down; the host moves the enemies and keeps the chests; messages checked and capped | Partial: the session rules and message checks, no network |
+| Two to four players, browser to browser, a room code, pairing by hand if the broker is down; the host moves the enemies and keeps the chests; messages checked and capped | Ported over ENet by address and port (`docs/coop.md`); no room code or broker |
 
 ## 8. Look
 
 | Browser | Godot |
 |---|---|
-| The world's textures, models, trees, roofs, fog, light | Ported (2026-11-26) |
+| The world's textures, models, trees, roofs, fog, light | Replaced by the forged world (2026-11-30) |
 | Sky light under roofs and trees for every surface (the browser's sky-visibility map) | Partial: the ground only |
 | Image pipeline: ambient occlusion, glow, film tone, grade, vignette, grain | Partial: SSAO, glow, ACES |
 | Fire smoke, embers, blood on the ground, rain falling | Partial: flames only |
-| People: skinned bodies, faces, clothing and tabards | Deferred: block people |
+| People: skinned bodies, faces, clothing and tabards | Replaced: one forged body in forged pieces and livery (2026-11-29 to 2026-12-01) |
 
 ## Order proposed
 

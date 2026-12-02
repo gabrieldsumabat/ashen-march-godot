@@ -1,6 +1,6 @@
 # Ashen March: status
 
-Last updated 2026-12-01.
+Last updated 2026-12-02.
 
 The design docs in `docs/` describe what the game is meant to become; this file says what
 exists today. [docs/systems.md](docs/systems.md) explains how the code is organised.
@@ -87,40 +87,14 @@ and set out when the journey's three needs are met.
 
 ### Tests
 
-950 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system; one
-compiles every script in the project.
+About 1,100 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system;
+one compiles every script in the project.
 
-### The code (tidied 2026-11-27)
+### The code
 
-A pass to make the systems solid before the maps and quests grow, with no change to how the game
-plays:
-- **One way to start a raid** (`RaidLaunch`): the raid scene run on its own now rolls exactly what
-  the camp would, on any map (`--map=`, `--start=`, `--seed=`).
-- **Maps as data:** what a map is (its church, the day the church's two sides come, its zones and
-  captives) is asked of `MapDb`; no map is named in the code.
-- **Quest objectives as kinds** (`systems/quests/goals/`) and **trader services as panels**
-  (`ui/camp/services/`), each a small class of its own.
-- **The raid director split by faction:** the church, the Host, the gangs and the wolves are parts
-  of their own beside it (`systems/director/in_raid/`); 40 seeds gave the same raids before and
-  after.
-- **The bridge keeps only bodies:** stance, kits and each side's look and drill are in `systems/`.
-- **The raid scene stands alone** (no longer built on the look-dev scene), with `RaidSky`; `Args`
-  reads every command-line option.
-- **The fighters' longest functions are broken up:** the enemy's 370-line update is a dozen named
-  steps, his footwork is tested logic (`Footwork`), and the player's swing and movement are split.
-- **Dead code gone**, and `scripts/` folded into `game/fighters/` and `game/gear/`.
-- **A second pass:** fighters keep game time, not the wall clock (`GameClock`); the arena musters
-  its sides as a raid does (`Muster`); a blow is a `Blow`, not nine arguments; one base for item
-  slots (`ItemSlot`), one rule for picking things up (`Loadout.pick_up`), one set of block meshes
-  (`Shapes`); retraining and setting out are the campaign's, not the UI's.
-- **A third pass, for simplicity:** the fighters declare everything in one header; the enemy's
-  swing runs on authored moves only (the old clip-timing tables no attack used are gone), and his
-  breath and feints are in his roster (`Raider.TYPES`); the player's hidden arm meshes are gone.
-  Copies became shared helpers: `Fighter.add_collider`, the collision shapes in `Shapes`,
-  `UiKit.act` (a button greyed with why not), `QuestDb.is_rolled`, `QuestLog.captives_wanted`. Doc
-  comments sit above their functions, and every function is set off by two blank lines.
-
-[docs/systems.md](docs/systems.md) has the folder map and the reusable pieces.
+The rules are pure logic under `systems/`, tested headless; `game/`, `ui/` and `scenes/` show
+them. [docs/systems.md](docs/systems.md) has the folder map, the rules for the code and the
+reusable pieces. What each pass changed is in git's history.
 
 ### Combat (working, tuned by feel)
 
@@ -160,7 +134,7 @@ what is taken off it (helm, coat, legs, weapon, shield) is gone from the body yo
 
 ### Art
 
-Everything seen is forged (2026-11-29 to 2026-12-01; [docs/equipment-graphics-plan.md](docs/equipment-graphics-plan.md)
+Everything seen is forged (2026-11-29 to 2026-12-01; [docs/graphics.md](docs/graphics.md)
 is the reference): made beforehand by Blender scripts under `forge/`, never drawn in blocks.
 - **People:** one realistic body (MakeHuman, on the game's skeleton) wearing forged pieces, one
   a slot, 40 in all with each side's livery; your own arms in first person are the same body in
@@ -176,7 +150,8 @@ is the reference): made beforehand by Blender scripts under `forge/`, never draw
 - **UI:** the item pictures are drawn as the browser version drew them; the body on the HUD is a
   man's outline in seven parts.
 
-The pieces added on 2026-12-01 await review ([docs/wardrobe-review.md](docs/wardrobe-review.md)).
+The pieces added on 2026-12-01 still await the user's review (listed in
+[docs/graphics.md](docs/graphics.md), "Not done, and not checked").
 
 ## Known issues
 
@@ -203,8 +178,8 @@ The pieces added on 2026-12-01 await review ([docs/wardrobe-review.md](docs/ward
   - A party fighting another party (`--versus`) still has a third of its blows fall short:
     their men step back from each other's blows as they should, but nobody has tuned it.
 - **Demo:**
-  - Only Dunmere is built in 3D; the Abbey's and the Hold's layouts are exported to `data/maps/`
-    but not wired up yet.
+  - Only Dunmere is built in 3D; the Abbey and the Hold are still to be laid out as forged
+    villages like it.
   - Locked doors are open doorways (the locks are on the containers inside).
   - Lighting is tuned by captures only: the forest floor is dim under the trees.
   - Parties clash often around the green, where looters and patrols meet: in one test five
@@ -338,7 +313,7 @@ sixteen is too few to tell 6 to 4 from 7 to 3.
 
 **Close-up review scenes:** `body_check.tscn`, `face_check.tscn`, `gear_check.tscn`,
 `view_check.tscn`, `world_check.tscn`, `village_check.tscn` (see
-[docs/equipment-graphics-plan.md](docs/equipment-graphics-plan.md), "Looking at things").
+[docs/graphics.md](docs/graphics.md), "Looking at things").
 
 ## Repository
 

@@ -5,7 +5,7 @@
 - **Realistic and forged (decided 2026-11-29, done 2026-12-01).** One realistic body wearing
   forged pieces as Mount & Blade: Warband does it, with forged moves, weapons, buildings, trees
   and props, all made beforehand by Blender scripts under `forge/`.
-  [equipment-graphics-plan.md](equipment-graphics-plan.md) is the reference for how it is made.
+  [graphics.md](graphics.md) is the reference for how it is made.
   Block people, a faceted low-poly look and the browser version's tile world were each tried
   first and dropped; they are in git's history.
 - **Iteration over realism.** "The iteration is the main problem, I'd like to have automated
