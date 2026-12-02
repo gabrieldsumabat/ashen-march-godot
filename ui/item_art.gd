@@ -51,6 +51,9 @@ static var wearing: Loadout = null
 ## The cellar's works, to say what an item still goes into (null in a raid).
 static var works: CampWorks = null
 
+## What a piece of armour is made of, as said (BlowRules: a point goes through cloth, a club through
+## anything but plate).
+const STUFF := {"cloth": "cloth: points go through it", "mail": "mail: clubs go through it", "plate": "plate"}
 const KIND := {"weapon": "Weapon", "shield": "Shield", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
 	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Medicine", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
 	"valuable": "Valuables", "key": "Key", "quest": "Asked for"}
@@ -74,27 +77,46 @@ static func tooltip(item: Item, offer := "") -> Control:
 	return p
 
 
+## What a weapon's blows are made of, the most first: "Cut 75% · Pierce 25%".
+static func _mix_line(mix: Dictionary) -> String:
+	var kinds := mix.keys()
+	kinds.sort_custom(func(a: String, b: String) -> bool: return float(mix[a]) > float(mix[b]))
+	var parts := PackedStringArray()
+	for k: String in kinds:
+		parts.append("%s %d%%" % [k.capitalize(), roundi(float(mix[k]) * 100.0)])
+	return " · ".join(parts)
+
+
 static func tooltip_text(item: Item, offer := "") -> String:
 	var d := item.def()
 	var cat := item.category()
 	var lines: Array[String] = []
 	lines.append("[b][color=#%s]%s[/color][/b]   [color=#%s]%s[/color]" % [_hex(Palette.value_tier(item.value()).lightened(0.25)), item.display_name(), _hex(Palette.TEXT_DIM), str(KIND.get(cat, "Goods")).to_upper()])
 	if cat == "weapon" and d.has("dmg"):
-		lines.append("%s %d · reach %.1f m · a blow every %.2fs" % [str(d.type).capitalize(), int(d.dmg), float(d.reach), float(d.blow)])
+		lines.append("Harm %d · reach %.1f m · a blow every %.2fs" % [int(d.dmg), float(d.reach), float(d.blow)])
+		lines.append(_mix_line(BlowRules.mix_of(d)))
 		lines.append_array(_weapon_breath(d))
 		var extra := PackedStringArray()
 		if d.get("two_hand", false):
 			extra.append("Two-handed")
 		if d.has("pen"):
 			extra.append("ignores %d%% of armour" % roundi(float(d.pen) * 100.0))
+		if d.get("crush", false):
+			extra.append("crushes through a guard held without a shield, and knocks the wind out of a man without one")
+		if float(d.get("shield_wear", 1.0)) > 1.0:
+			extra.append("bites a shield %d times as fast" % roundi(float(d.shield_wear)))
+		if d.get("parry_free", false):
+			extra.append("parries cost no breath")
+		if float(d.get("windup", 1.0)) > 1.0:
+			extra.append("slow to draw back")
 		if not extra.is_empty():
 			lines.append(" · ".join(extra))
 	if cat == "shield":
 		lines.append_array(_shield_lines(d))
 	if d.has("prot"):
 		var covers := "the head" if cat == "head" else ("the legs" if cat == "legs" else ("chest, belly and arms" if d.get("arms", false) else "chest and belly"))
-		lines.append("Armour class %d · covers %s" % [int(d.cls), covers])
-		lines.append("Stops cut %d%% · pierce %d%% · blunt %d%% when whole" % [roundi(float(d.prot.cut) * 100.0), roundi(float(d.prot.pierce) * 100.0), roundi(float(d.prot.blunt) * 100.0)])
+		lines.append("Armour class %d · %s · covers %s" % [int(d.cls), STUFF.get(str(d.get("stuff", "cloth")), ""), covers])
+		lines.append("Stops cut %d%% · pierce %d%% · blunt %d%% when whole" % [roundi(BlowRules.stops_worn(d, "cut") * 100.0), roundi(BlowRules.stops_worn(d, "pierce") * 100.0), roundi(BlowRules.stops_worn(d, "blunt") * 100.0)])
 		if d.get("closed", false):
 			lines.append("Closed helm: you see through a slit.")
 		if d.get("heavy", false):
@@ -281,7 +303,7 @@ static func versus(item: Item) -> String:
 		parts.append(_diff(float(d.weight) - float(c.weight), " kg", false, 1))
 	elif d.has("prot") and c.has("prot"):
 		for k in ["cut", "pierce", "blunt"]:
-			parts.append(_diff((float(d.prot[k]) - float(c.prot[k])) * 100.0, "% " + k, true, 0))
+			parts.append(_diff((BlowRules.stops_worn(d, k) - BlowRules.stops_worn(c, k)) * 100.0, "% " + k, true, 0))
 		parts.append(_diff(float(d.weight) - float(c.weight), " kg", false, 1))
 	else:
 		return ""

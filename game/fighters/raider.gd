@@ -1050,6 +1050,10 @@ func guard_factor() -> float:
 	return GuardRules.guard_of(float(weapon_def.get("guard", 1.0)), shield_def())
 
 
+func parries_free() -> bool:
+	return bool(weapon_def.get("parry_free", false))
+
+
 func shield_item() -> Item:
 	if T.get("weapon", "") in TWO_HANDED:
 		return null
@@ -1402,9 +1406,8 @@ func _resolve_blow() -> void:
 		var blow := Blow.new(self, (dmg_heavy if atk_heavy else dmg_light) * (body.harm_mult() if body else 1.0), zone)
 		blow.heavy = atk_heavy or T.pool == "elite"
 		blow.crushing = atk_heavy
-		blow.kind = BlowRules.kind_of(weapon_def)
+		blow.of_weapon(weapon_def, atk_heavy)
 		blow.unblockable = atk_unblockable
-		blow.pen = float(weapon_def.get("pen", 0.0))
 		var r := t.receive_blow(blow)
 		came_to += 1
 		if r == "block" or r == "parry" or r == "guarddown":
@@ -1487,9 +1490,9 @@ func _swing_pace() -> float:
 
 
 ## How much quicker than a plain man's his wind-up comes, by his rank: a heavy's, or a light's
-## (CombatRank tell, tell_light).
+## (CombatRank tell, tell_light); slower for an unwieldy weapon (ItemDb "windup": a halberd).
 func _tell() -> float:
-	return float(rank_n.tell if atk_heavy else rank_n.tell_light)
+	return float(rank_n.tell if atk_heavy else rank_n.tell_light) / float(weapon_def.get("windup", 1.0))
 
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps it

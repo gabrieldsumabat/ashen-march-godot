@@ -151,6 +151,7 @@ const MOST_PARRY := 0.85
 const SHIELD_WEAR := 0.0016     # condition a shield loses for each point of a blow it stops
 const FLANK_COS := 0.3          # a kite counts a blow from this far round on its side as from the front (from_front)
 const CRUSH_ON_SHIELD := 2.5   # a flared heavy held on a big shield (ItemDb "holds") costs this many heavies
+const CRUSH_DRAIN := 1.5        # a mace (ItemDb "crush") that lands knocks this many times its swing's breath out of a man with no shield
 
 
 ## The parry window behind this shield ({} for none).
@@ -276,3 +277,9 @@ static func shove_breath(shover_kg: float, target_kg: float) -> float:
 
 static func _heft(shover_kg: float, target_kg: float) -> float:
 	return (Burden.BODY_KG + shover_kg) / (Burden.BODY_KG + target_kg)
+
+
+## Whether a blow beats a guard down and comes on through it: a mace's (ItemDb "crush"), on a guard
+## held without a shield. A shield holds it.
+static func crushes(crush: bool, shield: Dictionary) -> bool:
+	return crush and shield.is_empty()

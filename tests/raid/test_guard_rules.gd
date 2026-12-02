@@ -143,7 +143,8 @@ func when_your_breath_is_full_then_your_guard_holds_any_mans_ordinary_blow_from_
 	var front := GuardRules.side_cost(GuardRules.FRONT, true)
 	for unit in UNITS:
 		for id: String in ItemDb.ITEMS:
-			if ItemDb.category(id) == "weapon":
+			# an unwieldy weapon (a halberd) is clumsy to block with: a heavy man's blow beats it
+			if ItemDb.category(id) == "weapon" and float(ItemDb.def(id).get("windup", 1.0)) <= 1.0:
 				var cost := _ordinary_blow(unit, float(ItemDb.def(id).guard), front)
 				expect(cost <= GuardRules.BREATH, "a %s's blow on a %s costs %d of %d" % [unit, id, cost, GuardRules.BREATH])
 		for rig: String in Weapons.ALL:

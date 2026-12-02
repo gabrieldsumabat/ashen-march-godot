@@ -30,9 +30,9 @@ func when_worn_mail_takes_a_pointed_blow_that_ignores_armour_then_less_is_stoppe
 	var f := Fighter.new()
 	f.body = Body.new()
 	f.worn = {"body": Item.make("mail_hauberk")}
-	var plain := f._through_armour("chest", 20.0, "pierce", true)
+	var plain := BlowRules.total(f._through_armour("chest", 20.0, {"pierce": 1.0}, true))
 	f.worn = {"body": Item.make("mail_hauberk")}
-	var bodkin := f._through_armour("chest", 20.0, "pierce", true, 0.5)
+	var bodkin := BlowRules.total(f._through_armour("chest", 20.0, {"pierce": 1.0}, true, 0.5))
 	expect(bodkin > plain, "%f through against %f" % [bodkin, plain])
 	f.free()
 
@@ -112,7 +112,7 @@ func when_an_enemy_in_plate_takes_a_light_cut_on_the_chest_then_it_glances_and_l
 	var before: float = r.body.hp.chest
 	var stops := r._armour_stops("chest", "cut")
 	expect(BlowRules.glances_worn(stops, false, "cut"))
-	r._take(30.0, "chest", null, true, "cut", 0.0, "chest")
+	r._take(30.0, "chest", null, true, {"cut": 1.0}, 0.0, "chest")
 	expect(before - float(r.body.hp.chest) < 6.0, "plate turns most of an edge")
 	r.free()
 

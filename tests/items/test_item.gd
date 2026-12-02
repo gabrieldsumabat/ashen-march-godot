@@ -64,7 +64,9 @@ func when_any_weapon_is_taken_up_then_it_has_a_moveset_and_a_model() -> void:
 		expect(Player.RIG_REF.has(rig), "%s has a reference weapon for %s" % [id, rig])
 		var model := str(d.get("model", Weapons.ALL.get(rig, {}).get("model", "")))
 		expect_has(Sword.KINDS, model, "%s model" % id)
-		expect_has(["cut", "pierce", "blunt"], str(d.get("type", "")), "%s blow" % id)
+		expect(d.has("mix"), "%s says what its blows are made of" % id)
+		for k in BlowRules.mix_of(d):
+			expect_has(BlowRules.KINDS, k, "%s blow" % id)
 
 
 func when_a_moveset_names_its_reference_weapon_then_that_weapon_uses_it() -> void:

@@ -44,6 +44,9 @@ const WINDED_SWING := 1.3   # out of breath, a blow and its recovery take this m
 ## pace by its own numbers (the browser version's, in ItemDb).
 const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword",
 	"knife": "seax", "mace": "flanged_mace", "staff": "quarterstaff", "polearm": "halberd", "estoc": "estoc"}
+## The harm each rig's blows were tuned for (its reference weapon's, before the 2026-12-02 rebalance):
+## a weapon's blows are the rig's scaled by its own harm against this.
+const RIG_TUNED_DMG := {"sword": 27.0, "axe": 33.0, "spear": 25.0, "greatsword": 42.0, "knife": 17.0, "mace": 26.0, "staff": 17.0, "polearm": 40.0, "estoc": 30.0}
 const WEAR_PER_HIT := 0.003
 const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
 const WINDUP_WEIGHT := 1.7    # drawing the blade back is slow and heavy
@@ -508,9 +511,10 @@ func _begin_swing(entry: Dictionary, heavy: bool, speed: float) -> void:
 		"kind": kind, "keys": ViewMoves.cut(hold, kind), "heavy": heavy, "dmg": blow.dmg,
 		"cleave": int(entry.get("cleave", 1)) + (int(mods.get("cleave", 0)) if heavy else 0), "stagger": float(entry.get("stagger", 0.6)),
 		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or blow_type == "pierce",
-		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "pen": blow.pen,
+		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "weapon": blow.weapon,
+		"thrust": bool(entry.get("pierce", false)),
 		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
-		"windup": float(entry.windup) * speed * WINDUP_WEIGHT,
+		"windup": float(entry.windup) * speed * WINDUP_WEIGHT * float((blow.weapon as Dictionary).get("windup", 1.0)),   # a halberd is slow to draw back
 		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
 		"strike": (float(entry.strike) * STRIKE_WEIGHT + 0.12) * speed,
 		# the wrist turns over out of sight in a short follow-through; the weapon's weight tells in how long it takes to bring back
@@ -531,15 +535,12 @@ func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	if body:
 		speed *= body.swing_slow()   # as the browser version: a ruined right arm strikes a fifth slower
 	var dmg := float(entry.dmg) * (body.harm_mult() if body else 1.0)
-	var blow_type := str(wdef.get("type", "cut"))
-	var pen := 0.0
+	var weapon: Dictionary = weapon_item.def() if weapon_item else {"type": str(wdef.get("type", "cut"))}
 	if weapon_item and RIG_REF.has(weapon_id):
 		var own := weapon_item.def()
 		var ref := ItemDb.def(RIG_REF[weapon_id])
-		dmg *= float(own.get("dmg", ref.dmg)) / float(ref.dmg) * ItemUse.edge_share(weapon_item.condition)
+		dmg *= float(own.get("dmg", ref.dmg)) / float(RIG_TUNED_DMG.get(weapon_id, ref.dmg)) * ItemUse.edge_share(weapon_item.condition)
 		speed *= float(own.get("blow", ref.blow)) / float(ref.blow)
-		blow_type = BlowRules.kind_of(own)
-		pen = float(own.get("pen", 0.0))
 	if riposte_t > 0.0:
 		speed *= 0.7
 		dmg *= 1.3 + float(mods.get("riposte", 0.0))
@@ -548,7 +549,7 @@ func _blow_of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	var family := str(Progress.FAMILY.get(weapon_id, ""))
 	dmg *= float(mods.get("harm", 1.0)) * (float(mods.get("heavy_harm", 1.0)) if heavy else 1.0)
 	speed *= (1.0 if heavy else float(mods.get("light_speed", 1.0))) * float((mods.get("swing", {}) as Dictionary).get(family, 1.0))
-	return {"dmg": dmg, "speed": speed, "type": blow_type, "pen": pen, "arms": arms}
+	return {"dmg": dmg, "speed": speed, "type": BlowRules.kind_of(weapon), "weapon": weapon, "arms": arms}
 
 
 ## A blow costs its breath as it falls, by the weapon (GuardRules): a heavy more than twice a light,
@@ -700,6 +701,10 @@ func shoved(result: String, dir: Vector3) -> void:
 	shove += dir * float(GuardRules.SHOVE_SPEED[result])
 	kick_rot += Vector2(0.05, randf_range(-0.03, 0.03))
 	impact_flash = maxf(impact_flash, 0.6)
+
+
+func parries_free() -> bool:
+	return weapon_item != null and bool(weapon_item.def().get("parry_free", false))
 
 
 func guard_factor() -> float:
@@ -1179,6 +1184,13 @@ func _pushing(u: float, dt: float) -> void:
 		_enter(Phase.READY, 0.0)
 
 
+## What the weapon in hand makes of this swing's blow (Blow.of_weapon): a thrust is all point.
+func _arm_blow(blow: Blow) -> void:
+	blow.of_weapon(swing.get("weapon", {}), bool(swing.heavy))
+	if bool(swing.get("thrust", false)):
+		blow.as_thrust()
+
+
 ## Your blow, already into a man, goes on through another part of him: each part it crosses
 ## takes it, less by each part it has cut through (BlowRules.cleave_share). Not a man whose guard
 ## stopped it.
@@ -1190,8 +1202,7 @@ func _cut_on(h: Dictionary) -> void:
 	var blow := Blow.new(self, float(cut.harm) * BlowRules.cleave_share(int(cut.parts)), h.zone)
 	blow.part = str(h.get("part", ""))
 	blow.heavy = swing.stagger >= 1.0 or swing.heavy
-	blow.kind = str(swing.get("type", "cut"))
-	blow.pen = float(swing.get("pen", 0.0))
+	_arm_blow(blow)
 	blow.cleave = true
 	cut.parts = int(cut.parts) + 1
 	target.cleave_through(blow)
@@ -1214,9 +1225,8 @@ func _land(h: Dictionary) -> void:
 	var blow := Blow.new(self, harm, h.zone)
 	blow.part = str(h.get("part", ""))
 	blow.heavy = staggers or swing.heavy
-	blow.kind = str(swing.get("type", "cut"))
+	_arm_blow(blow)
 	blow.stagger_power = swing.stagger
-	blow.pen = float(swing.get("pen", 0.0))
 	var result := target.receive_blow(blow)
 	var point: Vector3 = h.point
 	match result:

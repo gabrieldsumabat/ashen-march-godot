@@ -394,7 +394,8 @@ func _forget_lost() -> void:
 ## guest's body (on the host) to that guest ("struck").
 func _on_puppet_struck(target: Raider, blow: Blow) -> void:
 	var p := {"man": 0, "zone": blow.zone, "dmg": blow.damage, "heavy": blow.heavy, "crushing": blow.crushing,
-		"unblockable": blow.unblockable, "kind": blow.kind, "stagger": blow.stagger_power, "pen": blow.pen, "part": blow.part, "cleave": blow.cleave}
+		"unblockable": blow.unblockable, "kind": blow.kind, "stagger": blow.stagger_power, "pen": blow.pen, "part": blow.part, "cleave": blow.cleave,
+		"mix": BlowRules.mix_to_list(blow.mix), "crush": blow.crush, "drain": blow.drain, "shield_wear": blow.shield_wear}
 	if target.avatar_of >= 0:
 		if host and blow.from is Raider:
 			p.man = (blow.from as Raider).net_id
@@ -420,6 +421,10 @@ static func _blow(from: Fighter, p: Dictionary) -> Blow:
 	blow.unblockable = bool(p.unblockable)
 	blow.part = str(p.get("part", "")) if str(p.get("part", "")) in Body.PARTS else ""
 	blow.cleave = bool(p.get("cleave", false))
+	blow.mix = BlowRules.mix_from_list(p.get("mix", []))
+	blow.crush = bool(p.get("crush", false))
+	blow.drain = clampf(float(p.get("drain", 0.0)), 0.0, 60.0)
+	blow.shield_wear = clampf(float(p.get("shield_wear", 1.0)), 0.0, 3.0)
 	blow.kind = str(p.kind) if str(p.kind) in ["cut", "pierce", "blunt"] else "cut"
 	blow.stagger_power = clampf(float(p.stagger), -1.0, 5.0)
 	blow.pen = clampf(float(p.pen), 0.0, 1.0)

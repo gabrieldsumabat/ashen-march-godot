@@ -12,14 +12,16 @@ func _wearing(weapon: String, body: String) -> Loadout:
 func when_a_weapon_is_hovered_then_its_harm_reach_and_pace_are_shown() -> void:
 	ItemArt.wearing = null
 	var text := ItemArt.tooltip_text(Item.make("arming_sword"))
-	expect(text.contains("Cut 27 · reach 1.9 m · a blow every 0.67s"), text)
+	expect(text.contains("Harm 31 · reach 1.9 m · a blow every 0.67s"), text)
+	expect(text.contains("Cut 75% · Pierce 25%"), "what its blows are made of: " + text)
+	expect(text.contains("parries cost no breath"), text)
 
 
 func when_a_heavier_weapon_is_compared_then_its_gains_are_green_and_losses_red() -> void:
 	_wearing("hatchet", "gambeson")
 	var text := ItemArt.versus(Item.make("arming_sword"))
 	expect(text.begins_with("Against your hatchet:"), text)
-	expect(text.contains("[color=#%s]+5 harm[/color]" % Palette.GOOD.to_html(false)), "more harm is better: " + text)
+	expect(text.contains("[color=#%s]+7 harm[/color]" % Palette.GOOD.to_html(false)), "more harm is better: " + text)
 	expect(text.contains("[color=#%s]−0.7 breath a light[/color]" % Palette.GOOD.to_html(false)), "less breath a swing is better: " + text)
 	ItemArt.wearing = null
 
@@ -28,7 +30,8 @@ func when_armour_is_compared_then_each_kind_of_blow_is_weighed() -> void:
 	_wearing("hatchet", "gambeson")
 	var text := ItemArt.versus(Item.make("mail_hauberk"))
 	expect(text.contains("+40% cut"), text)
-	expect(text.contains("−10% blunt"), text)
+	expect(text.contains("+60% pierce"), "mail stops a point that goes through cloth: " + text)
+	expect_false(text.contains("blunt"), "neither stops a club: " + text)
 	ItemArt.wearing = null
 
 
@@ -49,7 +52,7 @@ func when_a_great_helm_takes_a_cut_to_the_head_then_almost_nothing_gets_through(
 	var f := Fighter.new()
 	f.body = Body.new()
 	f.worn = {"head": Item.make("great_helm")}
-	expect_near(f._through_armour("head", 20.0, "cut", true), 1.0, 0.01)
+	expect_near(BlowRules.total(f._through_armour("head", 20.0, {"cut": 1.0}, true)), 1.0, 0.01)
 	f.free()
 
 
@@ -58,7 +61,7 @@ func when_a_brigandine_is_worn_then_a_cut_to_the_arm_lands_in_full() -> void:
 	var f := Fighter.new()
 	f.body = Body.new()
 	f.worn = {"body": Item.make("brigandine")}
-	expect_near(f._through_armour("left_arm", 20.0, "cut", true), 20.0, 0.01)
+	expect_near(BlowRules.total(f._through_armour("left_arm", 20.0, {"cut": 1.0}, true)), 20.0, 0.01)
 	f.free()
 
 
@@ -67,7 +70,7 @@ func when_armour_stops_a_blow_then_it_wears() -> void:
 	f.body = Body.new()
 	var mail := Item.make("mail_hauberk")
 	f.worn = {"body": mail}
-	f._through_armour("chest", 50.0, "cut", true)
+	f._through_armour("chest", 50.0, {"cut": 1.0}, true)
 	expect(mail.condition < 1.0)
 	f.free()
 

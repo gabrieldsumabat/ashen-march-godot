@@ -185,7 +185,8 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		say("Parry!")
 		from.say("Parried")
 		riposte_t = RIPOSTE_TIME + riposte_bonus
-		spend(3.0)
+		if not parries_free():
+			spend(3.0)
 		from.stagger(0.8, 2.0)
 		on_parried(blow.heavy)
 		return "parry"
@@ -194,6 +195,14 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		on_blocked(true)
 		_broken_by(from)
 		return "guarddown"
+	if GuardRules.crushes(blow.crush, shield):
+		# a mace beats a weapon's guard down and comes on through it; only a shield holds it
+		say("Crushed through the guard")
+		on_guard_broken()
+		var landed := _struck(blow, true)
+		if not dead:
+			stagger(BEATEN_STAGGER)
+		return "guardbreak" if landed == "hit" else landed
 	var side := GuardRules.side_of(facing(), to_attacker, shield)
 	var from_side := GuardRules.side_cost(side, is_player_side())
 	var cost := GuardRules.guard_damage(from.weapon_kg(), blow.heavy, guard_factor(), from_side, body.arms_bad() if body else 0)
@@ -205,7 +214,7 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		say(BLOCKED[side])
 		on_blocked(blow.heavy)
 		_stumble_from(from, blow.heavy, side != GuardRules.FRONT)
-		_wear_shield(blow.damage)
+		_wear_shield(blow.damage * blow.shield_wear)
 		return "block"
 	return _beaten_down(blow)
 
@@ -220,7 +229,7 @@ func _beaten_down(blow: Blow) -> String:
 	on_guard_broken()
 	var through := blow.damage * GuardRules.through_beaten(is_player_side())
 	if through > 0.0:
-		_take(through, blow.zone, blow.from, false, blow.kind, blow.pen, _part_struck(blow) if body else "")
+		_take(through, blow.zone, blow.from, false, blow.mix, blow.pen, _part_struck(blow) if body else "")
 	if not dead:
 		stagger(BEATEN_STAGGER)
 	return "guardbreak" if through > 0.0 else "guarddown"
@@ -237,16 +246,19 @@ func _struck(blow: Blow, front: bool) -> String:
 	var part := _part_struck(blow) if body else ""
 	var glances := false
 	if body:
-		glances = BlowRules.glances_worn(_armour_stops(part, blow.kind, blow.pen), blow.heavy, blow.kind)
+		glances = BlowRules.glances_worn(_armour_stops(part, "cut", blow.pen), blow.heavy, blow.kind)
 	elif armor != "none" and not (blow.zone == "head" and not helmed):
 		mult *= BlowRules.through(armor, blow.heavy, blow.kind, blow.pen)
 		glances = BlowRules.glances(armor, blow.heavy, blow.kind)
 	if glances:
 		# the edge skates off: almost nothing gets through, and the blade bounces
-		_take(blow.damage * mult, blow.zone, blow.from, true, blow.kind, blow.pen, part)
+		_take(blow.damage * mult, blow.zone, blow.from, true, blow.mix, blow.pen, part)
 		say("Glances off armour")
 		return "glance"
-	_take(blow.damage * mult, blow.zone, blow.from, false, blow.kind, blow.pen, part)
+	_take(blow.damage * mult, blow.zone, blow.from, false, blow.mix, blow.pen, part)
+	if blow.drain > 0.0 and shield_item() == null and not dead:
+		stamina = maxf(0.0, stamina - blow.drain)   # a mace knocks the wind out of a man it hits
+		stam_delay = maxf(stam_delay, GuardRules.SPENT_WAIT)
 	if not dead:
 		on_hurt(blow.heavy, blow.zone)
 		if blow.crushing:
@@ -260,11 +272,11 @@ func cleave_through(blow: Blow) -> void:
 	if dead:
 		return
 	if body == null:
-		_take(blow.damage * float(ZONE_MULT.get(blow.zone, 1.0)), blow.zone, blow.from, false, blow.kind, blow.pen)
+		_take(blow.damage * float(ZONE_MULT.get(blow.zone, 1.0)), blow.zone, blow.from, false, blow.mix, blow.pen)
 		return
 	var part := _part_struck(blow)
-	var glances := BlowRules.glances_worn(_armour_stops(part, blow.kind, blow.pen), blow.heavy, blow.kind)
-	_take(blow.damage, blow.zone, blow.from, glances, blow.kind, blow.pen, part)
+	var glances := BlowRules.glances_worn(_armour_stops(part, "cut", blow.pen), blow.heavy, blow.kind)
+	_take(blow.damage, blow.zone, blow.from, glances, blow.mix, blow.pen, part)
 
 
 ## All your breath gone, guard down, staggering backwards (harder from a heavier weapon).
@@ -278,13 +290,15 @@ func _broken_by(from: Fighter) -> void:
 	on_stumble(BROKEN_STAGGER, away.normalized() * GuardRules.push(from.weapon_weight(), 1.0, true) * BROKEN_PUSH)
 
 
-## part: which of a body's parts it lands on, if already known.
-func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "cut", pen := 0.0, part := "") -> void:
+## mix: what the blow is made of (BlowRules.mix_of); part: which of a body's parts it lands on, if
+## already known. The wound is of whichever kind did most harm through the armour.
+func _take(amount: float, zone: String, from: Fighter, quiet := false, mix := {"cut": 1.0}, pen := 0.0, part := "") -> void:
 	if body:
 		if part == "":
 			part = body_part(zone, from)
-		amount = _through_armour(part, amount, kind, quiet, pen)
-		for what in body.wound(part, amount, kind, _dice):
+		var by_kind := _through_armour(part, amount, mix, quiet, pen)
+		amount = BlowRules.total(by_kind)
+		for what in body.wound(part, amount, BlowRules.main_kind(by_kind), _dice):
 			wounded.emit(part, what)
 		sync_health()
 		if not quiet:
@@ -299,18 +313,18 @@ func _take(amount: float, zone: String, from: Fighter, quiet := false, kind := "
 		_die(from)
 
 
-## What gets through the armour on a part (the browser version's rule): it stops its share of
-## that kind of blow, less as it wears; mail on the arms only if the coat has sleeves. Each blow
-## wears it.
-func _through_armour(part: String, amount: float, kind: String, quiet: bool, pen := 0.0) -> float:
+## What gets through the armour on a part, kind by kind (BlowRules.dealt): kind -> harm. Each kind
+## meets it by what it is made of, less as it wears; mail on the arms only if the coat has sleeves.
+## Each blow wears it, a blunt one less.
+func _through_armour(part: String, amount: float, mix: Dictionary, quiet: bool, pen := 0.0) -> Dictionary:
 	var it := _worn_on(part)
 	if it == null:
-		return amount
-	var prot := _armour_stops(part, kind, pen)
-	it.condition = maxf(0.0, it.condition - amount * 0.0022 * (0.6 if kind == "blunt" else 1.0))
-	if prot > 0.6 and not quiet:
+		return BlowRules.dealt(amount, mix, {})
+	var by_kind := BlowRules.dealt(amount, mix, it.def(), pen, _wear_share(part, it))
+	it.condition = maxf(0.0, it.condition - amount * 0.0022 * (1.0 - 0.4 * float(mix.get("blunt", 0.0))))
+	if BlowRules.total(by_kind) < amount * 0.4 and not quiet:
 		say("It glances off the helm" if part == "head" else "The armour turns it")
-	return amount * (1.0 - prot)
+	return by_kind
 
 
 ## The armour Item that covers a part, or null: mail on the arms only if the coat has sleeves.
@@ -327,7 +341,13 @@ func _armour_stops(part: String, kind: String, pen := 0.0) -> float:
 	var it := _worn_on(part)
 	if it == null:
 		return 0.0
-	return BlowRules.stops(float(it.def().prot.get(kind, 0.0)), pen) * Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
+	return BlowRules.stops_worn(it.def(), kind, pen) * _wear_share(part, it)
+
+
+## How much of what it stopped new a piece still stops on a part: less as it wears, and a sleeve a
+## little less than the coat.
+func _wear_share(part: String, it: Item) -> float:
+	return Mending.stops_share(it.condition) * (0.8 if part.ends_with("_arm") else 1.0)
 
 
 ## A cry, a grunt, a shout (SoundBook.voice_line), in this man's own voice.
@@ -466,6 +486,11 @@ func weapon_kg() -> float:
 ## How well the weapon in hand guards, as a multiple of what a blocked blow costs (ItemDb "guard").
 func guard_factor() -> float:
 	return 1.0
+
+
+## Whether a parry costs him no breath: a sword's (ItemDb "parry_free").
+func parries_free() -> bool:
+	return false
 
 
 ## Seconds added to his parry window (your guard skill).
