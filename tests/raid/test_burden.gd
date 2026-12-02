@@ -31,11 +31,6 @@ func when_you_run_under_a_load_then_it_costs_more_breath() -> void:
 	expect_near(Burden.breath(5.0), 1.0, 0.001)
 
 
-func when_you_are_heavy_then_your_breath_comes_back_slower_than_your_pace_falls() -> void:
-	expect_near(Burden.recovery(5.0), 1.0, 0.001)
-	expect(Burden.recovery(30.0) < Burden.pace(30.0))
-
-
 func when_the_kinds_of_men_are_weighed_then_a_knight_carries_most_and_a_levy_least() -> void:
 	var levy := UnitKits.expected_load("levy")
 	var halberdier := UnitKits.expected_load("halberdier")

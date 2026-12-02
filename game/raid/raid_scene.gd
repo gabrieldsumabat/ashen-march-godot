@@ -289,7 +289,7 @@ func _physics_process(dt: float) -> void:
 	if _trace:
 		_time_frame()
 	vitals.tick(dt * (2.0 if player.sprinting else 1.0), player.body.ruined("belly"))
-	player.stamina_regen_mult = vitals.breath_recovery_mult() * Burden.recovery(player.load_kg)
+	player.stamina_regen_mult = vitals.breath_recovery_mult()   # hunger and thirst slow it; a load slows only your feet (Burden)
 	player.max_stamina = player.full_breath * vitals.breath_cap_mult()   # starving: half your breath
 	player.stamina = minf(player.stamina, player.max_stamina)
 	var thirst := vitals.thirst_per_second() * dt

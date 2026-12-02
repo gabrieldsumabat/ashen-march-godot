@@ -408,7 +408,7 @@ func _blow_horns(dt: float) -> void:
 			continue
 		_horns.erase(h)
 		var at: Vector2 = r.target.map_pos() if r.sees_target and is_instance_valid(r.target) else h.at
-		Fx.sound(r, "horn", r.global_position + Vector3.UP * 1.7, 6.0)
+		Sounds.at(scene, "horn", r.global_position + Vector3.UP * 1.7, 6.0, RaidScene.HERALD_REACH)   # heard across the village (Fx knows only the sounds of a fight)
 		director.host.horn(int(h.band), at)
 
 

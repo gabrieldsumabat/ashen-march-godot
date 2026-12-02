@@ -2,7 +2,8 @@ class_name Burden
 extends RefCounted
 ## What you carry weighs on you, as the browser version had it (raid.js, the load factor): a light
 ## load is nothing, past it you go slower, down to six tenths of your pace in full plate with a
-## full pack; running costs more breath and breath comes back slower. And weight has momentum: the
+## full pack, and running costs more breath (your breath comes back as fast whatever you carry: the
+## user, 2026-12-02, "it should only slowdown movespeed"). And weight has momentum: the
 ## more you carry, the longer you take to get going, to stop and to turn.
 
 const FREE_KG := 10.0          # this much is nothing
@@ -26,12 +27,6 @@ static func accel(kg: float) -> float:
 ## How quickly you stop or turn (m/s²).
 static func decel(kg: float) -> float:
 	return DECEL * BODY_KG / (BODY_KG + maxf(0.0, kg))
-
-
-## How quickly breath comes back, as a share of unburdened: the heavier you are, the longer it
-## takes (more than your pace falls).
-static func recovery(kg: float) -> float:
-	return pow(pace(kg), 1.5)
 
 
 ## Running's breath, as a multiple of running unburdened.

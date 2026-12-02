@@ -708,7 +708,7 @@ func _read_kind() -> void:
 		if kit.has("body"):
 			armor = str((kit.body as Item).def().get("armor", armor))
 		helmed = kit.has("head") and int((kit.head as Item).def().get("cls", 0)) >= 2
-	stamina_regen_mult = Burden.recovery(load_kg)   # a heavy man gets his breath back slowly
+
 
 
 ## The weapon in his hand: his kind's, or the one his kit gives him (its own model, else its rig's).
