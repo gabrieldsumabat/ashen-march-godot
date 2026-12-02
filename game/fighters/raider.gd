@@ -1204,15 +1204,25 @@ func _live(dt: float) -> void:
 	var winded := stamina < max_stamina * 0.22
 	var away := _away_speed(fwd)
 	_look_at_his_man()
-	var step := _role_move(dist, fwd, right, flanked, winded, dt) * SPEED
-	if dist < FOOTWORK_WITHIN:
-		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, pace, load_kg), top_speed()))
-	_idle_move(step, dt)
 	var opening := target.stagger_t > 0.0 or (bool(rank_n.punish) and target.in_a_swing() and target.swing_seen().is_empty())
 	var giving_ground := (backoff_t > 0.0 or winded) and not opening
 	var will_land := _target_clear and Spacing.commits(dist, _fight_reach(), away, _tell_time(), top_speed())
-	if _may_strike(dist, flanked) and not giving_ground and will_land and (now() >= next_attack or opening) and Raider.take_token(self):
+	var my_turn := _may_strike(dist, flanked) and not giving_ground and (now() >= next_attack or opening)
+	var step := _role_move(dist, fwd, right, flanked, winded, dt) * SPEED
+	if my_turn and not will_land and _target_clear and Raider._holders(target) < attacker_limit():
+		step = _into_reach(fwd)   # his turn, and his weapon will not reach from where he stands
+	if dist < FOOTWORK_WITHIN:
+		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, pace, load_kg), top_speed()))
+	_idle_move(step, dt)
+	if my_turn and will_land and Raider.take_token(self):
 		_start_attack()
+
+
+## His turn to strike and his man out of his own weapon's reach (a short axe in a line spaced for
+## longer ones, a place in the fight kept just too far off): whatever his part, he steps in until
+## the blow he means will land (Spacing.commits).
+func _into_reach(fwd: Vector3) -> Vector3:
+	return fwd * SPEED * pace * (body.pace_mult() if body else 1.0)
 
 
 ## How fast his man is going from him, m/s (coming at him: less than nothing).
@@ -1621,7 +1631,7 @@ func _may_strike(dist: float, flanked: bool) -> bool:
 		"wait":
 			return alone
 		"hold", "line":
-			return dist <= reach + 0.5 or busy or alone
+			return dist <= Spacing.far(reach, false) or busy or alone   # at his post, near enough to step in (_into_reach)
 		"captain":
 			return dist <= reach + 0.5 or line_guards == 0 or alone
 		"flank":
