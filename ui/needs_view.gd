@@ -26,9 +26,10 @@ static func of_needs(need: Dictionary, have: Callable, tools: Array = [], given 
 
 
 ## A price in silver: the coin with the price on it, green when you have that much, red when not.
-static func of_silver(price: int, have: int) -> NeedsView:
+static func of_silver(price: int, camp: Campaign) -> NeedsView:
 	var v := NeedsView.new()
-	v.add_child(Tile.new("coin", str(price), Palette.GOOD if have >= price else Palette.BAD, "%d silver; you have %d" % [price, have]))
+	var enough := camp.can_afford({"silver": price}) == ""
+	v.add_child(Tile.new("coin", str(price), Palette.GOOD if enough else Palette.BAD, "%d silver; you have %d" % [price, camp.coin]))
 	return v
 
 

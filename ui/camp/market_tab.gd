@@ -79,7 +79,7 @@ func _offer(o: Dictionary) -> Control:
 		cost.add_child(NeedsView.of_needs(o.price, camp.stash.count))
 		v.add_child(cost)
 	else:
-		v.add_child(NeedsView.of_silver(int(o.price), camp.coin))
+		v.add_child(NeedsView.of_silver(int(o.price), camp))
 	h.add_child(v)
 	var b := UiKit.act("Barter" if o.pay == "barter" else "Buy", o.why, Palette.GOOD if o.pay == "barter" else Palette.GOLD)
 	b.pressed.connect(func() -> void: _take(o))

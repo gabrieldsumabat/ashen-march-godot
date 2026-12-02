@@ -358,3 +358,41 @@ func when_every_weapon_was_given_then_a_reloaded_campaign_does_not_give_it_again
 	expect(c.give_every_weapon() > 0)
 	var loaded := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	expect_eq(loaded.give_every_weapon(), 0, "a second set of every weapon after loading the save")
+
+
+func when_the_silver_is_short_then_a_cost_says_how_much_it_needs() -> void:
+	var c := Campaign.new_game(2)
+	c.coin = 29
+	expect_eq(c.can_afford({"silver": 30}), "Needs 30 silver")
+	c.coin = 30
+	expect_eq(c.can_afford({"silver": 30}), "", "exactly enough")
+
+
+func when_the_stash_lacks_the_stuff_then_a_cost_names_what_is_missing() -> void:
+	var c := Campaign.new_game(2)
+	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
+	c.stash.add(Item.make("nails", 2))
+	expect_eq(c.can_afford({"stuff": {"nails": 3}}), "Needs 3 %s" % ItemDb.display_name("nails"))
+	expect_eq(c.can_afford({"stuff": {"nails": 2}}), "", "exactly enough")
+
+
+func when_a_cost_asks_for_nothing_then_it_is_affordable() -> void:
+	var c := Campaign.new_game(2)
+	c.coin = 0
+	expect_eq(c.can_afford({}), "")
+
+
+func when_both_silver_and_stuff_are_short_then_the_silver_is_named_first() -> void:
+	var c := Campaign.new_game(2)
+	c.coin = 0
+	expect_eq(c.can_afford({"silver": 5, "stuff": {"nails": 99}}), "Needs 5 silver")
+
+
+func when_you_cannot_afford_the_tending_then_it_is_refused_and_costs_nothing() -> void:
+	var c := Campaign.new_game(3)
+	c.take_wounds({"chest": 0.5}, false)
+	c.coin = c.tending_cost() - 1
+	var before := c.coin
+	expect_false(c.tend_all(), "short of silver")
+	expect_eq(c.coin, before, "nothing taken")
+	expect(c.is_hurt(), "still hurt")
