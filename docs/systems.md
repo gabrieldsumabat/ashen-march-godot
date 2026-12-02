@@ -576,7 +576,7 @@ Rules kept as a map is built, for every map, with no check needed:
 - **Things to search settle** off whatever really stands where the map put them, 0.9 m from each
   other, and clear of every doorway by a body's width (`ContainerSpots`, `TileWorld.settle_containers`).
 - **Nobody is set down where no man can stand**: a party's men are stood on the open ground
-  nearest their places, and again once the walk grid is drawn (`Raider._open_near`, `reseat`).
+  nearest their places, and again once the walk grid is drawn (`RaiderWays.open_near`, `Raider.reseat`).
 - **A doorway is a way through** whatever stands beside it, and a door's open leaf is a thing to
   walk round where it stands (`VillageDress.walk_grid`, `true_doors`).
 

@@ -84,7 +84,7 @@ func spawn(b: Warband) -> void:
 			list.append(null)
 			continue
 		var at: Vector2 = b.pos + FORMATION[i % FORMATION.size()]
-		at = Raider._open_near(at)   # nobody starts inside a wall
+		at = RaiderWays.open_near(at)   # nobody starts inside a wall
 		var r := Muster.man(b, i, dice, director.host.kit_stage())
 		r.target = nearest_player(ground(at))
 		r.engaged = false

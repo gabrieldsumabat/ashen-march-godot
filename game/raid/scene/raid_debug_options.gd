@@ -186,7 +186,7 @@ func _print_trace() -> void:
 			for r in bridge.members(b):
 				var to := player.global_position - r.global_position
 				var facing := rad_to_deg(r.facing().angle_to(Vector3(to.x, 0, to.z)))
-				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, Raider.dusk, false, false, Raider.raid_time), str(r.sees_point(player.global_position)), Raider.dusk, Raider.raid_time, FLANK_NOTE if r._on_flank() else ""])
+				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, Raider.dusk, false, false, Raider.raid_time), str(r.sees_point(player.global_position)), Raider.dusk, Raider.raid_time, FLANK_NOTE if r.roles.on_flank() else ""])
 
 
 ## --hunt: every man within reach of you is set on you, and knows where you are.

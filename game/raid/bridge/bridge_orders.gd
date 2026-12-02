@@ -31,7 +31,7 @@ func walk(b: Warband, list: Array) -> void:
 	if leader == null:
 		return
 	var heading := leader.global_transform.basis
-	var waypoint := b.dest if Raider.nav else _next_waypoint(b, leader)   # on a walk grid each man finds his own way (Raider._way_to)
+	var waypoint := b.dest if Raider.nav else _next_waypoint(b, leader)   # on a walk grid each man finds his own way (RaiderWays.toward)
 	for i in list.size():
 		var r: Raider = list[i]
 		if r == null or r.dead:

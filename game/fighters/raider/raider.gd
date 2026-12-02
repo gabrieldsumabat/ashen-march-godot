@@ -353,22 +353,6 @@ func sees_point(p: Vector3) -> bool:
 	return senses.sees_point(p)
 
 
-static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
-	RaiderSenses.hear_step(tree, at, reach)
-
-
-static func hear(tree: SceneTree, at: Vector3, reach := RaiderSenses.NOISE_REACH) -> void:
-	RaiderSenses.hear(tree, at, reach)
-
-
-static func _open_near(p: Vector2) -> Vector2:
-	return RaiderWays.open_near(p)
-
-
-func _on_flank() -> bool:
-	return roles.on_flank()
-
-
 func reseat() -> bool:
 	return ways.reseat()
 

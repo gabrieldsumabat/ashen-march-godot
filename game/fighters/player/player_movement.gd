@@ -242,7 +242,7 @@ func footfall(speed: float) -> void:
 	Sounds.step(you, you.global_position, _harness(), speed, true, you.crouching)
 	# and men near by may hear it (Senses): crouched barely, running far, louder in armour or water
 	var wet := Sounds.surface_at(you.global_position) == "water"
-	Raider.hear_step(you.get_tree(), you.global_position, Senses.step_heard(you.crouching, you.sprinting, Burden.pace(maxf(0.0, you.load_kg - you.free_kg)), wet) * float(you.mods.get("heard", 1.0)))
+	RaiderSenses.hear_step(you.get_tree(), you.global_position, Senses.step_heard(you.crouching, you.sprinting, Burden.pace(maxf(0.0, you.load_kg - you.free_kg)), wet) * float(you.mods.get("heard", 1.0)))
 
 
 ## What your armour sounds like as you move: "plate", "mail" or "".

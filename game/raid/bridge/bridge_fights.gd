@@ -67,7 +67,7 @@ func deal_roles(b: Warband, list: Array) -> void:
 
 
 ## A party gives up the fight when it has lost you: every man of it has gone to look for you
-## instead (Raider._hunt_lost), or you are far off for a while.
+## instead (RaiderSenses.hunt_lost), or you are far off for a while.
 func watch_for_disengage(b: Warband, list: Array, dt: float) -> void:
 	if bridge.brawls.is_brawling(b.id):
 		_lost[b.id] = 0.0

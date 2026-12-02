@@ -18,7 +18,7 @@ const BANK := {
 	"thud": [["thump", 0.0], ["thud", -4.0]],
 	"grunt": [["v_warrior_effort", 0.0]],
 }
-## Blows that men near by hear, and come to look (Raider.hear).
+## Blows that men near by hear, and come to look (RaiderSenses.hear).
 const NOISY := ["flesh", "on_mail", "on_plate", "clang", "knock"]
 const FIGHT_REACH := 50.0      # metres a fight is heard (falling away with distance: Sounds.UNIT_SHARE)
 
@@ -113,7 +113,7 @@ static func blow_on(armour: String) -> String:
 
 static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
 	if NOISY.has(kind):
-		Raider.hear(parent.get_tree(), at)
+		RaiderSenses.hear(parent.get_tree(), at)
 	var where := parent.get_parent() if parent.get_parent() else parent
 	for layer: Array in BANK.get(kind, []):
 		var name: String = layer[0]
