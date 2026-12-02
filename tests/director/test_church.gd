@@ -148,7 +148,7 @@ func when_the_assault_comes_to_blows_far_from_you_then_both_sides_pull_back() ->
 func when_parties_are_rolled_then_the_church_sides_only_come_to_the_church() -> void:
 	var d := _raid()
 	for i in 40:
-		var b := d._roll_band(true)
+		var b := d.roller.roll_band(true)
 		if b:
 			expect_lacks(FactionDb.CHURCH_SIDES, b.faction)
 
