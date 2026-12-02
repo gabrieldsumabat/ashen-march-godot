@@ -75,7 +75,7 @@ func when_an_elite_falls_in_a_skirmishing_party_then_the_fodder_usually_break() 
 	for s in 20:
 		var d := RaidDirector.new(_raid(s), {FactionDb.BANDITS: 1.0}, Dice.new(s))
 		var b := d.make_band(FactionDb.BANDITS, "bravos")
-		b.tactic = "skirmish"
+		b.tactic = StrategyBook.SKIRMISH
 		d.add(b)
 		d.report_death(b.id, 0, true, Vector2.ZERO)
 		if b.breaking:
@@ -327,5 +327,5 @@ func when_a_party_sees_you_then_its_mood_says_whether_it_fights_warns_or_backs_o
 
 
 func when_a_party_commits_then_the_log_says_how_it_comes_on() -> void:
-	expect_eq(StrategyBook.says("line"), "close up and come on in a line")
-	expect_eq(StrategyBook.says("harry"), "come on", "a tactic with no words of its own")
+	expect_eq(StrategyBook.says(StrategyBook.LINE), "close up and come on in a line")
+	expect_eq(StrategyBook.says(StrategyBook.HARRY), "come on", "a tactic with no words of its own")

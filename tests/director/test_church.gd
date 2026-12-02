@@ -160,12 +160,12 @@ func when_the_order_fights_then_its_first_man_captains_a_line() -> void:
 	b.faction = FactionDb.THE_ORDER
 	b.units = ["halberdier", "raider", "marauder"]
 	b.alive = [true, true, true]
-	b.tactic = "line"
+	b.tactic = StrategyBook.LINE
 	expect_eq(b.roles(), ["captain", "line", "line"] as Array[String])
 
 
 func when_the_sultans_men_fight_then_the_heavy_break_and_the_light_harry() -> void:
-	var roles := StrategyBook.roles_for("harry", ["marauder", "raider", "thrall", "thrall"], [true, true, true, true])
+	var roles := StrategyBook.roles_for(StrategyBook.HARRY, ["marauder", "raider", "thrall", "thrall"], [true, true, true, true])
 	expect_eq(roles[0], "break")
 	expect(roles.count("harry") >= 2, str(roles))
 
@@ -173,7 +173,7 @@ func when_the_sultans_men_fight_then_the_heavy_break_and_the_light_harry() -> vo
 func when_the_order_picks_a_way_to_fight_then_it_is_always_a_line() -> void:
 	for s in 20:
 		var strategy := StrategyBook.choose(FactionDb.THE_ORDER, ["halberdier", "marauder"], Dice.new(s))
-		expect_eq(StrategyBook.tactic_of(strategy), "line")
+		expect_eq(StrategyBook.tactic_of(strategy), StrategyBook.LINE)
 
 
 func when_any_kit_of_the_sultans_men_is_rolled_then_it_fits_his_hands() -> void:

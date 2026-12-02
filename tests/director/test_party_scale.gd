@@ -50,8 +50,8 @@ func when_a_named_man_dies_then_he_weighs_whole_and_any_other_his_share() -> voi
 func when_more_play_then_more_of_a_party_may_fight_at_once() -> void:
 	var units := ["levy", "levy", "levy", "levy", "levy", "levy", "levy", "levy"]
 	var order := [0, 1, 2, 3, 4, 5, 6, 7]
-	var alone := StrategyBook.roles_in_order("flank", units, order)
-	var two := StrategyBook.roles_in_order("flank", units, order, -1, PartyScale.most_in_a_fight(2))
+	var alone := StrategyBook.roles_in_order(StrategyBook.FLANK, units, order)
+	var two := StrategyBook.roles_in_order(StrategyBook.FLANK, units, order, -1, PartyScale.most_in_a_fight(2))
 	expect_eq(alone.count("wait"), 4)
 	expect_eq(two.count("wait"), 0)
 

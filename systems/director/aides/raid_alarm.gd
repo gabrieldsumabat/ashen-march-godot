@@ -30,7 +30,5 @@ func step() -> void:
 			best = b
 	if best == null:
 		return
-	best.set_objective(HuntObjective.KIND)
-	best.hunt_point = at
-	best.aggression = 3
+	best.send_hunting(at)
 	d.say("A horn, short and angry: %s know one of theirs is down, and where." % FactionDb.called(faction), "threat", faction)

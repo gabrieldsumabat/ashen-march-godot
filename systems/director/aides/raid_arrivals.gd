@@ -60,7 +60,7 @@ func _arrive(b: Warband, announcement: String) -> void:
 		return
 	b.pos = way.pos
 	if b.objective_kind() == GuardObjective.KIND:
-		b.follow("patrol_line", "line", "patrol")
+		b.adopt(StrategyBook.PATROL_LINE)
 	b.aggression = maxi(b.aggression, Aggression.BOLD if b.faction != FactionDb.BANDITS else Aggression.WARY)
 	d.add(b)
 	d.new_bands.append(b)

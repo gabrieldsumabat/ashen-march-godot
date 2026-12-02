@@ -61,9 +61,15 @@ func keep(b: Warband) -> bool:
 	var ground := MapDb.layout(d.raid.map_id)
 	if ground:
 		b.post = ground.nearest_walkable(b.post)   # never inside the church's walls
-	b.follow("hold_post", "harry" if b.faction == FactionDb.MAMLUKS else "line", "guard")
+	b.adopt(StrategyBook.HOLD_POST, _tactic_of(b.faction))
 	b.morale = 0.0
 	return true
+
+
+## How a church side fights: the Sultan's men harry, the Order holds a line (even the assault, which
+## StrategyBook has harrying).
+func _tactic_of(side: String) -> String:
+	return StrategyBook.HARRY if side == FactionDb.MAMLUKS else StrategyBook.LINE
 
 
 ## The other side comes in by a road and makes for the church.
@@ -73,7 +79,7 @@ func _send_assault() -> void:
 	var way := d.quiet_way_in()
 	if b == null or way.is_empty():
 		return
-	b.follow("assault", "harry" if side == FactionDb.MAMLUKS else "line", "assault")
+	b.adopt(StrategyBook.ASSAULT, _tactic_of(side))
 	b.aggression = maxi(b.aggression, Aggression.WARY)
 	b.pos = way.pos
 	d.add(b)

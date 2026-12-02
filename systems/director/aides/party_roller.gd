@@ -23,8 +23,8 @@ func populate() -> void:
 			continue
 		if b.objective_kind() == GuardObjective.KIND and b.post == Vector2.ZERO:
 			if free_posts.is_empty():
-				var strategy := "patrol_line" if b.faction != FactionDb.BANDITS else "scavenge"
-				b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
+				var strategy := StrategyBook.PATROL_LINE if b.faction != FactionDb.BANDITS else StrategyBook.SCAVENGE
+				b.adopt(strategy)
 			else:
 				b.post = free_posts.pop_back()
 		if b.objective_kind() == HoldGateObjective.KIND:
@@ -78,7 +78,7 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 	b.template = t.id
 	b.aggression = int(FactionDb.FACTIONS[faction].aggression)
 	var strategy := StrategyBook.choose(faction, b.units, d.dice)
-	b.follow(strategy, StrategyBook.tactic_of(strategy), StrategyBook.objective_of(strategy))
+	b.adopt(strategy)
 	if faction == FactionDb.BANDITS:
 		b.band_no = new_band_no()
 	b.want = _want_for(b)

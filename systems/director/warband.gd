@@ -67,11 +67,12 @@ func add_man(unit: String) -> void:
 	alive.append(true)
 
 
-## A strategy, the tactic it fights by and the objective it moves by, set together.
-func follow(strategy_id: String, tactic_id: String, objective_kind_id: String) -> void:
+## Takes up a strategy: the objective and tactic StrategyBook names for it, or the tactic given when
+## this party deliberately fights another way.
+func adopt(strategy_id: String, tactic_override := "") -> void:
 	strategy = strategy_id
-	tactic = tactic_id
-	set_objective(objective_kind_id)
+	tactic = tactic_override if tactic_override != "" else StrategyBook.tactic_of(strategy_id)
+	set_objective(StrategyBook.objective_of(strategy_id))
 
 
 func set_objective(kind: String) -> void:
@@ -82,6 +83,13 @@ func set_objective(kind: String) -> void:
 
 func objective_kind() -> String:
 	return objective.kind if objective else ""
+
+
+## Sends it to hunt where something happened, as savage as it gets.
+func send_hunting(at: Vector2) -> void:
+	set_objective(HuntObjective.KIND)
+	hunt_point = at
+	aggression = Aggression.SAVAGE
 
 
 func send(to: Vector2, pace: float) -> void:

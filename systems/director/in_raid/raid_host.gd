@@ -87,7 +87,7 @@ func _send_sweep() -> void:
 	var b := d.make_band(FactionDb.HOST)
 	if b == null:
 		return
-	b.follow("manhunt", "flank", "hunt")
+	b.adopt(StrategyBook.MANHUNT)
 	var far := d.patrol_points()
 	b.pos = far[0]
 	b.hunt_point = far[far.size() - 1]
@@ -104,7 +104,7 @@ func _watch_ways_out() -> void:
 		var b := d.make_band(FactionDb.HOST)
 		if b == null:
 			continue
-		b.follow("hold_gate", "line", "gate")
+		b.adopt(StrategyBook.HOLD_GATE)
 		b.gate = d.free_gate(b)
 		if b.gate == "":
 			return
@@ -160,9 +160,7 @@ func _send_after_you(o: Warband, at: Vector2) -> void:
 	if o.objective_kind() in [TrackObjective.KIND]:
 		o.hunt_point = at
 		return
-	o.set_objective(HuntObjective.KIND)
-	o.hunt_point = at
-	o.aggression = maxi(o.aggression, Aggression.SAVAGE)
+	o.send_hunting(at)
 
 
 func _run_hunters() -> void:
@@ -187,7 +185,8 @@ func _send_hunters(units: Array[String], title: String) -> Warband:
 	var b := Warband.of(FactionDb.HOST, units.filter(func(u: String) -> bool: return d.can_build(u)))
 	if b.units.is_empty():
 		return null
-	b.follow("manhunt", "flank", "track")
+	b.adopt(StrategyBook.MANHUNT)
+	b.set_objective(TrackObjective.KIND)
 	b.aggression = Aggression.SAVAGE
 	b.morale = 0.0
 	b.pos = way.pos
@@ -195,7 +194,7 @@ func _send_hunters(units: Array[String], title: String) -> Warband:
 	if title != "":
 		b.title = title
 		b.leader_rank = LeaderRank.CAPTAIN
-		b.tactic = "line"
+		b.tactic = StrategyBook.LINE
 	b.want = "silver"
 	d.add(b)
 	d.new_bands.append(b)

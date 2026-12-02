@@ -92,9 +92,9 @@ func make_gang_band(g: Gang) -> Warband:
 	var strategies: Array = s.strategies
 	b.strategy = str(d.dice.pick_weighted(strategies.map(func(x: Array) -> String: return x[0]), strategies.map(func(x: Array) -> float: return float(x[1]))))
 	if g.has_grudge("player") and d.dice.chance(GRUDGE_HUNTS):
-		b.strategy = "manhunt"
+		b.strategy = StrategyBook.MANHUNT
 		b.hunt_point = d.players[0] if not d.players.is_empty() else d.hub()
-	b.follow(b.strategy, StrategyBook.tactic_of(b.strategy), StrategyBook.objective_of(b.strategy))
+	b.adopt(b.strategy)
 	b.want = str(d.dice.pick(s.wants))
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE
@@ -188,7 +188,7 @@ func _leader_band(g: Gang, rank: String, name: String) -> Warband:
 	if rank == LeaderRank.BOSS:
 		b.boss_id = g.who()
 	b.aggression = maxi(Aggression.BOLD, int(GangStyles.style(g.style).aggression))
-	b.follow("manhunt", "line", "hunt")
+	b.adopt(StrategyBook.MANHUNT, StrategyBook.LINE)
 	b.want = str(d.dice.pick(GangStyles.style(g.style).wants))
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE
@@ -215,7 +215,7 @@ func _add_hall_band(at: Vector2) -> void:
 	b.in_hall = true
 	_named[g.boss] = true
 	b.aggression = Aggression.SAVAGE
-	b.follow("hold_post", "line", "guard")
+	b.adopt(StrategyBook.HOLD_POST)
 	b.post = at
 	b.pos = at
 	b.want = "silver"

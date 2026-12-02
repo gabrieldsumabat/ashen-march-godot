@@ -11,6 +11,19 @@ extends RefCounted
 ##
 ## Tactics give every member a CombatRole for the 3D fighters (Raider.role).
 
+const PATROL_LINE := "patrol_line"
+const HOLD_POST := "hold_post"
+const HOLD_GATE := "hold_gate"
+const SCAVENGE := "scavenge"
+const MANHUNT := "manhunt"
+const ASSAULT := "assault"
+
+const RUSH := "rush"
+const LINE := "line"
+const FLANK := "flank"
+const SKIRMISH := "skirmish"
+const HARRY := "harry"
+
 const STRATEGIES := {
 	"patrol_line": {"objective": "patrol", "tactic": "line", "label": "on patrol"},
 	"patrol_rush": {"objective": "patrol", "tactic": "rush", "label": "on patrol"},
@@ -123,19 +136,19 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 			roles[i] = CombatRole.CAPTAIN   # whatever the tactic, the leader lets his men go first
 			continue
 		match tactic:
-			"rush":
+			RUSH:
 				roles[i] = CombatRole.PRESS
-			"line":
+			LINE:
 				roles[i] = CombatRole.LINE
-			"flank":
+			FLANK:
 				roles[i] = CombatRole.PRESS if n == 0 else (CombatRole.FLANK if n <= 2 else CombatRole.HOLD)
-			"skirmish":
+			SKIRMISH:
 				roles[i] = CombatRole.HOLD if n == 0 else CombatRole.FLANK
-			"harry":
+			HARRY:
 				roles[i] = CombatRole.BREAK if units[i] in HEAVY else (CombatRole.FLANK if n % 3 == 2 else CombatRole.HARRY)
 			_:
 				roles[i] = CombatRole.PRESS if n == 0 else CombatRole.HOLD
-		if n >= most and tactic != "rush":
+		if n >= most and tactic != RUSH:
 			roles[i] = CombatRole.WAIT   # more than four (four a player, in co-op): the rest wait their turn
 		n += 1
 	return roles
