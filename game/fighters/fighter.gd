@@ -150,14 +150,14 @@ func facing() -> Vector3:
 func receive_blow(blow: Blow) -> String:
 	met_by = blow.from.weapon_model() if blow.from else ""
 	var result := _receive(blow)
-	if blow_heard.is_valid() and result != "miss":
+	if blow_heard.is_valid() and result != BlowResult.MISS:
 		blow_heard.call(self, blow, result)
 	return result
 
 
 func _receive(blow: Blow) -> String:
 	if dead or iframes > 0.0:
-		return "miss"
+		return BlowResult.MISS
 	last_attacker = blow.from
 	last_hit_power = blow.stagger_power if blow.stagger_power >= 0.0 else (1.2 if blow.heavy else 0.6)
 	var to_attacker := (blow.from.global_position - global_position)
@@ -187,12 +187,12 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 			spend(3.0)
 		from.stagger(0.8, 2.0)
 		on_parried(blow.heavy)
-		return "parry"
+		return BlowResult.PARRY
 	if blow.crushing and not shield.get("holds", false):
 		say("Guard broken!")
 		on_blocked(true)
 		_broken_by(from)
-		return "guarddown"
+		return BlowResult.GUARD_DOWN
 	if ShieldRules.crushes(blow.crush, shield):
 		# a mace beats a weapon's guard down and comes on through it; only a shield holds it
 		say("Crushed through the guard")
@@ -200,7 +200,7 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		var landed := _struck(blow, true)
 		if not dead:
 			stagger(BEATEN_STAGGER)
-		return "guardbreak" if landed == "hit" else landed
+		return BlowResult.GUARD_BREAK if landed == BlowResult.HIT else landed
 	var side := BlockRules.side_of(facing(), to_attacker, shield)
 	var from_side := BlockRules.side_cost(side, is_player_side())
 	var cost := BreathRules.guard_damage(from.weapon_kg(), blow.heavy, guard_factor(), from_side, body.arms_bad() if body else 0)
@@ -213,7 +213,7 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 		on_blocked(blow.heavy)
 		_stumble_from(from, blow.heavy, side != BlockRules.FRONT)
 		_wear_shield(blow.damage * blow.shield_wear)
-		return "block"
+		return BlowResult.BLOCK
 	return _beaten_down(blow)
 
 
@@ -230,7 +230,7 @@ func _beaten_down(blow: Blow) -> String:
 		_take(through, blow.zone, blow.from, false, blow.mix, blow.pen, _part_struck(blow) if body else "")
 	if not dead:
 		stagger(BEATEN_STAGGER)
-	return "guardbreak" if through > 0.0 else "guarddown"
+	return BlowResult.GUARD_BREAK if through > 0.0 else BlowResult.GUARD_DOWN
 
 
 ## A blow that lands: harder from behind, through whatever armour he wears (BlowRules), or skating
@@ -252,7 +252,7 @@ func _struck(blow: Blow, front: bool) -> String:
 		# the edge skates off: almost nothing gets through, and the blade bounces
 		_take(blow.damage * mult, blow.zone, blow.from, true, blow.mix, blow.pen, part)
 		say("Glances off armour")
-		return "glance"
+		return BlowResult.GLANCE
 	_take(blow.damage * mult, blow.zone, blow.from, false, blow.mix, blow.pen, part)
 	if blow.drain > 0.0 and shield_item() == null and not dead:
 		stamina = maxf(0.0, stamina - blow.drain)   # a mace knocks the wind out of a man it hits
@@ -261,7 +261,7 @@ func _struck(blow: Blow, front: bool) -> String:
 		on_hurt(blow.heavy, blow.zone)
 		if blow.crushing:
 			_broken_by(blow.from)   # a heavy (yellow or red) that lands knocks the wind out of you
-	return "hit"
+	return BlowResult.HIT
 
 
 ## The weapon, already through his guard, goes on into another part of him: a blow cuts every part

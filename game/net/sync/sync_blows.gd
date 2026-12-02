@@ -92,7 +92,7 @@ func on_struck_back(p: Dictionary) -> void:
 	var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
 	if r == null or not is_instance_valid(r) or r.dead:
 		return
-	if str(p.result) == "parry":
+	if str(p.result) == BlowResult.PARRY:
 		r.say("Parried")
 		r.stagger(PARRY_REEL.x, PARRY_REEL.y)
 
@@ -135,10 +135,10 @@ func show_blow(p: Dictionary) -> void:
 	var scene := sync.scene
 	var at := Vector3(float(p.x), float(p.y), float(p.z))
 	var who := sync.fighter(int(p.id))
-	match str(p.result):
-		"hit", "guardbreak":
-			Fx.blood(scene, at, Vector3.UP * BLOOD_LIFT, BLOW_PARTICLES)
-			Fx.sound(scene, Fx.blow_on(who.armor if who else "none"), at, 0.0)
-		"block", "parry", "glance", "guarddown":
-			Fx.sound(scene, "clang", at, 0.0)
-			Fx.sparks(scene, at, Vector3.UP, BLOW_PARTICLES)
+	var result := str(p.result)
+	if BlowResult.is_through(result):
+		Fx.blood(scene, at, Vector3.UP * BLOOD_LIFT, BLOW_PARTICLES)
+		Fx.sound(scene, Fx.blow_on(who.armor if who else "none"), at, 0.0)
+	elif BlowResult.is_stopped(result):
+		Fx.sound(scene, "clang", at, 0.0)
+		Fx.sparks(scene, at, Vector3.UP, BLOW_PARTICLES)

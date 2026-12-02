@@ -249,12 +249,12 @@ func _strike(t: Fighter, to: Vector3) -> void:
 	blow.unblockable = unblockable
 	var r := t.receive_blow(blow)
 	var tip := man.sword.tip_point()
-	if r == "block" or r == "parry" or r == "guarddown":
+	if BlowResult.is_guarded(r):
 		if t is Player:   # your own guard throws its own sparks, from where you see it meet the blow
 			Fx.sound(man, "clang" if t.guard_rings() else "knock", tip, 0.0)
 		else:
 			Fx.stopped(man, tip, -to.normalized() + Vector3.UP * 0.5, t.guard_rings(), SPARKS[heavy])
-	elif r == "hit" or r == "guardbreak":
+	elif BlowResult.is_through(r):
 		Fx.blood(man.get_parent(), t.global_position + Vector3.UP * 1.3, to.normalized() + Vector3.UP * 0.2, BLOOD)
 
 

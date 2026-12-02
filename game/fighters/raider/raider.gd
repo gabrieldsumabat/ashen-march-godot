@@ -1000,10 +1000,10 @@ func receive_blow(blow: Blow) -> String:
 	if not puppet:
 		return super(blow)
 	if dead:
-		return "miss"
+		return BlowResult.MISS
 	if puppet_struck.is_valid():
 		puppet_struck.call(self, blow)
-	return "block" if guard_up and not blow.unblockable else "hit"
+	return BlowResult.BLOCK if guard_up and not blow.unblockable else BlowResult.HIT
 
 
 func cleave_through(blow: Blow) -> void:
