@@ -46,6 +46,12 @@ func _init(raider: Raider) -> void:
 	man = raider
 
 
+## A new raid: what the last one's men learned of their blows (how far, how long) is not known here.
+static func forget_learned() -> void:
+	_reaches.clear()
+	_tells.clear()
+
+
 ## The blow he means to strike next, settled before he strikes it so that he can stand where it
 ## will reach: a heavy now and then (more for a breaker or a harrier; a levy has none).
 func plan() -> void:
@@ -154,6 +160,7 @@ func step(dist: float, fwd: Vector3, dt: float) -> void:
 		_land()
 	if u >= DONE_AT or man.state_t > LONGEST:
 		finish()
+		return
 	_creep_or_check(mv, u, w_end, lands_at, striking, dist, fwd, dt)
 
 

@@ -61,6 +61,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	chatter = BridgeChatter.new(self)
 	Raider.tokens.clear()
 	Raider.max_attackers = 1
+	RaiderBlows.forget_learned()
 	Raider.layout = MapDb.layout(raid.map_id)
 	for b in director.bands:
 		spawn(b)
