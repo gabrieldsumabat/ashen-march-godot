@@ -15,6 +15,8 @@ const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man finding one of its 
 const HORN_AFTER_FALL := 30.0     # seconds after a party's first man falls that its horn sounds (Throat adds to it)
 const HORN_AGAIN := 30.0          # seconds before a party blows its horn again
 const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
+const HORN_HEARD_BY_YOU := 1.5     # times HORN_REACH: how far off you hear a horn
+const WAYS_LEFT_OPEN := 2         # of its ways out: the road you came in by and one more
 const RUNNER_AFTER := 40.0        # seconds before a runner takes word to all of them
 const HUNT_AT := Vector2(0.15, 0.35)
 const CAPTAIN_AT := Vector2(0.3, 0.55)
@@ -98,7 +100,7 @@ func _send_sweep() -> void:
 ## Watched: Host squads hold ways out against you, never all of them (the road you came in by and one
 ## more stay open).
 func _watch_ways_out() -> void:
-	var most := maxi(0, d.raid.map.get("exits", []).size() - 2)
+	var most := maxi(0, d.raid.map.get("exits", []).size() - WAYS_LEFT_OPEN)
 	var held := d.bands.filter(func(b: Warband) -> bool: return b.gate != "").size()
 	for i in mini(notice.gates_held(), most - held):
 		var b := d.make_band(FactionDb.HOST)
@@ -134,7 +136,7 @@ func horn(band_id: int, at: Vector2) -> void:
 		if o != from and o.faction == FactionDb.HOST and not o.is_gone() and o.pos.distance_to(from.pos) <= HORN_REACH:
 			_send_after_you(o, at)
 	_runners.append({"band": band_id, "at": at, "t": RUNNER_AFTER})
-	if d.near_player(from.pos, HORN_REACH * 1.5):
+	if d.near_player(from.pos, HORN_REACH * HORN_HEARD_BY_YOU):
 		d.say("A horn, short and angry: the Host knows you are here.", "threat", FactionDb.HOST)
 
 

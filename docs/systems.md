@@ -28,7 +28,7 @@ a trader's panel; `Muster.man` and `dress` to give a party bodies; `Blow` to str
 `Loadout.pick_up` to take something up; `Dresser` and `WornLook` to dress anyone in forged
 pieces; `ForgedPiece.make` to stand a forged thing in the world; `Shapes` for a fighter's collision
 shapes, `Fighter.add_collider` for the capsule he stands in; `Fighter.now` (game time, never the
-wall clock) and `map_pos`; `Fighter.dice` for any roll a man makes (seeded from the raid's, never `randf`); `RaiderState` and `CombatRole` for what a man is doing and his part in a fight; `Args` for any command-line option; `UiKit.act` for a button you may
+wall clock) and `map_pos`; `Fighter.dice` for any roll a man makes (seeded from the raid's, never `randf`); `RaiderState` and `CombatRole` for what a man is doing and his part in a fight; `FactionDb.HOST`, `RaidOutcome`, `LeaderRank`, `QuestState`, `Aggression` and each objective's `KIND` for the ids that were bare strings (never retype one); `Warband.adopt` to give a party a strategy from `StrategyBook`; `Args` for any command-line option; `UiKit.act` for a button you may
 or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rolled quest's shape.
 
 ## Rules for the code (decided 2026-11-26, extended 2026-12-02)

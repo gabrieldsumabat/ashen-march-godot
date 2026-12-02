@@ -10,10 +10,16 @@ const STASH_W := 10
 const STASH_H := 24
 const PORTIONS_PER_MOUTH := 1.0
 const STARTING_SURVIVORS := 4   # besides Maud
+const STARTING_COIN := 150
+const STARTING_LARDER := 12.0
+const JOURNAL_LIMIT := 80          # lines kept, the oldest dropped first
+## What you carry on the first day: enough physic to walk away from a bad first fight or two.
+const STARTING_CARRIED := [["bandage", 3], ["salve", 1], ["salve", 1], ["ligature", 1]]
+const STARTING_STASH := [["hatchet", 1], ["coif", 1], ["bandage", 3], ["ligature", 1], ["salve", 1], ["bread", 2], ["turnip", 2], ["ale", 1], ["waterskin", 1], ["willow", 2]]
 
 var day := 1
-var coin := 150
-var larder := 12.0
+var coin := STARTING_COIN
+var larder := STARTING_LARDER
 var stash := ItemGrid.new(STASH_W, STASH_H)
 var overflow: Array[Item] = []   # rewards that didn't fit, waiting for room
 var loadout := Loadout.new()
@@ -54,10 +60,9 @@ static func new_game(seed_value := 1, run_mode := RunMode.SOFTCORE) -> Campaign:
 	c.loadout.equip(Item.make("gambeson"), "body")
 	c.loadout.equip(Item.make("rope_belt"), "belt")
 	c.loadout.equip(Item.make("sack"), "pack")
-	# enough physic on you to walk away from a bad first fight or two
-	for pair in [["bandage", 3], ["salve", 1], ["salve", 1], ["ligature", 1]]:
+	for pair in STARTING_CARRIED:
 		c.loadout.add_carried(Item.make(pair[0], pair[1]))
-	for pair in [["hatchet", 1], ["coif", 1], ["bandage", 3], ["ligature", 1], ["salve", 1], ["bread", 2], ["turnip", 2], ["ale", 1], ["waterskin", 1], ["willow", 2]]:
+	for pair in STARTING_STASH:
 		c.stash.add(Item.make(pair[0], pair[1]))
 	c.quests.roll_daily(c, dice.fork("daily1"))
 	c.note("The Grey Company broke at the river. You ran with the rest, and stopped running in Dunmere.")
@@ -74,7 +79,7 @@ func days_of_food() -> float:
 
 func note(text: String) -> void:
 	journal.append("Day %d: %s" % [day, text])
-	if journal.size() > 80:
+	if journal.size() > JOURNAL_LIMIT:
 		journal.pop_front()
 
 

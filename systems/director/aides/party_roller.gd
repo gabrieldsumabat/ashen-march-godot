@@ -4,6 +4,10 @@ extends DirectorAide
 ## the ones that come in later.
 
 const SPAWN_APART := 20.0     # hostile parties don't start on top of each other
+const SPAWN_TRIES := 8             # tries at a patrol anchor clear of hostile parties
+const SPAWN_SPREAD := 6.0         # metres either way from the anchor
+const PARTIES_AT_FIRST := 3       # on the map when you arrive, before the raid's tier adds to it
+const EXTRA_ON_MUSTER := 1        # the day's muster brings one more
 
 var _next_band_no := 1
 var _wants := {}                      # bandit band number -> what it came for
@@ -14,9 +18,9 @@ func populate() -> void:
 	for p in d.parts:
 		p.begin()
 	var free_posts := d.dice.shuffled(d.post_points())
-	var count := 3 + d.raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
+	var count := PARTIES_AT_FIRST + d.raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
 	if d.raid.event == "muster":
-		count += 1
+		count += EXTRA_ON_MUSTER
 	for i in count:
 		var b := roll_band()
 		if b == null:
@@ -97,8 +101,8 @@ func new_band_no() -> int:
 ## A patrol anchor clear of any hostile party, if one can be found in a few tries.
 func _spawn_point(b: Warband) -> Vector2:
 	var p := Vector2.ZERO
-	for attempt in 8:
-		p = d.clamp_to_map(d.dice.pick(d.patrol_points()) + Vector2(d.dice.range_f(-6, 6), d.dice.range_f(-6, 6)))
+	for attempt in SPAWN_TRIES:
+		p = d.clamp_to_map(d.dice.pick(d.patrol_points()) + Vector2(d.dice.range_f(-SPAWN_SPREAD, SPAWN_SPREAD), d.dice.range_f(-SPAWN_SPREAD, SPAWN_SPREAD)))
 		var clear := true
 		for o in d.bands:
 			if FactionDb.are_hostile(b.faction, o.faction, b.band_no, o.band_no) and o.pos.distance_to(p) < SPAWN_APART:

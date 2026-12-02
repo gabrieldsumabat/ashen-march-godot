@@ -15,6 +15,7 @@ extends RefCounted
 
 const STEP := 1.0
 const FAR_FROM_PLAYERS := 40.0
+const MAP_EDGE_MARGIN := 4.0       # metres a party keeps inside the map's edge
 
 var raid: RaidState
 var dice: Dice
@@ -280,7 +281,7 @@ func nearest_way_out(from: Vector2) -> Vector2:
 
 
 func clamp_to_map(at: Vector2) -> Vector2:
-	var half := float(raid.map.half_size) - 4.0
+	var half := float(raid.map.half_size) - MAP_EDGE_MARGIN
 	return Vector2(clampf(at.x, -half, half), clampf(at.y, -half, half))
 
 

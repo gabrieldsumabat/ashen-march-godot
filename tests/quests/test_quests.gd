@@ -191,3 +191,13 @@ func when_a_quest_gains_an_objective_after_a_save_then_its_new_objective_starts_
 	var forge := c.quests.quest("o_forge")
 	expect_eq(c.quests.objective_progress(forge, 0, c).x, 1, "the counted visit kept")
 	expect_eq(c.quests.objective_progress(forge, 1, c).x, 0, "the objective the save never knew")
+
+
+func when_the_active_quests_are_asked_for_then_locked_and_done_ones_are_left_out() -> void:
+	var c := _camp()
+	var ids := c.quests.active_quests(c).map(func(q: Dictionary) -> String: return q.id)
+	expect_has(ids, "m_teeth", "an open quest")
+	expect_lacks(ids, "o_forge", "its trader is not here")
+	expect_lacks(ids, "m_first_light", "done")
+	for q in c.quests.active_quests(c):
+		expect_eq(c.quests.state(q, c), QuestState.ACTIVE, q.id)
