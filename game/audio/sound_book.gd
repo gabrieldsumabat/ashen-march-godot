@@ -208,147 +208,145 @@ static func _rattle(s: Synth, at: float, v: float, kit: String) -> void:
 
 ## A made footfall: the ground underfoot, where no recording fits it.
 static func _step(s: Synth, surf: String) -> void:
-	var v := 1.0
 	match surf:
 		"water":
-			s.nz(0, 0.16, 1900, 420, 0.22 * v, "bandpass", 0.8, 0.012)
-			s.nz(0.05, 0.2, 900, 300, 0.12 * v, "bandpass", 1.2, 0.03)
-			s.tn(0, 0.06, 220, 90, 0.1 * v)
+			s.nz(0, 0.16, 1900, 420, 0.22, "bandpass", 0.8, 0.012)
+			s.nz(0.05, 0.2, 900, 300, 0.12, "bandpass", 1.2, 0.03)
+			s.tn(0, 0.06, 220, 90, 0.1)
 		"stone":
-			s.nz(0, 0.035, 2400, 700, 0.2 * v, "bandpass", 1.5)
-			s.tn(0, 0.05, 150, 70, 0.2 * v)
-			s.nz(0.02, 0.05, 700, 200, 0.1 * v)
+			s.nz(0, 0.035, 2400, 700, 0.2, "bandpass", 1.5)
+			s.tn(0, 0.05, 150, 70, 0.2)
+			s.nz(0.02, 0.05, 700, 200, 0.1)
 		"wood":
-			s.tn(0, 0.09, s.rnd(95, 125), 60, 0.3 * v)
-			s.nz(0, 0.05, 800, 250, 0.16 * v)
+			s.tn(0, 0.09, s.rnd(95, 125), 60, 0.3)
+			s.nz(0, 0.05, 800, 250, 0.16)
 			if s.rng.randf() < 0.3:
-				s.tn(0.03, 0.18, s.rnd(70, 95), s.rnd(60, 80), 0.12 * v, "sawtooth", 0.05, s.rnd(700, 1100), 9)
+				s.tn(0.03, 0.18, s.rnd(70, 95), s.rnd(60, 80), 0.12, "sawtooth", 0.05, s.rnd(700, 1100), 9)
 		"grass":
-			s.nz(0, 0.09, 3200, 1400, 0.11 * v, "bandpass", 0.7, 0.02)
-			s.nz(0, 0.06, 300, 110, 0.16 * v)
+			s.nz(0, 0.09, 3200, 1400, 0.11, "bandpass", 0.7, 0.02)
+			s.nz(0, 0.06, 300, 110, 0.16)
 		"mud":
-			s.nz(0, 0.1, 500, 140, 0.24 * v, "lowpass", 2)
-			s.nz(0.06, 0.09, 1300, 500, 0.09 * v, "bandpass", 3, 0.03)
+			s.nz(0, 0.1, 500, 140, 0.24, "lowpass", 2)
+			s.nz(0.06, 0.09, 1300, 500, 0.09, "bandpass", 3, 0.03)
 		_:
-			s.nz(0, 0.06, 420, 110, 0.22 * v)
-			s.nz(0, 0.04, 1900, 900, 0.05 * v, "bandpass", 1)
+			s.nz(0, 0.06, 420, 110, 0.22)
+			s.nz(0, 0.04, 1900, 900, 0.05, "bandpass", 1)
 
 
 static func _sound(s: Synth, name: String) -> void:
-	var v := 1.0
 	match name:
 		"murmur":
 			# one soft syllable of speech, a voice through a vowel: the traders murmur as their words come
 			var base := s.rnd(140.0, 175.0)
 			var vowel: float = s.pick([420.0, 560.0, 700.0, 850.0])
-			s.tn(0, 0.11, base, base * s.rnd(0.85, 1.15), 0.5 * v, "sawtooth", 0.015, vowel, 2.0)
-			s.tn(0, 0.11, base, base * 0.95, 0.18 * v, "sawtooth", 0.015, vowel * 2.6, 3.0)
-			s.nz(0, 0.05, 2400, 1800, 0.04 * v, "bandpass", 2.0, 0.01)
+			s.tn(0, 0.11, base, base * s.rnd(0.85, 1.15), 0.5, "sawtooth", 0.015, vowel, 2.0)
+			s.tn(0, 0.11, base, base * 0.95, 0.18, "sawtooth", 0.015, vowel * 2.6, 3.0)
+			s.nz(0, 0.05, 2400, 1800, 0.04, "bandpass", 2.0, 0.01)
 		"swing_light", "swing", "swing_heavy":
 			var w: float = {"swing_light": 0.6, "swing": 1.0, "swing_heavy": 1.5}[name]
 			var d := 0.12 + 0.09 * w
-			s.nz(0, d, 2300 / w, 520 / w, 0.5 * v, "bandpass", 1.2, d * 0.35)
-			s.nz(0.01, d * 0.8, 5400 / w, 1500 / w, 0.15 * v, "bandpass", 2.5, d * 0.3)
-			s.nz(0, d * 1.3, 420 / w, 140 / w, 0.34 * v * w, "bandpass", 0.8, d * 0.5)
-			s.tn(d * 0.3, d * 0.7, 150 / w, 70 / w, 0.12 * v * w)
+			s.nz(0, d, 2300 / w, 520 / w, 0.5, "bandpass", 1.2, d * 0.35)
+			s.nz(0.01, d * 0.8, 5400 / w, 1500 / w, 0.15, "bandpass", 2.5, d * 0.3)
+			s.nz(0, d * 1.3, 420 / w, 140 / w, 0.34 * w, "bandpass", 0.8, d * 0.5)
+			s.tn(d * 0.3, d * 0.7, 150 / w, 70 / w, 0.12 * w)
 		"hit":
-			s.nz(0, 0.09, 900, 160, 0.9 * v)
-			s.tn(0, 0.14, 120, 42, 0.95 * v)
-			s.nz(0.005, 0.06, 4200, 1800, 0.2 * v, "bandpass", 2)
-			s.nz(0.03, 0.1, 1400, 500, 0.18 * v, "bandpass", 3, 0.02)
-			s.nz(0.02, 0.2, 700, 180, 0.42 * v, "lowpass", 1, 0.03)
-			s.nz(0.06, 0.12, 2600, 900, 0.1 * v, "bandpass", 4, 0.03)
-			s.tn(0.012, 0.06, 300, 110, 0.3 * v, "triangle")
+			s.nz(0, 0.09, 900, 160, 0.9)
+			s.tn(0, 0.14, 120, 42, 0.95)
+			s.nz(0.005, 0.06, 4200, 1800, 0.2, "bandpass", 2)
+			s.nz(0.03, 0.1, 1400, 500, 0.18, "bandpass", 3, 0.02)
+			s.nz(0.02, 0.2, 700, 180, 0.42, "lowpass", 1, 0.03)
+			s.nz(0.06, 0.12, 2600, 900, 0.1, "bandpass", 4, 0.03)
+			s.tn(0.012, 0.06, 300, 110, 0.3, "triangle")
 		"hitb":
-			s.tn(0, 0.2, 98, 34, 1.15 * v)
-			s.nz(0, 0.1, 520, 90, 0.85 * v)
-			s.nz(0.012, 0.035, 2600, 900, 0.28 * v, "bandpass", 3)
-			s.tn(0.01, 0.09, 210, 70, 0.4 * v, "triangle")
-			s.nz(0.03, 0.16, 380, 110, 0.35 * v, "lowpass", 1, 0.03)
-			s.nz(0.02, 0.05, 1500, 700, 0.16 * v, "bandpass", 5)
+			s.tn(0, 0.2, 98, 34, 1.15)
+			s.nz(0, 0.1, 520, 90, 0.85)
+			s.nz(0.012, 0.035, 2600, 900, 0.28, "bandpass", 3)
+			s.tn(0.01, 0.09, 210, 70, 0.4, "triangle")
+			s.nz(0.03, 0.16, 380, 110, 0.35, "lowpass", 1, 0.03)
+			s.nz(0.02, 0.05, 1500, 700, 0.16, "bandpass", 5)
 		"mail":
-			s.nz(0, 0.08, 700, 140, 0.6 * v)
-			s.tn(0, 0.1, 120, 50, 0.5 * v)
+			s.nz(0, 0.08, 700, 140, 0.6)
+			s.tn(0, 0.1, 120, 50, 0.5)
 			for i in 6:
-				s.ring(i * 0.011 + s.rnd(0, 0.01), 0.13, s.rnd(3800, 7400), [[1, 1, 1]], 0.035 * v)
-			s.nz(0, 0.07, 7500, 4500, 0.24 * v, "highpass")
+				s.ring(i * 0.011 + s.rnd(0, 0.01), 0.13, s.rnd(3800, 7400), [[1, 1, 1]], 0.035)
+			s.nz(0, 0.07, 7500, 4500, 0.24, "highpass")
 		"clang":
 			var f := s.rnd(1250, 1900)
-			s.ring(0, 0.55, f, Synth.STEEL, 0.1 * v)
-			s.ring(0.003, 0.35, f * s.rnd(1.4, 1.52), Synth.STEEL.slice(0, 3), 0.045 * v)
-			s.nz(0, 0.05, 6000, 2500, 0.42 * v, "highpass")
-			s.tn(0, 0.08, 190, 70, 0.5 * v)
-			s.nz(0.03, 0.14, 3800, 2100, 0.09 * v, "bandpass", 6, 0.02)
+			s.ring(0, 0.55, f, Synth.STEEL, 0.1)
+			s.ring(0.003, 0.35, f * s.rnd(1.4, 1.52), Synth.STEEL.slice(0, 3), 0.045)
+			s.nz(0, 0.05, 6000, 2500, 0.42, "highpass")
+			s.tn(0, 0.08, 190, 70, 0.5)
+			s.nz(0.03, 0.14, 3800, 2100, 0.09, "bandpass", 6, 0.02)
 		"parry":
-			s.ring(0, 1.1, s.rnd(1900, 2600), Synth.STEEL, 0.11 * v)
-			s.ring(0.004, 0.5, s.rnd(3100, 3900), Synth.STEEL.slice(0, 3), 0.05 * v)
-			s.nz(0, 0.07, 7000, 3000, 0.5 * v, "highpass")
-			s.tn(0, 0.06, 240, 90, 0.35 * v)
-			s.nz(0.04, 0.22, 5200, 2400, 0.1 * v, "bandpass", 7, 0.04)
+			s.ring(0, 1.1, s.rnd(1900, 2600), Synth.STEEL, 0.11)
+			s.ring(0.004, 0.5, s.rnd(3100, 3900), Synth.STEEL.slice(0, 3), 0.05)
+			s.nz(0, 0.07, 7000, 3000, 0.5, "highpass")
+			s.tn(0, 0.06, 240, 90, 0.35)
+			s.nz(0.04, 0.22, 5200, 2400, 0.1, "bandpass", 7, 0.04)
 		"thud":
-			s.tn(0, 0.13, 165, 62, 0.85 * v)
-			s.nz(0, 0.07, 1100, 220, 0.55 * v)
-			s.tn(0, 0.05, 420, 300, 0.16 * v, "triangle")
+			s.tn(0, 0.13, 165, 62, 0.85)
+			s.nz(0, 0.07, 1100, 220, 0.55)
+			s.tn(0, 0.05, 420, 300, 0.16, "triangle")
 		"crack":
-			s.nz(0, 0.04, 3600, 700, 0.8 * v, "bandpass", 2)
-			s.tn(0, 0.08, 260, 90, 0.5 * v, "square")
-			s.nz(0.03, 0.06, 1800, 500, 0.3 * v, "bandpass", 2)
+			s.nz(0, 0.04, 3600, 700, 0.8, "bandpass", 2)
+			s.tn(0, 0.08, 260, 90, 0.5, "square")
+			s.nz(0.03, 0.06, 1800, 500, 0.3, "bandpass", 2)
 		"bodyfall", "bodyfall_mail", "bodyfall_plate":
-			s.tn(0, 0.22, 85, 36, 0.9 * v)
-			s.nz(0, 0.16, 380, 70, 0.8 * v)
-			s.nz(0.05, 0.12, 1500, 400, 0.12 * v, "bandpass", 1, 0.02)
-			_rattle(s, 0.02, v * 2.5, name.substr(9) if name.length() > 8 else "")
+			s.tn(0, 0.22, 85, 36, 0.9)
+			s.nz(0, 0.16, 380, 70, 0.8)
+			s.nz(0.05, 0.12, 1500, 400, 0.12, "bandpass", 1, 0.02)
+			_rattle(s, 0.02, 2.5, name.substr(9) if name.length() > 8 else "")
 		"ui":
-			s.tn(0, 0.035, 640, 520, 0.07 * v, "triangle")
-			s.nz(0, 0.02, 3000, 1500, 0.03 * v, "bandpass", 2)
+			s.tn(0, 0.035, 640, 520, 0.07, "triangle")
+			s.nz(0, 0.02, 3000, 1500, 0.03, "bandpass", 2)
 		"eat":
 			for i in 3:
-				s.nz(i * 0.24, 0.08, s.rnd(1000, 1400), 450, 0.8 * v, "bandpass", 2)
+				s.nz(i * 0.24, 0.08, s.rnd(1000, 1400), 450, 0.8, "bandpass", 2)
 		"drink":
 			for i in 3:
-				s.tn(i * 0.23, 0.1, 300 - i * 20, 170 - i * 8, 0.25 * v)
-				s.nz(i * 0.23 + 0.02, 0.06, 700, 300, 0.08 * v, "bandpass", 2)
+				s.tn(i * 0.23, 0.1, 300 - i * 20, 170 - i * 8, 0.25)
+				s.nz(i * 0.23 + 0.02, 0.06, 700, 300, 0.08, "bandpass", 2)
 		"whet":
 			for i in 2:
-				s.nz(i * 0.38, 0.25, 5200 + i * 200, 3700, 0.7 * v, "bandpass", 6, 0.03)
-				s.ring(i * 0.38 + 0.02, 0.2, s.rnd(4200, 5200), [[1, 1, 1]], 0.01 * v)
+				s.nz(i * 0.38, 0.25, 5200 + i * 200, 3700, 0.7, "bandpass", 6, 0.03)
+				s.ring(i * 0.38 + 0.02, 0.2, s.rnd(4200, 5200), [[1, 1, 1]], 0.01)
 		"find":
-			s.tn(0, 0.05, 880, 990, 0.06 * v, "triangle")
+			s.tn(0, 0.05, 880, 990, 0.06, "triangle")
 		"bell":
-			s.ring(0, 3.2, 392, Synth.BELL, 0.2 * v)
-			s.nz(0, 0.03, 2500, 900, 0.1 * v, "bandpass", 1)
+			s.ring(0, 3.2, 392, Synth.BELL, 0.2)
+			s.nz(0, 0.03, 2500, 900, 0.1, "bandpass", 1)
 		"horn":
 			# a cow horn blown twice, the second call longer: a party coming in by a road
 			var f := s.rnd(165, 185)
 			for i in 2:
 				var t0 := i * 0.85
 				var d := 0.6 if i == 0 else 1.6
-				s.tn(t0, d, f * 0.97, f, 0.42 * v, "sawtooth", 0.1, 950, 1.3)
-				s.tn(t0, d, f * 1.97, f * 2.0, 0.12 * v, "sawtooth", 0.1, 1300, 1.0)
-				s.nz(t0, d, 700, 500, 0.035 * v, "bandpass", 1.0, 0.1)
+				s.tn(t0, d, f * 0.97, f, 0.42, "sawtooth", 0.1, 950, 1.3)
+				s.tn(t0, d, f * 1.97, f * 2.0, 0.12, "sawtooth", 0.1, 1300, 1.0)
+				s.nz(t0, d, 700, 500, 0.035, "bandpass", 1.0, 0.1)
 		"crow":
 			var f := s.rnd(520, 640)
 			for i in s.irnd(2, 4):
-				s.tn(i * 0.3, 0.2, f, f * 0.72, 0.5 * v, "sawtooth", 0.02, s.rnd(1500, 1900), 2.5)
-				s.nz(i * 0.3, 0.18, 2100, 1200, 0.07 * v, "bandpass", 3, 0.02)
+				s.tn(i * 0.3, 0.2, f, f * 0.72, 0.5, "sawtooth", 0.02, s.rnd(1500, 1900), 2.5)
+				s.nz(i * 0.3, 0.18, 2100, 1200, 0.07, "bandpass", 3, 0.02)
 		"owl":
 			var f := s.rnd(310, 360)
-			s.chirp(0, 0.4, f, f * 0.94, 0.3 * v)
-			s.chirp(0.7, 0.16, f, f * 0.97, 0.25 * v)
-			s.chirp(0.92, 0.45, f, f * 0.9, 0.3 * v)
+			s.chirp(0, 0.4, f, f * 0.94, 0.3)
+			s.chirp(0.7, 0.16, f, f * 0.97, 0.25)
+			s.chirp(0.92, 0.45, f, f * 0.9, 0.3)
 		"thunder":
-			s.nz(0, 0.35, 3200, 400, 0.45 * v, "bandpass", 0.6, 0.01)
-			s.nz(0.05, 3.6, 420, 38, 1.0 * v, "lowpass", 0.7, 0.08, true)
-			s.tn(0.05, 2.6, 58, 26, 0.6 * v)
+			s.nz(0, 0.35, 3200, 400, 0.45, "bandpass", 0.6, 0.01)
+			s.nz(0.05, 3.6, 420, 38, 1.0, "lowpass", 0.7, 0.08, true)
+			s.tn(0.05, 2.6, 58, 26, 0.6)
 			for i in 3:
-				s.nz(s.rnd(0.4, 2.2), s.rnd(0.5, 1.1), s.rnd(160, 320), 45, s.rnd(0.25, 0.5) * v, "lowpass", 0.7, 0.15, true)
+				s.nz(s.rnd(0.4, 2.2), s.rnd(0.5, 1.1), s.rnd(160, 320), 45, s.rnd(0.25, 0.5), "lowpass", 0.7, 0.15, true)
 		"breath":
-			s.nz(0, 0.36, 700, 1500, 0.26 * v, "bandpass", 1.4, 0.2)
-			s.nz(0.42, 0.42, 1200, 420, 0.32 * v, "bandpass", 1.2, 0.1)
+			s.nz(0, 0.36, 700, 1500, 0.26, "bandpass", 1.4, 0.2)
+			s.nz(0.42, 0.42, 1200, 420, 0.32, "bandpass", 1.2, 0.1)
 		"heart":
-			s.tn(0, 0.12, 62, 40, 0.7 * v)
-			s.nz(0, 0.05, 180, 60, 0.25 * v)
-			s.tn(0.17, 0.14, 50, 34, 0.5 * v)
+			s.tn(0, 0.12, 62, 40, 0.7)
+			s.nz(0, 0.05, 180, 60, 0.25)
+			s.tn(0.17, 0.14, 50, 34, 0.5)
 		"sting_out":
 			var notes := [146.83, 220.0, 293.66, 349.23, 440.0]
 			for i in notes.size():
