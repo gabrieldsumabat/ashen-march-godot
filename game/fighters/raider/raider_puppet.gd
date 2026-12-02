@@ -119,7 +119,7 @@ func _man_pose() -> void:
 	var want := float(_net.t) + (Fighter.now() - _net_t) * sp
 	want = fposmod(want, maxf(anim.length, 0.01)) if anim.loop_mode != Animation.LOOP_NONE else minf(want, anim.length)
 	if String(ap.current_animation) != clip:
-		ap.play(clip, 0.15)
+		ap.play(clip, Blend.SETTLE)
 		ap.seek(want, true)
 	elif absf(ap.current_animation_position - want) > SEEK_FROM:
 		ap.seek(want, true)
@@ -137,7 +137,7 @@ func _avatar_pose(dt: float) -> void:
 		var pool: Array = man.T.heavy if bool(_net.heavy) and not (man.T.heavy as Array).is_empty() else man.T.light
 		if not pool.is_empty():
 			man.set_state(RaiderState.ATTACK)
-			man.play(str(pool[0]), 0.12, SWING_PACE)
+			man.play(str(pool[0]), Blend.BRISK, SWING_PACE)
 			man.loco_anim = ""
 			return
 	if man.state == RaiderState.ATTACK:
@@ -149,6 +149,6 @@ func _avatar_pose(dt: float) -> void:
 		var guard := man.guard_anim()
 		if man.loco_anim != guard:
 			man.loco_anim = guard
-			man.play(guard, 0.12)
+			man.play(guard, Blend.BRISK)
 		return
 	man.play_gait()

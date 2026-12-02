@@ -314,7 +314,7 @@ func _ready() -> void:
 	outfit.arm(kit_weapon_model())
 	outfit.add_hit_zones()
 	idle_anim = T.idle
-	play(idle_anim, 0.0)
+	play(idle_anim, Blend.AT_ONCE)
 	loco_anim = idle_anim
 
 
@@ -488,7 +488,7 @@ func hurt() -> float:
 
 # ------------------------------------------------------------------ his moves
 
-func play(anim: String, blend := 0.15, speed := 1.0) -> void:
+func play(anim: String, blend := Blend.SETTLE, speed := 1.0) -> void:
 	if not ap.has_animation(anim):
 		return
 	ap.play(anim, blend, speed)
@@ -568,7 +568,7 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	if last_hit_power >= poise and (heavy or poise <= 0.0):
 		blows.drop()
 		set_state(RaiderState.HURT)
-		play(_hit_anim(zone), 0.08, 1.3)
+		play(_hit_anim(zone), Blend.FLINCH, 1.3)
 		next_attack = now() + dice.range_f(NEXT_AFTER_HURT.x, NEXT_AFTER_HURT.y)
 		return
 	_flinch(zone)
@@ -601,7 +601,7 @@ func on_staggered(_t: float) -> void:
 		return
 	blows.drop()
 	set_state(RaiderState.HURT)
-	play(_hit_anim(), 0.08, 1.2)
+	play(_hit_anim(), Blend.FLINCH, 1.2)
 
 
 func on_shield_split() -> void:
@@ -628,7 +628,7 @@ func on_death(killer: Fighter) -> void:
 	collision_layer = 0
 	collision_mask = LAYER_WORLD
 	voice("death")
-	play(_hit_anim(), 0.06, 1.0)   # a stagger on the killing blow, then the body goes slack
+	play(_hit_anim(), Blend.FELLED, 1.0)   # a stagger on the killing blow, then the body goes slack
 	get_tree().create_timer(0.6).timeout.connect(func() -> void:
 		if is_instance_valid(self):
 			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
@@ -647,7 +647,7 @@ func on_death(killer: Fighter) -> void:
 ## other move: a body left to physics flailed.
 func _fall(from: Vector3) -> void:
 	fell = true
-	play(gait + ("fall_back" if from.dot(facing()) < 0.0 else "fall_front"), 0.12, 1.0)
+	play(gait + ("fall_back" if from.dot(facing()) < 0.0 else "fall_front"), Blend.BRISK, 1.0)
 
 
 # ------------------------------------------------------------------ knocked down
@@ -672,7 +672,7 @@ func _knock_down(dir: Vector3) -> void:
 	_rising = false
 	stagger_t = FALL_TIME + LIE_TIME + RISE_TIME
 	velocity += dir * float(ShoveRules.SHOVE_SPEED.down)
-	play(gait + "fall_back", 0.06, 1.0)
+	play(gait + "fall_back", Blend.FELLED, 1.0)
 	get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if is_instance_valid(self) and not dead:
 			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
@@ -683,11 +683,11 @@ func _lie(dt: float) -> void:
 	walk(Vector3.ZERO, dt)
 	if not _rising and state_t >= FALL_TIME + LIE_TIME:
 		_rising = true
-		play(gait + "rise", 0.15, 1.0)
+		play(gait + "rise", Blend.SETTLE, 1.0)
 		ap.speed_scale = RISE_PACE
 	if state_t >= FALL_TIME + LIE_TIME + RISE_TIME:
 		ap.speed_scale = 1.0
-		back_to_idle(0.2)
+		back_to_idle(Blend.EASE)
 		next_attack = maxf(next_attack, now() + 0.4)
 
 
@@ -746,7 +746,7 @@ func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 		RaiderState.HURT:
 			if state_t >= min(anim_len, HURT_FOR) and stagger_t <= 0.0:
 				set_state(RaiderState.IDLE)
-				play(idle_anim, 0.2)
+				play(idle_anim, Blend.EASE)
 			walk(Vector3.ZERO, dt)
 		RaiderState.RECOVER:
 			if state_t >= RaiderBlows.RECOVER_TIME:
@@ -809,7 +809,7 @@ func _raise_his_guard() -> void:
 	raise_guard(true)
 	block_until = now() + dice.range_f(RaiderDefence.BLOCK_FOR.x, RaiderDefence.BLOCK_FOR.y)
 	set_state(RaiderState.GUARD)
-	play(guard_anim(), 0.1, 1.0)
+	play(guard_anim(), Blend.GUARD, 1.0)
 
 
 ## His turn to strike and his man out of his own weapon's reach (a short axe in a line spaced for
@@ -843,7 +843,7 @@ func _dress_wounds(dt: float) -> bool:
 		_treating = {"item": it, "left": ItemUse.seconds(it)}
 		raise_guard(false)
 		set_state(RaiderState.TREAT)
-		play(idle_anim, 0.25)
+		play(idle_anim, Blend.SLOW)
 		loco_anim = idle_anim
 		Fx.sound(self, "cloth", global_position + Vector3.UP, -4.0)
 		say("Binds his wounds")
@@ -963,7 +963,7 @@ func play_gait() -> void:
 		clip_speed = MoveBook.pace(want.trim_prefix("fm/"))
 	if want != loco_anim:
 		loco_anim = want
-		play(want, 0.22)
+		play(want, Blend.GAIT)
 	if ap.speed_scale > 0.0:
 		ap.speed_scale = clampf(spd / clip_speed, 0.6, 1.6) if want != idle_anim else 1.0
 

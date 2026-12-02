@@ -119,7 +119,7 @@ func start() -> void:
 	man.set_state(RaiderState.ATTACK)
 	var anim := str(_next.anim)
 	_next = {}
-	man.play(anim, 0.25, 1.0)
+	man.play(anim, Blend.SLOW, 1.0)
 	unblockable = heavy and man.dice.chance(man.unblockable_chance)
 	man.voice("call" if unblockable else ("taunt" if heavy else "effort"), 4.0 if unblockable else 0.0)
 	if heavy:
@@ -168,7 +168,7 @@ func _feint_into_a_light() -> void:
 	drop()
 	_next = {"anim": _any(man.T.light), "heavy": false}
 	man.next_attack = Fighter.now() + man.dice.range_f(FEINT_NEXT.x, FEINT_NEXT.y)
-	man.back_to_idle(0.15)
+	man.back_to_idle(Blend.SETTLE)
 
 
 ## He creeps in during the wind-up and steps through as the blow falls (the moves swing in place and
@@ -194,7 +194,7 @@ func _check() -> void:
 	FightTrace.check(man.display_name)
 	drop()
 	man.next_attack = Fighter.now() + man.dice.range_f(CHECKED_NEXT.x, CHECKED_NEXT.y)
-	man.back_to_idle(0.15)
+	man.back_to_idle(Blend.SETTLE)
 
 
 ## The blow is dropped (struck, staggered, called off): no swing, no flare, his turn given up.
@@ -273,7 +273,7 @@ func _zone_roll(table: Array) -> String:
 func finish() -> void:
 	man.ap.speed_scale = 1.0
 	man.set_state(RaiderState.RECOVER)
-	man.play(man.idle_anim, 0.25)
+	man.play(man.idle_anim, Blend.SLOW)
 	man.loco_anim = man.idle_anim
 	if man.dice.chance(float(man.rank_n.chain)):
 		man.next_attack = Fighter.now() + man.dice.range_f(CHAINED_NEXT.x, CHAINED_NEXT.y)

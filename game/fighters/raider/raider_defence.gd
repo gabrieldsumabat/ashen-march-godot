@@ -35,7 +35,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 		man.raise_guard(false)
 		man.no_block_until = Fighter.now() + BAITED_FOR
 		man.set_state(RaiderState.IDLE)
-		man.play(man.idle_anim, 0.15)
+		man.play(man.idle_anim, Blend.SETTLE)
 		return
 	var coming := target.swing_seen() if target.is_player_side() else {}
 	if coming.has("held"):
@@ -48,7 +48,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
 		man.set_state(RaiderState.IDLE)
-		man.play(man.idle_anim, 0.2)
+		man.play(man.idle_anim, Blend.EASE)
 	man.walk(-fwd * 0.3, dt)
 
 
