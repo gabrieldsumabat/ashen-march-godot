@@ -13,15 +13,16 @@ extends RefCounted
 ##   charge_read  seconds you must hold a heavy before he raises his guard against it
 ##   heavy        the share of his blows that are heavy; red: the share of those no guard stops
 ##   parry        his parry odds (GuardRules.parry_odds); feint: the share of his heavies he feints
-##   tell         how much quicker his heavy wind-ups come than a plain man's (less warning);
+##   tell         how much quicker his heavy wind-ups come than a plain man's (less warning; never slower:
+##                a low rank is weak by what he does, not by how long he takes to do it);
 ##                tell_light: his light ones (never quicker than a plain man's: they must stay blockable)
 ##   chain        the chance he comes again at once after a blow
 ##   punish       whether your recovery from a blow is an opening to him
 
 const MOST := 5
 const TABLE := {
-	1: {"skill": 0.25, "react": 0.35, "charge_read": 3.0, "heavy": 0.0, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 0.85, "tell_light": 0.85, "chain": 0.0, "punish": false},
-	2: {"skill": 0.4, "react": 0.26, "charge_read": 2.5, "heavy": 0.25, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 0.92, "tell_light": 0.92, "chain": 0.0, "punish": false},
+	1: {"skill": 0.25, "react": 0.35, "charge_read": 3.0, "heavy": 0.0, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.0, "punish": false},
+	2: {"skill": 0.4, "react": 0.26, "charge_read": 2.5, "heavy": 0.25, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.0, "punish": false},
 	3: {"skill": 0.55, "react": 0.18, "charge_read": 2.0, "heavy": 0.3, "red": 0.25, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.1, "punish": false},
 	4: {"skill": 0.7, "react": 0.1, "charge_read": 1.5, "heavy": 0.35, "red": 0.3, "parry": 0.3, "feint": 0.25, "shoves": true, "tell": 1.08, "tell_light": 1.0, "chain": 0.2, "punish": false},
 	5: {"skill": 0.85, "react": 0.04, "charge_read": 1.0, "heavy": 0.4, "red": 0.35, "parry": 0.5, "feint": 0.3, "shoves": true, "tell": 1.2, "tell_light": 1.0, "chain": 0.4, "punish": true},
