@@ -638,13 +638,13 @@ func _ready() -> void:
 	loco_anim = idle_anim
 
 
-## His body, as yours (Body), as big as his rank makes it (Body.for_rank; a knight's is his own),
+## His body, as yours (Body), as big as his place or his kind makes it (Body.rank_of, for_rank),
 ## under the armour his kit puts on his head, body and legs. scale: a fever's toll. Called again
 ## when his rank is known (Muster). A puppet has none: his mind's body is on the host's machine.
 func grow_body(rank := "man", scale := 1.0) -> void:
 	if puppet:
 		return
-	body = Body.for_rank("knight" if kind == "knight" else rank, scale)
+	body = Body.for_rank(Body.rank_of(kind, rank), scale)
 	max_health = body.total_max()
 	worn = {}
 	for slot in ["head", "body", "legs"]:

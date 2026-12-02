@@ -77,6 +77,7 @@ func when_a_light_cut_meets_armour_that_turns_an_edge_then_it_glances() -> void:
 
 func when_an_enemy_is_made_then_he_has_a_body_like_yours_under_his_kit() -> void:
 	var r := Raider.new()
+	r.kind = "marauder"
 	r.kit = {"head": Item.make("bascinet"), "body": Item.make("plate_harness"), "weapon": Item.make("spear")}
 	r.grow_body()
 	expect(r.body != null)

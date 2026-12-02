@@ -243,24 +243,32 @@ func when_a_lieutenant_is_made_then_his_body_is_twice_yours() -> void:
 	expect_near(lt.max_hp.head, 70.0, 0.01)
 
 
-func when_a_boss_is_made_then_his_head_is_twice_yours_and_his_chest_three_heads() -> void:
-	var b := Body.for_rank("boss")
-	expect_near(b.max_hp.head, 70.0, 0.01)
-	expect_near(b.max_hp.chest, 210.0, 0.01)
-	expect_near(b.max_hp.left_leg / b.max_hp.chest, Body.BASE.left_leg / Body.BASE.chest, 0.001, "the rest grow as the chest does")
-	expect_near(b.hp.head, 70.0, 0.01, "he starts whole")
+func when_a_boss_or_a_knight_is_made_then_every_part_is_three_of_yours() -> void:
+	for rank in ["boss", "knight"]:
+		var b := Body.for_rank(rank)
+		for p in Body.PARTS:
+			expect_near(b.max_hp[p], float(Body.BASE[p]) * 3.0, 0.01, "%s %s" % [rank, p])
+		expect_near(b.hp.head, b.max_hp.head, 0.01, "he starts whole")
+
+
+func when_a_man_at_arms_is_made_then_his_body_is_twice_yours() -> void:
+	expect_near(Body.for_rank("man_at_arms").total_max(), Body.new().total_max() * 2.0, 0.01)
 
 
 func when_a_body_is_made_smaller_by_fever_then_every_part_shrinks() -> void:
 	var b := Body.for_rank("boss", 0.75)
-	expect_near(b.max_hp.head, 52.5, 0.01)
-	expect_near(b.max_hp.chest, 157.5, 0.01)
+	expect_near(b.max_hp.head, 35.0 * 3.0 * 0.75, 0.01)
+	expect_near(b.max_hp.chest, 85.0 * 3.0 * 0.75, 0.01)
 
 
-func when_a_knight_is_made_then_his_whole_body_is_three_of_yours_in_a_bosss_shape() -> void:
-	var k := Body.for_rank("knight")
-	expect_near(k.total_max(), Body.new().total_max() * 3.0, 0.01)
-	expect_near(k.max_hp.chest / k.max_hp.head, Body.BOSS_CHEST, 0.001)
+func when_a_man_is_sized_then_the_bigger_of_his_place_and_his_kind_counts() -> void:
+	expect_eq(Body.rank_of("levy"), "man")
+	expect_eq(Body.rank_of("levy", "lieutenant"), "lieutenant")
+	expect_eq(Body.rank_of("raider"), "man_at_arms")
+	expect_eq(Body.rank_of("halberdier"), "man_at_arms")
+	expect_eq(Body.rank_of("knight"), "knight")
+	expect_eq(Body.rank_of("knight", "lieutenant"), "knight", "a knight never shrinks to a lieutenant")
+	expect_eq(Body.rank_of("thrall", "boss"), "boss")
 
 
 func when_a_body_goes_over_the_wire_then_its_hurts_come_back_the_same() -> void:

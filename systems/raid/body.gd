@@ -22,10 +22,11 @@ const LEG_SLOW := 0.25         # each bad leg takes this much off the pace
 const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
 const ARM_WEAK := 0.15         # each bad arm takes this much off a blow and adds it to its recovery
 const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a bad left arm
-const LIEUTENANT := 2.0        # a lieutenant's body is this many of yours
-const BOSS_HEAD := 2.0         # a boss's head holds this many of yours
-const BOSS_CHEST := 3.0        # and his chest this many of his head
-const KNIGHT := 3.0            # a knight's whole body is this many of yours
+## How many of your body an enemy's is, every part alike, by what he is (for_rank): a plain man
+## yours; a lieutenant or a man-at-arms twice; a knight or a boss three times.
+const SIZES := {"man": 1.0, "lieutenant": 2.0, "man_at_arms": 2.0, "knight": 3.0, "boss": 3.0}
+## The kinds who are men-at-arms or knights, whatever their place in the party.
+const KIND_RANKS := {"raider": "man_at_arms", "halberdier": "man_at_arms", "knight": "knight"}
 
 var hp := {}
 var max_hp := {}
@@ -182,25 +183,16 @@ func guard_delay() -> float:
 	return LEFT_ARM_GUARD if arm_bad("left") else 0.0
 
 
-## An enemy's body by his rank, all of it times scale: "man" as yours, "lieutenant" twice yours,
-## "boss" with a head twice yours and a chest three times that head, the other parts grown as the
-## chest is; "knight" a boss's shape, grown to three times the whole of yours.
+## An enemy's body by his rank (SIZES), all of it times scale (a fever's toll, a grown gang's boss).
 static func for_rank(rank: String, scale := 1.0) -> Body:
-	if rank == "lieutenant":
-		return Body.new(LIEUTENANT * scale)
-	var b := Body.new(scale)
-	if rank == "boss" or rank == "knight":
-		var head: float = BASE.head * BOSS_HEAD
-		var grow: float = head * BOSS_CHEST / float(BASE.chest)
-		for p in PARTS:
-			b.max_hp[p] = (head if p == "head" else BASE[p] * grow) * scale
-		if rank == "knight":
-			var to: float = KNIGHT * Body.new().total_max() * scale / b.total_max()
-			for p in PARTS:
-				b.max_hp[p] *= to
-		for p in PARTS:
-			b.hp[p] = b.max_hp[p]
-	return b
+	return Body.new(float(SIZES.get(rank, 1.0)) * scale)
+
+
+## The rank his body is sized by: his place in the party (a lieutenant, a boss), or what his kind
+## is (a man-at-arms, a knight), whichever is the bigger.
+static func rank_of(kind: String, place := "man") -> String:
+	var by_kind := str(KIND_RANKS.get(kind, "man"))
+	return by_kind if float(SIZES[by_kind]) > float(SIZES.get(place, 1.0)) else place
 
 
 func in_pain() -> bool:
