@@ -1302,7 +1302,7 @@ func _attack_step(dist: float, fwd: Vector3, dt: float) -> void:
 		_abort_attack()
 		var lights: Array = T.light
 		_next_blow = {"anim": str(lights[randi() % lights.size()]), "heavy": false}
-		next_attack = now() + randf_range(0.08, 0.18)
+		next_attack = now() + randf_range(0.25, 0.4)
 		_set_state("idle")
 		_play(idle_anim, 0.15)
 		loco_anim = idle_anim
@@ -1419,7 +1419,7 @@ func _finish_swing() -> void:
 	_play(idle_anim, 0.25)
 	loco_anim = idle_anim
 	if randf() < float(rank_n.chain):
-		next_attack = now() + randf_range(0.1, 0.25)   # he comes again at once (CombatRank)
+		next_attack = now() + randf_range(0.35, 0.55)   # he comes again quickly, with a breath to answer him (CombatRank)
 	else:
 		next_attack = now() + randf_range(0.5, 1.3) / (0.6 + skill) * GuardRules.patience(_hurt())
 		if randf() < GuardRules.give_ground_chance(_hurt()):
@@ -1438,7 +1438,7 @@ func _blow_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	if told_wide and now() >= hitstop_until and u < s_end:
 		return _told_pace(mv, u, raise_end, dt)
 	if u < raise_end:
-		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * _swing_pace() * float(rank_n.tell)
+		var base := (RAISE_PACE if atk_heavy else LIGHT_RAISE_PACE) * _swing_pace() * _tell()
 		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
 		sp = base * lerpf(1.0, 0.4 if atk_heavy else 0.6, smoothstep(0.65, 1.0, r))
 	elif hold_left > 0.0:
@@ -1463,7 +1463,7 @@ func _blow_pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 func _told_pace(mv: Dictionary, u: float, raise_end: float, dt: float) -> float:
 	var top := raise_end * float(mv.length)
 	if u < raise_end:
-		return SwingTell.gather_pace(top, atk_heavy, _swing_pace() * float(rank_n.tell))
+		return SwingTell.gather_pace(top, atk_heavy, _swing_pace() * _tell())
 	if hold_left > 0.0:
 		hold_left -= dt
 		return SwingTell.HANG_CREEP
@@ -1474,6 +1474,12 @@ func _told_pace(mv: Dictionary, u: float, raise_end: float, dt: float) -> float:
 ## How fast he swings: his kind's pace, slower on a bad right arm (Body.swing_slow).
 func _swing_pace() -> float:
 	return float(T.atk_pace) / (body.swing_slow() if body else 1.0)
+
+
+## How much quicker than a plain man's his wind-up comes, by his rank: a heavy's, or a light's
+## (CombatRank tell, tell_light).
+func _tell() -> float:
+	return float(rank_n.tell if atk_heavy else rank_n.tell_light)
 
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps it
@@ -1638,7 +1644,7 @@ func _start_attack() -> void:
 	atk_feint = atk_heavy and randf() < float(T.feint)   # a heavy drawn to bait your guard, turned into a light
 	hold_left = randf_range(0.04, 0.09) if atk_heavy else 0.0   # the held beat at the top of a heavy
 	if told_wide:
-		hold_left = SwingTell.hang(atk_heavy, _swing_pace() * float(rank_n.tell))
+		hold_left = SwingTell.hang(atk_heavy, _swing_pace() * _tell())
 	atk_landed = false
 	atk_swooshed = false
 	_tip_out = 0.0

@@ -65,3 +65,8 @@ func when_an_enemy_takes_a_rank_then_his_fight_follows_it() -> void:
 	expect(r.unblockable_chance > 0.0)
 	expect(r.is_cunning())
 	r.free()
+
+
+func when_a_man_strikes_a_light_blow_then_its_wind_up_is_never_quicker_than_a_plain_mans() -> void:
+	for n in range(1, CombatRank.MOST + 1):
+		expect(float(CombatRank.numbers(n).tell_light) <= 1.0, str(n))
