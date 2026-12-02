@@ -181,3 +181,12 @@ func when_any_kit_of_the_sultans_men_is_rolled_then_it_fits_his_hands() -> void:
 		var kit := UnitKits.roll(unit, Dice.new(3), UnitKits.faction_kit(FactionDb.MAMLUKS, unit))
 		expect(kit.has("weapon"), unit)
 		expect_eq(bool((kit.weapon as Item).def().get("two_hand", false)), str(RaiderRoster.TYPES[unit].weapon) in RaiderRoster.TWO_HANDED, unit)
+
+
+func when_a_church_save_names_an_unknown_map_or_a_wrong_side_then_they_are_dropped() -> void:
+	var c := ChurchWar.new()
+	c.load_from({"power": {"dunmere": 0.5, "atlantis": 0.9}, "casket_with": "pirates"})
+	expect_eq(c.power.keys(), ["dunmere"], "only maps the game knows are kept")
+	expect_eq(c.casket_with, "", "a casket with nobody the game knows is nowhere")
+	c.load_from({"power": 5, "casket_with": FactionDb.MAMLUKS})
+	expect_eq(c.casket_with, FactionDb.MAMLUKS, "the casket after a junk power")

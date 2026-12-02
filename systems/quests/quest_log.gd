@@ -209,20 +209,20 @@ func to_dict() -> Dictionary:
 ## A save's quests: done ones only if they are a story quest, a day's contract or a bounty.
 func load_from(d: Dictionary) -> void:
 	done = {}
-	for k in d.get("done", {}):
+	for k in SaveRead.dict_at(d, "done"):
 		var id := str(k)
 		if not QuestDb.find(id).is_empty() or DailyContracts.is_id(id) or Bounties.is_id(id):
 			done[id] = true
 	progress = {}
-	var raw_progress: Dictionary = d.get("progress", {})
+	var raw_progress := SaveRead.dict_at(d, "progress")
 	for k in raw_progress:
 		if raw_progress[k] is Array:
-			progress[k] = raw_progress[k].map(func(v: Variant) -> int: return maxi(0, int(v)))
+			progress[k] = raw_progress[k].map(func(v: Variant) -> int: return maxi(0, SaveRead.whole(v)))
 	daily = []
-	for q in d.get("daily", []):
+	for q in SaveRead.array_at(d, "daily"):
 		if DailyContracts.is_valid(q):
 			daily.append(q)
 	bounties = []
-	for q in d.get("bounties", []):
+	for q in SaveRead.array_at(d, "bounties"):
 		if Bounties.is_valid(q):
 			bounties.append(q)

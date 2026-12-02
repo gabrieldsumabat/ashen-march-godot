@@ -76,6 +76,9 @@ func to_dict() -> Dictionary:
 
 func load_from(d: Dictionary) -> void:
 	power = {}
-	for k in d.get("power", {}):
-		power[str(k)] = clampf(float(d.power[k]), -1.0, 1.0)
-	casket_with = str(d.get("casket_with", ""))
+	var raw_power := SaveRead.dict_at(d, "power")
+	for k in raw_power:
+		if MapDb.MAPS.has(str(k)):
+			power[str(k)] = clampf(SaveRead.number(raw_power[k]), -1.0, 1.0)
+	var casket := str(d.get("casket_with", ""))
+	casket_with = casket if casket in FactionDb.CHURCH_SIDES else ""

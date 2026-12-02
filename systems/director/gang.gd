@@ -76,14 +76,14 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> Gang:
 	var g := Gang.new()
-	g.id = int(d.get("id", 0))
+	g.id = SaveRead.whole_at(d, "id")
 	g.name = str(d.get("name", "a gang"))
 	g.style = str(d.get("style", "rabble")) if GangStyles.STYLES.has(str(d.get("style", ""))) else "rabble"
 	g.boss = str(d.get("boss", ""))
-	for l in d.get("lieutenants", []):
+	for l in SaveRead.array_at(d, "lieutenants"):
 		g.lieutenants.append(str(l))
-	g.renown = clampi(int(d.get("renown", 0)), 0, MOST_RENOWN)
-	for gr in d.get("grudges", []):
+	g.renown = clampi(SaveRead.whole_at(d, "renown"), 0, MOST_RENOWN)
+	for gr in SaveRead.array_at(d, "grudges"):
 		g.grudges.append(str(gr))
-	g.holds_hall = bool(d.get("holds_hall", false))
+	g.holds_hall = SaveRead.flag_at(d, "holds_hall")
 	return g

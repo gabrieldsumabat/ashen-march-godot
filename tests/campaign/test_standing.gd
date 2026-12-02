@@ -100,3 +100,13 @@ func when_a_raid_saw_you_take_the_casket_then_that_side_is_your_enemy_for_good()
 	r.chronicle = [{"kind": "casket", "from": FactionDb.THE_ORDER}]
 	c.apply_raid_result(r)
 	expect_eq(int(c.standing.score.order), -100)
+
+
+func when_a_standing_save_has_a_junk_value_then_the_other_value_still_loads() -> void:
+	var s := Standing.new()
+	s.load_from({"score": 5, "errand_kills": {FactionDb.THE_ORDER: 3}})
+	expect_eq(s.errand_kills[FactionDb.THE_ORDER], 3, "errand kills after a junk score")
+	s.load_from({"score": {FactionDb.THE_ORDER: 40}, "errand_kills": "x"})
+	expect_eq(s.score[FactionDb.THE_ORDER], 40, "score after junk errand kills")
+	s.load_from({"score": {FactionDb.THE_ORDER: [1]}})
+	expect_eq(s.score[FactionDb.THE_ORDER], Standing.START, "a score of the wrong type falls back to the start")

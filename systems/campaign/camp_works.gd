@@ -201,15 +201,15 @@ func to_dict() -> Dictionary:
 
 ## Reads both this shape and the older one (work id -> level).
 func load_from(d: Dictionary) -> void:
-	var lv: Dictionary = d.get("levels", d)
+	var lv: Dictionary = d.get("levels") if d.get("levels") is Dictionary else d
+	var raw_given := SaveRead.dict_at(d, "given")
 	levels = {}
 	given = {}
 	for id in MODULES:
-		levels[id] = clampi(int(lv.get(id, 0)), 0, (MODULES[id].levels as Array).size())
-		var g: Variant = d.get("given", {}).get(id, {})
-		if g is Dictionary:
-			for item_id in g:
-				if ItemDb.has(str(item_id)):
-					if not given.has(id):
-						given[id] = {}
-					given[id][str(item_id)] = maxi(0, int(g[item_id]))
+		levels[id] = clampi(SaveRead.whole_at(lv, id), 0, (MODULES[id].levels as Array).size())
+		var g := SaveRead.dict_at(raw_given, id)
+		for item_id in g:
+			if ItemDb.has(str(item_id)):
+				if not given.has(id):
+					given[id] = {}
+				given[id][str(item_id)] = maxi(0, SaveRead.whole(g[item_id]))

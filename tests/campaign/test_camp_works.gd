@@ -139,3 +139,15 @@ func when_an_old_save_lists_only_levels_then_they_load() -> void:
 	w.load_from({"door": 1, "shelves": 2})
 	expect_eq(w.level("door"), 1)
 	expect_eq(w.level("shelves"), 2)
+
+
+func when_a_works_save_has_a_junk_value_then_the_rest_still_loads() -> void:
+	var w := CampWorks.new()
+	var id: String = CampWorks.MODULES.keys()[0]
+	w.load_from({"levels": {id: 1}, "given": 5})
+	expect_eq(w.levels[id], 1, "level after junk given")
+	w.load_from({"levels": 5, "given": {id: {"flint": 2}}})
+	expect_eq(w.levels[id], 0, "junk levels read as none")
+	expect_eq(int(w.given.get(id, {}).get("flint", 0)), 2, "given after junk levels")
+	w.load_from({"levels": {id: 1}, "given": {id: 5}})
+	expect_eq(w.levels[id], 1, "level after a junk given list")

@@ -268,3 +268,18 @@ func when_a_captain_comes_then_he_leads_his_party_by_name() -> void:
 	var cap := d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.CAPTAIN)
 	expect_eq(cap.size(), 1)
 	expect_eq((cap[0] as Warband).title, HostNotice.FIRST_CAPTAIN)
+
+
+func when_a_notice_save_has_a_junk_value_then_the_rest_still_loads() -> void:
+	var h := HostNotice.new()
+	h.load_from({"level": [1], "breaks": 3, "used": 5, "captain": 5})
+	expect_eq(h.breaks, 3, "breaks after junk level, used and captain")
+	expect(h.captain.is_empty(), "a junk captain is none")
+
+
+func when_a_saved_captain_has_no_name_then_there_is_no_captain() -> void:
+	var h := HostNotice.new()
+	h.load_from({"captain": {"wins": 4}})
+	expect(h.captain.is_empty(), "a captain with no name is dropped: %s" % str(h.captain))
+	h.load_from({"captain": {"name": "Ser Hugh", "wins": "many"}})
+	expect_eq(h.captain, {"name": "Ser Hugh", "wins": 0}, "a named captain with junk wins")
