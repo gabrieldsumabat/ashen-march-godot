@@ -28,8 +28,27 @@ const HARRY_PACE := 1.15       # and comes in this much quicker
 const BREAK_PACE := 1.1        # a man breaking a line comes on hard
 const KEEP_FLIP := Vector2(1.5, 3.5)   # seconds a man keeping his distance drifts one way
 const ELBOW_ROOM := 1.3        # metres he keeps from the men around him
+const ELBOW_PUSH := 1.5        # how hard he steps away from a man inside it
 const BANDIT_BACKS_OFF := 1.4  # a second, the chance a bandit faced by a raised guard gives ground
+const BANDIT_WARY_WITHIN := 1.9    # metres beyond his reach a raised guard makes a bandit wary
 const GIVE_GROUND_FOR := Vector2(0.5, 1.1)
+const GIVES_GROUND_WITHIN := 2.5   # metres beyond his reach, a man giving ground backs away...
+const GIVE_GROUND_PACE := 0.7      # ...at this share of a run
+const ROUND_THE_SIDE := 0.6        # or, with a wall at his back, goes round the side at this
+
+# pacing, as shares of a run
+const RUN_IN := 1.6            # from out of reach, and after a man who backs away
+const RUN_IN_BEYOND := 2.5     # metres past the far edge of his footwork he runs in
+const FAR_OFF := 6.0           # metres past where he keeps, he comes on quickly...
+const COME_ON := 1.5           # ...at this
+const CLOSE_IN := 0.7          # nearer, he closes at this
+const DRIFT := 0.35            # and drifts to the side at this
+const BACK_OFF := 0.6          # too near, he backs off at this
+const KEEP_SLACK := 0.6        # metres either side of his distance he is content
+const TOO_NEAR_BACK := 0.8     # face to face and too near, he steps back at this
+const STEP_IN := 0.8           # his footwork stepping in
+const STEP_OUT := 0.6          # and out
+const SIDESTEP := 0.4          # at the edge of his reach, a step to the side instead
 
 const WARY_KEEP := 7.8         # where a wary man stands off you
 const TIMID_KEEP := 11.5       # and a timid one
@@ -58,7 +77,7 @@ func move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool
 	var step := _part_step(dist, fwd, right, flanked, reach, dt)
 	if _bandit_backs_off(dist, reach, dt):
 		man.backoff_t = randf_range(GIVE_GROUND_FOR.x, GIVE_GROUND_FOR.y)
-	if (man.backoff_t > 0.0 or winded) and dist < reach + 2.5:
+	if (man.backoff_t > 0.0 or winded) and dist < reach + GIVES_GROUND_WITHIN:
 		step = _give_ground(fwd, right)
 	step *= man.pace * (man.body.pace_mult() if man.body else 1.0)
 	return step + _elbow_room()
@@ -91,15 +110,15 @@ func _part_step(dist: float, fwd: Vector3, right: Vector3, flanked: bool, reach:
 
 ## A bandit faced by a raised guard, near enough, now and then gives ground.
 func _bandit_backs_off(dist: float, reach: float, dt: float) -> bool:
-	return man.team.begins_with("bandits") and not man.boss_voice and man.target.guard_up and dist < reach + 1.9 and man.backoff_t <= 0.0 and randf() < dt * BANDIT_BACKS_OFF
+	return man.team.begins_with("bandits") and not man.boss_voice and man.target.guard_up and dist < reach + BANDIT_WARY_WITHIN and man.backoff_t <= 0.0 and randf() < dt * BANDIT_BACKS_OFF
 
 
 ## Backing away; with a wall at his back, round the side instead.
 func _give_ground(fwd: Vector3, right: Vector3) -> Vector3:
 	var behind := man.global_position - fwd * 1.2
 	if not RaiderWays.open_at(Vector2(behind.x, behind.z)):
-		return right * man.circle_dir * 0.6
-	return -fwd * 0.7
+		return right * man.circle_dir * ROUND_THE_SIDE
+	return -fwd * GIVE_GROUND_PACE
 
 
 ## He keeps clear of the men around him (but his man).
@@ -110,7 +129,7 @@ func _elbow_room() -> Vector3:
 			var away: Vector3 = man.global_position - f.global_position
 			away.y = 0.0
 			if away.length() < ELBOW_ROOM:
-				out += away.normalized() * (ELBOW_ROOM - away.length()) * 1.5
+				out += away.normalized() * (ELBOW_ROOM - away.length()) * ELBOW_PUSH
 	return out
 
 
@@ -171,13 +190,13 @@ func _round_the_flank() -> Vector3:
 ## Standing off at a distance, drifting from side to side.
 func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 	_flip_now_and_then()
-	if dist > range_m + 6.0:
-		return man.ways.toward(man.target.global_position) * 1.5
-	var drift := right * man.circle_dir * 0.35
-	if dist > range_m + 0.6:
-		return man.ways.toward(man.target.global_position) * 0.7 + drift
-	if dist < range_m - 0.6:
-		return -fwd * 0.6 + drift
+	if dist > range_m + FAR_OFF:
+		return man.ways.toward(man.target.global_position) * COME_ON
+	var drift := right * man.circle_dir * DRIFT
+	if dist > range_m + KEEP_SLACK:
+		return man.ways.toward(man.target.global_position) * CLOSE_IN + drift
+	if dist < range_m - KEEP_SLACK:
+		return -fwd * BACK_OFF + drift
 	return drift
 
 
@@ -218,22 +237,22 @@ func press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 	var reach := man.blows.next_reach()
 	var near := Spacing.near(reach, waiting)
 	var far := Spacing.far(reach, waiting)
-	if dist > far + 2.5:
-		return man.ways.toward(man.target.global_position) * 1.6
+	if dist > far + RUN_IN_BEYOND:
+		return man.ways.toward(man.target.global_position) * RUN_IN
 	if dist > far or not man.target_clear:
 		return man.ways.toward(man.target.global_position)
 	if dist < near - Spacing.TOO_NEAR:
-		return -fwd * 0.8
+		return -fwd * TOO_NEAR_BACK
 	if not waiting and man.away_speed(fwd) > Spacing.BACKING and dist > reach - Spacing.SPARE:
-		return fwd * 1.6
+		return fwd * RUN_IN
 	var pace := man.step_pace
 	match man.step_intent:
 		"drift":
 			return (right * man.circle_dir + fwd * (0.25 if dist > near else 0.0)) * pace
 		"in":
-			return fwd * 0.8 * pace if dist > near - 0.2 else right * man.circle_dir * 0.4
+			return fwd * STEP_IN * pace if dist > near - 0.2 else right * man.circle_dir * SIDESTEP
 		"out":
-			return -fwd * 0.6 * pace
+			return -fwd * STEP_OUT * pace
 		"rush":
 			return fwd * pace if dist > near - 0.3 else Vector3.ZERO
 	return Vector3.ZERO
