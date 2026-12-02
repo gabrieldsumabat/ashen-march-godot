@@ -26,8 +26,8 @@ func _init(owner_sync: RaidSync) -> void:
 func index(b: Warband) -> void:
 	var list: Array = sync.scene.bridge.bodies.get(b.id, [])
 	for i in list.size():
-		var r: Raider = list[i]
-		if r and is_instance_valid(r):
+		var r := RaidSync.living(list[i])
+		if r:
 			r.net_id = RaidSync.man_id(b.id, i)
 			sync.men[r.net_id] = r
 
@@ -36,8 +36,8 @@ func _describe(b: Warband) -> Array:
 	var out := []
 	var list: Array = sync.scene.bridge.bodies.get(b.id, [])
 	for i in list.size():
-		var r: Raider = list[i]
-		if r and is_instance_valid(r) and not r.dead:
+		var r := RaidSync.living(list[i])
+		if r and not r.dead:
 			out.append(WireMen.describe(r, b, i, RaidSync.man_id(b.id, i)))
 	return out
 

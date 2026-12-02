@@ -121,6 +121,12 @@ func spend(n: float) -> void:
 	stam_delay = BreathRules.SPENT_WAIT
 
 
+## Who the last blow came from, or null if there was none or they are gone (fled off the map, a
+## player who left).
+func attacker() -> Fighter:
+	return last_attacker if is_instance_valid(last_attacker) else null
+
+
 func say(text: String) -> void:
 	last_event = text
 	last_event_at = now()

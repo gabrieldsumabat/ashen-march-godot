@@ -14,9 +14,10 @@ static func deal(members: Array, spacing := Raider.LINE_SPACING) -> void:
 			captain = r
 	if line.is_empty() and captain == null:
 		return
-	var foe: Fighter = (line[0] if not line.is_empty() else captain).target
-	if foe == null or not is_instance_valid(foe):
+	var leader: Raider = line[0] if not line.is_empty() else captain
+	if not is_instance_valid(leader.target):
 		return
+	var foe := leader.target
 	var places: Array[Vector3] = []
 	for r: Raider in line:
 		places.append(r.global_position)

@@ -60,9 +60,9 @@ func end_raid() -> void:
 func _killer_of_you() -> String:
 	var player := scene.player
 	if scene.bridge:
-		return scene.bridge.killer_of(player.last_attacker)
-	if player.last_attacker and is_instance_valid(player.last_attacker):
-		return str(player.last_attacker.get_meta("faction", ""))
+		return scene.bridge.killer_of(player.attacker())
+	if player.attacker():
+		return str(player.attacker().get_meta("faction", ""))
 	return ""
 
 

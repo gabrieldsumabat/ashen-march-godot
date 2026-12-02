@@ -20,12 +20,13 @@ func on_died(who: Fighter, band_id: int, index: int) -> void:
 	if b == null:
 		return
 	var at := who.map_pos()
-	var by_player := bridge.is_player(who.last_attacker)
+	var by := who.attacker()
+	var by_player := bridge.is_player(by)
 	var unit := b.units[index]
-	director.report_death(band_id, index, by_player, at, bridge.band_of(who.last_attacker))
+	director.report_death(band_id, index, by_player, at, bridge.band_of(by))
 	bridge.alarms.note_death(b, band_id, at, who.global_position)
 	if by_player:
-		var member: int = bridge.member_of.call(who.last_attacker) if bridge.member_of.is_valid() else 0
+		var member: int = bridge.member_of.call(by) if bridge.member_of.is_valid() else 0
 		var boss := b.boss_id if index == 0 else ""
 		bridge.raid.record_kill(member, unit, b.faction, boss, b.who() if index == 0 and b.leader_rank == "boss" else "")
 		bridge.kill_made.emit(member, {"unit": unit, "faction": b.faction, "boss": boss})
