@@ -7,6 +7,14 @@ extends VBoxContainer
 var screen: CampScreen
 var camp: Campaign
 
+const HOST_SAYS := {
+	"unknown": "It does not know you are up there.",
+	"armed": "It has heard of a deserter in the ruins.",
+	"watched": "It is watching the ways out for you.",
+	"hunted": "It is hunting you.",
+	"captains": "The Duke has sent a captain after you by name.",
+}
+
 
 func _init(s: CampScreen) -> void:
 	screen = s
@@ -75,14 +83,6 @@ func _host() -> Control:
 		v.add_child(UiKit.label("Next time: " + "; ".join(next) + ".", 12, Palette.TEXT_DIM, true))
 	return v
 
-
-const HOST_SAYS := {
-	"unknown": "It does not know you are up there.",
-	"armed": "It has heard of a deserter in the ruins.",
-	"watched": "It is watching the ways out for you.",
-	"hunted": "It is hunting you.",
-	"captains": "The Duke has sent a captain after you by name.",
-}
 
 ## Who holds each church the Order of the White Hart and the Sultan's men fight over (ChurchWar),
 ## and where you stand with each (Standing; Brother Anselm speaks for you). null if none is fought over.

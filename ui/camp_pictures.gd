@@ -25,6 +25,8 @@ const CLAY := Color(0.66, 0.4, 0.26)
 const LINEN := Color(0.8, 0.74, 0.6)
 const SKY := Color(0.86, 0.84, 0.68)
 
+const INK := Color(0.09, 0.06, 0.04, 0.85)   # the pen every solid shape is inked round with
+
 
 static func draw(ci: CanvasItem, kind: String, r: Rect2) -> void:
 	var p := func(u: float, v: float) -> Vector2: return r.position + Vector2(u, v) * r.size
@@ -154,9 +156,6 @@ static func draw(ci: CanvasItem, kind: String, r: Rect2) -> void:
 				var v := 0.24 + i * 0.16
 				ci.draw_line(p.call(0.32, v), p.call(0.68, v), WOOD, maxf(1.5, r.size.x * 0.04))
 			_tri(ci, p, [0.24, 0.22], [0.5, 0.6], [0.76, 0.22], Color(SKY, 0.25))   # light falling
-
-
-const INK := Color(0.09, 0.06, 0.04, 0.85)   # the pen every solid shape is inked round with
 
 
 ## A board or a block: its corners worn, inked round (a wash over something else is left plain).

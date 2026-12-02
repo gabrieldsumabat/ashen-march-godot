@@ -63,6 +63,15 @@ var _frames := 0
 var _frame_began := 0
 var _swing_t := 0.0
 
+## A party coming in by a road is heard from that road, so you know which way trouble is coming:
+## the Host and the Order blow a horn, bandits shout to each other and laugh.
+const HERALD_REACH := 220.0
+const WIND := {"clear": 0.35, "overcast": 0.55, "rain": 0.7, "fog": 0.25}
+const FIGHT_NEAR := 25.0   # metres: a man this near who is set on you brings up the fight's drone and tabor
+var ambience: Ambience
+var _water_spots: Array[Vector2] = []
+var _hit_t := -100.0
+
 
 ## For captures and checks: --at=x,z puts you somewhere, --face=degrees turns you,
 ## --open=<id>|kit|body opens a container (or your kit, or a knight's body dropped beside you), --hurt
@@ -888,11 +897,6 @@ func _runs_for_it(key: String, by: int) -> void:
 		hud.notice("%s cut %s loose." % [Net.name_of(by), c.name], "quest")
 
 
-## A party coming in by a road is heard from that road, so you know which way trouble is coming:
-## the Host and the Order blow a horn, bandits shout to each other and laugh.
-const HERALD_REACH := 220.0
-
-
 func _herald(b: Warband) -> void:
 	herald_at(b.faction, b.pos, b.id)
 
@@ -1025,13 +1029,6 @@ func _finish(outcome: String) -> void:
 
 
 # ------------------------------------------------------------------ sound
-
-const WIND := {"clear": 0.35, "overcast": 0.55, "rain": 0.7, "fog": 0.25}
-const FIGHT_NEAR := 25.0   # metres: a man this near who is set on you brings up the fight's drone and tabor
-
-var ambience: Ambience
-var _water_spots: Array[Vector2] = []
-var _hit_t := -100.0
 
 
 func _start_sound() -> void:

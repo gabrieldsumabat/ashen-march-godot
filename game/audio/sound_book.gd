@@ -83,6 +83,8 @@ const SOUNDS := {
 	"tabor": [0.3, 2], "drone": [8.6, 1], "lute": [5.0, 4],
 }
 
+static var _recorded := {}
+
 
 ## Every name and its variant count, including steps and voices.
 static func all() -> Dictionary:
@@ -95,9 +97,6 @@ static func all() -> Dictionary:
 		for kind in MADE_VOICE_KINDS:
 			out["man%d_%s" % [m, kind]] = [_voice_len(kind), 2]
 	return out
-
-
-static var _recorded := {}
 
 
 ## The recorded sounds, Kenney's CC0 Impact Sounds and RPG Audio (assets/kenney/):

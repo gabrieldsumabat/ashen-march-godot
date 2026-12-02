@@ -3,6 +3,25 @@ extends RefCounted
 ## Impact effects: blood spurts, the sounds of blows (laid together from the bank: Sounds), and
 ## the flare along an enemy's weapon that tells you a heavy is coming.
 
+const SPARK_LIGHT := 5.0     # the flash a blow on a guard throws: its energy,
+const SPARK_REACH := 7.0     # how far it carries, metres,
+const SPARK_LASTS := 0.22    # and how long it takes to die, seconds
+## What each kind of sound is made of, from the bank (Sounds): [[name, dB], ...], laid over each
+## other. The swish takes its weight from the pitch asked for.
+const BANK := {
+	"swoosh": [["swing", 0.0]],
+	"flesh": [["punch", 0.0], ["hit", -4.0]],
+	"on_mail": [["mail_hit", 0.0], ["mail", -3.0], ["punch", -7.0]],
+	"on_plate": [["metal_ring", 0.0], ["clang", -6.0], ["punch", -9.0]],
+	"clang": [["metal_hit", 0.0], ["clang", -3.0]],
+	"knock": [["wood_hit", 0.0], ["thud", -6.0]],
+	"thud": [["thump", 0.0], ["thud", -4.0]],
+	"grunt": [["v_warrior_effort", 0.0]],
+}
+## Blows that men near by hear, and come to look (Raider.hear).
+const NOISY := ["flesh", "on_mail", "on_plate", "clang", "knock"]
+const FIGHT_REACH := 50.0      # metres a fight is heard (falling away with distance: Sounds.UNIT_SHARE)
+
 
 static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void:
 	var p := CPUParticles3D.new()
@@ -30,11 +49,6 @@ static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void
 	p.global_position = at
 	p.emitting = true
 	p.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
-
-
-const SPARK_LIGHT := 5.0     # the flash a blow on a guard throws: its energy,
-const SPARK_REACH := 7.0     # how far it carries, metres,
-const SPARK_LASTS := 0.22    # and how long it takes to die, seconds
 
 
 ## Steel on steel: a spray of hot sparks, and a flash that lights the two men and the ground
@@ -92,30 +106,9 @@ static func stopped(heard_from: Node3D, at: Vector3, dir: Vector3, rings: bool, 
 		sound(heard_from, "knock", at, volume_db + 2.0, pitch)
 
 
-## What each kind of sound is made of, from the bank (Sounds): [[name, dB], ...], laid over each
-## other. The swish takes its weight from the pitch asked for.
-const BANK := {
-	"swoosh": [["swing", 0.0]],
-	"flesh": [["punch", 0.0], ["hit", -4.0]],
-	"on_mail": [["mail_hit", 0.0], ["mail", -3.0], ["punch", -7.0]],
-	"on_plate": [["metal_ring", 0.0], ["clang", -6.0], ["punch", -9.0]],
-	"clang": [["metal_hit", 0.0], ["clang", -3.0]],
-	"knock": [["wood_hit", 0.0], ["thud", -6.0]],
-	"thud": [["thump", 0.0], ["thud", -4.0]],
-	"grunt": [["v_warrior_effort", 0.0]],
-}
-
-
-## Blows that men near by hear, and come to look (Raider.hear).
-const NOISY := ["flesh", "on_mail", "on_plate", "clang", "knock"]
-
-
 ## A blow landing on a man: on his flesh, or on the mail or plate he wears.
 static func blow_on(armour: String) -> String:
 	return {"mail": "on_mail", "plate": "on_plate"}.get(Sounds.kit_of(armour), "flesh")
-
-
-const FIGHT_REACH := 50.0      # metres a fight is heard (falling away with distance: Sounds.UNIT_SHARE)
 
 
 static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:

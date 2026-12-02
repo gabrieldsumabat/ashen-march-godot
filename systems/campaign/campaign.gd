@@ -43,6 +43,12 @@ var mode := RunMode.SOFTCORE    # chosen when the campaign begins (RunMode)
 var in_raid := false            # gone up and not yet back: saved so, so closing the game mid-raid is known
 var fallen := {}                # a hardcore run's end: {"day", "map", "by", "how": "fell" or "quit"}
 
+## What stays on you when you unload: what is for the ruins and of no use in the cellar.
+const KEPT_ON_YOU := ["med", "key", "case"]
+const QUIET_NIGHTS := ["A quiet night. Rain on the trapdoor.", "Someone cried in their sleep. No one said who.",
+	"Maud told the story of the miller's wife and the bishop. Even you laughed.", "Frost on the inside of the trapdoor by morning.",
+	"Wind in the chimney stack all night, like a host passing.", "A fox barked on the green half the night."]
+
 
 static func new_game(seed_value := 1, run_mode := RunMode.SOFTCORE) -> Campaign:
 	var c := Campaign.new()
@@ -179,10 +185,6 @@ func _valuables_for_sale() -> Array:
 			if not offer.is_empty():
 				out.append({"item": it, "grid": g, "n": n, "trader": offer.trader, "price": int(offer.price)})
 	return out
-
-
-## What stays on you when you unload: what is for the ruins and of no use in the cellar.
-const KEPT_ON_YOU := ["med", "key", "case"]
 
 
 ## Whether unloading leaves it on you: medicine, keys and the key ring, drink (it is not larder
@@ -411,10 +413,6 @@ func bank_coins() -> int:
 
 
 # ------------------------------------------------------------------ the night
-
-const QUIET_NIGHTS := ["A quiet night. Rain on the trapdoor.", "Someone cried in their sleep. No one said who.",
-	"Maud told the story of the miller's wife and the bishop. Even you laughed.", "Frost on the inside of the trapdoor by morning.",
-	"Wind in the chimney stack all night, like a host passing.", "A fox barked on the green half the night."]
 
 
 ## Everyone eats, the world moves, and a new day starts. Returns the morning report.

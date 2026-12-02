@@ -8,6 +8,19 @@ extends RefCounted
 ##   dot        green, bottom-left: found in raid
 ##   bar        condition or uses left, along the bottom
 
+## What you wear and carry, to compare a hovered item against (set by the camp and the raid).
+static var wearing: Loadout = null
+## The cellar's works, to say what an item still goes into (null in a raid).
+static var works: CampWorks = null
+## What a piece of armour is made of, as said (BlowRules: a point goes through cloth, a club through
+## anything but plate).
+const STUFF := {"cloth": "cloth: points go through it", "mail": "mail: clubs go through it", "plate": "plate"}
+## The colour each kind of damage is written in (a weapon's tooltip).
+const KIND_COLOURS := {"cut": Palette.BAD, "pierce": Palette.COLD, "blunt": Palette.EMBER}
+const KIND := {"weapon": "Weapon", "shield": "Shield", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
+	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Medicine", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
+	"valuable": "Valuables", "key": "Key", "quest": "Asked for"}
+
 
 ## fit: a slot bigger than the item shows it whole and upright, centred. turn: drawn turned (an
 ## item being dragged that R has turned).
@@ -44,21 +57,6 @@ static func draw_item(ci: CanvasItem, item: Item, r: Rect2, wanted := false, hov
 		Icons.draw(ci, "star", r.position + Vector2(10, 10), 14.0, Palette.GOLD)
 	if item.contents and not item.contents.is_empty():
 		Icons.draw(ci, "pack", r.position + Vector2(10, r.size.y - 22), 11.0, Palette.TEXT_DIM)
-
-
-## What you wear and carry, to compare a hovered item against (set by the camp and the raid).
-static var wearing: Loadout = null
-## The cellar's works, to say what an item still goes into (null in a raid).
-static var works: CampWorks = null
-
-## What a piece of armour is made of, as said (BlowRules: a point goes through cloth, a club through
-## anything but plate).
-const STUFF := {"cloth": "cloth: points go through it", "mail": "mail: clubs go through it", "plate": "plate"}
-## The colour each kind of damage is written in (a weapon's tooltip).
-const KIND_COLOURS := {"cut": Palette.BAD, "pierce": Palette.COLD, "blunt": Palette.EMBER}
-const KIND := {"weapon": "Weapon", "shield": "Shield", "head": "Armour for the head", "body": "Armour for the body", "legs": "Armour for the legs",
-	"belt": "Belt", "pack": "Pack", "case": "Case", "med": "Medicine", "food": "Food and drink", "mat": "Materials", "tool": "Tool",
-	"valuable": "Valuables", "key": "Key", "quest": "Asked for"}
 
 
 ## The tooltip, as the browser version wrote it: the name in its value colour and what kind of

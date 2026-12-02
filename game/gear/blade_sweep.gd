@@ -14,14 +14,21 @@ var _prev_view: PackedVector3Array = []
 var _hit: Dictionary = {}
 var active := false
 
+var _exclude: Array[RID] = []
+## First-person mode: rays are cast from the eye through the visible weapon, out to view_reach, so a
+## blow lands where the player sees it cross an enemy (as in Vermintide), not only where the
+## camera-held model physically touches. The rays run along the whole weapon from the fist to the
+## tip: an axe head or the end of a pole can pass just over a man's head while the haft sweeps
+## right across him, and it is the weapon he sees cross him.
+var eye: Node3D
+var view_reach := 0.0
+var lens := false   # the weapon is drawn through a lens of its own (ViewModel): it is where it is seen to be
+
 
 func _init(fighter: Fighter, s: Sword, extend := 0.0) -> void:
 	owner_fighter = fighter
 	sword = s
 	reach_extend = extend
-
-
-var _exclude: Array[RID] = []
 
 
 func begin() -> void:
@@ -57,16 +64,6 @@ func _view_points() -> PackedVector3Array:
 	for i in POINTS:
 		out.append(b.lerp(t, float(i) / float(POINTS - 1)))
 	return out
-
-
-## First-person mode: rays are cast from the eye through the visible weapon, out to view_reach, so a
-## blow lands where the player sees it cross an enemy (as in Vermintide), not only where the
-## camera-held model physically touches. The rays run along the whole weapon from the fist to the
-## tip: an axe head or the end of a pole can pass just over a man's head while the haft sweeps
-## right across him, and it is the weapon he sees cross him.
-var eye: Node3D
-var view_reach := 0.0
-var lens := false   # the weapon is drawn through a lens of its own (ViewModel): it is where it is seen to be
 
 
 ## Where a point of the weapon is taken to be: where it is, or for a weapon drawn through its own

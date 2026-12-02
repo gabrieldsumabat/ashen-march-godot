@@ -9,6 +9,9 @@ const RATE := 22050
 var buf := PackedFloat32Array()
 var rng := RandomNumberGenerator.new()
 
+const STEEL := [[1, 1, 1], [1.47, 0.7, 0.8], [2.09, 0.55, 0.62], [2.56, 0.4, 0.46], [3.4, 0.3, 0.32], [4.9, 0.2, 0.2]]
+const BELL := [[0.5, 0.45, 1], [1, 1, 0.85], [1.19, 0.55, 0.6], [1.5, 0.35, 0.5], [2, 0.5, 0.42], [2.51, 0.22, 0.3], [3.01, 0.14, 0.2]]
+
 
 func _init(seconds: float, seed_value := 1) -> void:
 	buf.resize(ceili(seconds * RATE))
@@ -131,10 +134,6 @@ func ring(at: float, dur: float, base: float, parts: Array, vol: float) -> void:
 			var idx := start + i
 			if idx >= 0 and idx < buf.size():
 				buf[idx] += sin(TAU * freq * i / RATE) * _exp(maxf(float(p[1]) * vol, 0.0008), 0.0003, float(i) / n)
-
-
-const STEEL := [[1, 1, 1], [1.47, 0.7, 0.8], [2.09, 0.55, 0.62], [2.56, 0.4, 0.46], [3.4, 0.3, 0.32], [4.9, 0.2, 0.2]]
-const BELL := [[0.5, 0.45, 1], [1, 1, 0.85], [1.19, 0.55, 0.6], [1.5, 0.35, 0.5], [2, 0.5, 0.42], [2.51, 0.22, 0.3], [3.01, 0.14, 0.2]]
 
 
 ## A rounded note with a soft start and end (birds, owls, drips).

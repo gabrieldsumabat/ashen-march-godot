@@ -31,6 +31,18 @@ const GLANCE_TURN := 2.6      # how far round he looks, radians either way (150 
 const GLANCE_FOR := 1.5       # seconds he looks before turning back
 const TOUCH := 1.1            # this near he knows you are there whichever way he faces
 
+const HEARD_CROUCHED := 2.2    # metres a crouched footfall carries
+const HEARD_WALKING := 9.0
+const HEARD_RUNNING := 22.0
+const WET := 1.4               # splashing through water
+const THROUGH_WALL := 0.5
+const STEP_HEARD := 0.22       # awareness from a footfall at his elbow
+const HEARING_TOPS := SURE - 0.2
+const BODY_SEEN := 12.0        # metres he notices a fallen comrade
+const BODY_ALARM := 0.8        # his awareness after
+const BODY_SEARCH := 3         # corners round it he tries
+const BODY_FRESH := 150.0      # seconds a body is fresh enough to alarm him
+
 
 ## How far he sees you, in metres. view: his eyes in daylight; dusk 0..1; time: seconds into the raid.
 static func sight(view: float, dusk: float, crouched: bool, fighting: bool, time := 999.0) -> float:
@@ -70,14 +82,6 @@ static func gain(dist: float, sight_range: float, crouched: bool, edge := false)
 # and past SUSPECT comes to look, and then he sees you. Hearing alone never makes him sure: you can
 # still be gone before he looks.
 
-const HEARD_CROUCHED := 2.2    # metres a crouched footfall carries
-const HEARD_WALKING := 9.0
-const HEARD_RUNNING := 22.0
-const WET := 1.4               # splashing through water
-const THROUGH_WALL := 0.5
-const STEP_HEARD := 0.22       # awareness from a footfall at his elbow
-const HEARING_TOPS := SURE - 0.2
-
 
 ## How far a footfall carries, in metres. pace: Burden.pace of the one stepping.
 static func step_heard(crouched: bool, running: bool, pace: float, wet := false) -> float:
@@ -95,11 +99,6 @@ static func hearing_gain(dist: float, reach: float) -> float:
 # ------------------------------------------------------------------ the dead
 # A man who sees one of his own lying dead near by knows something is wrong: he shouts, goes to the
 # body, and searches round it.
-
-const BODY_SEEN := 12.0        # metres he notices a fallen comrade
-const BODY_ALARM := 0.8        # his awareness after
-const BODY_SEARCH := 3         # corners round it he tries
-const BODY_FRESH := 150.0      # seconds a body is fresh enough to alarm him
 
 
 ## Whether a fallen comrade this far off, this many seconds dead, alarms him.

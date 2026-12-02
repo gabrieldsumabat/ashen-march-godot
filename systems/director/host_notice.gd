@@ -39,6 +39,13 @@ var captain := {}              # the captain sent for you: {"name", "wins"}; {} 
 var captains_fallen := 0
 var used := {}                 # captains' names, never twice
 
+const RISING := {
+	"armed": "The Host has begun asking after a deserter of the Grey Company. Its men up there go armed for trouble.",
+	"watched": "Riders at the ford asking after a deserter in a grey cloak. The Host is watching the ways out.",
+	"hunted": "Hounds in the Host's camp, and a party with them that goes out after one man: you.",
+	"captains": "The Duke has sent a captain after you by name.",
+}
+
 
 func stage() -> String:
 	var out := "unknown"
@@ -156,14 +163,6 @@ func advance_day(quiet: bool) -> Array[String]:
 	var before := stage_index()
 	level = maxf(0.0, level - FADE)
 	return _stage_news(before)
-
-
-const RISING := {
-	"armed": "The Host has begun asking after a deserter of the Grey Company. Its men up there go armed for trouble.",
-	"watched": "Riders at the ford asking after a deserter in a grey cloak. The Host is watching the ways out.",
-	"hunted": "Hounds in the Host's camp, and a party with them that goes out after one man: you.",
-	"captains": "The Duke has sent a captain after you by name.",
-}
 
 
 func _stage_news(before: int) -> Array[String]:

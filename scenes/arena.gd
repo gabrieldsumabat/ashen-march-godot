@@ -55,6 +55,15 @@ var _wave_began := 0.0
 var retreat := false    # --retreat: the bot never swings and backs away from whoever comes near (do their blows fall short?)
 var _tally_t := 0.0
 
+## Wave make-up, Vermintide style: a horde of levies with marauders mixed in, then elites.
+## Testing layout: one enemy per wave, a new type each time.
+const WAVES := [
+	{"levy": 1},
+	{"marauder": 1},
+	{"halberdier": 1},
+	{"knight": 1},
+]
+
 
 func _ready() -> void:
 	Fighter.trace = true
@@ -114,16 +123,6 @@ func _ready() -> void:
 
 func enemies() -> Array:
 	return get_tree().get_nodes_in_group("fighters").filter(func(f): return f != player and not f.dead)
-
-
-## Wave make-up, Vermintide style: a horde of levies with marauders mixed in, then elites.
-## Testing layout: one enemy per wave, a new type each time.
-const WAVES := [
-	{"levy": 1},
-	{"marauder": 1},
-	{"halberdier": 1},
-	{"knight": 1},
-]
 
 
 func _spawn_wave() -> void:

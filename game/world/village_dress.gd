@@ -12,6 +12,16 @@ var pieces: Node3D        # everything stood up, under one node
 var _leaves := {}         # Door -> the cells of the walk grid its leaf shuts, standing open
 var _ways: Array = []     # the line walked through every doorway (VillagePlan.ways_through)
 
+const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights stops a man, m (a body cannot step over a thing a hand high)
+const PROBE_BODY := 0.34                 # a man's half-width, m
+const PROBE_EXACT := 0.001               # the probes touch only what they reach: a shape's usual 4 cm of give would make a low step (an altar's, 0.1 m up) a wall
+const PROBE_BLOCK := 2.0                 # the ground is first looked over in squares this wide, m
+const PROBE_INDOORS := 2.5               # this near a building a shut cell is tried again a little to each side...
+const PROBE_SQUEEZE := 0.33              # ...as a man who brushes what he passes, m
+const PROBE_HOPELESS := 0.2              # where not even this much fits, no side of the cell is tried
+const DOOR_REACH := 0.9                  # a doorway is a way through from this far outside it to this far inside
+const DOOR_ROOM := 0.2                   # and this far either side of its middle
+
 
 ## solid: walls, trunks and props stop whoever walks into them. sunk: buildings are set down
 ## into the ground by SUNK (for a walker with no legs to climb a doorstep).
@@ -107,17 +117,6 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 						changed += 1
 						break
 	return changed
-
-
-const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights stops a man, m (a body cannot step over a thing a hand high)
-const PROBE_BODY := 0.34                 # a man's half-width, m
-const PROBE_EXACT := 0.001               # the probes touch only what they reach: a shape's usual 4 cm of give would make a low step (an altar's, 0.1 m up) a wall
-const PROBE_BLOCK := 2.0                 # the ground is first looked over in squares this wide, m
-const PROBE_INDOORS := 2.5               # this near a building a shut cell is tried again a little to each side...
-const PROBE_SQUEEZE := 0.33              # ...as a man who brushes what he passes, m
-const PROBE_HOPELESS := 0.2              # where not even this much fits, no side of the cell is tried
-const DOOR_REACH := 0.9                  # a doorway is a way through from this far outside it to this far inside
-const DOOR_ROOM := 0.2                   # and this far either side of its middle
 
 
 ## Where a man can stand in the village as it really stands (NavGrid): every cell is tried with a

@@ -13,6 +13,10 @@ const BODY_KG := 75.0          # you, before what you carry
 const ACCEL := 10.0            # m/s² getting going, carrying nothing
 const DECEL := 13.0            # m/s² stopping or turning, carrying nothing
 
+const NPC_RUN_SHARE := 0.95
+const FIGHT_BRISK := 1.05      # the nimblest man's footwork, as a share of your walk
+const FIGHT_KG := 60.0         # in a fight every kilo tells: this many would stop him (never below SLOWEST)
+
 
 ## Your pace as a share of your unburdened pace.
 static func pace(kg: float) -> float:
@@ -44,17 +48,11 @@ static func burdened(kg: float) -> bool:
 # you run down a man who flees; in mail you cannot, and a light one gets away from you. His kind's
 # pace makes him nimble in a fight (Raider footwork), never fleeter than you.
 
-const NPC_RUN_SHARE := 0.95
-
 
 ## A man's fastest, m/s. player_run: your run unburdened (Player.RUN); kind_pace: his kind's and his
 ## own pace; kg: what he wears and carries.
 static func top_speed(player_run: float, kind_pace: float, kg: float) -> float:
 	return player_run * NPC_RUN_SHARE * minf(kind_pace, 1.0) * pace(kg)
-
-
-const FIGHT_BRISK := 1.05      # the nimblest man's footwork, as a share of your walk
-const FIGHT_KG := 60.0         # in a fight every kilo tells: this many would stop him (never below SLOWEST)
 
 
 ## A man's footwork in a fight, m/s: about your walk, a little brisker for a nimble kind, and slower

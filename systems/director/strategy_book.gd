@@ -69,6 +69,11 @@ const BOOK := {
 	},
 }
 
+## In a harrying party, the men heavy enough to break a line.
+const HEAVY := ["marauder", "halberdier", "knight"]
+## Past this many in a fight the rest wait their turn (all but a rush).
+const MOST_IN_A_FIGHT := 4
+
 
 static func composition(units: Array) -> String:
 	var elites := 0
@@ -140,13 +145,6 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 			roles[i] = "wait"   # more than four (four a player, in co-op): the rest wait their turn
 		n += 1
 	return roles
-
-
-## In a harrying party, the men heavy enough to break a line.
-const HEAVY := ["marauder", "halberdier", "knight"]
-
-## Past this many in a fight the rest wait their turn (all but a rush).
-const MOST_IN_A_FIGHT := 4
 
 
 ## What the log says a party does when it commits to this tactic ("they ...").

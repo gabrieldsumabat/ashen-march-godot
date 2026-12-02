@@ -98,6 +98,10 @@ const MAPS := {
 
 const ORDER := ["dunmere", "abbey", "hold"]
 
+static var _built := {}
+static var _layouts := {}
+static var _villages := {}
+
 
 ## The maps you can raid (built in 3D), in ORDER.
 static func built() -> Array[String]:
@@ -138,11 +142,6 @@ static func opened_by_cart(stage: int) -> Array[String]:
 		if int(MAPS[id].get("opens_with_cart", 0)) == stage + 1:
 			out.append(id)
 	return out
-
-
-static var _built := {}
-static var _layouts := {}
-static var _villages := {}
 
 
 static func get_map(map_id: String) -> Dictionary:

@@ -6,6 +6,8 @@ extends RefCounted
 
 const LAIN := "fm/ease_fall_back"   # how a dead man by the road lies: as one felled from in front
 
+static var _model_mats := {}
+
 
 static func iron() -> StandardMaterial3D:
 	return WorldTex.surface("iron")
@@ -22,9 +24,6 @@ static func model(parent: Node3D, name: String, scale: float, tone: Color, xf: T
 		mi.transform = xf * Transform3D(Basis.from_scale(Vector3.ONE * scale), Vector3.ZERO)
 		mi.material_override = _model_material(key, mesh, tone)
 		parent.add_child(mi)
-
-
-static var _model_mats := {}
 
 
 static func _model_material(key: String, mesh: Mesh, tone: Color) -> Material:
