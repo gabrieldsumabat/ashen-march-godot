@@ -18,6 +18,7 @@ const STEP_BACK := 4.0         # m/s of his hop back out of reach
 const STEP_BACK_GIVES := 0.5   # seconds he gives ground after
 
 var man: Raider
+var no_block_until := 0.0     # after being baited by a feint
 var _read_swing := -1.0        # the last of your swings he has answered
 var _shoved_guard := false     # he has shoved the guard you hold now
 
@@ -33,7 +34,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 	if target.is_player_side() and target.feint_at > man.guard_since:
 		man.say("Baited")
 		man.raise_guard(false)
-		man.no_block_until = Fighter.now() + BAITED_FOR
+		no_block_until = Fighter.now() + BAITED_FOR
 		man.set_state(RaiderState.IDLE)
 		man.play(man.idle_anim, Blend.SETTLE)
 		return
@@ -60,7 +61,7 @@ func read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 	var react := float(man.rank_n.react) + (man.body.guard_delay() if man.body else 0.0)
 	if coming.has("held"):
 		# a heavy you hold back: he raises his guard once it has been held long enough for his rank
-		if CombatRank.reads_charge(man.combat_rank, float(coming.held)) and dist < float(coming.reach) + READS_WITHIN and Fighter.now() >= man.no_block_until and man.block_at < 0.0:
+		if CombatRank.reads_charge(man.combat_rank, float(coming.held)) and dist < float(coming.reach) + READS_WITHIN and Fighter.now() >= no_block_until and man.block_at < 0.0:
 			man.block_at = Fighter.now() + react
 		coming = {}
 	if not coming.is_empty() and float(coming.left) > react and dist < float(coming.reach) + READS_WITHIN and _read_swing != float(coming.id):
@@ -71,7 +72,7 @@ func read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 
 ## His guard up in time, timed for a parry if he is cunning, or a step back out of reach.
 func _answer(lead: float, react: float, fwd: Vector3) -> void:
-	if Fighter.now() >= man.no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
+	if Fighter.now() >= no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 		var parries := man.is_cunning() and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
 		man.block_at = Fighter.now() + (maxf(react, lead - man.dice.range_f(PARRY_EARLY.x, PARRY_EARLY.y)) if parries else react)
 	elif man.dice.chance(DefenceOdds.step_back_chance(man.skill, man.hurt())):
@@ -91,3 +92,12 @@ func _shove_a_held_guard(p: Fighter, dist: float, fwd: Vector3) -> bool:
 	if not p.guard_up:
 		_shoved_guard = false
 	return false
+
+
+## The guard he meant to raise comes up now.
+func raise_his_guard() -> void:
+	man.block_at = -1.0
+	man.raise_guard(true)
+	man.block_until = Fighter.now() + man.dice.range_f(BLOCK_FOR.x, BLOCK_FOR.y)
+	man.set_state(RaiderState.GUARD)
+	man.play(man.guard_anim(), Blend.GUARD, 1.0)

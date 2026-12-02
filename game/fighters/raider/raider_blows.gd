@@ -34,6 +34,7 @@ var man: Raider
 var heavy := false
 var feint := false
 var unblockable := false
+var hitstop_until := 0.0        # his blade held in the flesh until then (Raider.hitstop)
 var hold_left := 0.0           # the held beat at the top of a heavy
 var _landed := false
 var _swooshed := false
@@ -280,7 +281,7 @@ func finish() -> void:
 ## keeps the times SwingTell gives: so long gathered to the top, so long hung there, so long to fall.
 func _pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 	var raise_end := peak(mv)
-	if man.told_wide and Fighter.now() >= man.hitstop_until and u < s_end:
+	if man.told_wide and Fighter.now() >= hitstop_until and u < s_end:
 		return _told_pace(mv, u, raise_end, dt)
 	var sp := 1.0
 	if u < raise_end:
@@ -294,7 +295,7 @@ func _pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 		sp = SwingPace.strike_pace(p)
 	else:
 		sp = SwingPace.follow_pace((u - s_end) / SwingPace.FOLLOW_SPAN)
-	if Fighter.now() < man.hitstop_until:
+	if Fighter.now() < hitstop_until:
 		sp = 0.0
 	return sp
 

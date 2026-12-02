@@ -37,9 +37,7 @@ const BOSS_HARM := {"boss": Vector2(1.2, 1.25), "captain": Vector2(1.2, 1.25)}  
 
 # the fight
 const LINE_SPACING := 1.5      # metres between men in a line (Formation)
-const WINDED_BELOW := 0.22     # of his breath, he is winded
 const FOOTWORK_WITHIN := 4.5   # this near you he is at his footwork, at a fighting pace (Burden.fight_speed); further off he may run
-const LOOK_AT_HIS_MAN := 0.25  # seconds between looks at whether anything stands between him and his man
 const FACE_TURN := 9.0         # rad/s he turns to face his man
 const WINDUP_TURN := 2.5       # and while he winds up
 const RECOVER_BACKS := 0.25    # m/s he drifts back while he recovers
@@ -111,22 +109,15 @@ var state := RaiderState.IDLE
 var state_t := 0.0
 var next_attack := 1.5
 var circle_dir := 1.0
-var circle_flip := 0.0
-var step_intent := "drift"
-var step_pace := 1.0
 var block_at := -1.0
 var block_until := 0.0
-var no_block_until := 0.0      # after being baited by a feint
-var hitstop_until := 0.0
 var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
 var target_clear := true       # nothing stands between him and his man (looked at a few times a second)
-var _target_look := 0.0
 var _rising := false
 
 # the director's orders: in a raid it moves a party until one of them notices you (engaged =
 # false); in the arena everyone starts engaged
 var meds: Array[Item] = []     # what he carries to dress his wounds (FieldKit); left on his body
-var _treating := {}            # {"item", "left"}: a wound he is dressing, out of a fight
 var friendly := false          # his side lets you be (Standing): he watches you but does not set on you unless struck
 var engaged := true
 var order_pos := Vector3.ZERO
@@ -176,6 +167,7 @@ var roles := RaiderRoles.new(self)
 var outfit := RaiderOutfit.new(self)
 var puppetry := RaiderPuppet.new(self)
 var corpse := RaiderCorpse.new(self)
+var medic := RaiderMedic.new(self)
 
 
 # ------------------------------------------------------------------ whose turn to swing
@@ -227,7 +219,7 @@ func engage() -> void:
 	if engaged or dead:
 		return
 	engaged = true
-	_treating = {}   # whatever he was binding waits
+	medic.stop()   # whatever he was binding waits
 	if state == RaiderState.TREAT:
 		set_state(RaiderState.IDLE)
 	looking = false
@@ -534,7 +526,7 @@ func is_unaware() -> bool:
 
 ## Freeze for a beat when a blade bites, then carry on.
 func hitstop(t: float) -> void:
-	hitstop_until = now() + t
+	blows.hitstop_until = now() + t
 	ap.speed_scale = 0.0
 	get_tree().create_timer(t).timeout.connect(func(): if is_instance_valid(ap) and state != RaiderState.ATTACK: ap.speed_scale = 1.0)
 
@@ -550,7 +542,7 @@ func resists_stagger(power: float) -> bool:
 
 
 func on_hurt(heavy: bool, zone: String) -> void:
-	_treating = {}   # struck while binding a wound: he leaves it
+	medic.stop()   # struck while binding a wound: he leaves it
 	if friendly and last_attacker != null and last_attacker.is_player_side():
 		friendly = false   # struck: whatever his side thinks of you, he does not let that be
 	engage()
@@ -716,7 +708,7 @@ func _live(dt: float) -> void:
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
-	if FieldKit.may_dress(engaged) and state != RaiderState.FLEE and _dress_wounds(dt):
+	if FieldKit.may_dress(engaged) and state != RaiderState.FLEE and medic.dress_wounds(dt):
 		return
 	if not engaged and state != RaiderState.FLEE:
 		_follow_order(dt)
@@ -737,7 +729,7 @@ func _live(dt: float) -> void:
 	_face_target(fwd, dt)
 	if _in_a_state_of_his_own(dist, fwd, dt):
 		return
-	_fight(dist, fwd, dt)
+	roles.fight(dist, fwd, dt)
 
 
 ## Down, swinging, staggered, recovering, broken or behind his guard: each takes the frame.
@@ -775,111 +767,9 @@ func _run_for_it(fwd: Vector3, dt: float) -> void:
 		queue_free()
 
 
-## Face to face with his man: warning him off, answering his swing, raising a guard he meant to,
-## or moving by his part in the fight and, when it is his turn and the blow will land, striking.
-func _fight(dist: float, fwd: Vector3, dt: float) -> void:
-	var right := Vector3.UP.cross(fwd)
-	if standoff > 0 and target.is_player_side():
-		roles.stand_off(dist, fwd, right, dt)
-		return
-	if target.is_player_side() and defence.read_your_swing(target, dist, fwd):
-		return
-	if block_at > 0.0 and now() >= block_at:
-		_raise_his_guard()
-		return
-	if now() > circle_flip:
-		_pick_footwork()
-	var flanked := roles.on_flank()
-	var winded := stamina < max_stamina * WINDED_BELOW
-	var away := away_speed(fwd)
-	_look_at_his_man()
-	var opening := target.stagger_t > 0.0 or (bool(rank_n.punish) and target.in_a_swing() and target.swing_seen().is_empty())
-	var giving_ground := (backoff_t > 0.0 or winded) and not opening
-	var will_land := target_clear and Spacing.commits(dist, blows.next_reach(), away, blows.next_tell_time(), top_speed())
-	var my_turn := roles.may_strike(dist, flanked) and not giving_ground and (now() >= next_attack or opening)
-	var step := roles.move(dist, fwd, right, flanked, winded, dt) * SPEED
-	if my_turn and not will_land and target_clear and Raider._holders(target) < attacker_limit():
-		step = _into_reach(fwd)   # his turn, and his weapon will not reach from where he stands
-	if dist < FOOTWORK_WITHIN:
-		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, pace, load_kg), top_speed()))
-	walk(step, dt)
-	if my_turn and will_land and blows.affordable() and Raider.take_token(self):
-		blows.start()
-
-
-## The guard he meant to raise (RaiderDefence) comes up now.
-func _raise_his_guard() -> void:
-	block_at = -1.0
-	raise_guard(true)
-	block_until = now() + dice.range_f(RaiderDefence.BLOCK_FOR.x, RaiderDefence.BLOCK_FOR.y)
-	set_state(RaiderState.GUARD)
-	play(guard_anim(), Blend.GUARD, 1.0)
-
-
-## His turn to strike and his man out of his own weapon's reach (a short axe in a line spaced for
-## longer ones, a place in the fight kept just too far off): whatever his part, he steps in until
-## the blow he means will land (Spacing.commits).
-func _into_reach(fwd: Vector3) -> Vector3:
-	return fwd * SPEED * pace * (body.pace_mult() if body else 1.0)
-
-
-## His next short intention between blows (Footwork).
-func _pick_footwork() -> void:
-	var f := Footwork.pick(dice)
-	step_intent = f.intent
-	if f.turn:
-		circle_dir = -circle_dir
-	if float(f.pace) >= 0.0:
-		step_pace = float(f.pace)
-	circle_flip = now() + float(f.beat)
-
-
-## Out of the fight, he sees to himself (FieldKit): stands, binds a bleed or salves a hurt for as
-## long as it takes (ItemUse.seconds), watching all the while. True while he is at it. Set on
-## again, or struck, he leaves it half done (engage, on_hurt).
-func _dress_wounds(dt: float) -> bool:
-	if body == null:
-		return false
-	if _treating.is_empty():
-		var it := FieldKit.pick(meds, body)
-		if it == null:
-			return false
-		_treating = {"item": it, "left": ItemUse.seconds(it)}
-		raise_guard(false)
-		set_state(RaiderState.TREAT)
-		play(idle_anim, Blend.SLOW)
-		loco_anim = idle_anim
-		Fx.sound(self, "cloth", global_position + Vector3.UP, -4.0)
-		say("Binds his wounds")
-	if layout:
-		senses.sense(dt)
-		if engaged:
-			return false
-	walk(Vector3.ZERO, dt)
-	_treating.left = float(_treating.left) - dt
-	if float(_treating.left) <= 0.0:
-		var it: Item = _treating.item
-		if ItemUse.use(it, null, body).used_up:
-			meds.erase(it)
-		sync_health()
-		_treating = {}
-		set_state(RaiderState.IDLE)
-	return true
-
-
 ## How fast his man is going from him, m/s (coming at him: less than nothing).
 func away_speed(fwd: Vector3) -> float:
 	return target.velocity.dot(fwd)
-
-
-## Whether anything stands between him and his man (a table, a wall's end): looked at a few times
-## a second. With something in the way he goes round it, and does not swing across it.
-func _look_at_his_man() -> void:
-	if nav == null or now() < _target_look:
-		return
-	_target_look = now() + LOOK_AT_HIS_MAN + ways.route.stagger * 0.2
-	var his := target.map_pos()
-	target_clear = nav.clear(map_pos(), his) or not nav.open_at(his)
 
 
 ## Faces the target: slowly during a wind-up and while the weapon hangs at its top, not at all once

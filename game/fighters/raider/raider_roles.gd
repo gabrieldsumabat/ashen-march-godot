@@ -50,6 +50,7 @@ const STEP_IN := 0.8           # his footwork stepping in
 const STEP_OUT := 0.6          # and out
 const SIDESTEP := 0.4          # at the edge of his reach, a step to the side instead
 
+const WINDED_BELOW := 0.22     # of his breath, he is winded
 const WARY_KEEP := 7.8         # where a wary man stands off you
 const TIMID_KEEP := 11.5       # and a timid one
 const TIMID_RUN := 4.7         # press a timid man this close and he runs for it
@@ -59,6 +60,9 @@ const WARN_NEAR := 14.0
 const TAUNTS := 0.3            # a second, the chance he calls out a warning
 
 var man: Raider
+var step_intent := "drift"     # his next short intention between blows (Footwork)
+var step_pace := 1.0
+var circle_flip := 0.0         # when he picks again
 var _role_was := ""
 
 
@@ -201,8 +205,8 @@ func _keep_at(range_m: float, dist: float, fwd: Vector3, right: Vector3) -> Vect
 
 
 func _flip_now_and_then() -> void:
-	if Fighter.now() > man.circle_flip:
-		man.circle_flip = Fighter.now() + man.dice.range_f(KEEP_FLIP.x, KEEP_FLIP.y)
+	if Fighter.now() > circle_flip:
+		circle_flip = Fighter.now() + man.dice.range_f(KEEP_FLIP.x, KEEP_FLIP.y)
 		man.circle_dir = -man.circle_dir
 
 
@@ -245,8 +249,8 @@ func press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 		return -fwd * TOO_NEAR_BACK
 	if not waiting and man.away_speed(fwd) > Spacing.BACKING and dist > reach - Spacing.SPARE:
 		return fwd * RUN_IN
-	var pace := man.step_pace
-	match man.step_intent:
+	var pace := step_pace
+	match step_intent:
 		"drift":
 			return (right * man.circle_dir + fwd * (0.25 if dist > near else 0.0)) * pace
 		"in":
@@ -280,3 +284,54 @@ func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 	var keep := WARY_KEEP if man.standoff == 1 else TIMID_KEEP
 	var s := -0.75 if dist < keep - 1.0 else (0.5 if dist > keep + 2.5 else 0.0)
 	man.walk((right * man.circle_dir * 0.2 + fwd * s) * Raider.SPEED * man.pace, dt)
+
+
+## Face to face with his man: warning him off, answering his swing, raising a guard he meant to,
+## or moving by his part in the fight and, when it is his turn and the blow will land, striking.
+func fight(dist: float, fwd: Vector3, dt: float) -> void:
+	var target := man.target
+	var right := Vector3.UP.cross(fwd)
+	if man.standoff > 0 and target.is_player_side():
+		stand_off(dist, fwd, right, dt)
+		return
+	if target.is_player_side() and man.defence.read_your_swing(target, dist, fwd):
+		return
+	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
+		man.defence.raise_his_guard()
+		return
+	if Fighter.now() > circle_flip:
+		_pick_footwork()
+	var flanked := on_flank()
+	var winded := man.stamina < man.max_stamina * WINDED_BELOW
+	var away := man.away_speed(fwd)
+	man.senses.look_at_his_man()
+	var opening := target.stagger_t > 0.0 or (bool(man.rank_n.punish) and target.in_a_swing() and target.swing_seen().is_empty())
+	var giving_ground := (man.backoff_t > 0.0 or winded) and not opening
+	var will_land := man.target_clear and Spacing.commits(dist, man.blows.next_reach(), away, man.blows.next_tell_time(), man.top_speed())
+	var my_turn := may_strike(dist, flanked) and not giving_ground and (Fighter.now() >= man.next_attack or opening)
+	var step := move(dist, fwd, right, flanked, winded, dt) * Raider.SPEED
+	if my_turn and not will_land and man.target_clear and Raider._holders(target) < man.attacker_limit():
+		step = _into_reach(fwd)   # his turn, and his weapon will not reach from where he stands
+	if dist < Raider.FOOTWORK_WITHIN:
+		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, man.pace, man.load_kg), man.top_speed()))
+	man.walk(step, dt)
+	if my_turn and will_land and man.blows.affordable() and Raider.take_token(man):
+		man.blows.start()
+
+
+## His turn to strike and his man out of his own weapon's reach (a short axe in a line spaced for
+## longer ones, a place in the fight kept just too far off): whatever his part, he steps in until
+## the blow he means will land (Spacing.commits).
+func _into_reach(fwd: Vector3) -> Vector3:
+	return fwd * Raider.SPEED * man.pace * (man.body.pace_mult() if man.body else 1.0)
+
+
+## His next short intention between blows (Footwork).
+func _pick_footwork() -> void:
+	var f := Footwork.pick(man.dice)
+	step_intent = f.intent
+	if f.turn:
+		man.circle_dir = -man.circle_dir
+	if float(f.pace) >= 0.0:
+		step_pace = float(f.pace)
+	circle_flip = Fighter.now() + float(f.beat)
