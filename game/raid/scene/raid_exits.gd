@@ -66,6 +66,5 @@ func update_extraction(dt: float) -> void:
 		scene.extract_t = 0.0
 	scene.extract_t += dt
 	if scene.extract_t >= EXTRACT_TIME:
-		Game.party.mark_out(Game.party.host().id, "extracted")
 		scene.hud.notice("You slip out by %s." % here.exit_name, "good")
 		scene.finish("extracted")
