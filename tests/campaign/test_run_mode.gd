@@ -10,9 +10,9 @@ func _fell(map_id := "dunmere", by := FactionDb.BANDITS) -> RaidResult:
 
 
 func when_a_campaign_begins_then_it_is_softcore_unless_hardcore_is_chosen() -> void:
-	expect_eq(Campaign.new_game(3).mode, RunMode.SOFTCORE)
-	expect_eq(Campaign.new_game(3, RunMode.HARDCORE).mode, RunMode.HARDCORE)
-	expect_eq(Campaign.new_game(3, "nightmare").mode, RunMode.SOFTCORE)
+	expect_eq(Campaign.new_game(3).mode, RunMode.SOFTCORE, "the mode of a new game by default")
+	expect_eq(Campaign.new_game(3, RunMode.HARDCORE).mode, RunMode.HARDCORE, "the mode of a hardcore new game")
+	expect_eq(Campaign.new_game(3, "nightmare").mode, RunMode.SOFTCORE, "the mode when an unknown one is asked for")
 
 
 func when_a_softcore_campaign_falls_then_the_kit_is_lost_and_it_goes_on() -> void:
@@ -27,9 +27,9 @@ func when_a_hardcore_campaign_falls_then_it_is_over() -> void:
 	c.day = 9
 	var lines := c.apply_raid_result(_fell("dunmere", FactionDb.HOST))
 	expect(c.is_over())
-	expect_eq(c.fallen.day, 9)
-	expect_eq(c.fallen.map, "dunmere")
-	expect_eq(c.fallen.by, FactionDb.HOST)
+	expect_eq(c.fallen.day, 9, "the day a hardcore run ended on")
+	expect_eq(c.fallen.map, "dunmere", "the map a hardcore run ended on")
+	expect_eq(c.fallen.by, FactionDb.HOST, "who ended a hardcore run")
 	expect(lines.any(func(l: String) -> bool: return l.contains("march ends")))
 
 
@@ -54,7 +54,7 @@ func when_a_hardcore_game_was_closed_in_the_ruins_then_it_counts_as_a_fall() -> 
 	var back := Campaign.from_dict(c.to_dict())
 	expect(back.left_in_the_ruins())
 	expect(back.is_over())
-	expect_eq(back.fallen.how, RaidOutcome.QUIT)
+	expect_eq(back.fallen.how, RaidOutcome.QUIT, "how a run ended by giving up reads in the save")
 	expect_false(back.in_raid)
 
 
@@ -82,9 +82,9 @@ func when_a_fallen_run_is_saved_and_loaded_then_it_stays_fallen() -> void:
 	var c := Campaign.new_game(3, RunMode.HARDCORE)
 	c.apply_raid_result(_fell())
 	var back := Campaign.from_dict(c.to_dict())
-	expect_eq(back.mode, RunMode.HARDCORE)
+	expect_eq(back.mode, RunMode.HARDCORE, "the mode after saving and loading a hardcore run")
 	expect(back.is_over())
-	expect_eq(back.fallen.map, "dunmere")
+	expect_eq(back.fallen.map, "dunmere", "the map a hardcore run ended on, after saving and loading")
 
 
 func when_a_save_from_before_the_modes_is_loaded_then_it_is_softcore() -> void:
