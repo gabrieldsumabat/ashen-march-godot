@@ -80,9 +80,10 @@ func interact_container(id: String) -> void:
 func search_first(c: RaidContainer) -> void:
 	var player := scene.player
 	player.gain("scavenging", SCAVENGING_GAIN)
-	if c.kind == "body" or not LootTables.TABLES.has(c.kind) or randf() >= float(player.mods.get("find", 0.0)):
+	var dice := Dice.new(scene.raid.seed_value).fork("eye " + c.id)
+	if c.kind == "body" or not LootTables.TABLES.has(c.kind) or not dice.chance(float(player.mods.get("find", 0.0))):
 		return
-	var more := LootRoller.roll(c.kind, scene.raid.tier, Dice.new(randi()))
+	var more := LootRoller.roll(c.kind, scene.raid.tier, dice)
 	if not more.is_empty():
 		LootRoller.fill(c.grid, [more[0]] as Array[Item])
 		scene.hud.notice("Your eye finds something more in it.", "good")
