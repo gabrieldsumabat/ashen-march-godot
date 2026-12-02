@@ -59,7 +59,8 @@ static func lend(body: Body, from: Array[Item]) -> Item:
 	return it
 
 
-## Whether a party must make for the way out: its knight or its boss (body) is hurt, and nothing any
-## of them carries (party_meds) would help him.
-static func must_leave(body: Body, party_meds: Array[Item]) -> bool:
-	return injured(body) and pick(party_meds, body) == null
+## Whether a party must make for the way out: none of it is in a fight (party_engaged: the party, or
+## any man of it, still set on someone), its knight or its boss (body) is hurt, and nothing any of
+## them carries (party_meds) would help him.
+static func must_leave(body: Body, party_meds: Array[Item], party_engaged := false) -> bool:
+	return not party_engaged and injured(body) and pick(party_meds, body) == null

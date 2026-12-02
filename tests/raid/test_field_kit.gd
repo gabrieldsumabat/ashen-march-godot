@@ -99,3 +99,11 @@ func when_a_knight_is_barely_scratched_then_they_stay() -> void:
 	var b := Body.for_rank("knight")
 	b.hurt("chest", 5.0)
 	expect_false(FieldKit.must_leave(b, [] as Array[Item]))
+
+
+func when_the_party_is_still_fighting_then_it_does_not_pull_out_however_hurt_its_knight() -> void:
+	var b := Body.for_rank("knight")
+	b.hurt("chest", 200.0)
+	b.hurt("belly", 150.0)
+	expect_false(FieldKit.must_leave(b, [] as Array[Item], true), "in a fight: they stay in it")
+	expect(FieldKit.must_leave(b, [] as Array[Item], false), "out of it: they go")

@@ -160,7 +160,7 @@ func _physics_process(dt: float) -> void:
 
 ## Out of the fight, a party sees to its own (FieldKit): a man with nothing for his wound is handed
 ## it by one who has; and if its knight or its boss is hurt and none of them has anything left that
-## would help him, it makes for the way out.
+## would help him, it makes for the way out, once not one of them is still in a fight.
 func _tend_party(b: Warband, list: Array) -> void:
 	var men := members(b)
 	for r in men:
@@ -173,15 +173,17 @@ func _tend_party(b: Warband, list: Array) -> void:
 				break
 	if b.objective_kind() == "leave":
 		return
+	var engaged := b.engaged
 	var all_meds: Array[Item] = []
 	for r in men:
 		all_meds.append_array(r.meds)
+		engaged = engaged or r.engaged
 	for i in list.size():
 		var r: Raider = list[i]
 		if r == null or not is_instance_valid(r) or r.dead or r.body == null:
 			continue
 		var head := r.kind == "knight" or (i == 0 and b.leader_rank in ["boss", "captain"])
-		if head and FieldKit.must_leave(r.body, all_meds):
+		if head and FieldKit.must_leave(r.body, all_meds, engaged):
 			b.set_objective("leave")
 			director.say("%s are pulling out: %s is hurt, and they have nothing left to bind him with." % [b.called(), r.display_name], "info", b.faction)
 			return
