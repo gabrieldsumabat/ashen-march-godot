@@ -172,13 +172,14 @@ grounds; a fight that drifts away from the church ends there (`FactionDb.will_qu
 `host_budget`). It opens with three patrols walking the roads and two guarding parties holding the
 places that matter (the smithy, the tithe barn, the mill, the green; never the church or the Reeve's
 Hall, and nothing in sight of the bandit lord). A party of it down to fewer than half its men falls
-back off the map (nothing else breaks it), and that, or being wiped out, adds its cost and one more
-to what it may field. Once what it has standing (each party's cost by the share of its men still up)
-falls below half of that, a fresh wave comes in 20 to 40 s later, and never sooner than 120 s after
-the last, by one way in out of your sight: at most two parties toward filling it back up, no party in
-it costing more than a third of it; the dearer a party, the likelier. The same moment, the gangs send
-two parties in by other ways (the user, 2026-12-03: fewer and smaller waves). So its first waves are
-levies and footmen, and the more it loses the stronger its parties.
+back off the map (nothing else breaks it): what it cost is free, but it adds nothing to what it may
+field. A party wiped out adds its cost and one more. Once what it has standing (each party's cost by
+the share of its men still up) falls below half of that, a fresh wave comes in 20 to 40 s later, and
+never sooner than 120 s after the last, out of your sight: at most two parties toward filling it back
+up, each by a way in of its own, so they never swarm in from one side; no party in it costs more than
+a third of it; the dearer a party, the likelier. The same moment, the gangs send two parties in by
+other ways still, one a way (the user, 2026-12-03). So its first waves are levies and footmen, and
+the more it loses the stronger its parties.
 
 **Holding ground** (the user, 2026-12-03): the Host loots nothing. A party of it that wins a fight
 goes straight back to its errand. A man whose party holds ground (the lord's men their hall, the
@@ -188,8 +189,13 @@ and stays (`RaidDirector.ground_kept`, `Raider.keeps_to`).
 
 **Each party's errand:** a patrol walks a road up and back (`RoadPatrolObjective`); a guarding party
 holds a place; while one of its parties is unavenged, the wave's first party (a hunting party if it
-can afford one) goes to where whoever beat it, you or a gang, was last known, searches slowly round
-about, and leaves (`AvengeObjective`); any other holds a place nobody of it holds, or walks a road.
+can afford one) goes to where whoever beat it, you or a gang, was last known, searches 2 minutes round
+about, and then walks the road nearest it as a patrol (`AvengeObjective`); any other holds a place
+nobody of it holds, or walks a road.
+
+**The church's quarrel** is fought only while the bandits are on its grounds (12 m past its zone): a
+bandit party leaving past the church's edge is let go, and a party already leaving that wins a fight
+keeps going rather than stopping to strip the dead.
 
 **In a fight** each party keeps close about its best man, in no line (`StrategyBook.CLOSE`,
 `PartyFight.anchor_of`). Set upon by you or a party, it blows its horn in a moment, and the nearest

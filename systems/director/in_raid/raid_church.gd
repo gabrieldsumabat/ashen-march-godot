@@ -117,9 +117,10 @@ func empty(b: Warband) -> void:
 ## Whether two hostile parties that meet come to blows: a party going against the church fights only
 ## the church's holders on its way (it is not to be drawn off by everyone it passes). Only sides that
 ## quarrel there come to blows at all (FactionDb.will_quarrel: the bandits and a church side only at the
-## church, the Host never with a church side).
+## church, that is while the bandits are on its grounds, the Host never with a church side).
 func may_fall_out(a: Warband, b: Warband) -> bool:
-	if not FactionDb.will_quarrel(a.faction, b.faction, at_church(a.pos) or at_church(b.pos)):
+	var outsider := b if a.faction in FactionDb.CHURCH_SIDES else a
+	if not FactionDb.will_quarrel(a.faction, b.faction, at_church(outsider.pos)):
 		return false
 	for pair: Array in [[a, b], [b, a]]:
 		var x: Warband = pair[0]

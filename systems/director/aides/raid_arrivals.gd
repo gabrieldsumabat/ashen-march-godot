@@ -50,12 +50,20 @@ func step() -> void:
 
 ## A way in clear of every player: one of the map's starts or exits.
 func quiet_way_in() -> Dictionary:
+	var ways := quiet_ways_in()
+	return ways[0] if not ways.is_empty() else {}
+
+
+## Every way in clear of every player, each once, in no order ({"pos", "name"}).
+func quiet_ways_in() -> Array:
 	var ways := []
+	var seen := {}
 	for list_name in ["starts", "exits"]:
 		for e in d.raid.map.get(list_name, []):
-			if not d.near_player(e.pos, CLEAR):
+			if not seen.has(e.id) and not d.near_player(e.pos, CLEAR):
+				seen[e.id] = true
 				ways.append({"pos": e.pos, "name": e.name})
-	return d.dice.pick(ways) if not ways.is_empty() else {}
+	return d.dice.shuffled(ways)
 
 
 func _arrive(b: Warband, announcement: String) -> void:

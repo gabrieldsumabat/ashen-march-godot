@@ -4,7 +4,7 @@ extends RefCounted
 ## template says (FactionDb "cost"); "most" is the most he may have out at once, 12 on the village at
 ## first. Every party of his that is beaten adds its cost and one more to it, so the more he loses, the
 ## more he sends and the stronger. Once what he has standing falls below half of it, he sends a fresh
-## wave up to it, no party in it costing more than a third of it, all of them by one way in.
+## wave up to it, no party in it costing more than a third of it, each by a way in of its own.
 
 const START := 12.0
 const SEND_BELOW := 0.5        # of the most: below this standing, a fresh wave

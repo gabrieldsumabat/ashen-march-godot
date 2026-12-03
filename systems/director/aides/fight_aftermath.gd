@@ -12,8 +12,8 @@ const FIELD_PADDING := 10.0           # metres added to half the spread when the
 ## post it holds. at: where the dead lie; since: when the fight began; spread: how far apart the two
 ## sides fought (the field it strips).
 func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
-	if winner == null or winner.is_gone() or winner.breaking:
-		return
+	if winner == null or winner.is_gone() or winner.breaking or winner.objective_kind() == LeaveObjective.KIND:
+		return   # one on its way out keeps going
 	if winner.faction == FactionDb.HOST:
 		winner.has_dest = false   # the Duke's men loot nothing: they hold their ground and go on with their errand (RaidHost)
 		return

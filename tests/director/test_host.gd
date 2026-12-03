@@ -105,7 +105,7 @@ func when_the_host_holds_places_then_each_is_its_own_and_never_the_church_or_the
 				expect(d.bandits.clear_of_lord(p), "kept clear of the Reeve's Hall")
 
 
-func when_the_host_loses_parties_then_a_wave_comes_in_by_one_way_and_the_gangs_send_theirs() -> void:
+func when_the_host_loses_parties_then_a_wave_comes_in_each_party_by_its_own_way_and_the_gangs_send_theirs() -> void:
 	var d := _director(7)
 	var before := _hosts(d)
 	var bandits := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS).size()
@@ -124,7 +124,8 @@ func when_the_host_loses_parties_then_a_wave_comes_in_by_one_way_and_the_gangs_s
 	var cost := 0.0
 	for b in fresh:
 		expect(b.cost <= d.host.budget.dearest() + 0.001, "%s costs no more than a third" % b.template)
-		expect(b.pos.distance_to(fresh[0].pos) < 20.0, "all by one way in")
+		for o in fresh:
+			expect(o == b or o.pos.distance_to(b.pos) > 20.0, "each by a way in of its own")
 		cost += b.cost
 	expect(d.host.standing() <= d.host.budget.most + 0.001, "never more than it may field")
 	expect_eq(fresh[0].objective_kind(), AvengeObjective.KIND, "the first goes after whoever beat it")
@@ -146,14 +147,15 @@ func when_a_host_party_sounds_its_horn_then_only_the_nearest_patrol_comes() -> v
 	expect_eq(guard.objective_kind(), GuardObjective.KIND, "a guard stays at its place")
 
 
-func when_an_avenging_party_has_searched_then_it_leaves() -> void:
+func when_an_avenging_party_has_searched_then_it_walks_a_road() -> void:
 	var d := _director(4)
 	var b: Warband = _hosts(d)[0]
 	b.adopt("avenge")
 	b.hunt_point = b.pos
 	for i in int(AvengeObjective.SEARCH_TIME) + 2:
 		b.objective.step(b, d)
-	expect_eq(b.objective_kind(), LeaveObjective.KIND)
+	expect_eq(b.objective_kind(), RoadPatrolObjective.KIND)
+	expect(b.road.size() >= 2, "a road to walk")
 
 
 func when_the_dukes_men_meet_the_order_or_the_sultans_then_they_let_each_other_be() -> void:
@@ -202,7 +204,7 @@ func when_a_wave_has_come_then_the_next_waits_its_gap() -> void:
 	expect(d.host.wave_at >= d.host.last_wave + RaidHost.WAVE_GAP - 0.001, "not before %.0f s: %.0f" % [RaidHost.WAVE_GAP, d.host.wave_at])
 
 
-func when_a_dukes_party_falls_below_half_then_it_falls_back_and_frees_its_cost() -> void:
+func when_a_dukes_party_falls_below_half_then_it_falls_back_and_frees_its_cost_but_adds_nothing() -> void:
 	var d := _director(8)
 	var b: Warband = _hosts(d).filter(func(x: Warband) -> bool: return x.units.size() >= 3)[0]
 	var most := d.host.budget.most
@@ -215,7 +217,11 @@ func when_a_dukes_party_falls_below_half_then_it_falls_back_and_frees_its_cost()
 		d.report_death(b.id, 1, true, b.pos)
 	_run(d, 1)
 	expect(b.breaking, "below half: it falls back")
-	expect_near(d.host.budget.most, most + b.cost + HostBudget.BEATEN_ADDS, 0.001, "its cost is free, and one more")
+	expect_near(d.host.budget.most, most, 0.001, "it adds nothing to what it may field")
+	for i in b.units.size():
+		d.report_death(b.id, i, true, b.pos)
+	_run(d, 1)
+	expect_near(d.host.budget.most, most, 0.001, "nor when it is cut down as it goes")
 
 
 func when_a_dukes_party_loses_its_best_man_then_it_holds_while_half_stand() -> void:
@@ -278,3 +284,36 @@ func when_the_churchs_holders_strip_the_dead_then_they_still_keep_to_its_ground(
 	d.after_fight(order, order.post + Vector2(10, 0), 0.0)
 	expect_eq(order.objective_kind(), StripObjective.KIND)
 	expect_eq(d.ground_kept(order), d.church.ground())
+
+
+func when_bandits_pass_the_churchs_edge_then_its_holders_let_them_go() -> void:
+	var d := _director(5)
+	var order := d.make_band(FactionDb.THE_ORDER)
+	d.add(order)
+	var gang := d.make_band(FactionDb.BANDITS)
+	d.add(gang)
+	var ground := d.church.ground()
+	gang.pos = ground.pos + Vector2(0, float(ground.radius) + 3.0)
+	order.pos = ground.pos + Vector2(0, float(ground.radius) - 2.0)
+	expect_false(d.church.may_fall_out(order, gang), "the holders stand at its edge, the bandits are off its grounds")
+	expect_false(d.church.may_fall_out(gang, order), "either way round")
+	gang.pos = ground.pos + Vector2(0, float(ground.radius) - 5.0)
+	expect(d.church.may_fall_out(order, gang), "on its grounds: they fight")
+
+
+func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:
+	var d := _director(5)
+	var gang := d.make_band(FactionDb.BANDITS)
+	d.add(gang)
+	gang.set_objective(LeaveObjective.KIND)
+	d.after_fight(gang, gang.pos, 0.0)
+	expect_eq(gang.objective_kind(), LeaveObjective.KIND)
+
+
+func when_an_avenging_party_comes_near_the_place_then_it_starts_its_search_there() -> void:
+	var d := _director(4)
+	var b: Warband = _hosts(d)[0]
+	b.adopt("avenge")
+	b.hunt_point = b.pos + Vector2(AvengeObjective.SEARCH_FROM - 1.0, 0.0)
+	b.objective.step(b, d)
+	expect(b.search_left > 0.0, "near enough: it searches, not stands trying to reach the very spot")

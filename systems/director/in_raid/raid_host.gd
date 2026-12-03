@@ -5,10 +5,10 @@ extends RaidPart
 ## church, which it leaves to the Order and the Sultan's men, nor the Reeve's Hall, kept clear of the
 ## bandit lord), the rest walking the roads. What it may field is its budget (HostBudget): each party
 ## costs what its template says, and every party it loses lets it field more. Once what it has standing
-## falls below half of that, it sends a fresh wave by one way in out of your sight, its parties stronger
-## the more it has lost, and the bandit gangs send theirs in by the other ways (RaidGangs). Each party of
-## a wave has its errand: to hold a place, to walk a road, or to go after whoever beat one of its
-## parties, search where they were last known to be, and then leave.
+## falls below half of that, it sends a fresh wave out of your sight, each party by a way in of its
+## own, its parties stronger the more it has lost, and the bandit gangs send theirs in by the other
+## ways (RaidGangs). Each party of a wave has its errand: to hold a place, to walk a road, or to go
+## after whoever beat one of its parties, search where they were last known to be, and then walk a road.
 ##   - a party set upon blows its horn, and the nearest party walking a road comes to it
 ##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way out
 ##     it held that you left by as a break-through
@@ -23,7 +23,6 @@ const OPENING := ["patrol", "patrol", "patrol", "guarding", "guarding"]   # the 
 const HUNTING := "hunting"        # the template it sends after whoever beat one of its parties
 const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map may name its own: "host_holds")
 const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in
-const ARRIVE_APART := 3.5         # metres between the parties of a wave as they come in
 const WAVE_GAP := 120.0          # seconds at least from one wave to the next
 const WAVE_PARTIES := 2           # the most parties of the Host in one wave
 const WAVE_GANGS := 2             # and of the gangs, by other ways in, alongside it
@@ -54,7 +53,7 @@ func open() -> void:
 		if id == "guarding":
 			_hold_a_place(b)
 		else:
-			_walk_a_road(b)
+			walk_a_road(b)
 		b.pos = b.post if b.objective_kind() == GuardObjective.KIND else (b.road[b.road_at] if not b.road.is_empty() else d.dice.pick(d.patrol_points_for(b)))
 		d.add(b)
 
@@ -74,8 +73,8 @@ func step() -> void:
 		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), last_wave + WAVE_GAP)
 
 
-## A party of it with fewer than half its men still up falls back off the map: it is beaten, and what
-## it cost is free for a fresh one (the user, 2026-12-03). Nothing else breaks it.
+## A party of it with fewer than half its men still up falls back off the map: what it cost is free
+## for a fresh one, though it adds nothing to what it may field (the user, 2026-12-03). Nothing else breaks it.
 func _send_back_the_weak() -> void:
 	for b in _parties():
 		if not b.breaking and b.alive_count() * 2 < b.units.size():
@@ -99,6 +98,9 @@ func on_death(b: Warband, _index: int, by_player: bool, at: Vector2) -> void:
 		return
 	var killer := d.last_killer
 	var where := at if by_player or killer == null else killer.pos
+	var ground := MapDb.layout(d.raid.map_id)
+	if ground:
+		where = ground.nearest_walkable(where)   # never a place inside a wall
 	if d.bandits.clear_of_lord(where):
 		_to_avenge.append({"at": where})
 
@@ -162,39 +164,43 @@ func _parties() -> Array[Warband]:
 	return out
 
 
-## Every party of it that has been wiped out or broken lets it field more (HostBudget.beaten), once.
+## Every party of it wiped out lets it field more (HostBudget.beaten), once. One that falls back frees
+## its cost (it no longer stands) but adds nothing, even if it is cut down as it goes (the user, 2026-12-03).
 func _count_the_beaten() -> void:
 	for b in d.bands:
 		if b.faction != FactionDb.HOST or b.cost <= 0.0 or _beaten.has(b.id):
 			continue
 		if b.alive_count() == 0 or b.breaking:
 			_beaten[b.id] = true
-			budget.beaten(b.cost)
+			if not b.breaking:
+				budget.beaten(b.cost)
 
 
-## A fresh wave by one way in out of your sight: up to what it may field (HostBudget.wave), a hunting
-## party first if one of its parties is to be avenged; and the gangs send theirs in by the other ways.
+## A fresh wave out of your sight, each party by a way in of its own (the user, 2026-12-03: they do
+## not swarm in from one side): up to what it may field (HostBudget.wave), a hunting
+## party first if one of its parties is to be avenged; and the gangs send theirs in by other ways still.
 func _send_a_wave() -> void:
-	var way := d.quiet_way_in()
-	if way.is_empty():
+	var ways := d.arrivals.quiet_ways_in()
+	if ways.is_empty():
 		return
 	var before := standing()
 	var first := HUNTING if not _to_avenge.is_empty() else ""
-	var picks := budget.wave(_templates(), standing(), d.dice, first, WAVE_PARTIES)
-	var sent := 0
+	var picks := budget.wave(_templates(), standing(), d.dice, first, mini(WAVE_PARTIES, ways.size()))
+	var came: Array[String] = []
+	var kept_from: Array[Vector2] = []
 	for t: Dictionary in picks:
 		var b := _party(str(t.id))
 		if b == null:
 			continue
+		var way: Dictionary = ways.pop_front()
 		_give_an_errand(b)
-		b.pos = d.clamp_to_map(way.pos + Vector2(ARRIVE_APART * sent, 0.0).rotated(d.dice.range_f(0.0, TAU)))
+		b.pos = way.pos
 		d.add(b)
 		d.new_bands.append(b)
-		sent += 1
-	d.record.note(d.raid.elapsed, "wave", "The Duke sends a wave by %s: %s (budget %.0f, %.1f standing before it)" % [way.name, ", ".join(PackedStringArray(picks.map(func(t: Dictionary) -> String: return str(t.id)))), budget.most, before], -1, way.pos)
-	if sent > 0:
-		d.say("Horns near %s: the Duke sends %s into the village." % [Wording.mid(way.name), "a party" if sent == 1 else "%d parties" % sent], "threat", FactionDb.HOST)
-	var kept_from: Array[Vector2] = [way.pos]
+		came.append("%s by %s" % [t.id, way.name])
+		kept_from.append(way.pos)
+		d.say("Horns near %s: the Duke sends a party into the village." % Wording.mid(way.name), "threat", FactionDb.HOST)
+	d.record.note(d.raid.elapsed, "wave", "The Duke sends a wave: %s (budget %.0f, %.1f standing before it)" % [", ".join(PackedStringArray(came)), budget.most, before], -1, kept_from[0] if not kept_from.is_empty() else Vector2.INF)
 	for b in d.live_bands():
 		kept_from.append(b.pos)
 	d.bandits.send_in_by_the_ways("", kept_from, true, WAVE_GANGS)
@@ -212,7 +218,7 @@ func _give_an_errand(b: Warband) -> void:
 		return
 	if b.template != "patrol" and _hold_a_place(b):
 		return
-	_walk_a_road(b)
+	walk_a_road(b)
 
 
 ## A party of a template, at its cost, its "extra" men each as likely as not along.
@@ -251,8 +257,9 @@ func _hold_a_place(b: Warband) -> bool:
 
 
 ## It walks a road of the village, the one fewest of it walk, kept to the stretch out of the bandit
-## lord's sight; on a map without roads it patrols the usual way.
-func _walk_a_road(b: Warband) -> void:
+## lord's sight; on a map without roads it patrols the usual way. from_here: it takes the road up at
+## the point of it nearest where it stands (an avenging party done searching), not at one at random.
+func walk_a_road(b: Warband, from_here := false) -> void:
 	b.adopt("walk_road")
 	var roads: Array = d.raid.map.get("anchors", {}).get("roads", [])
 	var best: Array[Vector2] = []
@@ -273,6 +280,10 @@ func _walk_a_road(b: Warband) -> void:
 		return
 	b.road = best
 	b.road_at = d.dice.range_i(0, best.size() - 1)
+	if from_here:
+		for i in best.size():
+			if best[i].distance_to(b.pos) < best[b.road_at].distance_to(b.pos):
+				b.road_at = i
 	b.road_step = 1 if d.dice.chance(0.5) else -1
 
 
