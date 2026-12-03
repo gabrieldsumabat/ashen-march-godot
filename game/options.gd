@@ -8,7 +8,7 @@ extends Node
 signal changed
 
 const PATH := "user://settings.json"
-const MOST_FPS := 120           # the game never draws faster than this (the user, 2026-12-03: it held the GPU at its limit)
+const MOST_FPS := 144           # the game never draws faster than this (the user, 2026-12-03: it held the GPU at its limit)
 
 var settings := GameSettings.defaults()   # the file's, once loaded (_ready)
 var saving := true     # the test runner turns this off: tests never write the player's settings

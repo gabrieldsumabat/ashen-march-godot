@@ -217,7 +217,7 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 | Halqa (Sultan) | light armour, turban helm, shield, sabre or falchion (blades only: the blunt blows are the royal's) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
 | Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | goes straight at the strongest of the foe and duels him (`PartyFight`) |
 
-The Order fields a knight, two men-at-arms and a halberdier; the Sultan two royal mamluks and two
+The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four
 halqa (the user: five were too many, 2026-12-02; three too few once the enemy kept his breath, then three again for even numbers once he kept less of it, 2026-12-03). Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
 goods and leaves. In a fight between parties every man now reads his foe's wind-up as he reads yours,
 and guards, parries or springs back from it.
@@ -254,6 +254,8 @@ With two royal mamluks and two halqa (the user, 2026-12-03), each royal duelling
 duels (both had gone for the knight, the second waiting his turn): the Order won 25, the Sultan's
 men 7, fights about 110 s; the royals swing 14 to 16 times a minute (were 10 to 12 while both were on
 the knight).
+Back to a royal mamluk and four halqa, the halqa a rank higher (4; the user, 2026-12-03): the Order
+won 20, the Sultan's men 12, fights about 110 s.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
