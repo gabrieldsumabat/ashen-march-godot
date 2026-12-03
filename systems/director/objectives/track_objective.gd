@@ -23,4 +23,4 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		return
 	band.hunt_point = Vector2.ZERO
 	if not band.has_dest or band.arrived():
-		band.send(dir.clamp_to_map(dir.dice.pick(dir.patrol_points())), Warband.WALK)
+		band.send(dir.clamp_to_map(dir.dice.pick(dir.patrol_points_for(band))), Warband.WALK)

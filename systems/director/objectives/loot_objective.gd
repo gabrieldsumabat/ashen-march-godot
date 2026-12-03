@@ -1,14 +1,17 @@
 class_name LootObjective
 extends Objective
-## Goes from container to container taking only what its band came for (food, iron, silver or
-## physic), then leaves the map with it. So what is missing from a place tells you who has been
-## through it, and a looting band can beat you to the good loot.
+## Goes from container to container taking only what its band came for (its agenda: FactionDb.WANTS),
+## and once its sacks are more than half full (Warband.fill) it makes for a way out with it (the user,
+## 2026-12-02). So what is missing from a place tells you who has been through it, and a looting band
+## can beat you to the good loot.
 
 const KIND := "loot"
 const WORK_TIME := 8.0
 const TAKE_PER_VISIT := 3
-const MAX_HAUL := 3
+const EXTRACT_AT := 0.5        # this full, it goes
 const TELL_RANGE := 40.0
+const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
+const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
 
 
 func _init() -> void:
@@ -16,8 +19,10 @@ func _init() -> void:
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
-	if band.haul >= MAX_HAUL:
+	if band.fill() > EXTRACT_AT:
 		band.set_objective(LeaveObjective.KIND)
+		if dir.near_player(band.pos, TELL_RANGE):
+			dir.say("%s have their sacks full and make for a way out." % band.called(), "info", band.faction)
 		return
 	var target := dir.raid.container(band.target_container)
 	if target and not _worth_it(target, band):
@@ -49,7 +54,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if taken > 0:
 		band.haul += 1
 		target.rifled = true
-	band.wait = dir.dice.range_f(20.0, 50.0) if taken > 0 else dir.dice.range_f(4.0, 10.0)
+	band.wait = dir.dice.range_f(NEXT_AFTER_FIND.x, NEXT_AFTER_FIND.y) if taken > 0 else dir.dice.range_f(NEXT_AFTER_NOTHING.x, NEXT_AFTER_NOTHING.y)
 
 
 ## Moves up to TAKE_PER_VISIT wanted items from the container into the band's loot.

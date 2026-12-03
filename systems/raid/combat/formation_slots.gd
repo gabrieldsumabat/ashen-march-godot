@@ -46,3 +46,12 @@ static func across_the_line(positions: Array[Vector3], middle_at: Vector3, dir: 
 ## step either side of it in an even one, negative to the left.
 static func line_slot(place: int, count: int) -> float:
 	return place - (count - 1) * 0.5
+
+
+## The order across a line with one man (his index in `positions`) moved into its middle place, the
+## others keeping their order either side of him.
+static func into_the_middle(order: Array[int], who: int) -> Array[int]:
+	var out: Array[int] = order.duplicate()
+	out.erase(who)
+	out.insert(int(order.size() / 2.0), who)
+	return out

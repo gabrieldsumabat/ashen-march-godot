@@ -5,7 +5,8 @@ extends RefCounted
 ## the map (more men, better men, a tougher boss) and when it swallows another gang.
 
 const MOST_RENOWN := 30
-const BOSS_UNIT := "raider"
+const BOSS_UNIT := "bandit_boss"
+const LIEUTENANT_UNIT := "bandit_lieutenant"
 
 var id := 0
 var name := ""
@@ -45,28 +46,14 @@ func wants() -> Array:
 	return GangStyles.style(style).wants
 
 
-## The men of one of its parties: two or three, more as it grows, and more of its elite.
+## The men a leader of it brings: as many as its style sends, more as it grows (GangStyles.roll_units).
 func party_units(dice: Dice) -> Array[String]:
-	var s := GangStyles.style(style)
-	var units: Array[String] = []
-	var n := mini(5, dice.range_i(2, 3) + int(renown / 6))
-	var elite_chance := minf(0.6, 0.1 + 0.02 * renown)
-	var roster: Array = s.roster
-	for i in n:
-		if i == 0 and dice.chance(elite_chance):
-			units.append(str(s.elite))
-		else:
-			units.append(str(dice.pick_weighted(roster.map(func(r: Array) -> String: return r[0]), roster.map(func(r: Array) -> float: return float(r[1])))))
-	return units
+	return GangStyles.roll_units(style, dice, renown)
 
 
-## Its scouts: the first it sends out in a raid, two or three of its common men and no named leader.
+## Its scouts: the first it sends out in a raid, its common men and no named leader.
 func scout_units(dice: Dice) -> Array[String]:
-	var roster: Array = GangStyles.style(style).roster
-	var units: Array[String] = []
-	for i in dice.range_i(2, 3):
-		units.append(str(dice.pick_weighted(roster.map(func(r: Array) -> String: return r[0]), roster.map(func(r: Array) -> float: return float(r[1])))))
-	return units
+	return GangStyles.roll_units(style, dice)
 
 
 func to_dict() -> Dictionary:

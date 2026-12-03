@@ -11,6 +11,7 @@ func when_news_of_the_gangs_comes_before_ysolde_then_maud_tells_it() -> void:
 
 
 func when_the_church_sides_come_then_the_camp_hears_it_as_church_news() -> void:
+	FactionDb.church_war = true
 	var c := Campaign.new_game(1)
 	for d in 4:
 		c.end_day(Dice.new(d))

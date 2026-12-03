@@ -60,6 +60,8 @@ func presence_for_raid(map_id: String, day: int) -> Dictionary:
 		var w := strength(map_id, f)
 		if f == FactionDb.HOST and w > 0.0:
 			w += notice.power_bonus()   # it comes in strength where it knows you
+		if f in FactionDb.CHURCH_SIDES and not FactionDb.church_war:
+			w = 0.0
 		out[f] = w
 	return out
 
@@ -136,7 +138,8 @@ func advance_day(day: int, dice: Dice = null) -> Array[String]:
 			church.contest(map_id)
 		else:
 			church.end(map_id)
-	_tell(news, church.advance_day(dice if dice else Dice.new(day), func(map_id: String) -> String: return _church_name(map_id)), "church")
+	if FactionDb.church_war:
+		_tell(news, church.advance_day(dice if dice else Dice.new(day), func(map_id: String) -> String: return _church_name(map_id)), "church")
 	return news
 
 
@@ -157,13 +160,15 @@ func take_heard() -> Array[Dictionary]:
 ## Who holds the church on this map in the next raid ("order", "mamluks"), or "" if they are not
 ## both there.
 func church_holder(map_id: String) -> String:
-	return church.holder(map_id)
+	return church.holder(map_id) if FactionDb.church_war else ""
 
 
 ## A map whose entry names the day the church's two sides come to it (MapDb "church_sides_from"):
 ## the Order of the White Hart that day, the Sultan's men on its heels unless they have gone home
 ## with the casket, and both stay from then on.
 func _church_sides_come(map_id: String, day: int, news: Array[String]) -> void:
+	if not FactionDb.church_war:
+		return
 	var m := MapDb.get_map(map_id)
 	var from := int(m.get("church_sides_from", 0))
 	if from <= 0 or day < from:

@@ -29,6 +29,26 @@ const TYPES := {
 	"thrall": {"name": "Thrall", "weight": 1.1, "weapon": "axe", "armor": "none", "helmed": false,
 		"poise": 0.3, "pace": 1.12, "arc": 0.45, "pool": "fodder",
 		"breath": 20.0},
+	# the bandits' own men: a thrall goes light for speed, a lieutenant fights with a polearm from
+	# behind his men, a boss in mail with a kite shield
+	"bandit_levy": {"name": "Levy", "weight": 0.9, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder",
+		"breath": 12.5},
+	"bandit_thrall": {"name": "Thrall", "weight": 1.0, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.2, "pace": 1.2, "arc": 0.45, "pool": "fodder",
+		"breath": 18.0},
+	"bandit_marauder": {"name": "Marauder", "weight": 1.05, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.4, "pace": 1.08, "arc": 0.45, "pool": "fodder",
+		"breath": 22.0},
+	"bandit_raider": {"name": "Raider", "weight": 1.1, "weapon": "sword", "armor": "none", "helmed": false,
+		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite",
+		"breath": 32.0},
+	"bandit_lieutenant": {"name": "Lieutenant", "weight": 1.3, "weapon": "halberd", "armor": "armored", "helmed": true,
+		"poise": 1.0, "pace": 0.97, "arc": 0.3, "pool": "elite",
+		"breath": 40.0},
+	"bandit_boss": {"name": "Boss", "weight": 1.4, "weapon": "sword", "armor": "armored", "helmed": true,
+		"poise": 1.4, "pace": 0.95, "arc": 0.45, "pool": "elite",
+		"breath": 50.0, "scale": 1.08},
 }
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 ## The moves made from scratch (MoveBook), a set for each way of holding a weapon: the stance, the

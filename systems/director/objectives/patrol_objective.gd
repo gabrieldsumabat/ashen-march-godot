@@ -26,4 +26,4 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		var offset := Vector2(dir.dice.range_f(-1, 1), dir.dice.range_f(-1, 1)).normalized() * dir.dice.range_f(4.0, SEARCH_RADIUS)
 		band.send(dir.clamp_to_map(band.hunt_point + offset), Warband.WALK)
 		return
-	band.send(dir.dice.pick(dir.patrol_points()), Warband.WALK)
+	band.send(dir.dice.pick(dir.patrol_points_for(band)), Warband.WALK)

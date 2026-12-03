@@ -15,6 +15,9 @@ extends RefCounted
 const STEP := 1.0
 const FAR_FROM_PLAYERS := 40.0
 const MAP_EDGE_MARGIN := 4.0       # metres a party keeps inside the map's edge
+const HEARS_FIGHT := 60.0          # metres off a prowling party hears a fight
+const SEES_LIGHT := 40.0           # and sees a light carried after dusk
+const NOISE_FRESH := 4.0           # seconds a noise is worth going to after it was last heard
 
 var raid: RaidState
 var dice: Dice
@@ -24,6 +27,7 @@ var spawnable: Array = []
 var bands: Array[Warband] = []
 var players: Array[Vector2] = []
 var events: Array[Dictionary] = []
+var noises: Array[Dictionary] = []   # {"at", "what", "t"}: fights and lights heard or seen (hear)
 var new_bands: Array[Warband] = []
 var lets_be: Array = []           # the sides that let you be this raid (Standing: friendly or sworn)
 var sworn: Array = []             # the sides that come to your side in a fight
@@ -103,6 +107,9 @@ func tick(dt: float, player_positions: Array[Vector2]) -> void:
 
 
 func step() -> void:
+	for i in range(noises.size() - 1, -1, -1):
+		if raid.elapsed - float(noises[i].t) > NOISE_FRESH:
+			noises.remove_at(i)
 	arrivals.step()
 	for p in parts:
 		p.step()
@@ -113,7 +120,12 @@ func step() -> void:
 			continue
 		if b.breaking and b.objective_kind() != LeaveObjective.KIND:
 			b.set_objective(LeaveObjective.KIND)
-		if not b.engaged:
+		if b.is_going_round():
+			b.detour_left -= STEP
+			if b.engaged or b.arrived() or b.detour_left <= 0.0:
+				b.detour_left = 0.0
+				b.has_dest = false
+		elif not b.engaged:
 			b.objective.step(b, self)
 		if not b.bodily and b.has_dest and not b.engaged:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
@@ -238,6 +250,28 @@ func drain_new_bands() -> Array[Warband]:
 	return out
 
 
+## Something a prowling party hears or sees from afar (ProwlObjective): a fight ("fight"), or a light
+## carried in the dark ("light"). The scene tells it each time it is still going on.
+func hear(at: Vector2, what: String) -> void:
+	noises.append({"at": at, "what": what, "t": raid.elapsed})
+
+
+## The nearest fresh noise a party at `at` would go to, or Vector2.INF: a fight within HEARS_FIGHT, a
+## light within SEES_LIGHT once the light is going.
+func noise_near(at: Vector2) -> Vector2:
+	var best := Vector2.INF
+	for n: Dictionary in noises:
+		if raid.elapsed - float(n.t) > NOISE_FRESH:
+			continue
+		if n.what == "light" and not raid.is_dusk():
+			continue
+		var reach := HEARS_FIGHT if n.what == "fight" else SEES_LIGHT
+		var p: Vector2 = n.at
+		if p.distance_to(at) <= reach and (best == Vector2.INF or p.distance_to(at) < best.distance_to(at)):
+			best = p
+	return best
+
+
 func near_player(at: Vector2, radius: float) -> bool:
 	for p in players:
 		if p.distance_to(at) <= radius:
@@ -247,6 +281,16 @@ func near_player(at: Vector2, radius: float) -> bool:
 
 func patrol_points() -> Array:
 	return raid.map.anchors.patrol
+
+
+## Where this party may walk its rounds: the Host keeps clear of the bandit lord in his hall
+## (RaidGangs.LORD_CLEAR), so the raid opens with them apart.
+func patrol_points_for(b: Warband) -> Array:
+	var all := patrol_points()
+	if b.faction != FactionDb.HOST:
+		return all
+	var clear := all.filter(func(p: Vector2) -> bool: return bandits.clear_of_lord(p))
+	return clear if not clear.is_empty() else all
 
 
 func post_points() -> Array:

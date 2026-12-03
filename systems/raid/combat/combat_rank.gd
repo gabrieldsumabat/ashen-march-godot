@@ -29,10 +29,16 @@ const TABLE := {
 }
 ## A plain man's rank by his kind; one not named here is a 3.
 const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdier": 3, "knight": 4}
+## The bandits' men are their rank whatever their place (the user, 2026-12-02): a lieutenant and a
+## boss are kinds of their own.
+const FIXED := {"bandit_levy": 1, "bandit_thrall": 1, "bandit_marauder": 1, "bandit_raider": 2, "bandit_lieutenant": 3, "bandit_boss": 4}
 
 
-## His rank: his kind's, one more for a lieutenant, the most for a boss or a captain.
+## His rank: his kind's, one more for a lieutenant, the most for a boss or a captain; a kind whose
+## rank is fixed (FIXED) keeps it.
 static func of(kind: String, leader_rank := "") -> int:
+	if FIXED.has(kind):
+		return int(FIXED[kind])
 	if leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
 		return MOST
 	var n := int(BY_KIND.get(kind, 3))

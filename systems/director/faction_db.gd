@@ -13,6 +13,9 @@ extends RefCounted
 ## Units map onto the 3D roster in RaiderRoster.TYPES; "built" says whether a body exists yet.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 
+##   side:  the one faction that fields him, if he is that side's own (the bandits' men)
+##   carry: cells of loot he carries off (his pockets, and the sack or satchel his kind brings)
+##   leads: he is a leader by what he is (a bandit lieutenant or boss): he brings his own kit and rank
 const UNITS := {
 	"levy": {"name": "Levy", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true},
 	"thrall": {"name": "Thrall", "pool": "fodder", "strength": 1.4, "view": 31.0, "skill": 0.4, "loot": "pockets_poor", "built": true},
@@ -20,7 +23,15 @@ const UNITS := {
 	"raider": {"name": "Raider", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true},
 	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.6, "loot": "pockets_rich", "built": true},
 	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
+	# the bandits' own men (2026-12-02), from the poorest to the boss
+	"bandit_levy": {"name": "Levy", "side": "bandits", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true, "carry": 4},
+	"bandit_thrall": {"name": "Thrall", "side": "bandits", "pool": "fodder", "strength": 1.2, "view": 32.0, "skill": 0.3, "loot": "pockets_poor", "built": true, "carry": 12},
+	"bandit_marauder": {"name": "Marauder", "side": "bandits", "pool": "fodder", "strength": 1.6, "view": 32.0, "skill": 0.35, "loot": "pockets", "built": true, "carry": 8},
+	"bandit_raider": {"name": "Raider", "side": "bandits", "pool": "elite", "strength": 2.6, "view": 35.0, "skill": 0.45, "loot": "pockets", "built": true, "carry": 8},
+	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true},
+	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true},
 }
+const CARRY_CELLS := 4             # what a man carries off in his pockets, if his kind does not say
 
 const HOST := "host"
 const BANDITS := "bandits"
@@ -44,10 +55,10 @@ const FACTIONS := {
 	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": Aggression.WARY, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
 		"templates": [
-			{"id": "pickers", "units": ["thrall", "levy"], "tiers": [1, 3], "weight": 3.0},
-			{"id": "band", "units": ["marauder", "thrall", "thrall"], "tiers": [1, 3], "weight": 2.0},
-			{"id": "cutthroats", "units": ["marauder", "marauder"], "tiers": [1, 3], "weight": 1.5},
-			{"id": "bravos", "units": ["raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
+			{"id": "pickers", "units": ["bandit_thrall", "bandit_levy"], "tiers": [1, 3], "weight": 3.0},
+			{"id": "band", "units": ["bandit_marauder", "bandit_thrall", "bandit_thrall"], "tiers": [1, 3], "weight": 2.0},
+			{"id": "cutthroats", "units": ["bandit_marauder", "bandit_marauder"], "tiers": [1, 3], "weight": 1.5},
+			{"id": "bravos", "units": ["bandit_raider", "bandit_thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
 	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
@@ -68,6 +79,9 @@ const FACTIONS := {
 const ORDER := [HOST, BANDITS, THE_ORDER, MAMLUKS]
 ## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
 const CHURCH_SIDES := [THE_ORDER, MAMLUKS]
+## Whether the church sides come to the March at all. Left out for now (the user, 2026-12-02: raids are
+## the Host and the bandit gangs until the church sides are redone); a test of the church war turns it on.
+static var church_war := false
 
 ## What a looting band takes, by what it came for, and the kinds of place it goes through for it,
 ## first where it is surest to be (LootTables.PLACES: where the village kept such things).
@@ -76,10 +90,16 @@ const WANTS := {
 	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "shield", "head", "body", "legs", "mat", "tool"], "places": ["smithy", "camp", "strongroom"]},
 	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"], "places": ["church", "strongroom", "hall"]},
 	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"], "places": ["camp", "church", "house"]},
+	# the bandit gangs' agendas (GangStyles "wants")
+	"anything": {"label": "anything", "seeking": "anything they can carry", "categories": ["food", "weapon", "shield", "head", "body", "legs", "mat", "tool", "valuable", "med", "pack", "belt"],
+		"places": ["house", "camp", "smithy", "hall", "mill", "barn", "church", "green"]},
+	"provisions": {"label": "provisions", "seeking": "food and anything worth silver", "categories": ["food", "valuable"], "places": ["house", "hall", "mill", "barn", "church"]},
+	"kit": {"label": "kit", "seeking": "arms, armour and medicine", "categories": ["weapon", "shield", "head", "body", "legs", "med"], "places": ["smithy", "camp", "church", "house"]},
+	"forage": {"label": "forage", "seeking": "food and stores", "categories": ["food", "mat"], "places": ["barn", "mill", "house", "smithy", "green"]},
 }
 
 const BOSSES := {
-	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "raider", "guard": ["marauder", "thrall"],
+	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "bandit_boss", "guard": ["bandit_raider", "bandit_marauder"],
 		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"]},
 }
 
@@ -108,6 +128,16 @@ static func boss_name(boss_id: String) -> String:
 
 static func is_elite(unit_id: String) -> bool:
 	return UNITS.get(unit_id, {}).get("pool", "") == "elite"
+
+
+## Whether he is a leader by what he is (a bandit lieutenant or boss), with his own kit and rank.
+static func leads(unit_id: String) -> bool:
+	return bool(UNITS.get(unit_id, {}).get("leads", false))
+
+
+## Cells of loot a man of this kind carries off.
+static func carry_of(unit_id: String) -> int:
+	return int(UNITS.get(unit_id, {}).get("carry", CARRY_CELLS))
 
 
 static func strength_of(units: Array) -> float:

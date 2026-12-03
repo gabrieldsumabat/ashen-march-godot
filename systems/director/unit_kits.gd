@@ -15,6 +15,13 @@ extends RefCounted
 ##   raider      swords first, a mace, hammer or spear; padded, a cap or coif
 ##   halberdier  the polearms; mail or plates, an open helm or a bascinet
 ##   knight      the two-handed swords and the poleaxe; plate or plates, a closed helm
+## The bandits' own men (2026-12-02); a gang's style puts its own weapons in their hands (GangStyles):
+##   bandit_levy        cheap steel and rags
+##   bandit_thrall      light for speed, and a sack to fill
+##   bandit_marauder    a thrall a little better found: a belt and a shield
+##   bandit_raider      a deserter or a sellsword: leather or old mail, a shield, a sword, axe or spear
+##   bandit_lieutenant  mail and a polearm, to strike from behind his men
+##   bandit_boss        mail, a kite shield and a good weapon
 const KITS := {
 	"levy": {
 		"weapon": [["hatchet", 0.25], ["rough_hatchet", 0.1], ["cudgel", 0.2], ["seax", 0.15], ["rusty_knife", 0.15], ["spear", 0.15]],
@@ -40,6 +47,30 @@ const KITS := {
 		"weapon": [["greatsword", 0.35], ["longsword", 0.3], ["estoc", 0.15], ["poleaxe", 0.2]], "head": [["great_helm", 0.45], ["bascinet", 0.55]],
 		"body": [["plate_harness", 0.5], ["brigandine", 0.35], ["mail_hauberk", 0.15]],
 		"legs": [["plate_greaves", 0.5], ["mail_chausses", 0.5]], "belt": [["baldric", 0.4], ["pouch_belt", 0.6]]},
+	"bandit_levy": {
+		"weapon": [["hatchet", 0.25], ["rough_hatchet", 0.15], ["cudgel", 0.2], ["seax", 0.15], ["rusty_knife", 0.15], ["spear", 0.1]],
+		"shield": [["", 0.8], ["buckler", 0.1], ["round_shield", 0.1]], "head": [["coif", 0.2], ["", 0.8]], "body": [["leather_jack", 0.2], ["", 0.8]],
+		"belt": [["rope_belt", 0.5], ["", 0.5]]},
+	"bandit_thrall": {
+		"weapon": [["hatchet", 0.3], ["seax", 0.25], ["cudgel", 0.15], ["spear", 0.15], ["rough_hatchet", 0.15]],
+		"shield": [["", 0.85], ["buckler", 0.15]], "head": [["coif", 0.25], ["", 0.75]], "body": [["leather_jack", 0.5], ["", 0.5]],
+		"belt": [["rope_belt", 0.7], ["", 0.3]], "pack": [["sack", 1.0]]},
+	"bandit_marauder": {
+		"weapon": [["bearded_axe", 0.35], ["hatchet", 0.2], ["flanged_mace", 0.15], ["cudgel", 0.1], ["spear", 0.2]],
+		"shield": [["round_shield", 0.75], ["buckler", 0.25]], "head": [["coif", 0.5], ["", 0.5]], "body": [["leather_jack", 0.6], ["gambeson", 0.3], ["", 0.1]],
+		"legs": [["padded_chausses", 0.25], ["", 0.75]], "belt": [["leather_belt", 1.0]], "pack": [["sack", 0.5], ["", 0.5]]},
+	"bandit_raider": {
+		"weapon": [["arming_sword", 0.3], ["falchion", 0.1], ["bearded_axe", 0.35], ["spear", 0.25]],
+		"shield": [["round_shield", 0.5], ["heater_shield", 0.2], ["kite_shield", 0.1], ["buckler", 0.2]], "head": [["nasal_helm", 0.35], ["coif", 0.5], ["", 0.15]],
+		"body": [["leather_jack", 0.35], ["gambeson", 0.35], ["mail_hauberk", 0.3]], "legs": [["padded_chausses", 0.5], ["mail_chausses", 0.1], ["", 0.4]],
+		"belt": [["leather_belt", 0.6], ["pouch_belt", 0.4]], "pack": [["satchel", 0.3], ["", 0.7]]},
+	"bandit_lieutenant": {
+		"weapon": [["halberd", 0.45], ["billhook", 0.35], ["poleaxe", 0.2]], "head": [["kettle_helm", 0.5], ["nasal_helm", 0.5]], "body": [["mail_hauberk", 1.0]],
+		"legs": [["padded_chausses", 0.6], ["mail_chausses", 0.4]], "belt": [["pouch_belt", 1.0]]},
+	"bandit_boss": {
+		"weapon": [["arming_sword", 0.35], ["war_hammer", 0.2], ["falchion", 0.15], ["flanged_mace", 0.15], ["sabre", 0.15]], "shield": [["kite_shield", 1.0]],
+		"head": [["kettle_helm", 0.4], ["bascinet", 0.3], ["nasal_helm", 0.3]], "body": [["mail_hauberk", 0.7], ["brigandine", 0.3]],
+		"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]], "belt": [["pouch_belt", 0.5], ["baldric", 0.5]]},
 }
 ## What a faction's men wear over their kind's usual kit (the Duke's Host has its own, HOST_SETS).
 ## slot -> [[item, weight]], as KITS.
@@ -160,6 +191,8 @@ static func faction_kit(faction: String, unit: String, host_stage := 0) -> Dicti
 ## in mail and a helm, a lieutenant in a helm (index: his place in the party, 0 its leader).
 static func overrides(b: Warband, unit: String, index: int, host_stage := 0) -> Dictionary:
 	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit, host_stage)
+	if FactionDb.leads(unit):
+		return kit   # a bandit lieutenant or boss brings his own
 	if index == 0 and b.leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
 		kit = kit.merged(BOSS_KIT, true)
 	elif index == 0 and b.leader_rank == LeaderRank.LIEUTENANT:

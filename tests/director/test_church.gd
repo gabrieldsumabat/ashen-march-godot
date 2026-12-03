@@ -8,6 +8,7 @@ func _name(map_id: String) -> String:
 
 
 func when_both_sides_are_on_a_map_with_a_church_then_they_fight_over_it() -> void:
+	FactionDb.church_war = true
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
 	expect_ne(w.church_holder("abbey"), "", "the abbey is fought over from the start")
@@ -16,6 +17,7 @@ func when_both_sides_are_on_a_map_with_a_church_then_they_fight_over_it() -> voi
 
 
 func when_the_order_reaches_dunmere_then_the_sultans_men_come_with_it() -> void:
+	FactionDb.church_war = true
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
 	for day in range(2, int(MapDb.get_map("dunmere").church_sides_from) + 1):

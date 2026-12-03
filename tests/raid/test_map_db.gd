@@ -67,6 +67,7 @@ func when_a_named_captive_is_looked_up_then_their_name_comes_back() -> void:
 
 
 func when_a_map_names_the_day_the_church_sides_come_then_they_come_to_it() -> void:
+	FactionDb.church_war = true
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
 	var day := int(MapDb.get_map("dunmere").church_sides_from)

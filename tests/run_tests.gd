@@ -44,6 +44,7 @@ func _initialize() -> void:
 			if filter != "" and not (filter in path or filter in test_name):
 				continue
 			var errors_before := errors.count
+			FactionDb.church_war = false   # left out of the March for now; a test of it turns it on itself
 			var case: TestCase = script.new()
 			case.call(test_name)
 			if errors.count > errors_before:

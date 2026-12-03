@@ -43,7 +43,7 @@ func when_a_gangs_scouts_are_wiped_out_then_its_lieutenant_comes_in_after_a_whil
 	var lt := _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.LIEUTENANT)
 	expect_eq(lt.size(), 1)
 	expect_has(g.lieutenants, (lt[0] as Warband).title)
-	expect_eq((lt[0] as Warband).objective_kind(), HuntObjective.KIND, "he comes to see what became of them")
+	expect_eq((lt[0] as Warband).hunt_point, scouts.pos, "he comes to see what became of them")
 
 
 func when_its_lieutenants_fall_then_the_boss_himself_comes() -> void:

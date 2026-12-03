@@ -2,7 +2,7 @@ class_name BridgeAlarms
 extends RefCounted
 ## How a party finds out about you and spreads the word: a man who is sure of you turns his whole
 ## party on you by its mood (a bold or savage one fights, a wary one warns you off, a timid one gives
-## ground), a wary or timid party that has had enough sets on you, a shout brings men of the same
+## ground; a gang's party first weighs the odds and its loot, and may go round you instead), a wary or timid party that has had enough sets on you, a shout brings men of the same
 ## side to look, a Host party blows its horn, the church's holders see you lift the casket, and a man
 ## who sees one of his own lying dead goes to the body and searches round it.
 
@@ -13,6 +13,7 @@ const HORN_HEIGHT := 1.7
 const HORN_DB := 6.0
 const HORN_STAGGER_WAIT := 0.4
 const SHOUT_DB := 4.0
+const YOU_BUSY_WITHIN := 25.0  # metres: another party fighting this near where a party sees you has you busy
 
 var bridge: WarbandBridge
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
@@ -32,6 +33,11 @@ func on_noticed(who: Raider, band_id: int) -> void:
 	var b := director.band(band_id)
 	if b == null or b.engaged:
 		return
+	var you := bridge.nearest_player(who.global_position)
+	if you and not _provoked.get(b.id, false):
+		var at := Vector2(you.global_position.x, you.global_position.z)
+		if not director.bandits.meets(b, at, BanditNerve.players_strength(bridge.live_players().size()), _you_busy(b, at)):
+			return   # a gang's party that does not like the odds goes round you, or off with its loot
 	director.report_engaged(band_id, true)
 	var stance := b.stance(_provoked.get(b.id, false), director.hostile)
 	if b.faction == "host":
@@ -59,6 +65,14 @@ func on_noticed(who: Raider, band_id: int) -> void:
 			director.say("%s back off with their hands wide." % b.called(), "info", b.faction)
 			director.speak(Wording.sentence(b.called()), bridge.dice.pick(Wording.PLEAS), b.faction)
 	_alert_kin(b, who)
+
+
+## Whether you are busy with another party near where this one sees you: the crows' chance.
+func _you_busy(b: Warband, at: Vector2) -> bool:
+	for o in bridge.director.bands:
+		if o != b and o.engaged and not o.is_gone() and o.pos.distance_to(at) <= YOU_BUSY_WITHIN:
+			return true
+	return false
 
 
 ## A wary or timid party has had enough of you: every man of it sets on you.

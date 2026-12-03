@@ -24,6 +24,7 @@ const SPARKS := {true: 22, false: 14}
 const BLOOD := 14
 const HEAVY_ZONES := [[0.35, "head"], [0.8, "chest"], [1.0, "arm"]]
 const LIGHT_ZONES := [[0.45, "chest"], [0.75, "stomach"], [0.9, "arm"], [1.0, "leg"]]
+const LIMB_ZONES := [[0.5, "arm"], [1.0, "leg"]]   # a stalker cuts at the arms and legs
 ## Sweeps: a wider arc than the kind's.
 const WIDE := {"fm/pole_cut_side": -0.2, "fm/long_cut_side": -0.4}
 
@@ -107,7 +108,7 @@ func start() -> void:
 	if _next.is_empty():
 		plan()
 	heavy = bool(_next.heavy)
-	if man.role == CombatRole.HARRY:
+	if man.role in [CombatRole.HARRY, CombatRole.STALK]:
 		man.harry_until = Fighter.now() + man.dice.range_f(HARRY_OFF_FOR.x, HARRY_OFF_FOR.y)   # one blow, then out and round
 		man.circle_dir = -man.circle_dir
 	feint = heavy and man.dice.chance(float(man.T.feint))
@@ -244,7 +245,7 @@ func _land() -> void:
 ## The blow comes to one man: where on him, how hard, and the sparks or the blood.
 func _strike(t: Fighter, to: Vector3) -> void:
 	var harm := (man.dmg_heavy if heavy else man.dmg_light) * (man.body.harm_mult() if man.body else 1.0)
-	var blow := Blow.new(man, harm, _zone_roll(HEAVY_ZONES if heavy else LIGHT_ZONES))
+	var blow := Blow.new(man, harm, _zone_roll(LIMB_ZONES if man.role == CombatRole.STALK else (HEAVY_ZONES if heavy else LIGHT_ZONES)))
 	blow.heavy = heavy
 	blow.crushing = heavy
 	blow.of_weapon(man.weapon_def, heavy)

@@ -51,6 +51,8 @@ var strip_field := StripObjective.FIELD
 var after_strip := ""          # the post it goes back to after (a guard or a gate), or "" to leave
 var search_left := 0.0
 var fever := false
+var detour := Vector2.ZERO      # the point it goes by to get round a party in its way (go_round)
+var detour_left := 0.0         # seconds it keeps to that before taking up its errand again
 
 
 ## A party of a faction, every man of it alive.
@@ -137,7 +139,37 @@ func roles() -> Array[String]:
 ## A party's leader who stays behind its line: a named leader, or the Order's first man (a knight
 ## or a sergeant), whose brothers always fight as a line before him. -1 for none.
 func captain() -> int:
+	if not units.is_empty() and FactionDb.leads(units[0]):
+		return -1   # a bandit lieutenant or boss has a part of his own (StrategyBook.roles_in_order)
 	return 0 if (title != "" or faction == FactionDb.THE_ORDER) and units.size() > 1 and not alive.is_empty() and alive[0] else -1
+
+
+## Cells of loot its living men carry off between them (FactionDb "carry").
+func carry_cells() -> int:
+	var n := 0
+	for u in alive_units():
+		n += FactionDb.carry_of(u)
+	return n
+
+
+## How full its sacks are, 0 to 1 (more than full counts as full).
+func fill() -> float:
+	var cells := 0
+	for it in loot:
+		cells += it.width() * it.height()
+	return clampf(float(cells) / maxf(1.0, float(carry_cells())), 0.0, 1.0)
+
+
+## It goes round a party (or you) at `threat` on its way, by a point off to the side, for a while,
+## before it takes up its errand again (RaidDirector.step).
+func go_round(threat: Vector2, way: Vector2, pace: float) -> void:
+	detour = Detour.round(pos, threat, way)
+	detour_left = Detour.TIME
+	send(detour, pace)
+
+
+func is_going_round() -> bool:
+	return detour_left > 0.0
 
 
 func engage_range() -> float:

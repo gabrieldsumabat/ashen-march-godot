@@ -14,6 +14,9 @@ extends RaidPart
 const LEADER_COMES := Vector2(20.0, 60.0)   # seconds after a gang's loss before its next leader comes in
 const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
+const LORD_CLEAR := 45.0           # metres the Host keeps from the bandit lord in his hall: out of each other's sight
+const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer than this to the Host or the lord
+const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set
 var gang_step := {}               # gang id -> its next leader to come this raid: "lieutenant", "boss", "spent"
@@ -89,8 +92,7 @@ func make_gang_band(g: Gang) -> Warband:
 		return null
 	_join(b, g)
 	b.aggression = int(s.aggression)
-	var strategies: Array = s.strategies
-	b.strategy = str(d.dice.pick_weighted(strategies.map(func(x: Array) -> String: return x[0]), strategies.map(func(x: Array) -> float: return float(x[1]))))
+	b.strategy = str(s.strategy)
 	if g.has_grudge("player") and d.dice.chance(GRUDGE_HUNTS):
 		b.strategy = StrategyBook.MANHUNT
 		b.hunt_point = d.players[0] if not d.players.is_empty() else d.hub()
@@ -99,6 +101,63 @@ func make_gang_band(g: Gang) -> Warband:
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE
 	return b
+
+
+## A party of a gang meets a foe of this strength at `at` (BanditNerve): it fights (true), or goes
+## round it and keeps at its errand, or makes for a way out round it with what it carries (false).
+## A party of no gang (the Host, the arena's) always fights. foe_busy: the foe is fighting someone else.
+func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
+	if b.style == "" or b.in_hall:
+		return true
+	var choice := BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), theirs, b.fill(), foe_busy, b.engaged)
+	if choice == BanditNerve.FIGHT:
+		return true
+	if b.is_going_round():
+		return false
+	if choice == BanditNerve.FLEE and b.objective_kind() != LeaveObjective.KIND:
+		b.set_objective(LeaveObjective.KIND)
+		if d.near_player(b.pos, LeaveObjective.SEEN_LEAVING):
+			d.say("%s think better of it and make off with what they carry." % b.called(), "info", b.faction)
+	var way := d.nearest_way_out(b.pos) if choice == BanditNerve.FLEE else (b.dest if b.has_dest else d.hub())
+	b.go_round(at, way, Warband.HURRY if choice == BanditNerve.FLEE else Warband.WALK)
+	return false
+
+
+## Whether a place is out of sight of the bandit lord in his hall (or there is no lord there).
+func clear_of_lord(at: Vector2) -> bool:
+	for b in d.bands:
+		if b.in_hall and not b.is_gone() and b.post.distance_to(at) < LORD_CLEAR:
+			return false
+	return true
+
+
+## A party of one of the gangs comes in by each way into the map, each come for what its gang wants
+## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host.
+func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2]) -> void:
+	if not has_gangs():
+		return
+	var seen := {}
+	var turn := 0
+	var yours := Vector2.INF
+	for e: Dictionary in d.raid.map.get("starts", []):
+		if e.id == start_id:
+			yours = e.pos
+	for list_name in ["starts", "exits"]:
+		for e: Dictionary in d.raid.map.get(list_name, []):
+			if seen.has(e.id) or e.id == start_id:
+				continue
+			seen[e.id] = true
+			if d.near_player(e.pos, RaidArrivals.CLEAR) or (yours != Vector2.INF and yours.distance_to(e.pos) < FROM_YOUR_WAY):
+				continue
+			if kept_from.any(func(p: Vector2) -> bool: return p.distance_to(e.pos) < WAYS_CLEAR):
+				continue
+			var g: Gang = gangs.list[turn % gangs.list.size()]
+			turn += 1
+			var b := make_gang_band(g)
+			if b == null:
+				continue
+			b.pos = e.pos
+			d.add(b)
 
 
 ## A gang that wants your blood: how its parties are announced when they come in.
@@ -172,15 +231,13 @@ func _run_leaders() -> void:
 			d.say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), due.name, from], "threat", FactionDb.BANDITS)
 
 
-## A gang's lieutenant or boss with his party, come to see to its losses: more men than its scouts,
-## and better (Gang.party_units); the boss leads his best.
+## A gang's lieutenant or boss with his party, come to see to its losses: he leads as many men as it
+## sends, more as it grows (Gang.party_units).
 func _leader_band(g: Gang, rank: String, name: String) -> Warband:
-	var units: Array = g.party_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u))
-	if rank == LeaderRank.BOSS:
-		units.push_front(Gang.BOSS_UNIT)
-		units.append(str(GangStyles.style(g.style).elite))
-	if units.is_empty():
+	var leader := Gang.BOSS_UNIT if rank == LeaderRank.BOSS else Gang.LIEUTENANT_UNIT
+	if not d.can_build(leader):
 		return null
+	var units: Array = [leader] + Array(g.party_units(d.dice)).filter(func(u: String) -> bool: return d.can_build(u))
 	var b := Warband.of(FactionDb.BANDITS, units)
 	_join(b, g)
 	b.title = name
@@ -188,7 +245,7 @@ func _leader_band(g: Gang, rank: String, name: String) -> Warband:
 	if rank == LeaderRank.BOSS:
 		b.boss_id = g.who()
 	b.aggression = maxi(Aggression.BOLD, int(GangStyles.style(g.style).aggression))
-	b.adopt(StrategyBook.MANHUNT, StrategyBook.LINE)
+	b.adopt(StrategyBook.MANHUNT, StrategyBook.tactic_of(str(GangStyles.style(g.style).strategy)))
 	b.want = str(d.dice.pick(GangStyles.style(g.style).wants))
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE

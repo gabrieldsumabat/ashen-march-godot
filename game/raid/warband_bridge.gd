@@ -123,6 +123,9 @@ func _physics_process(dt: float) -> void:
 	var deal := _roles_t >= ROLES_EVERY
 	if deal:
 		_roles_t = 0.0
+		for p in live_players():
+			if bool(p.get("torch_out")):
+				director.hear(Vector2(p.global_position.x, p.global_position.z), "light")   # the crows see a light carried in the dark
 		fights.sworn_help()
 		if players.size() > 1:
 			fights.mind_the_nearest()

@@ -27,7 +27,8 @@ const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a ba
 ## boss twice. What he wears does the rest of making him hard to kill.
 const SIZES := {"man": 1.0, "lieutenant": 1.5, "man_at_arms": 1.5, "knight": 2.0, "boss": 2.0}
 ## The kinds who are men-at-arms or knights, whatever their place in the party.
-const KIND_RANKS := {"raider": "man_at_arms", "halberdier": "man_at_arms", "knight": "knight"}
+const KIND_RANKS := {"raider": "man_at_arms", "halberdier": "man_at_arms", "knight": "knight",
+	"bandit_raider": "man_at_arms", "bandit_lieutenant": "lieutenant", "bandit_boss": "boss"}
 
 var hp := {}
 var max_hp := {}

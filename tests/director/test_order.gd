@@ -16,6 +16,7 @@ func _church(d: RaidDirector) -> Dictionary:
 
 
 func when_the_order_comes_then_every_party_holds_a_post_by_the_church() -> void:
+	FactionDb.church_war = true
 	var d := _director()
 	var church := _church(d)
 	var order := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.THE_ORDER)
@@ -34,6 +35,7 @@ func when_parties_arrive_by_road_then_none_are_the_order() -> void:
 
 
 func when_you_kill_one_of_the_order_then_the_brothers_close_ranks() -> void:
+	FactionDb.church_war = true
 	var d := _director(5)
 	var order := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.THE_ORDER)
 	var a: Warband = order[0]

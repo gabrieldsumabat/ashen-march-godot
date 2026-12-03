@@ -129,6 +129,7 @@ func when_an_old_save_has_no_gangs_then_it_gets_a_fresh_set() -> void:
 
 func when_a_gang_grows_then_its_parties_are_bigger_and_its_boss_tougher() -> void:
 	var gang := _gangs().list[1]
+	gang.style = "rabble"   # a gang whose parties can grow (the fenmen are always three)
 	var small := 0
 	var big := 0
 	for i in 40:
@@ -143,11 +144,11 @@ func when_a_gang_grows_then_its_parties_are_bigger_and_its_boss_tougher() -> voi
 	expect(gang.boss_size() > weak)
 
 
-func when_a_brute_is_armed_then_he_carries_an_axe_a_hammer_or_a_club() -> void:
+func when_a_brute_is_armed_then_he_carries_an_axe() -> void:
 	for i in 10:
-		var kit := UnitKits.roll("marauder", Dice.new(i), GangStyles.kit_for("brutes", "marauder"))
-		expect_has(["bearded_axe", "war_hammer", "cudgel"], (kit.weapon as Item).id)
-		var knife := UnitKits.roll("levy", Dice.new(i), GangStyles.kit_for("knifemen", "levy"))
+		var kit := UnitKits.roll("bandit_marauder", Dice.new(i), GangStyles.kit_for("brutes", "bandit_marauder"))
+		expect_has(["bearded_axe", "hatchet"], (kit.weapon as Item).id)
+		var knife := UnitKits.roll("bandit_levy", Dice.new(i), GangStyles.kit_for("knifemen", "bandit_levy"))
 		expect_false(knife.has("head"), "the knifemen go bareheaded")
 
 

@@ -26,6 +26,8 @@ const CAPTAIN_BEHIND := 2.4    # a captain stands this far behind his line
 const HARRY_OUT := 2.5         # metres beyond his reach a harrier falls back to
 const HARRY_PACE := 1.15       # and comes in this much quicker
 const BREAK_PACE := 1.1        # a man breaking a line comes on hard
+const STALK_OUT := 1.8         # metres beyond his reach a stalker keeps while you face him
+const SECOND_INSIDE := 0.25    # a man behind his line stands this far inside the reach of his polearm
 const KEEP_FLIP := Vector2(1.5, 3.5)   # seconds a man keeping his distance drifts one way
 const ELBOW_ROOM := 1.3        # metres he keeps from the men around him
 const ELBOW_PUSH := 1.5        # how hard he steps away from a man inside it
@@ -104,6 +106,10 @@ func _part_step(dist: float, fwd: Vector3, right: Vector3, flanked: bool, reach:
 		return _hold_line(fwd).limit_length(LINE_PACE)   # a steady walk in, never a run
 	if role == CombatRole.HARRY:
 		return _harry(dist, fwd, right)
+	if role == CombatRole.STALK:
+		return _stalk(dist, fwd, right, flanked)
+	if role == CombatRole.SECOND:
+		return _keep_at(maxf(reach - SECOND_INSIDE, Spacing.near(reach, false)), dist, fwd, right)
 	if role == CombatRole.BREAK:
 		return press(dist, fwd, right) * BREAK_PACE
 	if role == CombatRole.CAPTAIN and man.line_guards > 0 and dist > reach + 0.6:
@@ -142,7 +148,7 @@ func _elbow_room() -> Vector3:
 ## there) would only walk him into it: he comes round by the way first (a waiting man stands). A
 ## flanker and a man of a line go to their own places, and find their own ways there.
 func _comes_round() -> bool:
-	if man.target_clear or man.role == CombatRole.FLANK or man.role == CombatRole.LINE:
+	if man.target_clear or man.role in [CombatRole.FLANK, CombatRole.STALK, CombatRole.LINE]:
 		return false
 	return not (man.role == CombatRole.CAPTAIN and man.line_guards > 0)
 
@@ -165,6 +171,10 @@ func may_strike(dist: float, flanked: bool) -> bool:
 			return flanked or busy or alone
 		CombatRole.HARRY:
 			return Fighter.now() >= man.harry_until
+		CombatRole.STALK:
+			return Fighter.now() >= man.harry_until and (flanked or busy or alone)
+		CombatRole.SECOND:
+			return dist <= reach or alone
 	return true
 
 
@@ -225,6 +235,19 @@ func _harry(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
 		var out := -fwd if dist < man.blows.next_reach() + HARRY_OUT else Vector3.ZERO
 		return (out + right * man.circle_dir).limit_length(1.3)
 	return press(dist, fwd, right) * HARRY_PACE
+
+
+## A stalker: out of reach and round to your back while you face him; in for your arms and legs once
+## you have turned away or are busy with a blow at someone else; then out and round again.
+func _stalk(dist: float, fwd: Vector3, right: Vector3, flanked: bool) -> Vector3:
+	if Fighter.now() < man.harry_until:
+		var out := -fwd if dist < man.blows.next_reach() + HARRY_OUT else Vector3.ZERO
+		return (out + right * man.circle_dir).limit_length(1.3)
+	if flanked or man.target.in_a_swing():
+		return press(dist, fwd, right) * HARRY_PACE
+	if dist < man.blows.next_reach() + STALK_OUT:
+		return (-fwd * BACK_OFF + right * man.circle_dir).limit_length(1.2)
+	return _round_the_flank()
 
 
 ## A captain: behind the middle of his line, until you come near him, or the line falls.

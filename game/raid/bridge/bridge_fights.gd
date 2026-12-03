@@ -63,7 +63,8 @@ func deal_roles(b: Warband, list: Array) -> void:
 	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain(), PartyScale.most_in_a_fight(bridge.live_players().size()))
 	for i in order:
 		(list[i] as Raider).role = roles[i]
-	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), FactionDb.line_spacing(b.faction, Raider.LINE_SPACING))
+	var spacing := GangStyles.spacing(b.style, Raider.LINE_SPACING) if b.style != "" else FactionDb.line_spacing(b.faction, Raider.LINE_SPACING)
+	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), spacing)
 
 
 ## A party gives up the fight when it has lost you: every man of it has gone to look for you

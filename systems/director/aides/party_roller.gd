@@ -13,16 +13,21 @@ var _next_band_no := 1
 var _wants := {}                      # bandit band number -> what it came for
 
 
-## The parties already on the map when you arrive: more on harder maps and for bigger parties.
+## The parties already on the map when you arrive (the user, 2026-12-02): the bandit lord in his hall
+## (RaidGangs.begin); the Duke's Host holding the village, out of the lord's sight, more of it on harder
+## maps; and a party of one of the gangs at each way in, come to loot (RaidGangs.send_in_by_the_ways).
+## Where the gangs have no part (tests of one faction, a map without them), the parties are rolled from
+## the factions' presence as before.
 func populate() -> void:
 	for p in d.parts:
 		p.begin()
-	var free_posts := d.dice.shuffled(d.post_points())
+	var free_posts := d.dice.shuffled(d.post_points().filter(func(p: Vector2) -> bool: return d.bandits.clear_of_lord(p)))
 	var count := PARTIES_AT_FIRST + d.raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
 	if d.raid.event == "muster":
 		count += EXTRA_ON_MUSTER
+	var gangs_at_the_ways := float(d.presence.get(FactionDb.BANDITS, 0.0)) > 0.0 and d.bandits.has_gangs()
 	for i in count:
-		var b := roll_band()
+		var b := make_band(FactionDb.HOST) if gangs_at_the_ways and float(d.presence.get(FactionDb.HOST, 0.0)) > 0.0 else roll_band()
 		if b == null:
 			continue
 		if b.objective_kind() == GuardObjective.KIND and b.post == Vector2.ZERO:
@@ -37,6 +42,11 @@ func populate() -> void:
 				b.post = d.gate_post(b.gate)
 		b.pos = b.post if b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND] and b.post != Vector2.ZERO else _spawn_point(b)
 		d.add(b)
+	if gangs_at_the_ways:
+		var kept_from: Array[Vector2] = []
+		for b in d.bands:
+			kept_from.append(b.pos)
+		d.bandits.send_in_by_the_ways(d.raid.start_id, kept_from)
 	for p in d.parts:
 		p.setup()
 	if d.raid.event == "fever":
@@ -51,6 +61,8 @@ func roll_band(arriving := false) -> Warband:
 	var weights := []
 	for f in d.presence:
 		if arriving and f == FactionDb.THE_ORDER:
+			continue
+		if f in FactionDb.CHURCH_SIDES and not FactionDb.church_war:
 			continue
 		if f in FactionDb.CHURCH_SIDES and (d.church.holder != "" or f == FactionDb.MAMLUKS):
 			continue   # they come to the church, and only there (RaidChurch)
@@ -103,7 +115,7 @@ func _spawn_point(b: Warband) -> Vector2:
 	var p := Vector2.ZERO
 	for attempt in SPAWN_TRIES:
 		p = d.clamp_to_map(d.dice.pick(d.patrol_points()) + Vector2(d.dice.range_f(-SPAWN_SPREAD, SPAWN_SPREAD), d.dice.range_f(-SPAWN_SPREAD, SPAWN_SPREAD)))
-		var clear := true
+		var clear := d.bandits.clear_of_lord(p) or b.faction != FactionDb.HOST
 		for o in d.bands:
 			if FactionDb.are_hostile(b.faction, o.faction, b.band_no, o.band_no) and o.pos.distance_to(p) < SPAWN_APART:
 				clear = false

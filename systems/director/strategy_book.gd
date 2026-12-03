@@ -18,13 +18,22 @@ const SCAVENGE := "scavenge"
 const MANHUNT := "manhunt"
 const ASSAULT := "assault"
 
+const PROWL := "prowl"
+
 const RUSH := "rush"
 const LINE := "line"
 const FLANK := "flank"
 const SKIRMISH := "skirmish"
 const HARRY := "harry"
+const STALK := "stalk"
+const MOB := "mob"
 
 const STRATEGIES := {
+	# the bandit gangs' ways (GangStyles "strategy")
+	"loot_line": {"objective": "loot", "tactic": "line", "label": "looting"},
+	"loot_stalk": {"objective": "loot", "tactic": "stalk", "label": "looting"},
+	"loot_mob": {"objective": "loot", "tactic": "mob", "label": "looting"},
+	"prowl": {"objective": "prowl", "tactic": "flank", "label": "keeping to the dark"},
 	"patrol_line": {"objective": "patrol", "tactic": "line", "label": "on patrol"},
 	"patrol_rush": {"objective": "patrol", "tactic": "rush", "label": "on patrol"},
 	"sweep_flank": {"objective": "patrol", "tactic": "flank", "label": "sweeping the ground"},
@@ -47,6 +56,8 @@ const TACTICS := {
 	"flank": {"label": "flanks", "says": "spread out to flank you", "attackers": 2, "crowd": 7.0, "break_chance": 0.5},
 	"skirmish": {"label": "skirmishes", "says": "circle, looking for an opening", "attackers": 2, "crowd": 4.5, "break_chance": 0.8},
 	"harry": {"label": "harries", "attackers": 3, "crowd": 6.0, "break_chance": 0.5},
+	"stalk": {"label": "stalks", "says": "spread round you and wait for your back", "attackers": 2, "crowd": 5.0, "break_chance": 0.9},
+	"mob": {"label": "mobs", "says": "come at you all at once", "attackers": 4, "crowd": 9.0, "break_chance": 0.6},
 }
 
 const BOOK := {
@@ -135,9 +146,17 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 		if i == captain:
 			roles[i] = CombatRole.CAPTAIN   # whatever the tactic, the leader lets his men go first
 			continue
+		if units[i] == Gang.LIEUTENANT_UNIT:
+			roles[i] = CombatRole.SECOND   # a bandit lieutenant strikes over his men with his polearm
+			continue
+		if units[i] == Gang.BOSS_UNIT:
+			roles[i] = CombatRole.LINE if tactic == LINE else CombatRole.PRESS   # a bandit boss fights in the middle of his men
+			continue
 		match tactic:
-			RUSH:
+			RUSH, MOB:
 				roles[i] = CombatRole.PRESS
+			STALK:
+				roles[i] = CombatRole.STALK
 			LINE:
 				roles[i] = CombatRole.LINE
 			FLANK:
@@ -148,7 +167,7 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 				roles[i] = CombatRole.BREAK if units[i] in HEAVY else (CombatRole.FLANK if n % 3 == 2 else CombatRole.HARRY)
 			_:
 				roles[i] = CombatRole.PRESS if n == 0 else CombatRole.HOLD
-		if n >= most and tactic != RUSH:
+		if n >= most and not tactic in [RUSH, MOB]:
 			roles[i] = CombatRole.WAIT   # more than four (four a player, in co-op): the rest wait their turn
 		n += 1
 	return roles

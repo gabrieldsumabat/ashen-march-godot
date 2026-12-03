@@ -55,10 +55,11 @@ func when_a_player_is_searching_a_container_then_looters_pass_it_by() -> void:
 	expect(b.loot.is_empty())
 
 
-func when_a_band_has_its_haul_then_it_leaves_the_map() -> void:
+func when_a_bands_sacks_are_more_than_half_full_then_it_leaves_the_map() -> void:
 	var s := _setup(LootObjective.KIND)
 	var b: Warband = s[1]
-	b.haul = LootObjective.MAX_HAUL
+	while b.fill() <= LootObjective.EXTRACT_AT:
+		b.loot.append(Item.make("silver_ring"))
 	_run(s[0], 200)
 	expect(b.left)
 

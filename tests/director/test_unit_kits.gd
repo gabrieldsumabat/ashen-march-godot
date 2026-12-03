@@ -71,8 +71,8 @@ func when_any_kit_gives_a_shield_then_its_man_fights_one_handed() -> void:
 	expect(shields > 10, "shields are about")
 
 
-## His animations hold a weapon one way: men who fight one-handed never carry a two-handed weapon,
-## and halberdiers and knights carry nothing else.
+## His moves follow the weapon he carries: halberdiers, knights and lieutenants carry nothing but
+## two-handed weapons, and a man given one by his gang (the fenmen's polearms) has no shield with it.
 func when_any_kit_arms_a_man_then_the_weapon_fits_his_hands() -> void:
 	var kits: Array = []
 	for unit in UnitKits.KITS:
@@ -88,9 +88,17 @@ func when_any_kit_arms_a_man_then_the_weapon_fits_his_hands() -> void:
 			kits.append([unit, GangStyles.STYLES[style].kits[unit]])
 	for pair: Array in kits:
 		var two_handed_man := str(RaiderRoster.TYPES[pair[0]].weapon) in RaiderRoster.TWO_HANDED
-		for choice in (pair[1] as Dictionary).get("weapon", []):
-			if choice[0] != "":
-				expect_eq(bool(ItemDb.def(choice[0]).get("two_hand", false)), two_handed_man, "%s with %s" % [pair[0], choice[0]])
+		var kit: Dictionary = pair[1]
+		var shield_choices: Array = kit.get("shield", UnitKits.KITS[pair[0]].get("shield", []))
+		var shielded := shield_choices.any(func(c: Array) -> bool: return c[0] != "")
+		for choice in kit.get("weapon", []):
+			if choice[0] == "":
+				continue
+			var two_hand := bool(ItemDb.def(choice[0]).get("two_hand", false))
+			if two_handed_man:
+				expect(two_hand, "%s with %s" % [pair[0], choice[0]])
+			elif two_hand:
+				expect_false(shielded, "%s with %s and a shield" % [pair[0], choice[0]])   # a gang may put a polearm in his hands, never with a shield
 
 
 func when_a_party_is_dressed_then_its_leader_wears_his_rank() -> void:

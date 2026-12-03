@@ -89,3 +89,49 @@ faction and make-up allow. How it is built is in [systems.md](systems.md).
 and the Sultan's Mamluks (both come to Dunmere on day 5 and fight over its church). Wolves and
 hounds were built and then removed on 2026-11-29: the game has only men.
 The Ash cultists are still proposed.
+
+## The bandits' raid (decided and built 2026-12-02)
+
+> "Each faction can spawn parties into the raid that have their own goals to collect and extract
+> with. This is what is competing with the player for resources."
+
+**How a raid opens:** the Duke's Host holds the village (its parties on posts and patrols kept out
+of sight of the Reeve's Hall, `RaidGangs.LORD_CLEAR`); the bandit lord sits in the Reeve's Hall; and
+a party of one of the gangs comes in by each way into the map, never by yours nor within 60 m of
+it (`RaidGangs.send_in_by_the_ways`). The Order and the Sultan's men are left out for now
+(`FactionDb.church_war`). Nobody falls on anybody in the first 90 s.
+
+**Looting:** each gang comes for its own agenda (`FactionDb.WANTS`: silver, anything, provisions,
+kit, forage). A party's sacks hold its men's cells (`FactionDb.UNITS` "carry": a thrall's sack the
+most); once they are more than half full it makes for a way out (`LootObjective.EXTRACT_AT`).
+
+**Nerve** (`BanditNerve`): meeting another party or you, a gang's party weighs its men's ranks
+against theirs, its gang's way (`GangStyles` "nerve"), what it has to lose (fuller sacks want better
+odds) and whether the foe is busy with someone else. It fights, goes round (`Detour`), or, carrying
+enough, runs round them for a way out. A party already in the fight fights.
+
+**The bandits' own men** (`FactionDb.UNITS` "side": bandits; rank fixed, `CombatRank.FIXED`):
+
+| Unit | Kit | Rank | Body |
+|---|---|---|---|
+| Levy | cheap steel, rags | 1 | yours |
+| Thrall | light, fast, a sack | 1 | yours |
+| Marauder | a thrall with a belt and a shield | 1 | yours |
+| Raider | leather or old mail, a shield, sword, axe or spear | 2 | 1.5× |
+| Lieutenant | mail and a polearm; strikes from behind his men (`CombatRole.SECOND`) | 3 | 1.5× |
+| Boss | mail, a kite shield, a good weapon; the middle of the line | 4 | 2× |
+
+**The gangs' ways** (`GangStyles`):
+
+| Gang | Men | Fights | Loots |
+|---|---|---|---|
+| Brutes | 1–2 marauders and raiders, axes, heavy blows | a tight line | valuables |
+| Knifemen | 2–4 levies, cheap blades, no armour | stalk: round to your back, then arms and legs; run when evenly matched | anything |
+| Deserters | levies, marauders, raiders, ranks 5 at most | a tight line covering each other | food and valuables |
+| Rabble | levies with clubs | a mob, each at the nearest man | anything |
+| Crows | thralls and marauders | keep to the dark; drawn by a fight or a light after dusk; fall on what is left | arms, armour, medicine |
+| Fenmen | always three marauders with polearms | close together at the length of their weapons | food and stores |
+
+**In a fight between parties** every man is given his foe afresh twice a second (`FoeChoice`):
+whoever is at his throat, whoever his fellows are not on yet, by his party's way (the rabble the
+nearest man, the knifemen a turned back).

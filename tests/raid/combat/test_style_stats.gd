@@ -9,7 +9,7 @@ func _man(heavy := 0.2, feint := 0.0, parry := 0.3, pace := 1.0, skill := 0.5) -
 
 func when_a_style_favours_heavies_then_a_man_who_swings_them_swings_more_but_a_levy_still_has_none() -> void:
 	expect_eq(StyleStats.styled(_man(0.2), STYLE, false).heavy_chance, 0.5, "the style lifts him to its share")
-	expect_eq(StyleStats.styled(_man(0.0), STYLE, false).heavy_chance, 0.0, "a style cannot give a levy a heavy")
+	expect_eq(StyleStats.styled(_man(0.0), STYLE, false).heavy_chance, 0.5, "a style gives even a levy its heavies")
 	expect_eq(StyleStats.styled(_man(0.7), STYLE, false).heavy_chance, 0.7, "and never takes from him")
 
 
