@@ -142,6 +142,9 @@ func _settle(winner: Warband) -> void:
 			continue
 		if b == winner:
 			b.after_strip = ""
+			if b.faction == FactionDb.THE_ORDER:   # the Order strips the Sultan's dead, takes the church's goods, and goes
+				b.after_strip = LootObjective.KIND
+				b.want = "church"
 		elif b.faction == winner.faction:
 			if not b.engaged:
 				b.set_objective(LeaveObjective.KIND)

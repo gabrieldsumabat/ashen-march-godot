@@ -146,11 +146,13 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 		if i == captain:
 			roles[i] = CombatRole.CAPTAIN   # whatever the tactic, the leader lets his men go first
 			continue
-		if units[i] == Gang.LIEUTENANT_UNIT:
-			roles[i] = CombatRole.SECOND   # a bandit lieutenant strikes over his men with his polearm
+		var own_role := str(FactionDb.trait_of(units[i], "role", ""))
+		if own_role != "":
+			roles[i] = own_role   # a halberdier or lieutenant strikes over his men; a royal mamluk waits his moment
 			continue
-		if units[i] == Gang.BOSS_UNIT:
-			roles[i] = CombatRole.LINE if tactic == LINE else CombatRole.PRESS   # a bandit boss fights in the middle of his men
+		if FactionDb.trait_of(units[i], "centre", false):
+			roles[i] = CombatRole.LINE if tactic == LINE else CombatRole.PRESS   # a knight or a boss fights in the middle of his men
+			n += 1
 			continue
 		match tactic:
 			RUSH, MOB:

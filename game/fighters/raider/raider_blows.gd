@@ -19,6 +19,8 @@ const NEXT := Vector2(0.5, 1.3)              # and otherwise, before his skill a
 const BACK_OFF := Vector2(0.4, 0.9)          # seconds he gives ground after a blow, now and then
 const ROLE_HEAVY := {CombatRole.BREAK: 0.25, CombatRole.HARRY: 0.45}   # more heavies: a breaker's, and a harrier's one committed blow
 const HARRY_OFF_FOR := Vector2(1.4, 2.6)     # seconds a harrier falls back and circles after a blow
+const SPRING_BACK := 5.0       # m/s of a halqa's spring back after a light blow
+const SPRING_BACK_GIVES := 0.6 # seconds he keeps giving ground after it
 const SWOOSH_PITCH := {true: 0.75, false: 0.9}
 const SPARKS := {true: 22, false: 14}
 const BLOOD := 14
@@ -41,6 +43,8 @@ var _landed := false
 var _swooshed := false
 var _tip_out := 0.0            # how far from his middle his weapon's tip has come in this strike (flat, m)
 var _next := {}                # the blow he means to strike next: {"anim", "heavy"}; he stands where it will reach
+var _parried := false          # a blow of this swing was parried: a halqa does not spring back from it
+var _swing_no := 0             # which of his swings this is, for another man reading it (seen)
 
 
 func _init(raider: Raider) -> void:
@@ -117,6 +121,8 @@ func start() -> void:
 		hold_left = SwingTell.hang(heavy, _swing_pace() * _tell())
 	_landed = false
 	_swooshed = false
+	_parried = false
+	_swing_no += 1
 	_tip_out = 0.0
 	man.set_state(RaiderState.ATTACK)
 	var anim := str(_next.anim)
@@ -159,10 +165,33 @@ func step(dist: float, fwd: Vector3, dt: float) -> void:
 		_landed = true
 		_tells[_key()] = man.state_t
 		_land()
+		_spring_back(fwd)
 	if u >= DONE_AT or man.state_t > LONGEST:
 		finish()
 		return
 	_creep_or_check(mv, u, w_end, lands_at, striking, dist, fwd, dt)
+
+
+## A halqa's light blow that was not parried: he springs back out of reach at once (the user,
+## 2026-12-02: hit, then a dodge back). A parried one leaves him where he is.
+func _spring_back(fwd: Vector3) -> void:
+	if not man.dodges or heavy or _parried:
+		return
+	man.velocity += -fwd * SPRING_BACK
+	man.backoff_t = maxf(man.backoff_t, SPRING_BACK_GIVES)
+	man.say("Dodge")
+
+
+## The swing he is winding up as another man sees it (Fighter.swing_seen): {} once it has landed.
+func seen() -> Dictionary:
+	if man.state != RaiderState.ATTACK or _landed:
+		return {}
+	var mv := playing()
+	if not mv.has("strike"):
+		return {}
+	var lands_at := (float(mv.strike[0]) + float(mv.strike[1])) * 0.5 / float(mv.length)
+	var left := Spacing.time_left(float(_tells.get(_key(), Spacing.TELL_GUESS)), done(), lands_at)
+	return {"id": man.get_instance_id() * 1000 + _swing_no, "left": left, "reach": _reach_of(String(man.ap.current_animation))}
 
 
 ## The heavy's wind-up breaks off to bait your guard, and a quick light comes at once.
@@ -251,6 +280,8 @@ func _strike(t: Fighter, to: Vector3) -> void:
 	blow.of_weapon(man.weapon_def, heavy)
 	blow.unblockable = unblockable
 	var r := t.receive_blow(blow)
+	if r == BlowResult.PARRY:
+		_parried = true
 	var tip := man.sword.tip_point()
 	if BlowResult.is_guarded(r):
 		if t is Player:   # your own guard throws its own sparks, from where you see it meet the blow
@@ -277,7 +308,7 @@ func finish() -> void:
 	if man.dice.chance(float(man.rank_n.chain)):
 		man.next_attack = Fighter.now() + man.dice.range_f(CHAINED_NEXT.x, CHAINED_NEXT.y)
 	else:
-		man.next_attack = Fighter.now() + SwingPace.pause_after(man.dice.range_f(NEXT.x, NEXT.y), man.skill, DefenceOdds.patience(man.hurt()))
+		man.next_attack = Fighter.now() + SwingPace.pause_after(man.dice.range_f(NEXT.x, NEXT.y), man.skill, DefenceOdds.patience(man.hurt())) * man.patience
 		if man.dice.chance(DefenceOdds.give_ground_chance(man.hurt())):
 			man.backoff_t = man.dice.range_f(BACK_OFF.x, BACK_OFF.y)
 	Raider.release_token(man)

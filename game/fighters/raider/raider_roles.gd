@@ -27,6 +27,8 @@ const HARRY_OUT := 2.5         # metres beyond his reach a harrier falls back to
 const HARRY_PACE := 1.15       # and comes in this much quicker
 const BREAK_PACE := 1.1        # a man breaking a line comes on hard
 const STALK_OUT := 1.8         # metres beyond his reach a stalker keeps while you face him
+const TETHER := 4.5            # metres a man may stray from his knight before he comes back
+const TETHER_FULL := 3.0       # metres past that, he only comes back
 const SECOND_INSIDE := 0.25    # a man behind his line stands this far inside the reach of his polearm
 const KEEP_FLIP := Vector2(1.5, 3.5)   # seconds a man keeping his distance drifts one way
 const ELBOW_ROOM := 1.3        # metres he keeps from the men around him
@@ -85,8 +87,22 @@ func move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool
 		man.backoff_t = man.dice.range_f(GIVE_GROUND_FOR.x, GIVE_GROUND_FOR.y)
 	if (man.backoff_t > 0.0 or winded) and dist < reach + GIVES_GROUND_WITHIN:
 		step = _give_ground(fwd, right)
+	step = _keep_near_anchor(step)
 	step *= man.pace * (man.body.pace_mult() if man.body else 1.0)
 	return step + _elbow_room()
+
+
+## A man whose party keeps near its knight (Raider.anchor) does not stray from him: past TETHER he
+## comes back toward him, more the further he has strayed.
+func _keep_near_anchor(step: Vector3) -> Vector3:
+	var a := man.anchor
+	if a == null or not is_instance_valid(a) or a.dead or a == man:
+		return step
+	var off := man.global_position.distance_to(a.global_position)
+	if off <= TETHER:
+		return step
+	var pull := clampf((off - TETHER) / TETHER_FULL, 0.0, 1.0)
+	return step.lerp(man.ways.toward(a.global_position), pull)
 
 
 func _part_step(dist: float, fwd: Vector3, right: Vector3, flanked: bool, reach: float, dt: float) -> Vector3:
@@ -317,7 +333,7 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	if man.standoff > 0 and target.is_player_side():
 		stand_off(dist, fwd, right, dt)
 		return
-	if target.is_player_side() and man.defence.read_your_swing(target, dist, fwd):
+	if man.defence.read_your_swing(target, dist, fwd):   # his foe's wind-up, yours or another man's
 		return
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()

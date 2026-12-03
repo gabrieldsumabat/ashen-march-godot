@@ -31,20 +31,32 @@ const TABLE := {
 const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdier": 3, "knight": 4}
 ## The bandits' men are their rank whatever their place (the user, 2026-12-02): a lieutenant and a
 ## boss are kinds of their own.
-const FIXED := {"bandit_levy": 1, "bandit_thrall": 1, "bandit_marauder": 1, "bandit_raider": 2, "bandit_lieutenant": 3, "bandit_boss": 4}
+const FIXED := {"bandit_levy": 1, "bandit_thrall": 1, "bandit_marauder": 1, "bandit_raider": 2, "bandit_lieutenant": 3, "bandit_boss": 4,
+	"order_man_at_arms": 3, "order_halberdier": 3, "halqa": 3}
+## Kinds whose rank is rolled when they come out (the user, 2026-12-02): [least, most].
+const ROLLED := {"order_knight": [4, 5], "royal_mamluk": [4, 5]}
 
 
 ## His rank: his kind's, one more for a lieutenant, the most for a boss or a captain; a kind whose
-## rank is fixed (FIXED) keeps it.
+## rank is fixed (FIXED) keeps it, and one whose rank is rolled (ROLLED) counts as its least.
 static func of(kind: String, leader_rank := "") -> int:
 	if FIXED.has(kind):
 		return int(FIXED[kind])
+	if ROLLED.has(kind):
+		return int(ROLLED[kind][0])
 	if leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
 		return MOST
 	var n := int(BY_KIND.get(kind, 3))
 	if leader_rank != "":
 		n += 1
 	return clampi(n, 1, MOST)
+
+
+## His rank as he comes out: rolled for a kind that rolls it (ROLLED), else of().
+static func roll(kind: String, leader_rank: String, dice: Dice) -> int:
+	if ROLLED.has(kind):
+		return dice.range_i(int(ROLLED[kind][0]), int(ROLLED[kind][1]))
+	return of(kind, leader_rank)
 
 
 ## A rank's numbers (TABLE).

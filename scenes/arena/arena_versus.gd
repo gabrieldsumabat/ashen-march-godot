@@ -7,7 +7,7 @@ const SIDE_X := 7.0            # metres each side stands from the fire
 const FILE_SPACING := 1.6
 const MAX_TIER := 1
 const CHECK_EVERY := 0.5
-const ROUND_LIMIT := 120.0     # seconds before a round is called for nobody
+const ROUND_LIMIT := 240.0     # seconds before a round is called for nobody
 const PLAYER_STANDS_OFF := 16.0
 
 var arena: Arena
@@ -77,29 +77,31 @@ func _other(f: String) -> String:
 	return arena.opts.versus if f == arena.opts.faction else arena.opts.faction
 
 
-## Each man without a living target takes the nearest foe; then the side is dealt its roles and line.
+## Each side is fought the raid's way (PartyFight): its men's foes chosen afresh, then its parts, its
+## line about its knight, and a royal mamluk's moment to go in.
 func _command(f: String, standing: Dictionary) -> void:
-	var foes: Array = standing[_other(f)]
-	var mine: Array = standing[f]
-	for r: Raider in mine:
-		if foes.is_empty():
-			break
-		if r.target == null or not is_instance_valid(r.target) or r.target.dead or r.target == arena.player:
-			foes.sort_custom(func(a: Raider, b: Raider) -> bool: return a.global_position.distance_to(r.global_position) < b.global_position.distance_to(r.global_position))
-			r.retarget(foes[0])
-			r.engage()
+	var foes: Array[Raider] = []
+	foes.assign(standing[_other(f)])
+	var mine: Array[Raider] = []
+	mine.assign(standing[f])
+	if foes.is_empty() or mine.is_empty():
+		return
+	var tactic := StrategyBook.LINE if f != FactionDb.MAMLUKS else StrategyBook.HARRY
+	PartyFight.choose_foes(mine, foes, tactic)
 	var units: Array = _sides[f].units
 	var men: Array = _sides[f].men
 	var order := []
 	for i in men.size():
-		if mine.has(men[i]):
+		if mine.has(men[i]) and (men[i] as Raider).target != null:
 			order.append(i)
-	var tactic := "line" if f == "order" else ("harry" if f == "mamluks" else "press")
-	var captain := 0 if f == "order" and order.has(0) and units.size() > 1 else -1
-	var roles := StrategyBook.roles_in_order(tactic, units, order, captain)
+	var b := Warband.of(f, units)
+	var roles := StrategyBook.roles_in_order(tactic, units, order, b.captain())
+	var dealt: Array[Raider] = []
 	for i in order:
 		(men[i] as Raider).role = roles[i]
-	Formation.deal(order.map(func(i: int) -> Raider: return men[i]), FactionDb.line_spacing(f, Raider.LINE_SPACING))
+		dealt.append(men[i])
+	PartyFight.shape(dealt)
+	Formation.deal(dealt, FactionDb.line_spacing(f, Raider.LINE_SPACING))
 
 
 ## When one side has none standing (or time is up) the round ends; true when this call ended it.

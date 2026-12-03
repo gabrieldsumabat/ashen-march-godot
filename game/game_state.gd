@@ -12,7 +12,8 @@ const MENU_SCENE := "res://scenes/menu.tscn"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
 ## The units the 3D raid can give bodies to.
-const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "bandit_levy", "bandit_thrall", "bandit_marauder", "bandit_raider", "bandit_lieutenant", "bandit_boss"]
+const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "bandit_levy", "bandit_thrall", "bandit_marauder", "bandit_raider", "bandit_lieutenant", "bandit_boss",
+	"order_man_at_arms", "order_halberdier", "order_knight", "halqa", "royal_mamluk"]
 ## For testing the weapons: every new game starts with one of each in the stash. Turn off for a
 ## real start.
 const ALL_WEAPONS_AT_START := true

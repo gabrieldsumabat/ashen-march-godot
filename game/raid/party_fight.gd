@@ -1,0 +1,142 @@
+class_name PartyFight
+extends RefCounted
+## One party's men in a fight, given their foes and their parts afresh twice a second, the same
+## wherever they fight (Brawls and BridgeFights in a raid, the arena's watch):
+##   - each man's foe by his way (FoeChoice): the Order's men-at-arms guard their knight, its halberdier
+##     goes at the knight's foe, the halqa pair up on a foe or one drawn off from his own
+##   - a party with a knight (FactionDb "centre") keeps near him (Raider.anchor)
+##   - a royal mamluk waits until his halqa have worn the foe down (or none of them stand), then goes
+##     in to duel the strongest of them, and the halqa leave that one to him
+
+const FOE_RANGE := 25.0         # metres within which a man looks for his foe
+const ROYAL_GOES_IN := 0.55     # the foe's share of its health left below which a royal mamluk goes in
+
+
+## Each man's foe among `foes` (the living men of the parties his own is fighting), chosen by his way.
+## A man on a player stays on him (Brawls sees to that). look_within: metres he looks for a foe (the
+## arena's watch: anywhere). True if any of them has a foe in reach.
+static func choose_foes(mine: Array[Raider], foes: Array[Raider], tactic: String, look_within := FOE_RANGE) -> bool:
+	var anchor := anchor_of(mine)
+	var duel_target: Fighter = null
+	for r in mine:
+		if r.dueling and _alive(r.target):
+			duel_target = r.target
+	var any := false
+	for r in mine:
+		if r.dead or (r.target and r.target.is_player_side() and _alive(r.target)):
+			continue
+		if r.dueling and _alive(r.target) and foes.has(r.target):
+			continue   # a royal mamluk sees his duel through (unless his man has run)
+		var intent := FoeChoice.intent_for(r.kind, tactic)
+		if intent == FoeChoice.DUEL and not r.dueling:
+			intent = FoeChoice.SPREAD   # a royal mamluk waiting his moment keeps an eye on the nearest
+		var near: Array[Raider] = []
+		for o in foes:
+			if intent == FoeChoice.DUEL or o.global_position.distance_to(r.global_position) <= look_within:
+				near.append(o)
+		if near.is_empty():
+			continue
+		any = true
+		var k := FoeChoice.pick(near.map(func(o: Raider) -> Dictionary: return candidate(r, o, mine, foes, anchor, duel_target)), intent)
+		if near[k] != r.target:
+			r.retarget(near[k])
+			r.engage()
+	return any
+
+
+## What FoeChoice weighs of the foe `o` for the man `r`.
+static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Raider], anchor: Raider, duel_target: Fighter) -> Dictionary:
+	var to_r := r.global_position - o.global_position
+	to_r.y = 0.0
+	var marks := 0
+	for m in mine:
+		if m != r and not m.dead and m.target == o:
+			marks += 1
+	var isolated := true
+	for f in foes:
+		if f != o and not f.dead and f.global_position.distance_to(o.global_position) < FoeChoice.ISOLATED:
+			isolated = false
+	return {"dist": to_r.length(), "at_me": o.target == r, "marks": marks, "current": r.target == o,
+		"back_to_me": to_r.length() > 0.01 and o.facing().dot(to_r.normalized()) < FoeChoice.BEHIND_COS,
+		"at_anchor": anchor != null and anchor != r and o.target == anchor,
+		"anchor_foe": anchor != null and anchor != r and anchor.target == o,
+		"isolated": isolated, "duel_target": o == duel_target and not r.dueling, "strength": strength(o)}
+
+
+## How much of a fighter a man is, for a royal mamluk choosing whom to duel: his rank by the share of
+## his health left.
+static func strength(f: Fighter) -> float:
+	var rank := float(f.get("combat_rank")) if f is Raider else float(BanditNerve.PLAYER_RANK)
+	return rank * clampf(f.health / maxf(1.0, f.max_health), 0.0, 1.0)
+
+
+## The man his party keeps near (a knight), or null.
+static func anchor_of(mine: Array[Raider]) -> Raider:
+	for r in mine:
+		if not r.dead and FactionDb.trait_of(r.kind, "centre", false) and r.kind.begins_with("order_"):
+			return r
+	return null
+
+
+## After the parts are dealt: the party keeps near its knight, and a royal mamluk goes in once the
+## foe is worn down (or he is the last), to duel the strongest; until then he waits.
+static func shape(mine: Array[Raider]) -> void:
+	var anchor := anchor_of(mine)
+	for r in mine:
+		r.anchor = anchor if r != anchor else null
+	for r in mine:
+		if r.dead or FactionDb.trait_of(r.kind, "fights", "") != FoeChoice.DUEL:
+			continue
+		if not r.dueling and _goes_in(r, mine):
+			r.dueling = true
+			r.say("He goes in")
+			_choose_whom_to_duel(r)
+		r.role = CombatRole.PRESS if r.dueling else CombatRole.WAIT
+
+
+static func _goes_in(royal: Raider, mine: Array[Raider]) -> bool:
+	var others_stand := mine.any(func(m: Raider) -> bool: return m != royal and not m.dead)
+	return not others_stand or foes_worn(foes_of(mine)) < ROYAL_GOES_IN
+
+
+## The foe his men are on: every living man they have as their target.
+static func foes_of(mine: Array[Raider]) -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	for m in mine:
+		if not m.dead and _alive(m.target) and not out.has(m.target):
+			out.append(m.target)
+	return out
+
+
+## The share of its health the foe has left, all of them together (1 if there is none).
+static func foes_worn(foes: Array[Fighter]) -> float:
+	var hp := 0.0
+	var most := 0.0
+	for f in foes:
+		hp += f.health
+		most += f.max_health
+	return hp / most if most > 0.0 else 1.0
+
+
+static func _choose_whom_to_duel(royal: Raider) -> void:
+	var best: Fighter = null
+	var party := _fellows(royal)
+	party.append(royal)
+	for f in foes_of(party):
+		if best == null or strength(f) > strength(best):
+			best = f
+	if best:
+		royal.retarget(best)
+		royal.engage()
+
+
+static func _fellows(r: Raider) -> Array[Raider]:
+	var out: Array[Raider] = []
+	for f in r.get_tree().get_nodes_in_group("fighters"):
+		if f is Raider and f != r and (f as Raider).team == r.team and not (f as Raider).dead:
+			out.append(f)
+	return out
+
+
+static func _alive(f: Variant) -> bool:
+	return f != null and is_instance_valid(f) and not (f as Fighter).dead

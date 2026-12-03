@@ -135,3 +135,28 @@ enough, runs round them for a way out. A party already in the fight fights.
 **In a fight between parties** every man is given his foe afresh twice a second (`FoeChoice`):
 whoever is at his throat, whoever his fellows are not on yet, by his party's way (the rabble the
 nearest man, the knifemen a turned back).
+
+## The church sides' own men (decided and built 2026-12-02)
+
+The Order of the White Hart and the Sultan's men are back in the March (`FactionDb.church_war`), each
+with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
+
+| Unit | Kit | Rank | Body | Fights |
+|---|---|---|---|---|
+| Man-at-Arms (Order) | mail, kite shield, sword, axe or mace | 3 | 1.5× | either side of the knight, on the guard: surer parries, slower to strike (`FoeChoice` guard) |
+| Halberdier (Order) | mail and a polearm | 3 | 1.5× | behind the knight, striking his foe over him (`CombatRole.SECOND`, `FoeChoice` team) |
+| Knight (Order) | plate and a greatsword, or a war hammer and a good shield | 4–5, rolled | 2× | the middle of the line, aggressive; his men keep within 4.5 m of him (`Raider.anchor`) |
+| Halqa (Sultan) | light armour, turban helm, shield, sabre or mace | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
+| Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | waits until the foe has less than 55% of its health (or his halqa are down), then duels the strongest (`PartyFight`) |
+
+The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four or five
+halqa. Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
+goods and leaves. In a fight between parties every man now reads his foe's wind-up as he reads yours,
+and guards, parries or springs back from it.
+
+**Balance (2026-12-02, `arena.tscn -- --faction=order --versus=mamluks --rounds=15`, four runs):** the
+Order won 30, the Sultan's men 28, 2 drawn: 19–10 against four halqa, 11–18 against five.
+
+**Watching:** `arena.tscn -- --watch`: no blow touches you, and keys 1–9 bring out a party each (1
+Order, 2 Sultan's men, 3 Host, 4–9 the six gangs; 0 clears the field). `--spawn=1,2` brings them out
+at once.

@@ -34,7 +34,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 			return
 		target = _pick(band, dir)
 		if target == null:
-			band.set_objective(LeaveObjective.KIND if band.haul > 0 else "patrol")
+			band.set_objective(LeaveObjective.KIND if band.haul > 0 or not band.loot.is_empty() else "patrol")
 			return
 		band.target_container = target.id
 		band.work = 0.0
@@ -82,6 +82,8 @@ func _pick(band: Warband, dir: RaidDirector) -> RaidContainer:
 		var there := _nearest(band, dir, func(c: RaidContainer) -> bool: return c.place == place)
 		if there:
 			return there
+	if FactionDb.WANTS.get(band.want, {}).get("only", false):
+		return null   # an errand to one place only (the Order's to its church): done there, it goes
 	return _nearest(band, dir, func(c: RaidContainer) -> bool: return _has_wanted(c, band))
 
 

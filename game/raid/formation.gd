@@ -27,8 +27,8 @@ static func deal(members: Array, spacing := Raider.LINE_SPACING) -> void:
 		return
 	var order := FormationSlots.across_the_line(places, centre, dir)
 	for i in line.size():
-		if (line[i] as Raider).kind == Gang.BOSS_UNIT:
-			order = FormationSlots.into_the_middle(order, i)   # a bandit boss fights in the middle of his men
+		if FactionDb.trait_of((line[i] as Raider).kind, "centre", false):
+			order = FormationSlots.into_the_middle(order, i)   # a knight or a bandit boss fights in the middle of his men
 	for k in order.size():
 		var r: Raider = line[order[k]]
 		r.line_dir = dir

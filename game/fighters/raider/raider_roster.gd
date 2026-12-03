@@ -49,6 +49,23 @@ const TYPES := {
 	"bandit_boss": {"name": "Boss", "weight": 1.4, "weapon": "sword", "armor": "armored", "helmed": true,
 		"poise": 1.4, "pace": 0.95, "arc": 0.45, "pool": "elite",
 		"breath": 50.0, "scale": 1.08},
+	# the Order's: a knight with a greatsword, or a war hammer and a shield (his weapon says which
+	# moves); the Sultan's: light halqa, and a royal mamluk in lamellar
+	"order_man_at_arms": {"name": "Man-at-Arms", "weight": 1.3, "weapon": "sword", "armor": "armored", "helmed": true,
+		"poise": 0.9, "pace": 0.98, "arc": 0.45, "pool": "elite",
+		"breath": 40.0},
+	"order_halberdier": {"name": "Halberdier", "weight": 1.35, "weapon": "halberd", "armor": "armored", "helmed": true,
+		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite",
+		"breath": 40.0},
+	"order_knight": {"name": "Knight", "weight": 1.7, "weapon": "sword", "armor": "super", "helmed": true,
+		"poise": 1.6, "pace": 0.85, "arc": 0.4, "pool": "elite",
+		"breath": 60.0, "scale": 1.1},
+	"halqa": {"name": "Halqa", "weight": 1.0, "weapon": "sword", "armor": "none", "helmed": true,
+		"poise": 0.5, "pace": 1.12, "arc": 0.45, "pool": "fodder",
+		"breath": 34.0},
+	"royal_mamluk": {"name": "Royal Mamluk", "weight": 1.3, "weapon": "mace", "armor": "armored", "helmed": true,
+		"poise": 1.3, "pace": 1.0, "arc": 0.45, "pool": "elite",
+		"breath": 50.0, "scale": 1.05},
 }
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 ## The moves made from scratch (MoveBook), a set for each way of holding a weapon: the stance, the

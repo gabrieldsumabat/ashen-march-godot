@@ -140,6 +140,12 @@ var line_slot := 0.0           # his place along it, in men from the middle
 var line_spacing := LINE_SPACING   # metres between him and the next man (the Order stands closer)
 var line_guards := 0           # a captain: how many still stand in his line
 var harry_until := 0.0         # a harrier falling back after his blow, until then
+var parry_odds_bonus := 0.0    # his kind's surer parry (FactionDb "parry"): he parries whatever his rank
+var parry_time := 0.0          # seconds his kind adds to his parry window (FactionDb "parry_time": the halqa)
+var patience := 1.0            # times the pause before his next blow (FactionDb "patience")
+var dodges := false            # he springs back after a light blow, and from blows, rather than block (the halqa)
+var anchor: Raider = null      # the man his party keeps near (a knight: PartyFight), or null
+var dueling := false           # a royal mamluk who has gone in to duel the best of the foe (PartyFight)
 
 # what he notices (RaiderSenses)
 var awareness := 0.0
@@ -339,6 +345,11 @@ func set_rank(n: int) -> void:
 ## Whether he parries, shoves and feints (rank 4 and up).
 func is_cunning() -> bool:
 	return CombatRank.is_cunning(combat_rank)
+
+
+## Seconds his kind adds to his parry window (a halqa's).
+func parry_bonus() -> float:
+	return parry_time
 
 
 ## A wound that changes how he fights.
@@ -912,9 +923,11 @@ func is_crouched() -> bool:
 	return puppetry.is_crouched()
 
 
+## A player's body on the wire swings as the wire says (RaiderPuppet); any other man as he does.
 func in_a_swing() -> bool:
-	return puppetry.in_a_swing()
+	return puppetry.in_a_swing() if avatar_of >= 0 else state == RaiderState.ATTACK
 
 
+## His wind-up as another man sees it coming, so the enemy read each other's blows as they read yours.
 func swing_seen() -> Dictionary:
-	return puppetry.swing_seen()
+	return puppetry.swing_seen() if avatar_of >= 0 else blows.seen()

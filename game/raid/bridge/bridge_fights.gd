@@ -63,6 +63,10 @@ func deal_roles(b: Warband, list: Array) -> void:
 	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain(), PartyScale.most_in_a_fight(bridge.live_players().size()))
 	for i in order:
 		(list[i] as Raider).role = roles[i]
+	var men: Array[Raider] = []
+	for i in order:
+		men.append(list[i])
+	PartyFight.shape(men)   # near the knight; a royal mamluk waits his moment, then duels
 	var spacing := GangStyles.spacing(b.style, Raider.LINE_SPACING) if b.style != "" else FactionDb.line_spacing(b.faction, Raider.LINE_SPACING)
 	Formation.deal(order.map(func(i: int) -> Raider: return list[i]), spacing)
 

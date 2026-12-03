@@ -22,10 +22,13 @@ const EVENT_SECONDS := 1.4
 const FOE_EVENT_SECONDS := 1.2
 const BAR_FRAME := 2.0
 const CROSSHAIR_RADIUS := 2.0
+const WATCH_TOP := 90.0        # pixels down from the top: the watch's lines
+const WATCH_LINE := 20.0
 
 var player: Player
 var raider: Fighter
 var kills := 0
+var watch: ArenaWatch = null   # --watch: the keys, the parties on the field, what befell them
 
 
 func _ready() -> void:
@@ -76,6 +79,11 @@ func _draw() -> void:
 		_bar(Vector2(x, 54), Vector2(FOE_BARS_WIDE, 4), raider.stamina / raider.max_stamina, Palette.ARENA_BREATH)
 		if Fighter.now() - raider.last_event_at < FOE_EVENT_SECONDS:
 			draw_string(font, Vector2(x + FOE_BARS_WIDE + 20, 50), raider.last_event, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, Palette.TEXT)
+	if watch:
+		var y := WATCH_TOP
+		for line in watch.lines():
+			draw_string(font, Vector2(LEFT, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.SMALL, Palette.TEXT)
+			y += WATCH_LINE
 	draw_string(font, Vector2(sz.x + KILLS_LEFT, 30), "Felled: %d" % kills, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, Palette.TEXT)
 	draw_string(font, Vector2(LEFT, sz.y - CONTROLS_LIFT),
 		"LMB: attack (hold: heavy)   RMB: block   RMB+LMB: push   Space+A/D/S: dodge   Space: jump   Shift (hold): run   Ctrl: crouch   Q: torch   F5: last weapon   F1-F4: sword / axe / spear / greatsword   F9: restart",

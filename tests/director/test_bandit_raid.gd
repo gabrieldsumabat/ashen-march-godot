@@ -62,7 +62,8 @@ func when_a_raid_begins_then_a_gangs_party_comes_in_by_each_way_but_yours() -> v
 	expect(at_ways >= 3, "%d parties at the ways" % at_ways)
 
 
-func when_a_raid_begins_then_the_church_sides_are_not_there() -> void:
+func when_the_church_war_is_off_then_the_church_sides_are_not_there() -> void:
+	FactionDb.church_war = false
 	var d := _raid()
 	for b in d.bands:
 		expect_lacks(FactionDb.CHURCH_SIDES, b.faction)

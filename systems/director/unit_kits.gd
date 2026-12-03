@@ -71,6 +71,24 @@ const KITS := {
 		"weapon": [["arming_sword", 0.35], ["war_hammer", 0.2], ["falchion", 0.15], ["flanged_mace", 0.15], ["sabre", 0.15]], "shield": [["kite_shield", 1.0]],
 		"head": [["kettle_helm", 0.4], ["bascinet", 0.3], ["nasal_helm", 0.3]], "body": [["mail_hauberk", 0.7], ["brigandine", 0.3]],
 		"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]], "belt": [["pouch_belt", 0.5], ["baldric", 0.5]]},
+	"order_man_at_arms": {
+		"weapon": [["arming_sword", 0.35], ["bearded_axe", 0.3], ["flanged_mace", 0.35]], "shield": [["kite_shield", 1.0]],
+		"head": [["kettle_helm", 0.5], ["nasal_helm", 0.5]], "body": [["mail_hauberk", 1.0]],
+		"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]], "belt": [["leather_belt", 1.0]]},
+	"order_halberdier": {
+		"weapon": [["halberd", 0.6], ["poleaxe", 0.2], ["billhook", 0.2]], "head": [["kettle_helm", 0.7], ["bascinet", 0.3]], "body": [["mail_hauberk", 1.0]],
+		"legs": [["mail_chausses", 0.7], ["padded_chausses", 0.3]], "belt": [["pouch_belt", 1.0]]},
+	"order_knight": {
+		"weapon": [["greatsword", 0.5], ["war_hammer", 0.5]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.4]],
+		"head": [["great_helm", 0.6], ["bascinet", 0.4]], "body": [["plate_harness", 1.0]], "legs": [["plate_greaves", 1.0]], "belt": [["baldric", 1.0]]},
+	"halqa": {
+		"weapon": [["sabre", 0.5], ["flanged_mace", 0.5]], "shield": [["round_shield", 0.6], ["buckler", 0.4]],
+		"head": [["turban_helm", 1.0]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
+		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 1.0]]},
+	"royal_mamluk": {
+		"weapon": [["war_hammer", 0.5], ["flanged_mace", 0.5]], "shield": [["buckler", 1.0]],
+		"head": [["turban_helm", 1.0]], "body": [["lamellar_coat", 1.0]],
+		"legs": [["mail_chausses", 0.7], ["padded_chausses", 0.3]], "belt": [["pouch_belt", 1.0]]},
 }
 ## What a faction's men wear over their kind's usual kit (the Duke's Host has its own, HOST_SETS).
 ## slot -> [[item, weight]], as KITS.
@@ -175,6 +193,8 @@ static func roll(unit: String, dice: Dice, overrides := {}) -> Dictionary:
 		if it.def().get("cond", false):
 			it.condition = dice.range_f(WEAR.x, WEAR.y)
 		out[slot] = it
+	if out.has("weapon") and out.has("shield") and bool((out.weapon as Item).def().get("two_hand", false)):
+		out.erase("shield")   # a knight who took up his greatsword leaves his shield
 	return out
 
 

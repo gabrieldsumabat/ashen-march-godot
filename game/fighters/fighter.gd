@@ -10,6 +10,7 @@ extends CharacterBody3D
 
 signal event(text: String)
 var met_by := ""   # the model of the weapon that last reached him (Sword.kind)
+var invincible := false   # an onlooker no blow can touch (the arena's watch)
 
 signal died(who: Fighter)
 signal wounded(part: String, what: String)
@@ -513,7 +514,7 @@ func seen_mult() -> float:
 
 ## Whether his blows pass through another, as through his own side: no friendly fire.
 func spares(other: Fighter) -> bool:
-	return other == self or other.team == team
+	return other == self or other.team == team or other.invincible
 
 
 ## Whether he stands with the players (you, and in co-op the others): whom the enemy hunts, lets be

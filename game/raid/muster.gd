@@ -43,13 +43,26 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 		rank = "lieutenant"
 		r.display_name = b.title
 	r.grow_body(rank, size)
-	r.set_rank(CombatRank.of(r.kind, "" if rank == "man" else rank))
+	r.set_rank(CombatRank.roll(r.kind, "" if rank == "man" else rank, r.dice))
+	take_traits(r)
 	if i == 0 and b.leader_rank != "":
 		r.harden(b.leader_rank)
 	if b.style != "":
 		_take(r, StyleStats.styled(_numbers(r), GangStyles.style(b.style), r.is_cunning()))
 	_take(r, StyleStats.drilled(_numbers(r), float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0)), r.is_cunning()))
 	look(r, b.faction, b.style)
+
+
+## What his kind brings beyond his rank (FactionDb.UNITS): a surer parry, a guard that comes up more
+## often, more or less patience between blows, springing back rather than blocking.
+static func take_traits(r: Raider) -> void:
+	var parry := float(FactionDb.trait_of(r.kind, "parry", 0.0))
+	r.parry_odds_bonus = parry
+	r.parry_time = float(FactionDb.trait_of(r.kind, "parry_time", 0.0))
+	r.parry_skill = minf(StyleStats.MOST_PARRY, r.parry_skill + parry)
+	r.skill = minf(StyleStats.MOST_SKILL, r.skill + float(FactionDb.trait_of(r.kind, "guard", 0.0)))
+	r.patience = float(FactionDb.trait_of(r.kind, "patience", 1.0))
+	r.dodges = bool(FactionDb.trait_of(r.kind, "dodges", false))
 
 
 static func _numbers(r: Raider) -> Dictionary:

@@ -9,7 +9,8 @@ extends RefCounted
 const MOST_LEVEL := 30
 const SKILL_MOST := 20
 const KILL_XP := {"levy": 10, "thrall": 15, "marauder": 15, "raider": 30, "halberdier": 30, "knight": 50,
-	"bandit_levy": 10, "bandit_thrall": 12, "bandit_marauder": 15, "bandit_raider": 25, "bandit_lieutenant": 40, "bandit_boss": 60}
+	"bandit_levy": 10, "bandit_thrall": 12, "bandit_marauder": 15, "bandit_raider": 25, "bandit_lieutenant": 40, "bandit_boss": 60,
+	"order_man_at_arms": 30, "order_halberdier": 30, "order_knight": 60, "halqa": 25, "royal_mamluk": 60}
 const LEADER_XP := {LeaderRank.LIEUTENANT: 80, LeaderRank.BOSS: 150, LeaderRank.CAPTAIN: 150}
 const HOME_XP := 60
 const QUEST_XP := 80

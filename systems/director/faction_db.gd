@@ -12,10 +12,19 @@ extends RefCounted
 ##   guard_bonus: how much better its men are at raising a guard and turning a blow
 ## Units map onto the 3D roster in RaiderRoster.TYPES; "built" says whether a body exists yet.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
-
-##   side:  the one faction that fields him, if he is that side's own (the bandits' men)
+##   side:  the one faction that fields him, if he is that side's own (the bandits', the Order's, the Sultan's men's)
 ##   carry: cells of loot he carries off (his pockets, and the sack or satchel his kind brings)
-##   leads: he is a leader by what he is (a bandit lieutenant or boss): he brings his own kit and rank
+##   leads: he is a leader by what he is (a bandit lieutenant or boss, a knight, a royal mamluk): his own kit and rank
+##   fights:   whom he goes at in a fight between parties (FoeChoice intent): guard (whoever is at his
+##             knight, else the nearest), team (his knight's foe), pair (a foe one of his fellows is on,
+##             or one drawn off from his own), duel (the strongest, once the rest are worn down)
+##   role:     his part whatever his party's tactic (CombatRole): second, wait
+##   centre:   he stands in the middle of his party's line, and his men keep near him (Raider.anchor)
+##   parry:    added to his parry odds (and he parries whatever his rank); parry_time: seconds added to
+##             his parry window; guard: added to how often his guard comes up
+##   patience: times the pause before his next blow (more: a defensive man; less: an aggressive one)
+##   dodges:   after a light blow that was not parried he springs back, and he meets blows by
+##             springing back or parrying, not by blocking
 const UNITS := {
 	"levy": {"name": "Levy", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true},
 	"thrall": {"name": "Thrall", "pool": "fodder", "strength": 1.4, "view": 31.0, "skill": 0.4, "loot": "pockets_poor", "built": true},
@@ -28,8 +37,22 @@ const UNITS := {
 	"bandit_thrall": {"name": "Thrall", "side": "bandits", "pool": "fodder", "strength": 1.2, "view": 32.0, "skill": 0.3, "loot": "pockets_poor", "built": true, "carry": 12},
 	"bandit_marauder": {"name": "Marauder", "side": "bandits", "pool": "fodder", "strength": 1.6, "view": 32.0, "skill": 0.35, "loot": "pockets", "built": true, "carry": 8},
 	"bandit_raider": {"name": "Raider", "side": "bandits", "pool": "elite", "strength": 2.6, "view": 35.0, "skill": 0.45, "loot": "pockets", "built": true, "carry": 8},
-	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true},
-	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true},
+	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true, "role": "second"},
+	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true, "centre": true},
+	# the Order of the White Hart's own men (2026-12-02): a knight in the middle, a man-at-arms either
+	# side of him on the guard, a halberdier striking over them
+	"order_man_at_arms": {"name": "Man-at-Arms", "side": "order", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true, "carry": 6,
+		"fights": "guard", "parry": 0.35, "guard": 0.15, "patience": 1.6},
+	"order_halberdier": {"name": "Halberdier", "side": "order", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets", "built": true, "carry": 6,
+		"fights": "team", "role": "second", "patience": 0.8},
+	"order_knight": {"name": "Knight", "side": "order", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,
+		"leads": true, "centre": true, "patience": 0.7},
+	# the Sultan's men's own (2026-12-02): the halqa strike and spring back, the royal mamluk waits
+	# until they have worn the foe down and then duels the best of them
+	"halqa": {"name": "Halqa", "side": "mamluks", "pool": "fodder", "strength": 3.0, "view": 36.0, "skill": 0.55, "loot": "pockets", "built": true, "carry": 6,
+		"fights": "pair", "parry": 0.25, "parry_time": 0.08, "dodges": true},
+	"royal_mamluk": {"name": "Royal Mamluk", "side": "mamluks", "pool": "elite", "strength": 6.5, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,
+		"leads": true, "fights": "duel", "role": "wait", "patience": 0.8},
 }
 const CARRY_CELLS := 4             # what a man carries off in his pockets, if his kind does not say
 
@@ -63,25 +86,22 @@ const FACTIONS := {
 	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
-			{"id": "lance", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0},
-			{"id": "brothers", "units": ["halberdier", "raider", "marauder"], "tiers": [1, 3], "weight": 2.0},
+			{"id": "lance", "units": ["order_knight", "order_man_at_arms", "order_man_at_arms", "order_halberdier"], "tiers": [1, 3], "weight": 1.0},
 		]},
 	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
 		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
 		"templates": [
-			{"id": "harriers", "units": ["raider", "thrall", "thrall"], "tiers": [1, 3], "weight": 2.0},
-			{"id": "skirmishers", "units": ["raider", "raider", "thrall"], "tiers": [1, 3], "weight": 1.5},
-			{"id": "emirs_guard", "units": ["marauder", "raider", "raider", "thrall"], "tiers": [1, 3], "weight": 1.0},
-			{"id": "spears", "units": ["halberdier", "raider", "thrall"], "tiers": [2, 3], "weight": 1.0},
+			{"id": "four_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
+			{"id": "five_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
 		]},
 }
 
 const ORDER := [HOST, BANDITS, THE_ORDER, MAMLUKS]
 ## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
 const CHURCH_SIDES := [THE_ORDER, MAMLUKS]
-## Whether the church sides come to the March at all. Left out for now (the user, 2026-12-02: raids are
-## the Host and the bandit gangs until the church sides are redone); a test of the church war turns it on.
-static var church_war := false
+## Whether the church sides come to the March at all: left out while they were redone, back with their
+## own men since (the user, 2026-12-02). A test may turn it off to see a raid without them.
+static var church_war := true
 
 ## What a looting band takes, by what it came for, and the kinds of place it goes through for it,
 ## first where it is surest to be (LootTables.PLACES: where the village kept such things).
@@ -96,6 +116,8 @@ const WANTS := {
 	"provisions": {"label": "provisions", "seeking": "food and anything worth silver", "categories": ["food", "valuable"], "places": ["house", "hall", "mill", "barn", "church"]},
 	"kit": {"label": "kit", "seeking": "arms, armour and medicine", "categories": ["weapon", "shield", "head", "body", "legs", "med"], "places": ["smithy", "camp", "church", "house"]},
 	"forage": {"label": "forage", "seeking": "food and stores", "categories": ["food", "mat"], "places": ["barn", "mill", "house", "smithy", "green"]},
+	# the Order, having beaten the Sultan's men, takes what is the church's and goes (RaidChurch)
+	"church": {"label": "the church's goods", "seeking": "the church's goods", "categories": ["valuable", "med"], "places": ["church"], "only": true},
 }
 
 const BOSSES := {
@@ -133,6 +155,11 @@ static func is_elite(unit_id: String) -> bool:
 ## Whether he is a leader by what he is (a bandit lieutenant or boss), with his own kit and rank.
 static func leads(unit_id: String) -> bool:
 	return bool(UNITS.get(unit_id, {}).get("leads", false))
+
+
+## One of his kind's traits (UNITS: fights, role, centre, parry, guard, patience, dodges), or the fallback.
+static func trait_of(unit_id: String, key: String, fallback: Variant = null) -> Variant:
+	return UNITS.get(unit_id, {}).get(key, fallback)
 
 
 ## Cells of loot a man of this kind carries off.

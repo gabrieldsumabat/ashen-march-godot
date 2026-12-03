@@ -15,6 +15,8 @@ extends RefCounted
 ##   --versus=<faction> with --faction=<faction>  a party of each fights the other, --rounds=N times
 ##   --drill=light|heavy  no enemies: the bot swings the chain in place    --only=<cut>  and only that cut
 ##   --slow=<scale>  slow the whole game down    --torch  you carry a torch    --torches  so do the foes
+##   --watch  no blow touches you, and the number keys bring parties out to fight each other (ArenaWatch)
+##   --spawn=1,2  with --watch, bring out those keys' parties at once (for runs with no keyboard)
 
 const DEFAULT_TIME := "dusk"
 const DEFAULT_WEAPON := "sword"
@@ -50,6 +52,8 @@ var passive := false
 var bot := false
 var torch := false
 var torches := false
+var watch := false
+var spawn := PackedStringArray()
 
 
 static func read() -> ArenaOptions:
@@ -82,4 +86,6 @@ static func read() -> ArenaOptions:
 	o.bot = Args.has("--bot") or o.passive or o.retreat or o.drill != ""
 	o.torch = Args.has("--torch")
 	o.torches = Args.has("--torches")
+	o.watch = Args.has("--watch")
+	o.spawn = Args.list("--spawn")
 	return o

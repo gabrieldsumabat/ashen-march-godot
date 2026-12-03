@@ -8,7 +8,6 @@ extends RefCounted
 ## and he turns on you instead. A fight is heard far off (RaidDirector.hear), and draws the crows.
 
 const START_RANGE := 12.0
-const FOE_RANGE := 25.0
 const PROVOKED_RANGE := 8.0
 
 var bridge: WarbandBridge
@@ -101,28 +100,13 @@ func _keep_going() -> void:
 			continue
 		bridge.director.hear(band.pos, "fight")
 		var mine := bridge.members(band)
-		var foes := _foes_of(band)
-		var intent := FoeChoice.intent_of(band.tactic)
-		var foes_left := false
 		for r in mine:
 			if bridge.is_player(r.last_attacker) and r.target != r.last_attacker and r.global_position.distance_to(r.last_attacker.global_position) < PROVOKED_RANGE:
 				r.retarget(r.last_attacker)
-				continue
-			if bridge.is_player(r.target) and is_instance_valid(r.target) and not r.target.dead:
-				continue
-			var near: Array[Raider] = []
-			for o in foes:
-				if o.global_position.distance_to(r.global_position) <= FOE_RANGE:
-					near.append(o)
-			if near.is_empty():
-				if r.target == null or not is_instance_valid(r.target) or r.target.dead:
-					r.retarget(bridge.nearest_player(r.global_position))
-				continue
-			foes_left = true
-			var k := FoeChoice.pick(near.map(func(o: Raider) -> Dictionary: return _candidate(r, o, mine)), intent)
-			if near[k] != r.target:
-				r.retarget(near[k])
-				r.engage()
+		var foes_left := PartyFight.choose_foes(mine, _foes_of(band), band.tactic)
+		for r in mine:
+			if r.target == null or not is_instance_valid(r.target) or r.target.dead:
+				r.retarget(bridge.nearest_player(r.global_position))
 		if not foes_left:
 			fighting.erase(band_id)
 			bridge.fight_won(band, float(began.get(band_id, bridge.raid.elapsed)), str(foe_of.get(band_id, "")))
@@ -139,18 +123,6 @@ func _foes_of(band: Warband) -> Array[Raider]:
 				if o and not o.dead:
 					out.append(o)
 	return out
-
-
-## What FoeChoice weighs of one foe `o` for the man `r`, among his own party `mine`.
-func _candidate(r: Raider, o: Raider, mine: Array[Raider]) -> Dictionary:
-	var to_r := r.global_position - o.global_position
-	to_r.y = 0.0
-	var marks := 0
-	for m in mine:
-		if m != r and m.target == o:
-			marks += 1
-	return {"dist": to_r.length(), "at_me": o.target == r, "marks": marks,
-		"back_to_me": to_r.length() > 0.01 and o.facing().dot(to_r.normalized()) < FoeChoice.BEHIND_COS, "current": r.target == o}
 
 
 func _nearest(r: Raider, among: Array[Raider]) -> Raider:

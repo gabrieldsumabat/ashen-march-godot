@@ -1,32 +1,68 @@
 class_name FoeChoice
 extends RefCounted
-## Whom a man in a fight between parties goes at, chosen afresh twice a second (Brawls) so nobody is
-## held to one foe who walks off while another cuts at him (the user, 2026-12-02). Each foe near him
-## is weighed by how far off he is, less if he is at this man's throat, more if others of this man's
-## party are on him already; what his party is about leans it (a knifeman wants a back turned to him,
-## the rabble the nearest man); and he sticks with the one he has unless another is clearly better.
+## Whom a man in a fight between parties goes at, chosen afresh twice a second (Brawls, PartyFight) so
+## nobody is held to one foe who walks off while another cuts at him (the user, 2026-12-02). Each foe
+## near him is weighed by how far off he is, less if he is at this man's throat, more if others of
+## this man's party are on him already; what the man is about leans it; and he sticks with the one he
+## has unless another is clearly better.
 ## A candidate: {"dist": metres, "at_me": he is going at this man, "marks": how many of this man's
-## party are on him, "back_to_me": he has his back to this man, "current": he is this man's foe now}.
+## party are on him, "back_to_me": he has his back to this man, "current": he is this man's foe now,
+## "at_anchor": he is going at this man's knight, "anchor_foe": he is the one the knight is on,
+## "isolated": none of his own stand near him, "duel_target": this man's royal mamluk has chosen him,
+## "strength": how much of a fighter he is (rank by the share of his health left)}.
+##   nearest  whoever is nearest (the rabble)
+##   backs    whoever has his back turned (the knifemen)
+##   spread   share the foes out, and answer whoever is at you (most men)
+##   guard    whoever is at his knight, else as spread (the Order's men-at-arms)
+##   team     the knight's own foe, the two of them together (the Order's halberdier)
+##   pair     a foe one of his fellows is on alone, or one drawn off from his own; never the one his
+##            royal mamluk duels (the halqa)
+##   duel     the strongest of them (a royal mamluk who has gone in)
 
 const AT_ME := 3.0           # metres a foe at your throat counts nearer by
 const MARKED := 1.5          # and a foe your fellows are on already counts further by, for each
 const BACK_TURNED := 4.0     # a stalker counts a turned back this much nearer
+const AT_ANCHOR := 4.0       # a guard counts a foe at his knight this much nearer
+const TEAM_UP := 6.0         # a halberdier counts his knight's foe this much nearer
+const PAIR_UP := 2.5         # a halqa counts a foe one fellow is on alone this much nearer
+const DRAWN_OFF := 2.0       # and one drawn off from his own this much
+const LEAVE_THE_DUEL := 8.0  # and the foe his royal mamluk duels this much further
 const STICK := 1.5           # another must be this much better to turn to him
 const BEHIND_COS := -0.2     # a man faces away from you when you stand this far round behind his shoulders
-const NEAREST := "nearest"   # intent: whoever is nearest (the rabble)
-const BACKS := "backs"       # intent: whoever has his back turned (the knifemen)
-const SPREAD := "spread"     # intent: share the foes out, and answer whoever is at you (the rest)
+const ISOLATED := 4.0        # metres from the nearest of his own, a man is drawn off
+const NEAREST := "nearest"
+const BACKS := "backs"
+const SPREAD := "spread"
+const GUARD := "guard"
+const TEAM := "team"
+const PAIR := "pair"
+const DUEL := "duel"
 
 
 ## His weight for one candidate under this intent: the lower, the likelier.
 static func score(c: Dictionary, intent: String) -> float:
 	var s := float(c.dist)
-	if intent != NEAREST:
-		if c.get("at_me", false):
-			s -= AT_ME
-		s += MARKED * maxi(0, int(c.get("marks", 0)))
-	if intent == BACKS and c.get("back_to_me", false):
-		s -= BACK_TURNED
+	var marks := maxi(0, int(c.get("marks", 0)))
+	match intent:
+		NEAREST:
+			pass
+		DUEL:
+			s = -10.0 * float(c.get("strength", 0.0)) + 0.1 * float(c.dist)
+		TEAM:
+			s -= AT_ME if c.get("at_me", false) else 0.0
+			s -= TEAM_UP if c.get("anchor_foe", false) else 0.0
+		PAIR:
+			s -= AT_ME if c.get("at_me", false) else 0.0
+			s += -PAIR_UP if marks == 1 else MARKED * maxi(0, marks - 1)
+			s -= DRAWN_OFF if c.get("isolated", false) else 0.0
+			s += LEAVE_THE_DUEL if c.get("duel_target", false) else 0.0
+		_:
+			s -= AT_ME if c.get("at_me", false) else 0.0
+			s += MARKED * marks
+			if intent == GUARD and c.get("at_anchor", false):
+				s -= AT_ANCHOR
+			if intent == BACKS and c.get("back_to_me", false):
+				s -= BACK_TURNED
 	if c.get("current", false):
 		s -= STICK
 	return s
@@ -52,3 +88,8 @@ static func intent_of(tactic: String) -> String:
 		StrategyBook.STALK:
 			return BACKS
 	return SPREAD
+
+
+## What this man goes at: his kind's own way (FactionDb "fights"), else his party's.
+static func intent_for(kind: String, tactic: String) -> String:
+	return str(FactionDb.trait_of(kind, "fights", intent_of(tactic)))

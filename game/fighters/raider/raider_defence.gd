@@ -15,6 +15,7 @@ const SHOVE_WITHIN := 1.8
 const SHOVES := 0.6            # the chance he does
 const SHOVE_STEP := 1.5        # m/s he steps into it
 const STEP_BACK := 4.0         # m/s of his hop back out of reach
+const DODGE_BACK := 5.5        # m/s of a halqa's spring back from a blow he does not parry
 const STEP_BACK_GIVES := 0.5   # seconds he gives ground after
 
 var man: Raider
@@ -38,7 +39,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 		man.set_state(RaiderState.IDLE)
 		man.play(man.idle_anim, Blend.SETTLE)
 		return
-	var coming := target.swing_seen() if target.is_player_side() else {}
+	var coming := target.swing_seen()
 	if coming.has("held"):
 		man.block_until = maxf(man.block_until, Fighter.now() + HELD_KEEPS)
 		coming = {}
@@ -70,14 +71,22 @@ func read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 	return _shove_a_held_guard(p, dist, fwd)
 
 
-## His guard up in time, timed for a parry if he is cunning, or a step back out of reach.
+## His guard up in time, timed for a parry if he is cunning (or his kind parries: FactionDb "parry"),
+## or a step back out of reach. A man who springs back rather than block (a halqa) parries or springs.
 func _answer(lead: float, react: float, fwd: Vector3) -> void:
 	if Fighter.now() >= no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
-		var parries := man.is_cunning() and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
+		var parries := (man.is_cunning() or man.parry_odds_bonus > 0.0) and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
+		if man.dodges and not parries:
+			_spring_away(fwd, DODGE_BACK)
+			return
 		man.block_at = Fighter.now() + (maxf(react, lead - man.dice.range_f(PARRY_EARLY.x, PARRY_EARLY.y)) if parries else react)
 	elif man.dice.chance(DefenceOdds.step_back_chance(man.skill, man.hurt())):
-		man.velocity += -fwd * STEP_BACK
-		man.backoff_t = maxf(man.backoff_t, STEP_BACK_GIVES)
+		_spring_away(fwd, STEP_BACK)
+
+
+func _spring_away(fwd: Vector3, speed: float) -> void:
+	man.velocity += -fwd * speed
+	man.backoff_t = maxf(man.backoff_t, STEP_BACK_GIVES)
 
 
 func _shove_a_held_guard(p: Fighter, dist: float, fwd: Vector3) -> bool:
