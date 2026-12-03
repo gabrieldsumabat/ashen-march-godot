@@ -162,5 +162,11 @@ func _settle(winner: Warband) -> void:
 
 ## Whether a place is at the church, near enough to quarrel over its goods (QUARREL_REACH past its zone).
 func at_church(at: Vector2) -> bool:
+	var g := ground()
+	return not g.is_empty() and at.distance_to(g.pos) <= float(g.radius)
+
+
+## The church's ground, out to QUARREL_REACH past its zone: what its holders keep to. {} with no church.
+func ground() -> Dictionary:
 	var church := MapDb.zone_in(d.raid.map, "church")
-	return not church.is_empty() and at.distance_to(church.pos) <= float(church.get("radius", 8.0)) + QUARREL_REACH
+	return {} if church.is_empty() else {"pos": church.pos, "radius": float(church.get("radius", 8.0)) + QUARREL_REACH}

@@ -74,6 +74,13 @@ func open_at(p: Vector2) -> bool:
 	return open(cell_of(p))
 
 
+## The nearest place on the grid: a man who has gone past the map's edge (out after a fleeing foe)
+## is reckoned from its edge.
+func on_grid(p: Vector2) -> Vector2:
+	var edge := (side * 0.5 - 0.5) * cell
+	return p.clamp(Vector2(-edge, -edge), Vector2(edge, edge))
+
+
 ## Shuts or opens a cell; true if that changed it.
 func put(c: Vector2i, is_shut: bool) -> bool:
 	if not inside(c) or (shut[c.x + c.y * side] == 1) == is_shut:
@@ -205,18 +212,18 @@ func clear(a: Vector2, b: Vector2) -> bool:
 ## nearest (reached says which).
 func path(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	var goal := nearest_open(to)
+	var goal := nearest_open(on_grid(to))
 	if _seal_pocket(cell_of(goal)):
-		goal = nearest_open(to)
+		goal = nearest_open(on_grid(to))
 	reached = open_at(goal)
 	if not reached:
 		return out
 	if clear(from, goal):
 		out.append(goal)
 		return out
-	var start := nearest_open(from)
+	var start := nearest_open(on_grid(from))
 	if _seal_pocket(cell_of(start)):
-		start = nearest_open(from)
+		start = nearest_open(on_grid(from))
 	var cells := _grid().get_id_path(cell_of(start), cell_of(goal), true)
 	if cells.is_empty():
 		reached = false

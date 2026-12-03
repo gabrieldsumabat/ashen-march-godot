@@ -196,7 +196,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	var was_elite := FactionDb.is_elite(b.units[index])
 	if b.alive_count() == 0:
 		return
-	if was_elite and not b.has_elite() and b.aggression < Aggression.SAVAGE:
+	if was_elite and not b.has_elite() and b.aggression < Aggression.SAVAGE and b.faction != FactionDb.HOST:   # the Host's break by strength alone (RaidHost)
 		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance) * b.morale):
 			b.breaking = true
 			b.engaged = false
@@ -233,6 +233,22 @@ func free_gate(b: Warband) -> String:
 ## Where a party holding a gate stands: a few metres inside it.
 func gate_post(exit_id: String) -> Vector2:
 	return gates.gate_post(exit_id)
+
+
+## The ground a party holds, which its men leave to go and look at nothing (a fight heard, a body
+## seen): the lord's hall for his men, the church for the side holding it, the place a party of the
+## Host holds (the user, 2026-12-03). {} for a party holding nothing. {"pos", "radius"}.
+func ground_kept(b: Warband) -> Dictionary:
+	if b.in_hall:
+		return bandits.hall_ground()
+	var holding := b.objective_kind() == GuardObjective.KIND or (b.objective_kind() == StripObjective.KIND and b.after_strip == GuardObjective.KIND)
+	if not holding:
+		return {}
+	if b.faction in FactionDb.CHURCH_SIDES:
+		return church.ground()
+	if b.faction == FactionDb.HOST:
+		return {"pos": b.post, "radius": RaidHost.HOLD_REACH}
+	return {}
 
 
 func say(text: String, severity: String, faction: String) -> void:

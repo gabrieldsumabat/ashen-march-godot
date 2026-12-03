@@ -137,7 +137,8 @@ func clear_of_lord(at: Vector2) -> bool:
 ## A party of one of the gangs comes in by each way into the map, each come for what its gang wants
 ## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host. arriving:
 ## the raid is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies.
-func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving := false) -> void:
+## most: the most parties sent, by ways picked at random; -1 for one by every way.
+func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving := false, most := -1) -> void:
 	if not has_gangs():
 		return
 	var seen := {}
@@ -146,6 +147,7 @@ func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving :
 	for e: Dictionary in d.raid.map.get("starts", []):
 		if e.id == start_id:
 			yours = e.pos
+	var ways := []
 	for list_name in ["starts", "exits"]:
 		for e: Dictionary in d.raid.map.get(list_name, []):
 			if seen.has(e.id) or e.id == start_id:
@@ -155,15 +157,19 @@ func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving :
 				continue
 			if kept_from.any(func(p: Vector2) -> bool: return p.distance_to(e.pos) < WAYS_CLEAR):
 				continue
-			var g: Gang = gangs.list[turn % gangs.list.size()]
-			turn += 1
-			var b := make_gang_band(g)
-			if b == null:
-				continue
-			b.pos = e.pos
-			d.add(b)
-			if arriving:
-				d.new_bands.append(b)
+			ways.append(e)
+	if most >= 0:
+		ways = d.dice.shuffled(ways).slice(0, most)
+	for e: Dictionary in ways:
+		var g: Gang = gangs.list[turn % gangs.list.size()]
+		turn += 1
+		var b := make_gang_band(g)
+		if b == null:
+			continue
+		b.pos = e.pos
+		d.add(b)
+		if arriving:
+			d.new_bands.append(b)
 
 
 ## A gang that wants your blood: how its parties are announced when they come in.

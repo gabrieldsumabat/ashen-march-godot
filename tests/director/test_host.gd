@@ -177,3 +177,104 @@ func when_the_lords_men_hold_his_hall_then_they_fall_only_on_those_who_come_into
 	expect_false(d.bandits.hall_allows(hall, host), "outside: let be")
 	host.pos = hall.post
 	expect(d.bandits.hall_allows(hall, host), "inside: they fight")
+
+
+func when_a_wave_comes_then_it_holds_at_most_two_of_the_dukes_parties_and_two_of_the_gangs() -> void:
+	var d := _director(7)
+	var before := d.bands.duplicate()
+	for b in _hosts(d):
+		_wipe_out(d, b)
+	for i in int(RaidHost.WAVE_AFTER.y) + 3:
+		_run(d, 1)
+		if d.bands.size() > before.size():
+			break
+	var fresh := d.bands.filter(func(b: Warband) -> bool: return not before.has(b))
+	expect_eq(fresh.filter(func(b: Warband) -> bool: return b.faction == FactionDb.HOST).size(), RaidHost.WAVE_PARTIES)
+	expect(fresh.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS).size() <= RaidHost.WAVE_GANGS, "two of the gangs at most")
+
+
+func when_a_wave_has_come_then_the_next_waits_its_gap() -> void:
+	var d := _director(7)
+	d.host.last_wave = d.raid.elapsed
+	for b in _hosts(d):
+		_wipe_out(d, b)
+	_run(d, 1)
+	expect(d.host.wave_at >= d.host.last_wave + RaidHost.WAVE_GAP - 0.001, "not before %.0f s: %.0f" % [RaidHost.WAVE_GAP, d.host.wave_at])
+
+
+func when_a_dukes_party_falls_below_half_then_it_falls_back_and_frees_its_cost() -> void:
+	var d := _director(8)
+	var b: Warband = _hosts(d).filter(func(x: Warband) -> bool: return x.units.size() >= 3)[0]
+	var most := d.host.budget.most
+	d.report_death(b.id, 0, true, b.pos)
+	if b.units.size() >= 4:
+		_run(d, 1)
+		expect_false(b.breaking, "at half it holds")
+		d.report_death(b.id, 1, true, b.pos)
+	else:
+		d.report_death(b.id, 1, true, b.pos)
+	_run(d, 1)
+	expect(b.breaking, "below half: it falls back")
+	expect_near(d.host.budget.most, most + b.cost + HostBudget.BEATEN_ADDS, 0.001, "its cost is free, and one more")
+
+
+func when_a_dukes_party_loses_its_best_man_then_it_holds_while_half_stand() -> void:
+	for s in 10:
+		var d := _director(50 + s)
+		var b := d.host._party("combat")
+		b.pos = d.hub()
+		d.add(b)
+		d.report_death(b.id, 0, true, b.pos)
+		expect_false(b.breaking, "seed %d: the sergeant fell, three of four stand" % s)
+
+
+func when_a_dukes_party_wins_a_fight_then_it_loots_nothing_and_holds_to_its_errand() -> void:
+	var d := _director(6)
+	var guard: Warband = _hosts(d).filter(func(b: Warband) -> bool: return b.objective_kind() == GuardObjective.KIND)[0]
+	var walker: Warband = _hosts(d).filter(func(b: Warband) -> bool: return b.objective_kind() == RoadPatrolObjective.KIND)[0]
+	d.after_fight(guard, guard.post + Vector2(5, 0), 0.0)
+	d.after_fight(walker, walker.pos, 0.0)
+	expect_eq(guard.objective_kind(), GuardObjective.KIND)
+	expect_eq(walker.objective_kind(), RoadPatrolObjective.KIND)
+
+
+func when_a_party_holds_ground_then_its_men_keep_to_it_and_others_go_where_they_will() -> void:
+	var d := _director(5)
+	var hall: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
+	expect_eq(d.ground_kept(hall), d.bandits.hall_ground(), "the lord's men: his hall")
+	var guard: Warband = _hosts(d).filter(func(b: Warband) -> bool: return b.objective_kind() == GuardObjective.KIND)[0]
+	expect_eq(d.ground_kept(guard), {"pos": guard.post, "radius": RaidHost.HOLD_REACH}, "a guarding party: its place")
+	var walker: Warband = _hosts(d).filter(func(b: Warband) -> bool: return b.objective_kind() == RoadPatrolObjective.KIND)[0]
+	expect(d.ground_kept(walker).is_empty(), "a patrol: anywhere")
+	var order := d.make_band(FactionDb.THE_ORDER)
+	expect_eq(d.ground_kept(order), d.church.ground(), "the church's holders: its grounds")
+
+
+func when_a_horn_sounds_by_the_lords_hall_then_nobody_comes_into_it() -> void:
+	var d := _director(9)
+	var hall: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
+	var walkers := _hosts(d).filter(func(b: Warband) -> bool: return b.objective_kind() == RoadPatrolObjective.KIND)
+	var from: Warband = walkers[0]
+	from.pos = hall.post + Vector2(0, 20)
+	walkers[1].pos = hall.post + Vector2(0, 30)
+	d.host.horn(from.id, hall.post)
+	expect_near(walkers[1].search_left, 0.0, 0.001, "nobody is called into the hall")
+
+
+func when_the_lords_men_win_twice_while_stripping_then_they_still_go_back_to_the_hall() -> void:
+	var d := _director(5)
+	var hall: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
+	d.after_fight(hall, hall.post, 0.0)
+	d.after_fight(hall, hall.post, 0.0)
+	expect_eq(hall.objective_kind(), StripObjective.KIND)
+	expect_eq(hall.after_strip, GuardObjective.KIND)
+	expect_eq(d.ground_kept(hall), d.bandits.hall_ground())
+
+
+func when_the_churchs_holders_strip_the_dead_then_they_still_keep_to_its_ground() -> void:
+	var d := _director(5)
+	var order := d.make_band(FactionDb.THE_ORDER)
+	d.add(order)
+	d.after_fight(order, order.post + Vector2(10, 0), 0.0)
+	expect_eq(order.objective_kind(), StripObjective.KIND)
+	expect_eq(d.ground_kept(order), d.church.ground())

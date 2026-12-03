@@ -134,6 +134,9 @@ func turn_toward_angle(yaw: float) -> void:
 func come_to_look(at: Vector3, aware := 0.35, cry := "huh", search := 0) -> void:
 	if man.engaged or man.dead or man.state == RaiderState.FLEE:
 		return
+	if not man.may_go_to(at):
+		turn_toward(at)   # it is off the ground his party holds: he looks, and stays
+		return
 	man.awareness = maxf(man.awareness, aware)
 	if not man.looking and cry != "" and man.dice.chance(CRIES):
 		man.voice(cry, -4.0)

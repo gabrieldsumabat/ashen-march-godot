@@ -24,11 +24,16 @@ const HUNTING := "hunting"        # the template it sends after whoever beat one
 const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map may name its own: "host_holds")
 const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in
 const ARRIVE_APART := 3.5         # metres between the parties of a wave as they come in
+const WAVE_GAP := 120.0          # seconds at least from one wave to the next
+const WAVE_PARTIES := 2           # the most parties of the Host in one wave
+const WAVE_GANGS := 2             # and of the gangs, by other ways in, alongside it
+const HOLD_REACH := 15.0          # metres round the place it holds that its men keep to (RaidDirector.ground_kept)
 
 var notice: HostNotice = null     # how well it knows you (CampaignDirector); the faction pass will use it
 var witness_share := 1.0          # Ghost: those who saw you count for this share of witnesses
 var budget := HostBudget.new()
 var wave_at := -1.0               # when its fresh wave comes in, once it is short
+var last_wave := -INF            # when its last wave came in
 var _to_avenge: Array[Dictionary] = []   # {"at": Vector2}: where whoever beat one of its parties was last known
 var _beaten := {}                 # band id -> true once counted beaten
 
@@ -57,14 +62,25 @@ func open() -> void:
 func step() -> void:
 	if not musters():
 		return
+	_send_back_the_weak()
 	_count_the_beaten()
 	if wave_at >= 0.0:
 		if d.raid.elapsed >= wave_at:
 			wave_at = -1.0
+			last_wave = d.raid.elapsed
 			_send_a_wave()
 		return
 	if d.raid.time_left() > RaidArrivals.STOP and budget.wants_more(standing()):
-		wave_at = d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y)
+		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), last_wave + WAVE_GAP)
+
+
+## A party of it with fewer than half its men still up falls back off the map: it is beaten, and what
+## it cost is free for a fresh one (the user, 2026-12-03). Nothing else breaks it.
+func _send_back_the_weak() -> void:
+	for b in _parties():
+		if not b.breaking and b.alive_count() * 2 < b.units.size():
+			b.breaking = true
+			b.engaged = false
 
 
 ## What it has standing in the field, by its parties' cost and the share of each still up.
@@ -116,7 +132,7 @@ func saw_you(b: Warband) -> void:
 
 ## A horn from a party of the Host (set upon, or one that found its dead): the nearest party of it
 ## walking a road that is not fighting hurries to it and searches round about, then goes back to its
-## road. A party holding a place stays at it.
+## road. A party holding a place stays at it; nobody comes into the bandit lord's hall.
 func horn(band_id: int, at: Vector2) -> void:
 	var from := d.band(band_id)
 	if from == null:
@@ -127,8 +143,9 @@ func horn(band_id: int, at: Vector2) -> void:
 			continue
 		if best == null or o.pos.distance_to(at) < best.pos.distance_to(at):
 			best = o
-	d.record.note(d.raid.elapsed, "horn", "%s blow a horn: %s" % [RaidLog.name_of(from), "%s come to it" % RaidLog.name_of(best) if best else "nobody walking a road is near enough to come"], from.id, at)
-	if best:
+	var answered := best != null and d.bandits.clear_of_lord(at)
+	d.record.note(d.raid.elapsed, "horn", "%s blow a horn: %s" % [RaidLog.name_of(from), "%s come to it" % RaidLog.name_of(best) if answered else ("nobody comes into the lord's hall" if best else "nobody walking a road is near enough to come")], from.id, at)
+	if answered:
 		best.hunt_point = at
 		best.search_left = ANSWER_SEARCH
 		best.send(at, Warband.HURRY)
@@ -163,7 +180,7 @@ func _send_a_wave() -> void:
 		return
 	var before := standing()
 	var first := HUNTING if not _to_avenge.is_empty() else ""
-	var picks := budget.wave(_templates(), standing(), d.dice, first)
+	var picks := budget.wave(_templates(), standing(), d.dice, first, WAVE_PARTIES)
 	var sent := 0
 	for t: Dictionary in picks:
 		var b := _party(str(t.id))
@@ -180,7 +197,7 @@ func _send_a_wave() -> void:
 	var kept_from: Array[Vector2] = [way.pos]
 	for b in d.live_bands():
 		kept_from.append(b.pos)
-	d.bandits.send_in_by_the_ways("", kept_from, true)
+	d.bandits.send_in_by_the_ways("", kept_from, true, WAVE_GANGS)
 
 
 ## Its errand: a hunting party (or the first of a wave while one of its parties is unavenged) goes

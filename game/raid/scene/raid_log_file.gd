@@ -39,10 +39,10 @@ func each_second() -> void:
 		write("running")
 
 
-## The page as it stands, to its file and to latest.html.
+## The page as it stands, to its file and to latest.html; nothing while no party has come.
 func write(outcome: String) -> void:
 	var director := scene.director
-	if director == null:
+	if director == null or director.record.bands.is_empty():   # an arena nobody was called up in
 		return
 	var viewer := FileAccess.get_file_as_string(VIEWER)
 	if viewer == "":

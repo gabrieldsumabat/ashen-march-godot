@@ -14,10 +14,14 @@ const FIELD_PADDING := 10.0           # metres added to half the spread when the
 func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
 	if winner == null or winner.is_gone() or winner.breaking:
 		return
+	if winner.faction == FactionDb.HOST:
+		winner.has_dest = false   # the Duke's men loot nothing: they hold their ground and go on with their errand (RaidHost)
+		return
 	winner.strip_at = at
 	winner.strip_since = since
 	winner.strip_field = maxf(StripObjective.FIELD, spread * 0.5 + FIELD_PADDING)
-	winner.after_strip = winner.objective_kind() if _holds_post(winner) else ""
+	if winner.objective_kind() != StripObjective.KIND:   # a second fight won while it strips keeps where it goes after
+		winner.after_strip = winner.objective_kind() if _holds_post(winner) or winner.in_hall else ""
 	winner.has_dest = false
 	winner.set_objective(StripObjective.KIND)
 	d.church.after_fight(winner, foe_faction)

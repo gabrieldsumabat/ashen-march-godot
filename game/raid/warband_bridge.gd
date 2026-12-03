@@ -136,6 +136,11 @@ func _physics_process(dt: float) -> void:
 		if list.is_empty():
 			continue
 		deaths.drop_offstage_dead(b, list)
+		if deal:
+			var kept := director.ground_kept(b)
+			for r in list:
+				if r:
+					r.keeps_to = kept
 		if b.left:
 			deaths.leave(b, list)
 			continue

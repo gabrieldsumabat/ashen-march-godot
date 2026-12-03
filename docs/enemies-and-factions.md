@@ -171,12 +171,20 @@ grounds; a fight that drifts away from the church ends there (`FactionDb.will_qu
 **The budget** (`HostBudget`, `RaidHost`): it may field 12 on Dunmere at first (a map may say
 `host_budget`). It opens with three patrols walking the roads and two guarding parties holding the
 places that matter (the smithy, the tithe barn, the mill, the green; never the church or the Reeve's
-Hall, and nothing in sight of the bandit lord). Every party of it wiped out or broken adds its cost
-and one more to what it may field. Once what it has standing (each party's cost by the share of its
-men still up) falls below half of that, a fresh wave comes in 20 to 40 s later by one way in out of
-your sight, filling it back up, no party in it costing more than a third of it; the dearer a party,
-the likelier. The same moment, the gangs send a party in by each of the other ways. So its first
-waves are levies and footmen, and the more it loses the stronger and more numerous its parties.
+Hall, and nothing in sight of the bandit lord). A party of it down to fewer than half its men falls
+back off the map (nothing else breaks it), and that, or being wiped out, adds its cost and one more
+to what it may field. Once what it has standing (each party's cost by the share of its men still up)
+falls below half of that, a fresh wave comes in 20 to 40 s later, and never sooner than 120 s after
+the last, by one way in out of your sight: at most two parties toward filling it back up, no party in
+it costing more than a third of it; the dearer a party, the likelier. The same moment, the gangs send
+two parties in by other ways (the user, 2026-12-03: fewer and smaller waves). So its first waves are
+levies and footmen, and the more it loses the stronger its parties.
+
+**Holding ground** (the user, 2026-12-03): the Host loots nothing. A party of it that wins a fight
+goes straight back to its errand. A man whose party holds ground (the lord's men their hall, the
+church's holders its grounds out to 12 m past them, a party of the Host the 15 m round the place it
+holds) never leaves it to go and look at a fight he hears or a body he sees: he turns his head to it,
+and stays (`RaidDirector.ground_kept`, `Raider.keeps_to`).
 
 **Each party's errand:** a patrol walks a road up and back (`RoadPatrolObjective`); a guarding party
 holds a place; while one of its parties is unavenged, the wave's first party (a hunting party if it

@@ -46,8 +46,8 @@ func wants_more(standing: float) -> bool:
 ## The templates of a fresh wave, filling the most from what stands (standing): each one he can still
 ## afford and no dearer than a third of the most, the dearer the likelier (so the more he has lost, the
 ## stronger his parties). first: a template to send first if he can afford it (a hunting party to
-## avenge a beaten one), "" for none.
-func wave(templates: Array, standing: float, dice: Dice, first := "") -> Array:
+## avenge a beaten one), "" for none. parties: the most it holds, -1 for as many as fit.
+func wave(templates: Array, standing: float, dice: Dice, first := "", parties := -1) -> Array:
 	var out := []
 	var left := most - standing
 	var cap := dearest()
@@ -56,7 +56,7 @@ func wave(templates: Array, standing: float, dice: Dice, first := "") -> Array:
 			if t.id == first and cost_of(t) <= minf(left, cap):
 				out.append(t)
 				left -= cost_of(t)
-	while true:
+	while parties < 0 or out.size() < parties:
 		var fits := templates.filter(func(t: Dictionary) -> bool: return cost_of(t) <= minf(left, cap) and t.id != first)
 		if fits.is_empty():
 			break

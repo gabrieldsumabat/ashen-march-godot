@@ -144,3 +144,12 @@ func when_dunmere_is_drawn_from_its_plan_then_every_building_can_be_walked_into(
 		var from := nav.nearest_open(plan.hub)
 		nav.path(from, nav.nearest_open(b.at as Vector2))
 		expect(nav.reached, "a way from where the roads meet into %s" % str(b.piece))
+
+
+func when_a_man_has_gone_past_the_maps_edge_then_his_way_back_starts_from_the_edge() -> void:
+	var nav := _house()
+	var way := nav.path(Vector2(0, 25), Vector2(0, -8))
+	expect(nav.reached, "he finds his way back in")
+	expect_false(way.is_empty())
+	for p in way:
+		expect(nav.inside(nav.cell_of(p)), "every corner on the grid: %s" % str(p))

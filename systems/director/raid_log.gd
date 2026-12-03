@@ -39,7 +39,7 @@ func watch(t: float, list: Array[Warband]) -> void:
 		if now.gone:
 			note(t, "left", "%s leave the map with %s%s" % [name_of(b), _men(b.alive_count()), ", broken" if b.breaking else ""] if b.alive_count() > 0 else "%s are all dead" % name_of(b), b.id, b.pos)
 		elif now.breaking and not was.breaking:
-			note(t, "broke", "%s break and run" % name_of(b), b.id, b.pos)
+			note(t, "broke", "%s break and run, %d of %d up" % [name_of(b), b.alive_count(), b.units.size()], b.id, b.pos)
 		elif now.obj != was.obj:
 			note(t, "errand", "%s now %s" % [name_of(b), _errand(b)], b.id, b.pos)
 		now.fighting = was.fighting

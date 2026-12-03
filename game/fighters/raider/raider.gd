@@ -121,6 +121,7 @@ var _rising := false
 var meds: Array[Item] = []     # what he carries to dress his wounds (FieldKit); left on his body
 var friendly := false          # his side lets you be (Standing): he watches you but does not set on you unless struck
 var home_ground := {}          # {"pos": Vector2, "radius"}: the only place he sets on you (the lord's men, their hall); {} anywhere
+var keeps_to := {}             # {"pos": Vector2, "radius"}: the ground his party holds, which he leaves to look at nothing (RaidDirector.ground_kept); {} none
 var engaged := true
 var order_pos := Vector3.ZERO
 var has_order := false
@@ -959,3 +960,8 @@ func on_his_ground(f: Fighter) -> bool:
 	if home_ground.is_empty():
 		return true
 	return Vector2(f.global_position.x, f.global_position.z).distance_to(home_ground.pos) <= float(home_ground.radius)
+
+
+## Whether he may go to look at a place: anywhere, unless his party holds ground he keeps to (keeps_to).
+func may_go_to(at: Vector3) -> bool:
+	return keeps_to.is_empty() or Vector2(at.x, at.z).distance_to(keeps_to.pos) <= float(keeps_to.radius)

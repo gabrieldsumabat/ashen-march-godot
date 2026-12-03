@@ -4,12 +4,12 @@ const NOBODY: Array[Vector2] = [Vector2(69, 69)]
 const FIELD := Vector2(10, 10)
 
 
-## A raid with one party of the Host that has just won a fight at FIELD, where two men lie: one in
+## A raid with one bandit party that has just won a fight at FIELD, where two men lie: one in
 ## mail with a sword, one with only his pockets.
 func _won(objective := PatrolObjective.KIND) -> Array:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {FactionDb.HOST: 1.0}, Dice.new(21))
-	var b := d.make_band(FactionDb.HOST)
+	var d := RaidDirector.new(raid, {FactionDb.BANDITS: 1.0}, Dice.new(21))
+	var b := d.make_band(FactionDb.BANDITS)
 	b.set_objective(objective)
 	b.pos = FIELD
 	d.add(b)
@@ -89,8 +89,8 @@ func when_the_party_holds_a_post_then_it_goes_back_to_it_after() -> void:
 func when_a_fight_is_won_then_the_winner_strips_the_field() -> void:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
 	var d := RaidDirector.new(raid, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 1.0}, Dice.new(4))
-	var a := d.make_band(FactionDb.HOST)
-	var c := d.make_band(FactionDb.BANDITS)
+	var a := d.make_band(FactionDb.BANDITS)
+	var c := d.make_band(FactionDb.HOST)
 	a.pos = Vector2(-40, -40)
 	c.pos = Vector2(-45, -40)
 	d.add(a)
