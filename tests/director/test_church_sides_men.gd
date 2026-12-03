@@ -7,9 +7,9 @@ func when_the_order_sends_a_party_then_it_is_a_knight_two_men_at_arms_and_a_halb
 	expect_eq(t.units, ["order_knight", "order_man_at_arms", "order_man_at_arms", "order_halberdier"])
 
 
-func when_the_sultans_men_send_a_party_then_it_is_a_royal_mamluk_and_four_halqa() -> void:
+func when_the_sultans_men_send_a_party_then_it_is_a_royal_mamluk_and_three_halqa() -> void:
 	for t: Dictionary in FactionDb.FACTIONS.mamluks.templates:
-		expect_eq(t.units, ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"])
+		expect_eq(t.units, ["royal_mamluk", "halqa", "halqa", "halqa"])
 
 
 func when_a_royal_mamluk_comes_out_then_his_rank_is_rolled_four_or_five_and_a_knight_is_always_five() -> void:

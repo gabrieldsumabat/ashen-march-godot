@@ -105,7 +105,7 @@ const FACTIONS := {
 	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
 		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
 		"templates": [
-			{"id": "four_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
+			{"id": "three_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
 		]},
 }
 

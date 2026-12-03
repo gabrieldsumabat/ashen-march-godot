@@ -248,6 +248,8 @@ knight with a greatsword swings 16.5 to 19.4 times a minute (was 13 to 18) with 
 of the time (was 8 to 18%); with a war hammer and shield, the Sultan's men's first mark, he is still
 winded 30 to 54% of the time and swings about 12.5 times a minute. The Order won 14 of 32, the
 Sultan's men 18 (was 23 to 9).
+With three halqa again (even numbers): the Order won 25, the Sultan's men 7, fights about 100 s; the
+Order kept all four men in 11 of its wins. The knight swings 16 to 20 times a minute, winded 15 to 28%.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
