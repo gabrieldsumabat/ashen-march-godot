@@ -9,7 +9,11 @@ extends RefCounted
 ## party are on him, "back_to_me": he has his back to this man, "current": he is this man's foe now,
 ## "at_anchor": he is going at this man's knight, "anchor_foe": he is the one the knight is on,
 ## "isolated": none of his own stand near him, "duel_target": this man's royal mamluk has chosen him,
-## "strength": how much of a fighter he is (rank by the share of his health left)}.
+## "strength": how much of a fighter he is (rank by the share of his health left), "struck_me": his blow
+## came at this man a moment ago, "in_reach": he stands within this man's reach, "in_formation": he stands
+## within reach of this man's formation (PartyFight.FORMATION_RANGE)}. Whatever the man is
+## about, the foe cutting at him and the foe he can strike now count first (the user, 2026-12-02: "it
+## constantly chases one while the second gets to attack it for free"); only a duel is seen through.
 ##   nearest  whoever is nearest (the rabble)
 ##   backs    whoever has his back turned (the knifemen)
 ##   spread   share the foes out, and answer whoever is at you (most men)
@@ -27,7 +31,10 @@ const TEAM_UP := 6.0         # a halberdier counts his knight's foe this much ne
 const PAIR_UP := 2.5         # a halqa counts a foe one fellow is on alone this much nearer
 const DRAWN_OFF := 2.0       # and one drawn off from his own this much
 const LEAVE_THE_DUEL := 8.0  # and the foe his royal mamluk duels this much further
+const STRUCK_ME := 4.0       # a foe whose blow came at you in the last moments counts this much nearer
+const IN_REACH := 2.5        # and one within reach of your weapon this much: a man you can strike beats one you chase
 const STICK := 1.5           # another must be this much better to turn to him
+const STICK_OUT_OF_REACH := 0.6   # and only this much while the one he has is out of his reach
 const BEHIND_COS := -0.2     # a man faces away from you when you stand this far round behind his shoulders
 const ISOLATED := 4.0        # metres from the nearest of his own, a man is drawn off
 const NEAREST := "nearest"
@@ -63,16 +70,34 @@ static func score(c: Dictionary, intent: String) -> float:
 				s -= AT_ANCHOR
 			if intent == BACKS and c.get("back_to_me", false):
 				s -= BACK_TURNED
+	if intent != DUEL:
+		s -= STRUCK_ME if c.get("struck_me", false) else 0.0
+		s -= IN_REACH if c.get("in_reach", false) else 0.0
 	if c.get("current", false):
-		s -= STICK
+		s -= STICK if c.get("in_reach", false) or intent == DUEL else STICK_OUT_OF_REACH
 	return s
 
 
-## The index of the candidate he goes at, or -1 if there are none.
+## The index of the candidate he goes at, or -1 if there are none, in the order the user set
+## (2026-12-02): first a foe within his reach; with none, one within his formation's range (he keeps his
+## place in it meanwhile: Formation, Raider.anchor); only then anyone. Within each, the best by score.
+## A royal mamluk's duel goes by strength alone.
 static func pick(candidates: Array, intent: String) -> int:
+	if intent == DUEL:
+		return _best(candidates, intent, func(_c: Dictionary) -> bool: return true)
+	for tier: Callable in [func(c: Dictionary) -> bool: return c.get("in_reach", false), func(c: Dictionary) -> bool: return c.get("in_formation", false)]:
+		var k := _best(candidates, intent, tier)
+		if k >= 0:
+			return k
+	return _best(candidates, intent, func(_c: Dictionary) -> bool: return true)
+
+
+static func _best(candidates: Array, intent: String, fits: Callable) -> int:
 	var best := -1
 	var best_s := INF
 	for i in candidates.size():
+		if not fits.call(candidates[i]):
+			continue
 		var s := score(candidates[i], intent)
 		if s < best_s:
 			best_s = s

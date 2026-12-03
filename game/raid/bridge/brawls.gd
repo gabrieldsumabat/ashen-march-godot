@@ -33,7 +33,7 @@ func is_brawling(band_id: int) -> bool:
 ## Two hostile parties near each other fall on each other, but not in the raid's first minutes
 ## (FightAftermath.AFTER): the parties that were there when you came are not already at it.
 func _start_new() -> void:
-	if bridge.raid.elapsed < FightAftermath.AFTER:
+	if bridge.raid.elapsed < FightAftermath.AFTER and not bridge.director.sandbox:
 		return
 	var live := bridge.director.live_bands()
 	for i in live.size():

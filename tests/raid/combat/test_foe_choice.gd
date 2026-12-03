@@ -37,3 +37,34 @@ func when_a_party_fights_its_way_then_its_men_choose_by_it() -> void:
 	expect_eq(FoeChoice.intent_of(StrategyBook.MOB), FoeChoice.NEAREST)
 	expect_eq(FoeChoice.intent_of(StrategyBook.STALK), FoeChoice.BACKS)
 	expect_eq(FoeChoice.intent_of(StrategyBook.LINE), FoeChoice.SPREAD)
+
+
+func when_he_chases_one_foe_and_another_cuts_at_him_then_he_turns_on_the_one_cutting() -> void:
+	var chased := _foe(4.0, {"current": true, "at_me": true})
+	var cutting := _foe(1.5, {"struck_me": true, "in_reach": true})
+	for intent in [FoeChoice.SPREAD, FoeChoice.GUARD, FoeChoice.PAIR, FoeChoice.BACKS, FoeChoice.NEAREST]:
+		expect_eq(FoeChoice.pick([chased, cutting], intent), 1, intent)
+
+
+func when_a_foe_is_in_his_reach_then_he_strikes_him_before_chasing_another() -> void:
+	var walking_off := _foe(3.5, {"current": true})
+	var beside := _foe(2.0, {"in_reach": true})
+	expect_eq(FoeChoice.pick([walking_off, beside], FoeChoice.SPREAD), 1)
+
+
+func when_a_royal_mamluk_duels_then_he_sees_it_through_whoever_cuts_at_him() -> void:
+	var his_man := _foe(3.0, {"current": true, "strength": 3.0})
+	var cutting := _foe(1.0, {"struck_me": true, "in_reach": true, "strength": 2.0})
+	expect_eq(FoeChoice.pick([his_man, cutting], FoeChoice.DUEL), 0)
+
+
+func when_nobody_is_in_his_reach_then_he_takes_a_foe_in_his_formations_range_before_a_nearer_straggler() -> void:
+	var straggler := _foe(3.0)
+	var at_the_line := _foe(4.5, {"in_formation": true})
+	expect_eq(FoeChoice.pick([straggler, at_the_line], FoeChoice.SPREAD), 1)
+
+
+func when_a_foe_is_in_reach_then_he_comes_before_any_in_formation_range() -> void:
+	var at_the_line := _foe(2.5, {"in_formation": true, "at_me": true})
+	var in_reach := _foe(2.0, {"in_reach": true})
+	expect_eq(FoeChoice.pick([at_the_line, in_reach], FoeChoice.GUARD), 1)

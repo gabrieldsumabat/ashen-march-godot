@@ -10,6 +10,7 @@ extends Node3D
 
 const HERALD_REACH := RaidSoundscape.HERALD_REACH
 const EACH_SECOND := 1.0
+const ARENA_MINUTES := 600.0   # the arena's clock: long enough never to matter
 const DEATH_BY_NIGHT := "Night has fallen on you in the ruins. Nobody finds their way out in this."
 
 var raid: RaidState
@@ -22,6 +23,8 @@ var hud: RaidHud
 var loot: InventoryScreen
 var ui_layer: CanvasLayer
 var _pause: PauseMenu
+var sandbox: RaidSandbox      # the arena (--arena): an empty map, parties called up from its console
+var console: ArenaConsole
 var sync: RaidSync         # co-op (Net on): the raid kept in step with the other machines
 var waiting := false       # the host is out and their party is not: the raid runs on until it is
 var me := 0                # your party member id (0 alone or hosting)
@@ -95,6 +98,8 @@ func _ready() -> void:
 	ui_layer.add_child(loot)
 	loot.closed.connect(searching.on_loot_closed)
 	loot.used.connect(kit.on_item_used)
+	if director and director.sandbox:
+		_open_arena()
 	_opening_lines()
 	soundscape.start()
 	builder.apply_sky()
@@ -103,10 +108,26 @@ func _ready() -> void:
 		sync = RaidSync.attach(self)
 
 
+## The arena: its console on the ` key, and the parties --spawn=a,b asks for (two: one against the other).
+func _open_arena() -> void:
+	sandbox = RaidSandbox.new(self)
+	console = ArenaConsole.new()
+	ui_layer.add_child(console)
+	console.setup(sandbox)
+	hud.notice("The arena. Press ` to call up parties.", "info")
+	var asked := Args.list("--spawn")
+	if asked.size() == 2:
+		sandbox.call_fight(asked[0], asked[1])
+	else:
+		for id in asked:
+			sandbox.call_up(id)
+
+
 ## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
 ## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --church=order
 ## or mamluks: that side holds the church, the other comes against it; --notice=N: the Host knows
-## you this well (0..100); --breaks=N: you have broken through N times.
+## you this well (0..100); --breaks=N: you have broken through N times. --arena: the arena, an empty map where
+## nobody comes but whom you call up from its console (RaidSandbox, ArenaConsole), and nothing ends it.
 func _roll_own_raid() -> void:
 	var map_id := Args.text("--map", MapDb.built()[0])
 	var start_id := Args.text("--start", str(MapDb.get_map(map_id).starts[0].id))
@@ -115,7 +136,11 @@ func _roll_own_raid() -> void:
 	if Args.given("--breaks"):
 		camp.world.notice.breaks = Args.whole("--breaks")
 	Game.raid_seed = Game.fixed_seed if Game.fixed_seed >= 0 else 7
-	Game.launch(map_id, start_id, {"church_holder": Args.text("--church")} if Args.given("--church") else {})
+	var options := {"church_holder": Args.text("--church")} if Args.given("--church") else {}
+	if Args.has("--arena"):
+		options.sandbox = true
+		options.minutes = ARENA_MINUTES
+	Game.launch(map_id, start_id, options)
 
 
 ## Where a point on the map meets the ground: the browser version's maps are flat, so walls, props
@@ -189,6 +214,8 @@ func host_gone() -> void:
 
 
 func _each_second() -> void:
+	if sandbox:
+		sandbox.each_second()
 	vitals_part.tell()
 	if Raider.nav and world.dress:
 		world.dress.true_doors(Raider.nav)
@@ -211,6 +238,10 @@ func _each_second() -> void:
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(e: InputEvent) -> void:
+	if console and e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_QUOTELEFT:
+		console.toggle()
+		get_viewport().set_input_as_handled()
+		return
 	if ending != "":
 		return
 	if e.is_action_pressed("interact"):

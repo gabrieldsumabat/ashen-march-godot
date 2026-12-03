@@ -5,7 +5,6 @@ extends "res://scenes/lookdev.gd"
 ## fighter standing in for you) and ArenaVersus (two parties against each other).
 ##   -- --time=dusk|day|night   --bot (fights on its own, for automated runs)   --weapon=sword|axe|spear|greatsword
 ##   --duel (one raider at a time instead of waves)   --passive (the bot stands and watches)
-##   --watch (no blow touches you; the number keys bring parties out to fight each other: ArenaWatch)
 ##   --retreat (the bot backs away from whoever comes near: do their blows fall short?)
 ## Every blow an enemy swings prints how far it reached and whether it came to its man (BLOW), and
 ## every five seconds the count of them (TALLY).
@@ -22,7 +21,6 @@ var hud: Control
 var foes: ArenaFoes
 var bot: ArenaBot
 var versus: ArenaVersus
-var watch: ArenaWatch
 var fight_at := CLEARING + Vector3(4.5, 0, 1.0)
 var _tally_t := 0.0
 var _formation_t := 0.0
@@ -41,20 +39,13 @@ func _ready() -> void:
 	foes = ArenaFoes.new(self)
 	bot = ArenaBot.new(self)
 	versus = ArenaVersus.new(self)
-	watch = ArenaWatch.new(self) if opts.watch else null
 	_stand_player()
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = HUD.new()
 	hud.player = player
-	hud.watch = watch
 	layer.add_child(hud)
-	if watch:
-		player.invincible = true
-		player.global_position = ground(fight_at.x, fight_at.z + ArenaVersus.PLAYER_STANDS_OFF) + Vector3(0, START_HEIGHT, 0)
-		for k in opts.spawn:
-			watch.key(KEY_0 + int(k))
-	elif opts.versus != "":
+	if opts.versus != "":
 		player.global_position = ground(fight_at.x, fight_at.z + ArenaVersus.PLAYER_STANDS_OFF) + Vector3(0, START_HEIGHT, 0)
 		versus.spawn()
 	elif opts.drill == "":
@@ -81,20 +72,11 @@ func _stand_player() -> void:
 		player.wdef[key] = (player.wdef[key] as Array).filter(func(e): return e.cut == opts.only)
 
 
-## --watch: the number keys bring parties out (ArenaWatch.key).
-func _unhandled_input(e: InputEvent) -> void:
-	if watch and e is InputEventKey and e.pressed and not e.echo and watch.key((e as InputEventKey).keycode):
-		get_viewport().set_input_as_handled()
-
-
 func enemies() -> Array:
 	return get_tree().get_nodes_in_group("fighters").filter(func(f): return f != player and not f.dead)
 
 
 func _physics_process(dt: float) -> void:
-	if watch:
-		watch.tick(dt)
-		return
 	if opts.versus != "":
 		versus.tick(dt)
 		return

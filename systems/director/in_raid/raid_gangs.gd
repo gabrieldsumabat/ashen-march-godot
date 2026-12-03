@@ -57,6 +57,8 @@ func after_moves() -> void:
 ## One of a gang's men has fallen: if it ends a party of scouts, or it is its leader, the next leader
 ## of the gang is sent for.
 func on_death(b: Warband, index: int, _by_player: bool, at: Vector2) -> void:
+	if d.sandbox:
+		return   # in the arena no leader comes to see to his men
 	var g := gang_of(b)
 	if g == null:
 		return
@@ -107,7 +109,7 @@ func make_gang_band(g: Gang) -> Warband:
 ## round it and keeps at its errand, or makes for a way out round it with what it carries (false).
 ## A party of no gang (the Host, the arena's) always fights. foe_busy: the foe is fighting someone else.
 func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
-	if b.style == "" or b.in_hall:
+	if b.style == "" or b.in_hall or not d.weigh_odds:
 		return true
 	var choice := BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), theirs, b.fill(), foe_busy, b.engaged)
 	if choice == BanditNerve.FIGHT:

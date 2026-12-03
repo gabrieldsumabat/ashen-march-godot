@@ -113,6 +113,7 @@ func fight_won(b: Warband, since: float, foe_faction := "") -> void:
 	centre /= list.size()
 	for r in list:
 		r.retarget(bridge.nearest_player(r.global_position))
+		r.dueling = false
 		r.disengage()
 	bridge.director.report_engaged(b.id, false)
 	bridge.director.after_fight(b, Vector2(centre.x, centre.z), since, 0.0, foe_faction)

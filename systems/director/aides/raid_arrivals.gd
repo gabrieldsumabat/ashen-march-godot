@@ -27,6 +27,8 @@ func expect_reinforcements() -> void:
 
 
 func step() -> void:
+	if d.sandbox:
+		return   # in the arena nobody comes in but whom you call up
 	if d.raid.time_left() < STOP:
 		return
 	if _reinforce_at >= 0.0 and d.raid.elapsed >= _reinforce_at:

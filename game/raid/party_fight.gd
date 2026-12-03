@@ -10,6 +10,9 @@ extends RefCounted
 
 const FOE_RANGE := 25.0         # metres within which a man looks for his foe
 const ROYAL_GOES_IN := 0.55     # the foe's share of its health left below which a royal mamluk goes in
+const STRUCK_LATELY := 2.5      # seconds a blow that came at a man keeps its striker first in his mind
+const IN_REACH_SLACK := 0.4     # metres past his reach a foe still counts as one he can strike
+const FORMATION_RANGE := 6.0    # metres from his knight (or his party's middle) a foe is within his formation's range
 
 
 ## Each man's foe among `foes` (the living men of the parties his own is fighting), chosen by his way.
@@ -46,6 +49,7 @@ static func choose_foes(mine: Array[Raider], foes: Array[Raider], tactic: String
 
 ## What FoeChoice weighs of the foe `o` for the man `r`.
 static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Raider], anchor: Raider, duel_target: Fighter) -> Dictionary:
+	var centre := anchor.global_position if anchor and not anchor.dead else _middle(mine)
 	var to_r := r.global_position - o.global_position
 	to_r.y = 0.0
 	var marks := 0
@@ -60,7 +64,10 @@ static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Rai
 		"back_to_me": to_r.length() > 0.01 and o.facing().dot(to_r.normalized()) < FoeChoice.BEHIND_COS,
 		"at_anchor": anchor != null and anchor != r and o.target == anchor,
 		"anchor_foe": anchor != null and anchor != r and anchor.target == o,
-		"isolated": isolated, "duel_target": o == duel_target and not r.dueling, "strength": strength(o)}
+		"isolated": isolated, "duel_target": o == duel_target and not r.dueling, "strength": strength(o),
+		"struck_me": r.last_attacker == o and Fighter.now() - r.last_attacked_at < STRUCK_LATELY,
+		"in_reach": to_r.length() <= float(r.T.get("reach", BlowReach.BODY)) + IN_REACH_SLACK,
+		"in_formation": o.global_position.distance_to(centre) <= FORMATION_RANGE}
 
 
 ## How much of a fighter a man is, for a royal mamluk choosing whom to duel: his rank by the share of
@@ -137,6 +144,17 @@ static func _fellows(r: Raider) -> Array[Raider]:
 			out.append(f)
 	return out
 
+
+
+## The middle of a party's standing men.
+static func _middle(mine: Array[Raider]) -> Vector3:
+	var sum := Vector3.ZERO
+	var n := 0
+	for m in mine:
+		if not m.dead:
+			sum += m.global_position
+			n += 1
+	return sum / n if n > 0 else Vector3.ZERO
 
 static func _alive(f: Variant) -> bool:
 	return f != null and is_instance_valid(f) and not (f as Fighter).dead

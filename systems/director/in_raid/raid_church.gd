@@ -126,6 +126,8 @@ func may_fall_out(a: Warband, b: Warband) -> bool:
 
 ## A fight is over: if it was between the two sides, the church is settled.
 func after_fight(winner: Warband, foe_faction: String) -> void:
+	if d.sandbox:
+		return   # the arena has no church to settle: the winners go back to where they were called up
 	if winner.faction in FactionDb.CHURCH_SIDES and foe_faction in FactionDb.CHURCH_SIDES and foe_faction != winner.faction:
 		_settle(winner)
 

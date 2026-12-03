@@ -157,6 +157,13 @@ and guards, parries or springs back from it.
 **Balance (2026-12-02, `arena.tscn -- --faction=order --versus=mamluks --rounds=15`, four runs):** the
 Order won 30, the Sultan's men 28, 2 drawn: 19–10 against four halqa, 11–18 against five.
 
-**Watching:** `arena.tscn -- --watch`: no blow touches you, and keys 1–9 bring out a party each (1
-Order, 2 Sultan's men, 3 Host, 4–9 the six gangs; 0 clears the field). `--spawn=1,2` brings them out
-at once.
+**Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
+kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
+call up a party, or two to fight each other, ahead of you; clear the field; and switches for whether a
+blow can touch you, whether the parties let you be, and whether the gangs weigh the odds.
+`--spawn=order,mamluks4` calls them up at once (two: one against the other).
+
+**Choosing a foe and guarding** (2026-12-02, the user): a man in a fight between parties goes first for a
+foe within his reach (the one who struck him last before the rest), then holds his place in his
+formation, then takes a foe within its range (`FoeChoice.pick`); his guard minds every man near him who
+is winding up a blow at him, not only his own foe (`RaiderDefence.threats`).

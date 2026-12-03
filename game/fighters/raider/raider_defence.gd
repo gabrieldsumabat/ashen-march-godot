@@ -16,11 +16,14 @@ const SHOVES := 0.6            # the chance he does
 const SHOVE_STEP := 1.5        # m/s he steps into it
 const STEP_BACK := 4.0         # m/s of his hop back out of reach
 const DODGE_BACK := 5.5        # m/s of a halqa's spring back from a blow he does not parry
+const THREAT_WITHIN := 4.5     # metres within which another man winding up at him is minded
+const AIMED_COS := 0.7         # a man facing him this squarely means the blow for him
+const FORGET_AFTER := 3.0      # seconds he remembers which swings he has answered
 const STEP_BACK_GIVES := 0.5   # seconds he gives ground after
 
 var man: Raider
 var no_block_until := 0.0     # after being baited by a feint
-var _read_swing := -1.0        # the last of your swings he has answered
+var _answered := {}            # swing id -> when he answered it: each blow coming at him is answered once
 var _shoved_guard := false     # he has shoved the guard you hold now
 
 
@@ -39,14 +42,14 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 		man.set_state(RaiderState.IDLE)
 		man.play(man.idle_anim, Blend.SETTLE)
 		return
-	var coming := target.swing_seen()
-	if coming.has("held"):
-		man.block_until = maxf(man.block_until, Fighter.now() + HELD_KEEPS)
-		coming = {}
-	if not coming.is_empty() and _read_swing != float(coming.id):
-		_read_swing = float(coming.id)
-		if man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
-			man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
+	for o in threats():
+		var coming := o.swing_seen()
+		if coming.has("held"):
+			man.block_until = maxf(man.block_until, Fighter.now() + HELD_KEEPS)
+			continue
+		if not coming.is_empty() and _first_sight(coming):
+			if man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
+				man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
 		man.set_state(RaiderState.IDLE)
@@ -54,10 +57,52 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 	man.walk(-fwd * 0.3, dt)
 
 
-## Any wind-up of yours he still has time to answer, from as far as your weapon reaches (a spear's
-## thrust is quick and comes in chains: it often starts while he is still busy with his own swing).
-## A long-held guard he may shove. True if the shove took his turn.
-func read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
+## Every blow coming at him that he still has time to answer: his foe's, and any other man's beside him
+## who could strike him (the user, 2026-12-02: his guard minds all of them, not only the man he is on).
+## His foe's long-held guard he may shove. True if the shove took his turn.
+func read_blows_coming(target: Fighter, dist: float, fwd: Vector3) -> bool:
+	for o in threats():
+		var to := o.global_position - man.global_position
+		to.y = 0.0
+		_read_swing_of(o, to.length(), to.normalized() if to.length() > 0.01 else fwd)
+	return _shove_a_held_guard(target, dist, fwd)
+
+
+## Every man near enough to strike him who means to: his foe, any man whose foe he is, and any man
+## facing him within THREAT_WITHIN (a sweep finds whoever is in its way).
+func threats() -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	for f in man.get_tree().get_nodes_in_group("fighters"):
+		var o := f as Fighter
+		if o == null or o == man or o.dead or o.invincible or man.spares(o):
+			continue
+		if o == man.target:
+			out.append(o)
+			continue
+		var to_me := man.global_position - o.global_position
+		to_me.y = 0.0
+		if to_me.length() > THREAT_WITHIN:
+			continue
+		if o.get("target") == man or (to_me.length() > 0.01 and o.facing().dot(to_me.normalized()) > AIMED_COS):
+			out.append(o)
+	return out
+
+
+## Whether this is the first he has seen of a swing (each is answered once).
+func _first_sight(coming: Dictionary) -> bool:
+	var id := float(coming.id)
+	if _answered.has(id):
+		return false
+	for k in _answered.keys():
+		if Fighter.now() - float(_answered[k]) > FORGET_AFTER:
+			_answered.erase(k)
+	_answered[id] = Fighter.now()
+	return true
+
+
+## A wind-up he still has time to answer, from as far as its weapon reaches (a spear's thrust is quick
+## and comes in chains: it often starts while he is still busy with his own swing).
+func _read_swing_of(p: Fighter, dist: float, fwd: Vector3) -> void:
 	var coming := p.swing_seen()
 	var react := float(man.rank_n.react) + (man.body.guard_delay() if man.body else 0.0)
 	if coming.has("held"):
@@ -65,10 +110,8 @@ func read_your_swing(p: Fighter, dist: float, fwd: Vector3) -> bool:
 		if CombatRank.reads_charge(man.combat_rank, float(coming.held)) and dist < float(coming.reach) + READS_WITHIN and Fighter.now() >= no_block_until and man.block_at < 0.0:
 			man.block_at = Fighter.now() + react
 		coming = {}
-	if not coming.is_empty() and float(coming.left) > react and dist < float(coming.reach) + READS_WITHIN and _read_swing != float(coming.id):
-		_read_swing = float(coming.id)
+	if not coming.is_empty() and float(coming.left) > react and dist < float(coming.reach) + READS_WITHIN and _first_sight(coming):
 		_answer(float(coming.left), react, fwd)
-	return _shove_a_held_guard(p, dist, fwd)
 
 
 ## His guard up in time, timed for a parry if he is cunning (or his kind parries: FactionDb "parry"),

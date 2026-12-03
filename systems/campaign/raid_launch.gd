@@ -15,6 +15,7 @@ var director: RaidDirector
 ##   church_holder  who holds the church, over the campaign's ChurchWar (tests)
 ##   party          how many players (default 1)
 ##   units          the unit ids the 3D raid can give bodies to (default: any)
+##   sandbox        the arena: no parties on the map, none coming in (RaidSandbox calls them up)
 static func begin(camp: Campaign, map_id: String, start_id: String, seed_value: int, options := {}) -> RaidLaunch:
 	camp.loadout.arm_if_bare()
 	var holder := str(options.get("church_holder", camp.world.church_holder(map_id)))
@@ -36,6 +37,10 @@ static func begin(camp: Campaign, map_id: String, start_id: String, seed_value: 
 	d.lets_be = Standing.SIDES.filter(func(s: String) -> bool: return camp.standing.lets_be(s))
 	d.sworn = Standing.SIDES.filter(func(s: String) -> bool: return camp.standing.band(s) == "sworn")
 	d.hostile = Standing.SIDES.filter(func(s: String) -> bool: return camp.standing.band(s) == "hostile")
-	d.populate()
+	if options.get("sandbox", false):
+		d.sandbox = true   # the arena: an empty map, and nobody comes but whom you call up
+		d.church.holder = ""
+	else:
+		d.populate()
 	out.director = d
 	return out

@@ -33,6 +33,8 @@ func on_noticed(who: Raider, band_id: int) -> void:
 	var b := director.band(band_id)
 	if b == null or b.engaged:
 		return
+	if b.faction in director.lets_be and not _provoked.get(b.id, false):
+		return   # a side that lets you be watches you, and no more, unless you strike it
 	var you := bridge.nearest_player(who.global_position)
 	if you and not _provoked.get(b.id, false):
 		var at := Vector2(you.global_position.x, you.global_position.z)

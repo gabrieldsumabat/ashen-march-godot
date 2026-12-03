@@ -35,6 +35,7 @@ const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
 @export var poise := 0.0
 var last_hit_power := 0.0
 var last_attacker: Fighter   # who the last blow came from (for reactions)
+var last_attacked_at := -100.0   # when a blow last came at him (FoeChoice: whoever is cutting at you comes first)
 var feint_at := -100.0       # when he last broke off a swing to bait a guard (your feints)
 ## Co-op (RaidSync): told of every blow that lands on anyone here, (fighter, blow, result), so the
 ## other machines see it; and of every cry, (fighter, kind).
@@ -161,6 +162,7 @@ func _receive(blow: Blow) -> String:
 	if dead or iframes > 0.0:
 		return BlowResult.MISS
 	last_attacker = blow.from
+	last_attacked_at = now()
 	last_hit_power = BlowRules.stagger_power(blow.stagger_power, blow.heavy)
 	var to_attacker := (blow.from.global_position - global_position)
 	to_attacker.y = 0.0

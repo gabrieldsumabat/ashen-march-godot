@@ -333,7 +333,7 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	if man.standoff > 0 and target.is_player_side():
 		stand_off(dist, fwd, right, dt)
 		return
-	if man.defence.read_your_swing(target, dist, fwd):   # his foe's wind-up, yours or another man's
+	if man.defence.read_blows_coming(target, dist, fwd):   # every wind-up at him: his foe's and any other man's beside him
 		return
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()
