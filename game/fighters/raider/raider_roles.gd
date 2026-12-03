@@ -325,7 +325,7 @@ func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 	man.walk((right * man.circle_dir * 0.2 + fwd * s) * Raider.SPEED * man.pace, dt)
 
 
-## Face to face with his man: warning him off, answering his swing, raising a guard he meant to (or,
+## Face to face with his man: warning him off, answering his swing, dodging or raising a guard as he meant to (or,
 ## winded, one to give ground behind while it can hold a light blow; else he only gives ground), or
 ## moving by his part in the fight and, when it is his turn and the blow will land, striking.
 func fight(dist: float, fwd: Vector3, dt: float) -> void:
@@ -336,6 +336,11 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 		return
 	if man.defence.read_blows_coming(target, dist, fwd):   # every wind-up at him: his foe's and any other man's beside him
 		return
+	if man.dodge_at > 0.0 and Fighter.now() >= man.dodge_at:
+		if Fighter.now() - man.dodge_at < RaiderDefence.DODGE_LATE:
+			man.defence.dodge()
+			return
+		man.dodge_at = -1.0   # he was busy when it was due: the blow has come and gone
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()
 		return

@@ -21,6 +21,9 @@ const AIMED_COS := 0.7         # a man facing him this squarely means the blow f
 const FORGET_AFTER := 3.0      # seconds he remembers which swings he has answered
 const STEP_BACK_GIVES := 0.5   # seconds he gives ground after
 const WINDED_HOLD := 0.3      # seconds his guard is kept up at a time while he is winded and his man near
+const DODGE_EARLY := 0.15     # seconds before a blow lands that his dodge starts (within your dodge's clear moment)
+const DODGE_BACKS := 0.4      # how much of his sidestep also takes him back from the blow
+const DODGE_LATE := 0.25      # seconds past its moment a dodge he was too busy for is let go
 
 var man: Raider
 var no_block_until := 0.0     # after being baited by a feint
@@ -129,14 +132,19 @@ func _read_swing_of(p: Fighter, dist: float, fwd: Vector3) -> void:
 ## His guard up in time, timed for a parry if he is cunning (or his kind parries: FactionDb "parry"),
 ## or a step back out of reach. A man who springs back rather than block (a halqa) parries or springs;
 ## so does any man without the breath to hold the blow (affords: _affords), rather than be beaten down.
+## A man whose rank dodges (rank 5) sidesteps, timed to the blow, for some of the blows he would guard
+## and in place of every spring or step back, while he has the breath and is ready (_dodge_if_he_can).
 func _answer(lead: float, react: float, fwd: Vector3, affords: bool) -> void:
 	if Fighter.now() >= no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 		var parries := (man.is_cunning() or man.parry_odds_bonus > 0.0) and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
+		if not parries and man.dice.chance(float(man.rank_n.get("dodge", 0.0))) and _dodge_if_he_can(lead, react, fwd):
+			return
 		if (man.dodges or not affords) and not parries:
-			_spring_away(fwd, DODGE_BACK)
+			if not _dodge_if_he_can(lead, react, fwd):
+				_spring_away(fwd, DODGE_BACK)
 			return
 		man.block_at = Fighter.now() + (maxf(react, lead - man.dice.range_f(PARRY_EARLY.x, PARRY_EARLY.y)) if parries else react)
-	elif man.dice.chance(DefenceOdds.step_back_chance(man.skill, man.hurt())):
+	elif man.dice.chance(DefenceOdds.step_back_chance(man.skill, man.hurt())) and not _dodge_if_he_can(lead, react, fwd):
 		_spring_away(fwd, STEP_BACK)
 
 
@@ -144,6 +152,32 @@ func _answer(lead: float, react: float, fwd: Vector3, affords: bool) -> void:
 ## is a heavy.
 func _affords(from: Fighter, coming: Dictionary) -> bool:
 	return man.stamina >= man.guard_cost(from, coming.has("held") or bool(coming.get("heavy", false)))
+
+
+## A sidestep across the blow coming from fwd (the way to the man swinging), timed to be under way as
+## it lands (Raider.dodge_at; RaiderRoles.fight takes it): false if his rank does not dodge or he has
+## not the breath or is not ready (DefenceOdds.can_dodge).
+func _dodge_if_he_can(lead: float, react: float, fwd: Vector3) -> bool:
+	if man.dodge_at > 0.0 or not DefenceOdds.can_dodge(float(man.rank_n.get("dodge", 0.0)), man.stamina, Fighter.now(), man.dodge_ready_at):
+		return false
+	var side := Vector3.UP.cross(fwd) * (1.0 if man.dice.chance(0.5) else -1.0)
+	man.dodge_way = (side - fwd * DODGE_BACKS).normalized()
+	man.dodge_at = Fighter.now() + maxf(react, lead - DODGE_EARLY)
+	return true
+
+
+## The dodge he meant comes now, by your dodge's rules (PlayerMovement): its breath, its sidestep, the
+## moment no blow touches him, and the wait before the next.
+func dodge() -> void:
+	man.dodge_at = -1.0
+	man.raise_guard(false)
+	man.spend(PlayerMovement.DODGE_BREATH)
+	man.velocity += man.dodge_way * (PlayerMovement.DODGE_DIST / PlayerMovement.DODGE_TIME)
+	man.iframes = PlayerMovement.DODGE_IFRAMES
+	man.dodge_ready_at = Fighter.now() + PlayerMovement.DODGE_COOLDOWN
+	man.backoff_t = maxf(man.backoff_t, PlayerMovement.DODGE_TIME)
+	man.say("Dodged")
+	Fx.sound(man, "swoosh", man.global_position + Vector3.UP, PlayerMovement.DODGE_SWOOSH_VOLUME, PlayerMovement.DODGE_SWOOSH_PITCH)
 
 
 func _spring_away(fwd: Vector3, speed: float) -> void:

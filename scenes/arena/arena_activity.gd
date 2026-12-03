@@ -3,13 +3,13 @@ extends RefCounted
 ## How busy each kind of man is in the versus rounds (ArenaVersus): of his time standing, the share
 ## spent swinging, open after a swing, behind his guard, staggered or down, and free (walking,
 ## circling, waiting his turn); how often he is winded and how much breath he has on average; and a
-## minute's worth of his swings, blocks, parries and guards beaten down. Printed as VERSUS ACTIVITY
-## lines with the summary.
+## minute's worth of his swings, blocks, dodges, parries and guards beaten down. Printed as VERSUS
+## ACTIVITY lines with the summary.
 
 const STATES: Array[String] = [RaiderState.ATTACK, RaiderState.RECOVER, RaiderState.GUARD, RaiderState.HURT, RaiderState.DOWN, RaiderState.IDLE]
-const SAID := {"Parry!": "parries", "Guard beaten down": "beaten", "Guard broken!": "smashed", "Crushed through the guard": "smashed"}
+const SAID := {"Dodged": "dodges", "Parry!": "parries", "Guard beaten down": "beaten", "Guard broken!": "smashed", "Crushed through the guard": "smashed"}
 
-var _by_kind := {}   # kind -> {"t", "states": {state: t}, "winded", "breath", "swings", "blocks", "parries", "beaten", "smashed"}
+var _by_kind := {}   # kind -> {"t", "states": {state: t}, "winded", "breath", "swings", "blocks", "dodges", "parries", "beaten", "smashed"}
 var _was := {}       # man -> his state last frame
 
 
@@ -47,7 +47,7 @@ func _heard(kind: String, text: String) -> void:
 
 func _kind(kind: String) -> Dictionary:
 	if not _by_kind.has(kind):
-		_by_kind[kind] = {"t": 0.0, "states": {}, "winded": 0.0, "breath": 0.0, "swings": 0, "blocks": 0, "parries": 0, "beaten": 0, "smashed": 0}
+		_by_kind[kind] = {"t": 0.0, "states": {}, "winded": 0.0, "breath": 0.0, "swings": 0, "blocks": 0, "dodges": 0, "parries": 0, "beaten": 0, "smashed": 0}
 	return _by_kind[kind]
 
 
@@ -59,6 +59,6 @@ func report() -> void:
 		var shares := []
 		for s in STATES:
 			shares.append("%s %.0f%%" % [s, 100.0 * float(k.states.get(s, 0.0)) / t])
-		print("VERSUS ACTIVITY %s: %.0f s standing | %s | winded %.0f%%, breath %.0f%% | a minute: %.1f swings, %.1f blocks, %.1f parries, %.1f beaten down, %.1f smashed" % [
+		print("VERSUS ACTIVITY %s: %.0f s standing | %s | winded %.0f%%, breath %.0f%% | a minute: %.1f swings, %.1f blocks, %.1f dodges, %.1f parries, %.1f beaten down, %.1f smashed" % [
 			kind, t, ", ".join(shares), 100.0 * float(k.winded) / t, 100.0 * float(k.breath) / t,
-			float(k.swings) * per_min, float(k.blocks) * per_min, float(k.parries) * per_min, float(k.beaten) * per_min, float(k.smashed) * per_min])
+			float(k.swings) * per_min, float(k.blocks) * per_min, float(k.dodges) * per_min, float(k.parries) * per_min, float(k.beaten) * per_min, float(k.smashed) * per_min])

@@ -170,6 +170,9 @@ steps in on one just out of it. Re-run: the Order won 52, the Sultan's men 8, fi
 halberdier swings about 19 times a minute (was 6), guards are beaten down well under once a minute
 (were 2 to 4.5).
 With the fourth halqa back: the Order won 34, the Sultan's men 26, fights about 130 s.
+A rank 5 man dodges by your dodge's rules (its breath, sidestep, clear moment and wait): instead of
+30% of the blows he would guard, and of every spring or step back. Re-run: the Order won 34, the
+Sultan's men 25, one out of time; a knight dodges about once a minute.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):

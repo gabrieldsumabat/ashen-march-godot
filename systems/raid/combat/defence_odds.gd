@@ -32,3 +32,9 @@ static func give_ground_chance(hurt: float) -> float:
 ## How much longer he waits for his next swing.
 static func patience(hurt: float) -> float:
 	return 1.0 + (0.8 if hurt >= WARY_HURT else 0.0)
+
+
+## Whether a man whose rank dodges (CombatRank "dodge") has the breath and is ready for one, by your
+## dodge's rules (PlayerMovement): half its breath needed, and a moment between one dodge and the next.
+static func can_dodge(rank_dodge: float, breath: float, now: float, ready_at: float) -> bool:
+	return rank_dodge > 0.0 and breath >= PlayerMovement.DODGE_BREATH * PlayerMovement.BREATH_NEEDED and now >= ready_at
