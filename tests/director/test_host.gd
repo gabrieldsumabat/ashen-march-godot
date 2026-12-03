@@ -160,15 +160,16 @@ func when_an_avenging_party_has_searched_then_it_walks_a_road() -> void:
 
 func when_the_dukes_men_meet_the_order_or_the_sultans_then_they_let_each_other_be() -> void:
 	for side in FactionDb.CHURCH_SIDES:
-		expect_false(FactionDb.will_quarrel(FactionDb.HOST, side, true), side)
-		expect_false(FactionDb.will_quarrel(side, FactionDb.HOST, false), side)
+		expect_false(FactionDb.will_quarrel(FactionDb.HOST, side), side)
+		expect_false(FactionDb.will_quarrel(side, FactionDb.HOST), side)
 
 
-func when_bandits_meet_a_church_side_then_they_fight_only_at_the_church() -> void:
+func when_bandits_meet_a_church_side_then_they_let_each_other_be_and_the_church_sides_fight_each_other() -> void:
 	for side in FactionDb.CHURCH_SIDES:
-		expect(FactionDb.will_quarrel(FactionDb.BANDITS, side, true), "at the church")
-		expect_false(FactionDb.will_quarrel(side, FactionDb.BANDITS, false), "anywhere else")
-	expect(FactionDb.will_quarrel(FactionDb.HOST, FactionDb.BANDITS, false), "the Host and the bandits still fight")
+		expect_false(FactionDb.will_quarrel(FactionDb.BANDITS, side), side)
+		expect_false(FactionDb.will_quarrel(side, FactionDb.BANDITS), side)
+	expect(FactionDb.will_quarrel(FactionDb.THE_ORDER, FactionDb.MAMLUKS), "the Order and the Sultan's men fight each other")
+	expect(FactionDb.will_quarrel(FactionDb.HOST, FactionDb.BANDITS), "the Host and the bandits still fight")
 
 
 func when_the_lords_men_hold_his_hall_then_they_fall_only_on_those_who_come_into_it() -> void:
@@ -284,21 +285,6 @@ func when_the_churchs_holders_strip_the_dead_then_they_still_keep_to_its_ground(
 	d.after_fight(order, order.post + Vector2(10, 0), 0.0)
 	expect_eq(order.objective_kind(), StripObjective.KIND)
 	expect_eq(d.ground_kept(order), d.church.ground())
-
-
-func when_bandits_pass_the_churchs_edge_then_its_holders_let_them_go() -> void:
-	var d := _director(5)
-	var order := d.make_band(FactionDb.THE_ORDER)
-	d.add(order)
-	var gang := d.make_band(FactionDb.BANDITS)
-	d.add(gang)
-	var ground := d.church.ground()
-	gang.pos = ground.pos + Vector2(0, float(ground.radius) + 3.0)
-	order.pos = ground.pos + Vector2(0, float(ground.radius) - 2.0)
-	expect_false(d.church.may_fall_out(order, gang), "the holders stand at its edge, the bandits are off its grounds")
-	expect_false(d.church.may_fall_out(gang, order), "either way round")
-	gang.pos = ground.pos + Vector2(0, float(ground.radius) - 5.0)
-	expect(d.church.may_fall_out(order, gang), "on its grounds: they fight")
 
 
 func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:

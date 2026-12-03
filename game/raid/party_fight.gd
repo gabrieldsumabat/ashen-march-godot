@@ -30,6 +30,7 @@ static func choose_foes(mine: Array[Raider], foes: Array[Raider], tactic: String
 		if r.dead or (r.target and r.target.is_player_side() and _alive(r.target)):
 			continue
 		if r.dueling and _alive(r.target) and foes.has(r.target):
+			any = true
 			continue   # a royal mamluk sees his duel through (unless his man has run)
 		var intent := FoeChoice.intent_for(r.kind, tactic)
 		if intent == FoeChoice.DUEL and not r.dueling:

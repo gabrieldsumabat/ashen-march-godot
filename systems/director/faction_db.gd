@@ -227,15 +227,10 @@ static func places_for(want: String) -> Array:
 	return WANTS.get(want, {}).get("places", [])
 
 
-## Whether two sides that are hostile come to blows where they meet (the user, 2026-12-03): the Duke's
-## Host leaves the Order and the Sultan's men to their quarrel and they leave it be; the bandits and the
-## church sides fight only over the church's goods (at_church: one of them is at it), so a gang is not
-## caught and wiped out by them anywhere else.
-static func will_quarrel(faction_a: String, faction_b: String, at_church: bool) -> bool:
-	for pair: Array in [[faction_a, faction_b], [faction_b, faction_a]]:
-		if pair[1] in CHURCH_SIDES:
-			if pair[0] == HOST:
-				return false
-			if pair[0] == BANDITS:
-				return at_church
+## Whether two sides that are hostile come to blows when they meet (the user, 2026-12-03): the Order
+## and the Sultan's men fight each other and nobody else, and nobody else falls on them; they are left
+## to their quarrel over the church.
+static func will_quarrel(faction_a: String, faction_b: String) -> bool:
+	if faction_a in CHURCH_SIDES or faction_b in CHURCH_SIDES:
+		return faction_a in CHURCH_SIDES and faction_b in CHURCH_SIDES
 	return true

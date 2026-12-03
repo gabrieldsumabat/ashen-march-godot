@@ -139,10 +139,10 @@ nearest man, the knifemen a turned back).
 
 ## The Duke's Host in a raid (decided and built 2026-12-03)
 
-**Who fights whom:** the Host leaves the Order and the Sultan's men to their quarrel, and they leave
-it be. The bandits and the church sides fight only over the church's goods, within 12 m of its
-grounds; a fight that drifts away from the church ends there (`FactionDb.will_quarrel`,
-`RaidChurch.may_fall_out`). The Host and the bandits still fight wherever they meet.
+**Who fights whom** (the user, 2026-12-03): the Order and the Sultan's men fight each other and
+nobody else; neither the Host nor the bandits fall on them, nor they on them (`FactionDb.will_quarrel`,
+`RaidChurch.may_fall_out`). The Host and the bandits fight wherever they meet. So each raid holds two
+contests, balanced apart: the bandits against the Duke, the Order against the Sultan's men.
 
 **Its own men,** each kind in a fixed kit (`UnitKits.KITS`), so a party is what it says:
 
@@ -193,9 +193,7 @@ can afford one) goes to where whoever beat it, you or a gang, was last known, se
 about, and then walks the road nearest it as a patrol (`AvengeObjective`); any other holds a place
 nobody of it holds, or walks a road.
 
-**The church's quarrel** is fought only while the bandits are on its grounds (12 m past its zone): a
-bandit party leaving past the church's edge is let go, and a party already leaving that wins a fight
-keeps going rather than stopping to strip the dead.
+**A party on its way out** that wins a fight keeps going rather than stopping to strip the dead.
 
 **In a fight** each party keeps close about its best man, in no line (`StrategyBook.CLOSE`,
 `PartyFight.anchor_of`). Set upon by you or a party, it blows its horn in a moment, and the nearest
