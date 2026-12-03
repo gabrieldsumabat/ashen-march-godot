@@ -214,7 +214,7 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 | Man-at-Arms (Order) | mail, kite shield, sword, axe or mace | 3 | 1.5× | either side of the knight: surer parries, and a full fighter otherwise (the user, 2026-12-02); keeps near the knight but fights his own foe |
 | Halberdier (Order) | mail and a polearm | 3 | 1.5× | behind the knight, striking over the line, teaming up on a foe a fellow is on (`CombatRole.SECOND`, `FoeChoice` team) |
 | Knight (Order) | plate and a greatsword, or a war hammer and a good shield | 5 (every knight) | 2× | the middle of the line, aggressive; his men keep within 4.5 m of him (`Raider.anchor`) |
-| Halqa (Sultan) | light armour, turban helm, shield, sabre or falchion (blades only: the blunt blows are the royal's) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
+| Halqa (Sultan) | light armour, turban helm, shield, sabre or flanged mace (the maces back, 2026-12-03) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
 | Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | goes straight at the strongest of the foe and duels him (`PartyFight`) |
 
 The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four
@@ -256,6 +256,8 @@ men 7, fights about 110 s; the royals swing 14 to 16 times a minute (were 10 to 
 the knight).
 Back to a royal mamluk and four halqa, the halqa a rank higher (4; the user, 2026-12-03): the Order
 won 20, the Sultan's men 12, fights about 110 s.
+Rank 3 again, each with a sabre or a flanged mace (the user, 2026-12-03): the Order won 20, the
+Sultan's men 12, fights about 113 s.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):

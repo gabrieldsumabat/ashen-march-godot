@@ -22,7 +22,7 @@ func when_a_royal_mamluk_comes_out_then_his_rank_is_rolled_four_or_five_and_a_kn
 		expect_eq(CombatRank.roll("knight", "", Dice.new(i)), 5)
 	expect_eq(seen.size(), 2, "both come up")
 	expect_eq(CombatRank.of("order_man_at_arms"), 3)
-	expect_eq(CombatRank.of("halqa"), 4)
+	expect_eq(CombatRank.of("halqa"), 3)
 
 
 func when_a_knight_takes_up_his_greatsword_then_he_leaves_his_shield() -> void:
@@ -47,7 +47,7 @@ func when_a_man_at_arms_is_armed_then_he_has_mail_a_kite_shield_and_a_sword_axe_
 func when_a_halqa_or_royal_mamluk_is_armed_then_he_has_his_turban_helm_and_shield() -> void:
 	for i in 20:
 		var halqa := UnitKits.roll("halqa", Dice.new(i))
-		expect_has(["sabre", "falchion"], (halqa.weapon as Item).id)   # blades: the blunt blows are the royal mamluk's
+		expect_has(["sabre", "flanged_mace"], (halqa.weapon as Item).id)
 		expect_eq((halqa.head as Item).id, "turban_helm")
 		var royal := UnitKits.roll("royal_mamluk", Dice.new(i))
 		expect_eq((royal.body as Item).id, "lamellar_coat")

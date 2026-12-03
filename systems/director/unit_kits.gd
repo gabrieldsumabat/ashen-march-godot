@@ -83,7 +83,7 @@ const KITS := {
 		"weapon": [["greatsword", 0.5], ["war_hammer", 0.5]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.4]],
 		"head": [["great_helm", 0.6], ["bascinet", 0.4]], "body": [["plate_harness", 1.0]], "legs": [["plate_greaves", 1.0]], "belt": [["baldric", 1.0]]},
 	"halqa": {
-		"weapon": [["sabre", 0.75], ["falchion", 0.25]], "shield": [["round_shield", 0.6], ["buckler", 0.4]],
+		"weapon": [["sabre", 0.5], ["flanged_mace", 0.5]], "shield": [["round_shield", 0.6], ["buckler", 0.4]],
 		"head": [["turban_helm", 1.0]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
 		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 1.0]]},
 	"royal_mamluk": {
