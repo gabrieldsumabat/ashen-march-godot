@@ -150,12 +150,12 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 | Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | goes straight at the strongest of the foe and duels him (`PartyFight`) |
 
 The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four or five
-halqa (the user, 2026-12-02: five was too many). Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
+halqa (the user, 2026-12-02: five, then four, were too many). Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
 goods and leaves. In a fight between parties every man now reads his foe's wind-up as he reads yours,
 and guards, parries or springs back from it.
 
 **Balance (2026-12-02, `arena.tscn -- --faction=order --versus=mamluks --rounds=15`, four runs):** the
-Order won 30, the Sultan's men 28, 2 drawn: 19–10 against four halqa, 11–18 against five.
+Order won 31, the Sultan's men 29 against a royal mamluk and three halqa, after the changes of that day (knights rank 5, the halqa with blades, every man fighting, the ranks' tempo, the Order's men each fighting his own foe near the knight).
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
