@@ -190,7 +190,7 @@ func may_strike(dist: float, flanked: bool) -> bool:
 		CombatRole.STALK:
 			return Fighter.now() >= man.harry_until and (flanked or busy or alone)
 		CombatRole.SECOND:
-			return dist <= reach or alone
+			return dist <= Spacing.far(reach, false) or alone   # a foe just out of his reach he steps in on
 	return true
 
 
@@ -326,7 +326,8 @@ func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 
 
 ## Face to face with his man: warning him off, answering his swing, raising a guard he meant to (or,
-## winded, one to give ground behind), or moving by his part in the fight and, when it is his turn and the blow will land, striking.
+## winded, one to give ground behind while it can hold a light blow; else he only gives ground), or
+## moving by his part in the fight and, when it is his turn and the blow will land, striking.
 func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	var target := man.target
 	var right := Vector3.UP.cross(fwd)
@@ -338,8 +339,8 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()
 		return
-	if man.winded() and man.target_near():
-		man.defence.raise_his_guard()   # short of breath: he gives ground behind his guard, not open
+	if man.winded() and man.target_near() and man.can_hold_a_light():
+		man.defence.raise_his_guard()   # short of breath: he gives ground behind his guard, if it can hold
 		return
 	if Fighter.now() > circle_flip:
 		_pick_footwork()

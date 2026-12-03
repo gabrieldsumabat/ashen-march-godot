@@ -485,6 +485,11 @@ func winded() -> bool:
 	return stamina < max_stamina * RaiderRoles.WINDED_BELOW
 
 
+## Whether he has the breath to hold a light blow from his man on his guard (guard_cost).
+func can_hold_a_light() -> bool:
+	return target != null and is_instance_valid(target) and stamina >= guard_cost(target, false)
+
+
 ## Whether his man is near enough to strike him soon: within his own reach and a little more.
 func target_near() -> bool:
 	if target == null or not is_instance_valid(target) or target.dead:

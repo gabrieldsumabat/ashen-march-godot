@@ -68,3 +68,15 @@ func when_a_foe_is_in_reach_then_he_comes_before_any_in_formation_range() -> voi
 	var at_the_line := _foe(2.5, {"in_formation": true, "at_me": true})
 	var in_reach := _foe(2.0, {"in_reach": true})
 	expect_eq(FoeChoice.pick([at_the_line, in_reach], FoeChoice.SPREAD), 1)
+
+
+func when_a_halberdier_has_a_free_foe_in_his_reach_then_he_strikes_him_rather_than_crowd_a_fellow() -> void:
+	var fellows_foe := _foe(1.8, {"in_reach": true, "marks": 1})
+	var free := _foe(2.2, {"in_reach": true})
+	expect_eq(FoeChoice.pick([fellows_foe, free], FoeChoice.TEAM), 1)
+
+
+func when_no_foe_is_in_a_halberdiers_reach_then_he_goes_to_one_a_fellow_is_on() -> void:
+	var free := _foe(4.0)
+	var fellows_foe := _foe(6.0, {"marks": 1})
+	expect_eq(FoeChoice.pick([free, fellows_foe], FoeChoice.TEAM), 1)

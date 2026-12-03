@@ -164,6 +164,11 @@ he has not the breath to hold he steps back from rather than be beaten down. He 
 to a blow he sees coming 45% of the time at rank 1, 65% at rank 3, 85% at rank 5. Re-run: the Order
 won 33, the Sultan's men 20, 7 rounds out of time (240 s); fights now last about 150 s, up from
 about 100.
+A winded man keeps his guard up only while it can hold a light blow from his man, else he only
+gives ground; the Order's halberdier strikes any foe in his reach (one nobody else is on first) and
+steps in on one just out of it. Re-run: the Order won 52, the Sultan's men 8, fights about 120 s; the
+halberdier swings about 19 times a minute (was 6), guards are beaten down well under once a minute
+(were 2 to 4.5).
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):

@@ -34,7 +34,7 @@ func _init(raider: Raider) -> void:
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps
 ## it up if he has the breath to hold it (else he steps back from it), and so does being winded with
-## his man near; otherwise it comes down when its time is out.
+## his man near, while it can still hold a light blow; otherwise it comes down when its time is out.
 func hold_guard(fwd: Vector3, dt: float) -> void:
 	var target := man.target
 	if target.is_player_side() and target.feint_at > man.guard_since:
@@ -57,7 +57,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 				return
 			if man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 				man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
-	if man.winded() and man.target_near():
+	if man.winded() and man.target_near() and man.can_hold_a_light():
 		man.block_until = maxf(man.block_until, Fighter.now() + WINDED_HOLD)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)

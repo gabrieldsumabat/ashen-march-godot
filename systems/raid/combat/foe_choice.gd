@@ -16,7 +16,8 @@ extends RefCounted
 ##   nearest  whoever is nearest (the rabble)
 ##   backs    whoever has his back turned (the knifemen)
 ##   spread   share the foes out, and answer whoever is at you (most men)
-##   team     a foe one of his fellows is on, the two of them together (the Order's halberdier)
+##   team     a foe one of his fellows is on, the two of them together (the Order's halberdier); but
+##            any foe in his reach he strikes, one nobody else is on first (the user, 2026-12-03)
 ##   pair     a foe one of his fellows is on alone, or one drawn off from his own; never the one his
 ##            royal mamluk duels (the halqa)
 ##   duel     the strongest of them (a royal mamluk who has gone in)
@@ -24,7 +25,7 @@ extends RefCounted
 const AT_ME := 3.0           # metres a foe at your throat counts nearer by
 const MARKED := 1.5          # and a foe your fellows are on already counts further by, for each
 const BACK_TURNED := 4.0     # a stalker counts a turned back this much nearer
-const TEAM_UP := 6.0         # a halberdier counts a foe one of his fellows is on this much nearer
+const TEAM_UP := 6.0         # a halberdier counts a foe one of his fellows is on this much nearer, out of his reach
 const PAIR_UP := 2.5         # a halqa counts a foe one fellow is on alone this much nearer
 const DRAWN_OFF := 2.0       # and one drawn off from his own this much
 const LEAVE_THE_DUEL := 8.0  # and the foe his royal mamluk duels this much further
@@ -53,7 +54,10 @@ static func score(c: Dictionary, intent: String) -> float:
 			s = -10.0 * float(c.get("strength", 0.0)) + 0.1 * float(c.dist)
 		TEAM:
 			s -= AT_ME if c.get("at_me", false) else 0.0
-			s -= TEAM_UP if marks >= 1 else 0.0
+			if c.get("in_reach", false):
+				s += MARKED * marks   # one in his reach he strikes, best one nobody else is on
+			else:
+				s -= TEAM_UP if marks >= 1 else 0.0
 		PAIR:
 			s -= AT_ME if c.get("at_me", false) else 0.0
 			s += -PAIR_UP if marks == 1 else MARKED * maxi(0, marks - 1)
