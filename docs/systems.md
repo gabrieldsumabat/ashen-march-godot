@@ -111,9 +111,11 @@ once every quest they serve is done: a chest's ledger or colours, and Black Tom'
 is dead) once his quest is handed in; his key still drops.
 
 **The body:** lose the head or the chest and you are dead. Cuts and thrusts can bleed (a bandage
-stops a light bleed, a ligature a heavy one); blunt blows (crushing heavies) can break a
-limb (a splint sets it); a surgeon's roll brings a ruined limb back, smaller. Broken or ruined
-legs slow you, arms slow your blows and guard. Wounds go home with you and mend a third each
+stops a light bleed, a ligature a heavy one; a part bleeds once, a heavy bleed taking the place of a
+light one); blunt blows (crushing heavies) can break a
+limb (a splint sets it); a surgeon's roll brings a ruined limb back, smaller. A ruined (blacked) limb passes all it
+takes, its bleed included until treated, evenly to the parts still whole; a ruined belly half again
+as much. Broken or ruined legs slow you, arms slow your blows and guard. Wounds go home with you and mend a third each
 night you eat; Brother Anselm tends them all for silver. Enemies keep one pool of health.
 
 **3D side:** `game/raid/raid_scene.gd` (`RaidScene`) runs the raid. `game/raid/world/` builds the

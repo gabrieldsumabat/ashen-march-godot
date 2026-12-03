@@ -43,7 +43,7 @@ func when_a_ruined_limb_is_struck_then_the_other_parts_take_it() -> void:
 	b.hurt("left_leg", 65.0)
 	var before := b.total()
 	b.hurt("left_leg", 20.0)
-	expect_near(before - b.total(), 14.0, 0.01, "70% of the blow spread")
+	expect_near(before - b.total(), 20.0, 0.01, "all of the blow spread")
 	expect(b.hp.chest < 85.0, "the chest felt it")
 
 
@@ -333,3 +333,24 @@ func when_a_heavily_bleeding_limb_is_cut_again_then_no_light_bleed_is_added() ->
 	b.heavy.right_arm = true
 	expect_lacks(b.wound("right_arm", 15.0, "cut", Sure.new()), "bleed")
 	expect_eq(b.bleeding(), Vector2i(0, 1))
+
+
+func when_a_ruined_limb_is_struck_then_each_part_still_whole_takes_an_even_share() -> void:
+	var b := Body.new()
+	b.hurt("right_arm", 60.0)
+	b.hurt("right_arm", 30.0)
+	expect_near(b.hp.chest, 80.0, 0.01, "a sixth of 30")
+	expect_near(b.hp.left_leg, 60.0, 0.01)
+
+
+func when_a_ruined_limb_bleeds_then_it_drains_the_rest_until_treated() -> void:
+	var b := Body.new()
+	b.hurt("left_leg", 65.0)
+	b.heavy.left_leg = true
+	var before := b.total()
+	b.tick(1.0)
+	expect_near(before - b.total(), Body.HEAVY_BLEED_PER_SECOND, 0.001, "the whole bleed passed on")
+	b.treat({"heavy": 1})
+	before = b.total()
+	b.tick(1.0)
+	expect_near(before - b.total(), 0.0, 0.001, "tied off: no more")

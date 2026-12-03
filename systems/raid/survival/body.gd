@@ -13,6 +13,8 @@ const NAMES := {"head": "head", "chest": "chest", "belly": "belly", "left_arm": 
 const LIGHT_BLEED_PER_SECOND := 0.3
 const HEAVY_BLEED_PER_SECOND := 1.05
 const MAX_LIGHT_BLEEDS := 1   # a part bleeds once (the user, 2026-12-03): no second bleed on top of the first
+const LIMB_PASSES := 1.0      # of what a ruined limb takes, the share the parts still whole take, spread among them
+const BELLY_PASSES := 1.5     # and of a ruined belly's
 ## A cut or thrust can open a bleed only if this much of it got through the armour to the part: a
 ## light bleed from 10, a heavy one from 20. Chips through plate never bleed a knight out.
 const BLEED_FROM := 10.0
@@ -83,21 +85,28 @@ func total_max() -> float:
 	return n
 
 
-## Takes health from one part. A ruined belly or limb passes it on to the parts still whole.
+## Takes health from one part. A ruined belly or limb passes it on to the parts still whole, spread
+## evenly among them: a limb's all of it (the user, 2026-12-03), a belly's half again. So a bleed in a
+## ruined limb goes on draining the rest of you until it is treated.
 func hurt(part: String, amount: float) -> void:
 	if amount <= 0.0:
 		return
 	var vital := part == "head" or part == "chest"
 	if hp[part] <= 0.0:
 		if not vital:
-			_spread(part, amount * (1.5 if part == "belly" else 0.7))
+			_spread(part, amount * _passed_on(part))
 		return
 	hp[part] -= amount
 	if hp[part] < 0.0:
 		var over: float = -hp[part]
 		hp[part] = 0.0
 		if not vital:
-			_spread(part, over * 0.7)
+			_spread(part, over * _passed_on(part))
+
+
+## How much of what a ruined part takes it passes on.
+func _passed_on(part: String) -> float:
+	return BELLY_PASSES if part == "belly" else LIMB_PASSES
 
 
 func _spread(from: String, amount: float) -> void:
