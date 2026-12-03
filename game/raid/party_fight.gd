@@ -115,15 +115,22 @@ static func foes_of(mine: Array[Raider]) -> Array[Fighter]:
 	return out
 
 
+## A royal mamluk duels the strongest foe no other royal mamluk of his is already duelling, so two
+## royals each take a man of their own; with every foe taken, the strongest.
 static func _choose_whom_to_duel(royal: Raider) -> void:
-	var best: Fighter = null
 	var party := _fellows(royal)
+	var taken := party.filter(func(f: Raider) -> bool: return f.dueling and _alive(f.target)).map(func(f: Raider) -> Fighter: return f.target)
 	party.append(royal)
+	var best: Fighter = null
+	var best_free: Fighter = null
 	for f in foes_of(party):
 		if best == null or strength(f) > strength(best):
 			best = f
-	if best:
-		royal.retarget(best)
+		if not taken.has(f) and (best_free == null or strength(f) > strength(best_free)):
+			best_free = f
+	var pick := best_free if best_free else best
+	if pick:
+		royal.retarget(pick)
 		royal.engage()
 
 

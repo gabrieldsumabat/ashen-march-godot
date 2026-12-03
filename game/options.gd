@@ -1,12 +1,14 @@
 extends Node
 ## Autoload "Options": the player's settings (GameSettings), read at start from their own file and
-## put into effect: the three volumes on the sound's buses, the window, the 3D resolution and the
-## keys. The player reads the mouse and the field of view from here (look, fov) and hears of any
-## change (changed). Captures (--shot) leave the window as the project sets it.
+## put into effect: the three volumes on the sound's buses, the window (never drawn faster than
+## MOST_FPS), the 3D resolution and the keys. The player reads the mouse and the field of view from
+## here (look, fov) and hears of any change (changed). Captures (--shot) leave the window as the project
+## sets it.
 
 signal changed
 
 const PATH := "user://settings.json"
+const MOST_FPS := 120           # the game never draws faster than this (the user, 2026-12-03: it held the GPU at its limit)
 
 var settings := GameSettings.defaults()   # the file's, once loaded (_ready)
 var saving := true     # the test runner turns this off: tests never write the player's settings
@@ -66,6 +68,8 @@ func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless" or Args.given("--shot"):
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings.flag("vsync") else DisplayServer.VSYNC_DISABLED)
+	if Engine.max_fps == 0 or Engine.max_fps > MOST_FPS:
+		Engine.max_fps = MOST_FPS   # a lower cap given at launch (--max-fps) stands
 	var mode := DisplayServer.WINDOW_MODE_WINDOWED
 	match settings.window:
 		"borderless":
