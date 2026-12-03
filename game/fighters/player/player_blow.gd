@@ -88,11 +88,9 @@ func of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 		speed *= you.body.swing_slow()   # as the browser version: a ruined right arm strikes a fifth slower
 	var dmg := float(entry.dmg) * (you.body.harm_mult() if you.body else 1.0)
 	var weapon: Dictionary = you.weapon_item.def() if you.weapon_item else {"type": str(you.wdef.get("type", "cut"))}
-	if you.weapon_item and Player.RIG_REF.has(you.weapon_id):
-		var own := you.weapon_item.def()
-		var ref := ItemDb.def(Player.RIG_REF[you.weapon_id])
-		dmg *= float(own.get("dmg", ref.dmg)) / float(Player.RIG_TUNED_DMG.get(you.weapon_id, ref.dmg)) * ItemUse.edge_share(you.weapon_item.condition)
-		speed *= float(own.get("blow", ref.blow)) / float(ref.blow)
+	if you.weapon_item:
+		dmg *= WeaponStats.harm_scale(you.weapon_item.def(), you.weapon_item.condition)
+		speed *= WeaponStats.pace(you.weapon_item.def())
 	if you.riposte_t > 0.0:
 		speed *= RIPOSTE_SPEED
 		dmg *= RIPOSTE_HARM + float(you.mods.get("riposte", 0.0))

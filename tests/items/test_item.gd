@@ -61,7 +61,7 @@ func when_any_weapon_is_taken_up_then_it_has_a_moveset_and_a_model() -> void:
 			continue
 		var rig := str(d.get("rig", ""))
 		expect(Weapons.ALL.has(rig), "%s moveset %s" % [id, rig])
-		expect(Player.RIG_REF.has(rig), "%s has a reference weapon for %s" % [id, rig])
+		expect(WeaponStats.RIG_REF.has(rig), "%s has a reference weapon for %s" % [id, rig])
 		var model := str(d.get("model", Weapons.ALL.get(rig, {}).get("model", "")))
 		expect_has(Sword.KINDS, model, "%s model" % id)
 		expect(d.has("mix"), "%s says what its blows are made of" % id)
@@ -70,5 +70,5 @@ func when_any_weapon_is_taken_up_then_it_has_a_moveset_and_a_model() -> void:
 
 
 func when_a_moveset_names_its_reference_weapon_then_that_weapon_uses_it() -> void:
-	for rig in Player.RIG_REF:
-		expect_eq(str(ItemDb.def(Player.RIG_REF[rig]).rig), rig, rig)
+	for rig in WeaponStats.RIG_REF:
+		expect_eq(str(ItemDb.def(WeaponStats.RIG_REF[rig]).rig), rig, rig)

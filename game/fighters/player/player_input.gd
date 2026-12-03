@@ -78,7 +78,7 @@ func _weapon_key(e: InputEvent) -> String:
 ## What you may turn this frame: all you like at rest; in a swing, as fast as SwingPace.turn_rate
 ## lets the blow carry you round.
 func budget_turn(dt: float) -> void:
-	var rate := SwingPace.turn_rate(_turn_kind(), _turn_part(), float(you.wdef.get("view_reach", 2.0)))
+	var rate := SwingPace.turn_rate(_turn_kind(), _turn_part(), you.blow_reach())
 	turn_left = rate * dt if rate < INF else INF
 	tilt_left = turn_left
 

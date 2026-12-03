@@ -63,8 +63,8 @@ plus a body's half-width, never past his kind's reach), not on anyone inside a f
 sword cut reaches about 1.5 m middle to middle, a knife about 1.1 m. He creeps and steps in to
 just inside that reach. Your own weapon hits what it is drawn across out to its `view_reach`,
 which is now the furthest its drawn tip gets from the eye in its swings (sword 2.0 m, axe 1.6,
-spear 2.15), no further. A weapon heavier than his kind's usual one is swung slower
-(`UnitKits.fit().pace`), and his footwork in a fight is about your walk, slower for every kilo he
+spear 2.15), no further, and a weapon on that rig by its own length (`WeaponStats.reach`). His
+reach, harm and pace are his weapon's by the same rule as yours (`WeaponStats`), and his footwork in a fight is about your walk, slower for every kilo he
 wears (`Burden.fight_speed`).
 
 **Where he stands and when he commits (2026-12-01).** The user found the enemy swinging short

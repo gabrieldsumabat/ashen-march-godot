@@ -2,28 +2,43 @@ class_name UnitKits
 extends RefCounted
 ## What each kind of enemy wears and carries, so his body can be stripped of all of it: his
 ## weapon, helm, coat, leggings, belt and pack. A kit matches the man in 3D: his weapon is the
-## one he swings, and only the armoured (halberdiers, knights) wear metal. Everything taken off a
+## one he swings, and in his kind's own kit only the armoured (halberdiers, knights) wear metal; a
+## side that arms its men better (FACTION_KITS, HOST_SETS) puts them in it. Everything taken off a
 ## body is worn from use and counts as found in the raid.
 ##   slot: [[item id, weight], ...]   ("" = nothing in that slot)
 
+## Each kind's pool, from the poorest to the best armed. What he carries is what he strikes with
+## (WeaponStats) and what he wears is what stops your blows, so his kit is most of how hard he is.
+##   levy        farm and kitchen steel, a spear at best; rags or a jack
+##   thrall      woodsmen's axes, a spear or a short blade; a jack, now and then a padded coat
+##   marauder    axes, maces and hammers and a boar spear; padded, leggings now and then
+##   raider      swords first, a mace, hammer or spear; padded, a cap or coif
+##   halberdier  the polearms; mail or plates, an open helm or a bascinet
+##   knight      the two-handed swords and the poleaxe; plate or plates, a closed helm
 const KITS := {
 	"levy": {
-		"weapon": [["hatchet", 0.5], ["cudgel", 0.25], ["seax", 0.15], ["rusty_knife", 0.1]], "shield": [["", 0.7], ["buckler", 0.15], ["round_shield", 0.15]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.25], ["", 0.75]],
-		"belt": [["rope_belt", 0.6], ["", 0.4]]},
+		"weapon": [["hatchet", 0.25], ["rough_hatchet", 0.1], ["cudgel", 0.2], ["seax", 0.15], ["rusty_knife", 0.15], ["spear", 0.15]],
+		"shield": [["", 0.6], ["buckler", 0.15], ["round_shield", 0.25]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.3], ["gambeson", 0.05], ["", 0.65]],
+		"legs": [["padded_chausses", 0.1], ["", 0.9]], "belt": [["rope_belt", 0.6], ["", 0.4]]},
 	"thrall": {
-		"weapon": [["hatchet", 0.45], ["bearded_axe", 0.3], ["cudgel", 0.15], ["seax", 0.1]], "shield": [["", 0.75], ["round_shield", 0.25]], "head": [["coif", 0.3], ["", 0.7]], "body": [["leather_jack", 0.4], ["", 0.6]],
-		"belt": [["rope_belt", 0.7], ["", 0.3]], "pack": [["sack", 0.2], ["", 0.8]]},
+		"weapon": [["hatchet", 0.3], ["bearded_axe", 0.25], ["cudgel", 0.1], ["seax", 0.1], ["spear", 0.15], ["falchion", 0.1]],
+		"shield": [["", 0.6], ["round_shield", 0.3], ["buckler", 0.1]], "head": [["coif", 0.4], ["", 0.6]], "body": [["leather_jack", 0.5], ["gambeson", 0.15], ["", 0.35]],
+		"legs": [["padded_chausses", 0.2], ["", 0.8]], "belt": [["rope_belt", 0.7], ["", 0.3]], "pack": [["sack", 0.2], ["", 0.8]]},
 	"marauder": {
-		"weapon": [["bearded_axe", 0.7], ["flanged_mace", 0.15], ["cudgel", 0.15]], "shield": [["", 0.5], ["round_shield", 0.35], ["buckler", 0.15]], "head": [["coif", 0.4], ["", 0.6]], "body": [["leather_jack", 0.5], ["gambeson", 0.3], ["", 0.2]],
-		"legs": [["padded_chausses", 0.3], ["", 0.7]], "belt": [["leather_belt", 1.0]], "pack": [["satchel", 0.25], ["", 0.75]]},
+		"weapon": [["bearded_axe", 0.4], ["flanged_mace", 0.15], ["war_hammer", 0.1], ["cudgel", 0.1], ["falchion", 0.1], ["boar_spear", 0.15]],
+		"shield": [["", 0.45], ["round_shield", 0.4], ["buckler", 0.15]], "head": [["coif", 0.6], ["", 0.4]], "body": [["leather_jack", 0.35], ["gambeson", 0.5], ["", 0.15]],
+		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 1.0]], "pack": [["satchel", 0.25], ["", 0.75]]},
 	"raider": {
-		"weapon": [["arming_sword", 0.55], ["falchion", 0.25], ["flanged_mace", 0.1], ["seax", 0.1]], "shield": [["", 0.45], ["round_shield", 0.35], ["buckler", 0.2]], "head": [["coif", 0.4], ["", 0.6]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
-		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 0.6], ["pouch_belt", 0.4]], "pack": [["satchel", 0.3], ["", 0.7]]},
+		"weapon": [["arming_sword", 0.4], ["falchion", 0.2], ["sabre", 0.05], ["flanged_mace", 0.1], ["war_hammer", 0.05], ["spear", 0.1], ["rondel_dagger", 0.05], ["seax", 0.05]],
+		"shield": [["", 0.3], ["round_shield", 0.35], ["heater_shield", 0.15], ["buckler", 0.2]], "head": [["coif", 0.7], ["", 0.3]], "body": [["gambeson", 0.7], ["leather_jack", 0.3]],
+		"legs": [["padded_chausses", 0.6], ["", 0.4]], "belt": [["leather_belt", 0.6], ["pouch_belt", 0.4]], "pack": [["satchel", 0.3], ["", 0.7]]},
 	"halberdier": {
-		"weapon": [["halberd", 0.6], ["billhook", 0.25], ["poleaxe", 0.15]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]], "body": [["mail_hauberk", 0.6], ["brigandine", 0.4]],
-		"legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["pouch_belt", 1.0]]},
+		"weapon": [["halberd", 0.5], ["billhook", 0.3], ["poleaxe", 0.2]], "head": [["kettle_helm", 0.5], ["nasal_helm", 0.2], ["bascinet", 0.3]],
+		"body": [["mail_hauberk", 0.45], ["brigandine", 0.35], ["gambeson", 0.2]],
+		"legs": [["mail_chausses", 0.35], ["padded_chausses", 0.5], ["plate_greaves", 0.15]], "belt": [["pouch_belt", 1.0]]},
 	"knight": {
-		"weapon": [["greatsword", 0.5], ["longsword", 0.3], ["estoc", 0.2]], "head": [["great_helm", 0.5], ["bascinet", 0.5]], "body": [["plate_harness", 0.5], ["brigandine", 0.5]],
+		"weapon": [["greatsword", 0.35], ["longsword", 0.3], ["estoc", 0.15], ["poleaxe", 0.2]], "head": [["great_helm", 0.45], ["bascinet", 0.55]],
+		"body": [["plate_harness", 0.5], ["brigandine", 0.35], ["mail_hauberk", 0.15]],
 		"legs": [["plate_greaves", 0.5], ["mail_chausses", 0.5]], "belt": [["baldric", 0.4], ["pouch_belt", 0.6]]},
 }
 ## What a faction's men wear over their kind's usual kit (the Duke's Host has its own, HOST_SETS).
@@ -36,13 +51,18 @@ const FACTION_KITS := {
 			"head": [["turban_helm", 0.5], ["", 0.5]], "belt": [["rope_belt", 1.0]]},
 		"marauder": {"weapon": [["flanged_mace", 0.6], ["war_hammer", 0.4]], "shield": [["round_shield", 0.8], ["", 0.2]], "body": [["lamellar_coat", 1.0]],
 			"head": [["turban_helm", 1.0]], "legs": [["mail_chausses", 0.5], ["padded_chausses", 0.5]], "belt": [["leather_belt", 1.0]]},
-		"halberdier": {"weapon": [["halberd", 1.0]], "body": [["lamellar_coat", 1.0]], "head": [["turban_helm", 1.0]]},
+		"halberdier": {"weapon": [["halberd", 0.7], ["poleaxe", 0.3]], "body": [["lamellar_coat", 0.8], ["mail_hauberk", 0.2]], "head": [["turban_helm", 1.0]],
+			"legs": [["mail_chausses", 0.5], ["padded_chausses", 0.5]]},
 	},
 	"order": {
 		"raider": {"weapon": [["arming_sword", 0.6], ["flanged_mace", 0.4]], "shield": [["kite_shield", 0.9], ["", 0.1]], "body": [["mail_hauberk", 0.8], ["brigandine", 0.2]],
 			"head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]], "legs": [["mail_chausses", 0.5], ["padded_chausses", 0.5]], "belt": [["leather_belt", 1.0]]},
 		"marauder": {"weapon": [["flanged_mace", 0.7], ["bearded_axe", 0.3]], "shield": [["kite_shield", 0.85], ["", 0.15]], "body": [["mail_hauberk", 0.7], ["gambeson", 0.3]], "head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]],
 			"legs": [["padded_chausses", 1.0]], "belt": [["leather_belt", 1.0]]},
+		"halberdier": {"weapon": [["halberd", 0.4], ["poleaxe", 0.4], ["billhook", 0.2]], "body": [["mail_hauberk", 0.7], ["brigandine", 0.3]],
+			"head": [["kettle_helm", 0.6], ["bascinet", 0.4]], "legs": [["mail_chausses", 0.7], ["plate_greaves", 0.3]]},
+		"knight": {"weapon": [["longsword", 0.5], ["greatsword", 0.3], ["poleaxe", 0.2]], "body": [["plate_harness", 0.7], ["brigandine", 0.3]],
+			"head": [["great_helm", 0.7], ["bascinet", 0.3]], "legs": [["plate_greaves", 0.7], ["mail_chausses", 0.3]]},
 	},
 }
 ## What a leader wears over his kind's kit: a boss or captain in mail and a helm, a lieutenant in a helm.
@@ -97,9 +117,6 @@ const HOST_SETS := {
 	]},
 }
 const WEAR := Vector2(0.25, 0.8)
-const REACH_SPAN := Vector2(0.7, 1.3)   # how far a carried weapon stretches or shortens a man's reach
-const HARM_SPAN := Vector2(0.5, 1.6)    # and how much harder or lighter it makes his blows
-const PACE_SPAN := Vector2(0.75, 1.15)  # and how much slower or quicker he swings it
 
 
 static func has(unit: String) -> bool:
@@ -183,16 +200,6 @@ static func expected_load(unit: String) -> float:
 			if choice[0] != "":
 				kg += float(ItemDb.def(choice[0]).weight) * float(choice[1])
 	return kg
-
-
-## How a weapon he carries changes a man armed for another (Raider._take_up): its reach, its harm
-## and how fast he swings it (a heavier weapon's blow takes longer) as shares of the usual weapon's,
-## within REACH_SPAN, HARM_SPAN and PACE_SPAN (his animations only stretch so far).
-static func fit(usual: Dictionary, carried: Dictionary) -> Dictionary:
-	var reach := float(carried.get("reach", 1.0)) / maxf(0.1, float(usual.get("reach", 1.0)))
-	var harm := float(carried.get("dmg", 1.0)) / maxf(1.0, float(usual.get("dmg", 1.0)))
-	var pace := float(usual.get("blow", 1.0)) / maxf(0.1, float(carried.get("blow", 1.0)))
-	return {"reach": clampf(reach, REACH_SPAN.x, REACH_SPAN.y), "harm": clampf(harm, HARM_SPAN.x, HARM_SPAN.y), "pace": clampf(pace, PACE_SPAN.x, PACE_SPAN.y)}
 
 
 ## The weapon a man of this kind most likely carries: what he swings and guards with.

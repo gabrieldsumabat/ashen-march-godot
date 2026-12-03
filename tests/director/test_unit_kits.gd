@@ -93,16 +93,6 @@ func when_any_kit_arms_a_man_then_the_weapon_fits_his_hands() -> void:
 				expect_eq(bool(ItemDb.def(choice[0]).get("two_hand", false)), two_handed_man, "%s with %s" % [pair[0], choice[0]])
 
 
-func when_an_enemy_carries_a_shorter_lighter_weapon_then_his_reach_and_harm_shrink() -> void:
-	var fit := UnitKits.fit(ItemDb.def("arming_sword"), ItemDb.def("seax"))
-	expect(fit.reach < 1.0 and fit.harm < 1.0, str(fit))
-	var big := UnitKits.fit(ItemDb.def("hatchet"), ItemDb.def("war_hammer"))
-	expect(big.reach > 1.0 and big.harm > 1.0, str(big))
-	var knife := UnitKits.fit(ItemDb.def("greatsword"), ItemDb.def("rusty_knife"))
-	expect_near(knife.reach, UnitKits.REACH_SPAN.x, 0.001, "his arms only stretch so far")
-	expect_near(knife.harm, UnitKits.HARM_SPAN.x, 0.001)
-
-
 func when_a_party_is_dressed_then_its_leader_wears_his_rank() -> void:
 	var b := Warband.of(FactionDb.BANDITS, ["marauder", "thrall"])
 	b.leader_rank = LeaderRank.BOSS
@@ -176,9 +166,3 @@ func when_a_side_has_its_own_shields_and_line_then_faction_db_says() -> void:
 	expect_false(FactionDb.shield_paint(FactionDb.THE_ORDER, Color.RED) == Color.RED, "the Order's are white")
 	expect_near(FactionDb.line_spacing(FactionDb.THE_ORDER, 1.5), 1.15, 0.001)
 	expect_near(FactionDb.line_spacing(FactionDb.HOST, 1.5), 1.5, 0.001)
-
-
-func when_an_enemy_carries_a_heavier_weapon_then_he_swings_it_slower() -> void:
-	expect(UnitKits.fit(ItemDb.def("hatchet"), ItemDb.def("war_hammer")).pace < 1.0)
-	expect(UnitKits.fit(ItemDb.def("arming_sword"), ItemDb.def("seax")).pace > 1.0)
-	expect_near(UnitKits.fit(ItemDb.def("seax"), ItemDb.def("halberd")).pace, UnitKits.PACE_SPAN.x, 0.001)

@@ -44,14 +44,7 @@ const HURT_FLASH_FADE := 1.5   # per second
 const PUSH_BREATH := 18.0   # what a push costs you (of a 50-point bar); on a guard it takes more (ShoveRules)
 const UNARMED_STAM := 11.0   # a rig's swing with no weapon item behind it costs as an arming sword's, by its breath
 
-# your blows
-## Each rig's blows were tuned for one weapon; another weapon on the same rig scales its harm and
-## pace by its own numbers (the browser version's, in ItemDb).
-const RIG_REF := {"sword": "arming_sword", "axe": "bearded_axe", "spear": "spear", "greatsword": "greatsword",
-	"knife": "seax", "mace": "flanged_mace", "staff": "quarterstaff", "polearm": "halberd", "estoc": "estoc"}
-## The harm each rig's blows were tuned for (its reference weapon's, before the 2026-12-02 rebalance):
-## a weapon's blows are the rig's scaled by its own harm against this.
-const RIG_TUNED_DMG := {"sword": 27.0, "axe": 33.0, "spear": 25.0, "greatsword": 42.0, "knife": 17.0, "mace": 26.0, "staff": 17.0, "polearm": 40.0, "estoc": 30.0}
+# your blows: the rig's, scaled by the weapon you carry as any man's are (WeaponStats)
 const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
 
 # the weapon in your hands, in view (ViewModel: where it is held and how it moves is ViewMoves)
@@ -63,7 +56,11 @@ var mods := {}                   # what they give (Progress.mods)
 var free_kg := 0.0              # load your strength makes nothing of
 var full_breath := BreathRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
 var load_kg := 0.0        # what you wear and carry (Loadout.total_weight): it slows you (Burden)
-var weapon_item: Item = null  # the weapon you carry; its stats scale the rig's blows
+var weapon_item: Item = null:  # the weapon you carry; its stats scale the rig's blows and its reach
+	set(it):
+		weapon_item = it
+		if sweep:
+			sweep.view_reach = blow_reach()
 var torch_out := false          # you have your torch out (Q): it is held up whenever your left hand is free for it
 var torch_raised := 0.0         # how far up it is, 0 (away) to 1 (held up)
 var shield_on_arm: Item = null  # the shield you carry, when your weapon leaves a hand for it (Loadout.shield_in_use)
@@ -175,7 +172,7 @@ func equip(id: String, model := "") -> void:
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	sweep.eye = cam
 	sweep.lens = true
-	sweep.view_reach = float(wdef.get("view_reach", 2.0))
+	sweep.view_reach = blow_reach()
 	phase = Phase.READY
 	swings.reset_chain()
 	posing.apply(posing.stance("ready"))
@@ -245,12 +242,19 @@ func in_a_swing() -> bool:
 	return phase != Phase.READY
 
 
+## How far your blows reach: the weapon you carry on its rig (WeaponStats.reach), as an enemy's do.
+func blow_reach() -> float:
+	if weapon_item:
+		return WeaponStats.reach(weapon_item.def())
+	return float(wdef.get("view_reach", WeaponStats.DEFAULT_REACH))
+
+
 func swing_seen() -> Dictionary:
 	if phase == Phase.CHARGE:
-		return {"id": swing.hash(), "held": phase_t, "reach": float(wdef.get("view_reach", 2.0))}
+		return {"id": swing.hash(), "held": phase_t, "reach": blow_reach()}
 	if phase != Phase.WINDUP:
 		return {}
-	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": float(wdef.get("view_reach", 2.0))}
+	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": blow_reach()}
 
 
 ## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing

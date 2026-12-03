@@ -245,7 +245,7 @@ func _land() -> void:
 func _strike(t: Fighter, to: Vector3) -> void:
 	var harm := (man.dmg_heavy if heavy else man.dmg_light) * (man.body.harm_mult() if man.body else 1.0)
 	var blow := Blow.new(man, harm, _zone_roll(HEAVY_ZONES if heavy else LIGHT_ZONES))
-	blow.heavy = heavy or man.T.pool == "elite"
+	blow.heavy = heavy
 	blow.crushing = heavy
 	blow.of_weapon(man.weapon_def, heavy)
 	blow.unblockable = unblockable

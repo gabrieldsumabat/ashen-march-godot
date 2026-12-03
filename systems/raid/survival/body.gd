@@ -23,8 +23,9 @@ const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
 const ARM_WEAK := 0.15         # each bad arm takes this much off a blow and adds it to its recovery
 const LEFT_ARM_GUARD := 0.15   # seconds longer a guard takes to come up on a bad left arm
 ## How many of your body an enemy's is, every part alike, by what he is (for_rank): a plain man
-## yours; a lieutenant or a man-at-arms twice; a knight or a boss three times.
-const SIZES := {"man": 1.0, "lieutenant": 2.0, "man_at_arms": 2.0, "knight": 3.0, "boss": 3.0}
+## yours; a lieutenant or a man-at-arms (a raider, a halberdier) half as much again; a knight or a
+## boss twice. What he wears does the rest of making him hard to kill.
+const SIZES := {"man": 1.0, "lieutenant": 1.5, "man_at_arms": 1.5, "knight": 2.0, "boss": 2.0}
 ## The kinds who are men-at-arms or knights, whatever their place in the party.
 const KIND_RANKS := {"raider": "man_at_arms", "halberdier": "man_at_arms", "knight": "knight"}
 

@@ -5,7 +5,6 @@ extends RefCounted
 ## (avatars) that every machine shows and the enemy hunts, made and dressed from what they sent.
 
 const SILENT_FOR := 30.0     # seconds: a guest the host has not heard from this long is not waited for
-const DEFAULT_REACH := 2.2
 const LOOK_SLOTS := ["weapon", "head", "body", "legs"]
 
 var sync: RaidSync
@@ -60,7 +59,7 @@ func send_player() -> void:
 		"yaw": p.yaw, "pitch": p.pitch, "vx": p.velocity.x, "vz": p.velocity.z, "crouch": p.crouching, "guard": p.guard_up,
 		"held": p.now() - p.guard_since if p.guard_up else 0.0, "swing": _swing_n, "phase": phase,
 		"windup": float(p.swing.get("windup", 0.0)), "pt": p.phase_t, "cut": "", "heavy": bool(p.swing.get("heavy", false)),
-		"reach": float(p.wdef.get("view_reach", DEFAULT_REACH)), "dead": p.dead}
+		"reach": p.blow_reach(), "dead": p.dead}
 	if sync.host:
 		Net.to_guests("pl", state, false)
 	else:

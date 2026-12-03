@@ -5,35 +5,29 @@ extends RefCounted
 
 ## The roster. Roles follow Vermintide's: fodder that swarms and dies to anything, tougher
 ## fodder, an armoured elite, a heavily armoured elite. Names and looks are Ashen March's own.
-##   pace: how fast he moves; atk_pace: how fast his blows play; dmg: [light, heavy];
-##   reach: centre-to-centre metres; arc: cos of the half-angle the blow covers (sweeps go wide);
+##   pace: how fast he moves; arc: cos of the half-angle the blow covers (sweeps go wide);
 ##   pool: whose turn to swing; breath: his guard's (it breaks when it runs out). How well he
 ##   fights (his heavies, parries, feints, how soon he reads you) is his CombatRank's.
+##   His blows (how hard, how far, how quick) are the weapon he carries (WeaponStats), as yours are.
 const TYPES := {
 	"levy": {"name": "Levy", "weight": 0.9, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.0, "pace": 1.15, "atk_pace": 1.35, "dmg": [9.0, 18.0],
-		"reach": 1.65, "arc": 0.5, "pool": "fodder",
+		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder",
 		"breath": 12.5},
 	"marauder": {"name": "Marauder", "weight": 1.0, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.5, "pace": 1.08, "atk_pace": 1.1, "dmg": [16.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "pool": "fodder",
+		"poise": 0.5, "pace": 1.08, "arc": 0.45, "pool": "fodder",
 		"breath": 25.0},
 	"halberdier": {"name": "Halberdier", "weight": 1.4, "weapon": "halberd", "armor": "armored", "helmed": true,
-		"poise": 1.0, "pace": 0.95, "atk_pace": 1.0, "dmg": [24.0, 45.0],
-		"reach": 2.5, "arc": 0.3, "pool": "elite",
+		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite",
 		"breath": 37.5},
 	"knight": {"name": "Knight", "weight": 1.7, "weapon": "greatsword", "armor": "super", "helmed": true,
-		"poise": 1.6, "pace": 0.82, "atk_pace": 0.9, "dmg": [32.0, 62.0],
-		"reach": 2.5, "arc": 0.3, "pool": "elite",
+		"poise": 1.6, "pace": 0.82, "arc": 0.3, "pool": "elite",
 		"breath": 60.0, "scale": 1.12},
 	# the original duellists, kept for --duel
 	"raider": {"name": "Raider", "weight": 1.0, "weapon": "sword", "armor": "none", "helmed": false,
-		"poise": 0.8, "pace": 1.0, "atk_pace": 1.0, "dmg": [30.0, 48.0],
-		"reach": 1.75, "arc": 0.45, "pool": "elite",
+		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite",
 		"breath": 37.5},
 	"thrall": {"name": "Thrall", "weight": 1.1, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.3, "pace": 1.12, "atk_pace": 1.0, "dmg": [18.0, 30.0],
-		"reach": 1.75, "arc": 0.45, "pool": "fodder",
+		"poise": 0.3, "pace": 1.12, "arc": 0.45, "pool": "fodder",
 		"breath": 20.0},
 }
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield

@@ -33,7 +33,6 @@ const FLEES_FOR := 6.0         # seconds a broken man runs before he is gone
 const ENGAGES_IN := Vector2(0.3, 0.8)   # seconds before his first blow once set on
 const BOSS_POISE := {"boss": 1.5, "captain": 1.5, "lieutenant": 1.0}
 const BOSS_BREATH := {"boss": 2.0, "captain": 2.0, "lieutenant": 1.4}
-const BOSS_HARM := {"boss": Vector2(1.2, 1.25), "captain": Vector2(1.2, 1.25)}   # light, heavy
 
 # the fight
 const LINE_SPACING := 1.5      # metres between men in a line (Formation)
@@ -359,33 +358,30 @@ func _read_kind() -> void:
 	armor = T.armor
 	helmed = T.helmed
 	poise = T.poise
-	dmg_light = T.dmg[0]
-	dmg_heavy = T.dmg[1]
 	var unit: Dictionary = FactionDb.UNITS.get(kind, {})
 	view = float(unit.get("view", view))
 	load_kg = UnitKits.expected_load(kind)
 	weapon_def = ItemDb.def(UnitKits.main_weapon(kind)) if UnitKits.main_weapon(kind) != "" else {}
+	var edge := 1.0
 	if not kit.is_empty():
 		load_kg = UnitKits.weight_of(kit)
 		if kit.has("weapon"):
 			weapon_def = (kit.weapon as Item).def()
-			_take_up(weapon_def)
+			edge = (kit.weapon as Item).condition
 		if kit.has("body"):
 			armor = str((kit.body as Item).def().get("armor", armor))
 		helmed = kit.has("head") and int((kit.head as Item).def().get("cls", 0)) >= 2
+	_take_up(weapon_def, edge)
 
 
-## The weapon he really carries (his kit) against his kind's usual one: it lengthens or shortens
-## his reach, makes his blows harder or lighter, and quicker or slower to swing (UnitKits.fit).
-func _take_up(w: Dictionary) -> void:
-	var usual := UnitKits.main_weapon(kind)
-	if usual == "" or w.is_empty():
-		return
-	var fit := UnitKits.fit(ItemDb.def(usual), w)
-	T["reach"] = float(T.reach) * fit.reach
-	T["atk_pace"] = float(T.atk_pace) * fit.pace
-	dmg_light *= fit.harm
-	dmg_heavy *= fit.harm
+## The weapon in his hand makes his blows, by the rule that makes yours (WeaponStats): how hard they
+## land at its edge, how far they reach (to the near side of the man he strikes) and how quickly they
+## come.
+func _take_up(w: Dictionary, edge: float) -> void:
+	dmg_light = WeaponStats.blow_harm(w, false, edge)
+	dmg_heavy = WeaponStats.blow_harm(w, true, edge)
+	T["reach"] = WeaponStats.reach(w) + BlowReach.BODY
+	T["atk_pace"] = 1.0 / WeaponStats.pace(w)
 
 
 ## The weapon in his hand: his kind's, or the one his kit gives him (its own model, else its rig's).
@@ -410,15 +406,12 @@ func _take_forged_moves() -> void:
 
 
 ## A gang's boss or a lieutenant (WarbandBridge): harder to stop and to wear down. A boss shrugs
-## off light blows, has twice the breath and strikes harder. How well either fights is his rank's
-## (set_rank).
+## off light blows and has twice the breath; his blows are his weapon's, as anyone's. How well
+## either fights is his rank's (set_rank).
 func harden(rank: String) -> void:
 	if BOSS_POISE.has(rank):
 		poise = maxf(poise, float(BOSS_POISE[rank]))
 		max_stamina *= float(BOSS_BREATH[rank])
-	if BOSS_HARM.has(rank):
-		dmg_light *= (BOSS_HARM[rank] as Vector2).x
-		dmg_heavy *= (BOSS_HARM[rank] as Vector2).y
 	stamina = max_stamina
 
 
