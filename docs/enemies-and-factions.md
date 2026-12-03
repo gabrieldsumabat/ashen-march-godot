@@ -143,7 +143,7 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 
 | Unit | Kit | Rank | Body | Fights |
 |---|---|---|---|---|
-| Man-at-Arms (Order) | mail, kite shield, sword, axe or mace | 3 | 1.5× | either side of the knight, on the guard: surer parries, slower to strike (`FoeChoice` guard) |
+| Man-at-Arms (Order) | mail, kite shield, sword, axe or mace | 3 | 1.5× | either side of the knight: surer parries, and a full fighter otherwise (the user, 2026-12-02); first at whoever is at his knight (`FoeChoice` guard) |
 | Halberdier (Order) | mail and a polearm | 3 | 1.5× | behind the knight, striking his foe over him (`CombatRole.SECOND`, `FoeChoice` team) |
 | Knight (Order) | plate and a greatsword, or a war hammer and a good shield | 5 (every knight) | 2× | the middle of the line, aggressive; his men keep within 4.5 m of him (`Raider.anchor`) |
 | Halqa (Sultan) | light armour, turban helm, shield, sabre or falchion (blades only: the blunt blows are the royal's) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |

@@ -77,3 +77,8 @@ func when_a_man_is_of_low_rank_then_his_blows_come_no_slower_than_a_plain_mans()
 	for n in range(1, CombatRank.MOST + 1):
 		expect(float(CombatRank.numbers(n).tell) >= 1.0, str(n))
 		expect(float(CombatRank.numbers(n).tell_light) >= 1.0, str(n))
+
+
+func when_the_rank_rises_then_he_swings_more_often() -> void:
+	for n in range(1, CombatRank.MOST):
+		expect(float(CombatRank.numbers(n + 1).tempo) < float(CombatRank.numbers(n).tempo), "tempo at %d" % n)

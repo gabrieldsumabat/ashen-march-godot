@@ -308,7 +308,7 @@ func finish() -> void:
 	if man.dice.chance(float(man.rank_n.chain)):
 		man.next_attack = Fighter.now() + man.dice.range_f(CHAINED_NEXT.x, CHAINED_NEXT.y)
 	else:
-		man.next_attack = Fighter.now() + SwingPace.pause_after(man.dice.range_f(NEXT.x, NEXT.y), man.skill, DefenceOdds.patience(man.hurt())) * man.patience
+		man.next_attack = Fighter.now() + SwingPace.pause_after(man.dice.range_f(NEXT.x, NEXT.y), man.skill, DefenceOdds.patience(man.hurt())) * man.patience * float(man.rank_n.get("tempo", 1.0))
 		if man.dice.chance(DefenceOdds.give_ground_chance(man.hurt())):
 			man.backoff_t = man.dice.range_f(BACK_OFF.x, BACK_OFF.y)
 	Raider.release_token(man)
