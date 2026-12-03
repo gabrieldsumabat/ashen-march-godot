@@ -27,14 +27,15 @@ const TABLE := {
 	4: {"skill": 0.7, "react": 0.1, "charge_read": 1.5, "heavy": 0.35, "red": 0.3, "parry": 0.3, "feint": 0.25, "shoves": true, "tell": 1.08, "tell_light": 1.0, "chain": 0.2, "punish": false},
 	5: {"skill": 0.85, "react": 0.04, "charge_read": 1.0, "heavy": 0.4, "red": 0.35, "parry": 0.5, "feint": 0.3, "shoves": true, "tell": 1.2, "tell_light": 1.0, "chain": 0.4, "punish": true},
 }
-## A plain man's rank by his kind; one not named here is a 3.
-const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdier": 3, "knight": 4}
+## A plain man's rank by his kind; one not named here is a 3. Knights are always rank 5 (the user,
+## 2026-12-02), the Duke's here and the Order's in FIXED.
+const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdier": 3, "knight": 5}
 ## The bandits' men are their rank whatever their place (the user, 2026-12-02): a lieutenant and a
 ## boss are kinds of their own.
 const FIXED := {"bandit_levy": 1, "bandit_thrall": 1, "bandit_marauder": 1, "bandit_raider": 2, "bandit_lieutenant": 3, "bandit_boss": 4,
-	"order_man_at_arms": 3, "order_halberdier": 3, "halqa": 3}
+	"order_man_at_arms": 3, "order_halberdier": 3, "order_knight": 5, "halqa": 3}
 ## Kinds whose rank is rolled when they come out (the user, 2026-12-02): [least, most].
-const ROLLED := {"order_knight": [4, 5], "royal_mamluk": [4, 5]}
+const ROLLED := {"royal_mamluk": [4, 5]}
 
 
 ## His rank: his kind's, one more for a lieutenant, the most for a boss or a captain; a kind whose

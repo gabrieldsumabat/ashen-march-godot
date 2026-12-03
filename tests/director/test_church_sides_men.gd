@@ -7,20 +7,19 @@ func when_the_order_sends_a_party_then_it_is_a_knight_two_men_at_arms_and_a_halb
 	expect_eq(t.units, ["order_knight", "order_man_at_arms", "order_man_at_arms", "order_halberdier"])
 
 
-func when_the_sultans_men_send_a_party_then_it_is_a_royal_mamluk_and_four_or_five_halqa() -> void:
+func when_the_sultans_men_send_a_party_then_it_is_a_royal_mamluk_and_four_halqa() -> void:
 	for t: Dictionary in FactionDb.FACTIONS.mamluks.templates:
-		expect_eq(t.units[0], "royal_mamluk")
-		var halqa := (t.units as Array).count("halqa")
-		expect(halqa == 4 or halqa == 5, str(t.units))
+		expect_eq(t.units, ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"])
 
 
-func when_a_knight_or_royal_mamluk_comes_out_then_his_rank_is_rolled_four_or_five() -> void:
+func when_a_royal_mamluk_comes_out_then_his_rank_is_rolled_four_or_five_and_a_knight_is_always_five() -> void:
 	var seen := {}
 	for i in 40:
-		for kind in ["order_knight", "royal_mamluk"]:
-			var n := CombatRank.roll(kind, "", Dice.new(i))
-			expect(n == 4 or n == 5, "%s %d" % [kind, n])
-			seen[n] = true
+		var n := CombatRank.roll("royal_mamluk", "", Dice.new(i))
+		expect(n == 4 or n == 5, "royal mamluk %d" % n)
+		seen[n] = true
+		expect_eq(CombatRank.roll("order_knight", "", Dice.new(i)), 5)
+		expect_eq(CombatRank.roll("knight", "", Dice.new(i)), 5)
 	expect_eq(seen.size(), 2, "both come up")
 	expect_eq(CombatRank.of("order_man_at_arms"), 3)
 	expect_eq(CombatRank.of("halqa"), 3)
@@ -48,7 +47,7 @@ func when_a_man_at_arms_is_armed_then_he_has_mail_a_kite_shield_and_a_sword_axe_
 func when_a_halqa_or_royal_mamluk_is_armed_then_he_has_his_turban_helm_and_shield() -> void:
 	for i in 20:
 		var halqa := UnitKits.roll("halqa", Dice.new(i))
-		expect_has(["sabre", "flanged_mace"], (halqa.weapon as Item).id)
+		expect_has(["sabre", "falchion"], (halqa.weapon as Item).id)   # blades: the blunt blows are the royal mamluk's
 		expect_eq((halqa.head as Item).id, "turban_helm")
 		var royal := UnitKits.roll("royal_mamluk", Dice.new(i))
 		expect_eq((royal.body as Item).id, "lamellar_coat")

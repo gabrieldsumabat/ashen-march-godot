@@ -92,7 +92,6 @@ const FACTIONS := {
 		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
 		"templates": [
 			{"id": "four_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
-			{"id": "five_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
 		]},
 }
 

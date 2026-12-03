@@ -145,12 +145,12 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 |---|---|---|---|---|
 | Man-at-Arms (Order) | mail, kite shield, sword, axe or mace | 3 | 1.5× | either side of the knight, on the guard: surer parries, slower to strike (`FoeChoice` guard) |
 | Halberdier (Order) | mail and a polearm | 3 | 1.5× | behind the knight, striking his foe over him (`CombatRole.SECOND`, `FoeChoice` team) |
-| Knight (Order) | plate and a greatsword, or a war hammer and a good shield | 4–5, rolled | 2× | the middle of the line, aggressive; his men keep within 4.5 m of him (`Raider.anchor`) |
-| Halqa (Sultan) | light armour, turban helm, shield, sabre or mace | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
-| Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | waits until the foe has less than 55% of its health (or his halqa are down), then duels the strongest (`PartyFight`) |
+| Knight (Order) | plate and a greatsword, or a war hammer and a good shield | 5 (every knight) | 2× | the middle of the line, aggressive; his men keep within 4.5 m of him (`Raider.anchor`) |
+| Halqa (Sultan) | light armour, turban helm, shield, sabre or falchion (blades only: the blunt blows are the royal's) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
+| Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | goes straight at the strongest of the foe and duels him (`PartyFight`) |
 
 The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four or five
-halqa. Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
+halqa (the user, 2026-12-02: five was too many). Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
 goods and leaves. In a fight between parties every man now reads his foe's wind-up as he reads yours,
 and guards, parries or springs back from it.
 
@@ -161,7 +161,7 @@ Order won 30, the Sultan's men 28, 2 drawn: 19–10 against four halqa, 11–18 
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
 call up a party, or two to fight each other, ahead of you; clear the field; and switches for whether a
 blow can touch you, whether the parties let you be, and whether the gangs weigh the odds.
-`--spawn=order,mamluks4` calls them up at once (two: one against the other).
+`--spawn=order,mamluks` calls them up at once (two: one against the other).
 
 **Choosing a foe and guarding** (2026-12-02, the user): a man in a fight between parties goes first for a
 foe within his reach (the one who struck him last before the rest), then holds his place in his

@@ -48,8 +48,9 @@ func when_a_man_is_rank_5_then_his_wind_up_gives_less_warning_and_he_punishes_yo
 func when_a_man_leads_then_his_rank_rises_and_a_boss_is_the_most() -> void:
 	expect_eq(CombatRank.of("levy"), 1)
 	expect_eq(CombatRank.of("levy", LeaderRank.LIEUTENANT), 2)
-	expect_eq(CombatRank.of("knight"), 4)
+	expect_eq(CombatRank.of("knight"), 5, "a knight is always the most")
 	expect_eq(CombatRank.of("knight", LeaderRank.LIEUTENANT), 5)
+	expect_eq(CombatRank.of("raider", LeaderRank.LIEUTENANT), 4)
 	expect_eq(CombatRank.of("thrall", LeaderRank.BOSS), 5)
 	expect_eq(CombatRank.of("marauder", LeaderRank.CAPTAIN), 5)
 	expect_eq(CombatRank.of("somebody_new"), 3)

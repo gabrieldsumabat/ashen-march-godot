@@ -2,7 +2,7 @@ class_name RaidSandbox
 extends RefCounted
 ## The arena (raid.tscn -- --arena): a raid like any other (your body, your kit, the HUD, the director,
 ## the parties fighting as they do in a raid) on an empty map where nobody comes but whom you call up
-## (ArenaConsole, the ` key; or --spawn=order,mamluks4 from the command line). Parties come out ahead
+## (ArenaConsole, the ` key; or --spawn=order,mamluks from the command line). Parties come out ahead
 ## of you, by turns to your left and right, and hold where they stand until a hostile party comes near.
 ## By default no blow touches you, the parties let you be, and the gangs fight without weighing the odds.
 
