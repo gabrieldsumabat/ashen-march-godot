@@ -2,9 +2,7 @@ class_name ArenaVersus
 extends RefCounted
 ## --versus=<faction> with --faction=<faction>: a party of each fights the other while you stand
 ## off; each round prints who won (VERSUS lines), then the next, --rounds=N of them, then a summary,
-## whether the match is balanced (VersusBalance: the winners keep fewer than two men standing on
-## average)
-## and how busy each kind of man was (ArenaActivity).
+## which side wins more (VersusBalance) and how busy each kind of man was (ArenaActivity).
 
 const SIDE_X := 7.0            # metres each side stands from the fire
 const FILE_SPACING := 1.6
@@ -118,7 +116,7 @@ func _decided(f: String, standing: Dictionary) -> bool:
 		return false
 	var winner := f if (standing[_other(f)] as Array).is_empty() else "nobody"
 	_wins[winner] = int(_wins.get(winner, 0)) + 1
-	balance.add((standing[f] as Array).size() if winner != "nobody" else -1)
+	balance.add(winner if winner != "nobody" else "")
 	print("VERSUS round %d: %s won in %.0f s, %d of %d standing" % [round_no, winner, _round_t, (standing[f] as Array).size(), (_sides[f].men as Array).size()])
 	for g: String in _sides:
 		for r: Variant in _sides[g].men:

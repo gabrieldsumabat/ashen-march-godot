@@ -258,12 +258,12 @@ Back to a royal mamluk and four halqa, the halqa a rank higher (4; the user, 202
 won 20, the Sultan's men 12, fights about 110 s.
 Rank 3 again, each with a sabre or a flanged mace (the user, 2026-12-03): the Order won 20, the
 Sultan's men 12, fights about 113 s.
-**The balance test** (the user, 2026-12-03): a match is balanced when the winners keep fewer than two
-men standing on average (`VersusBalance`; the arena prints it as VERSUS BALANCE, rounds out of time
-left out). The Order against a royal mamluk and four halqa with sabres or maces: 2.97 over 32 rounds
-(the Order won 24), one-sided.
+**The balance test** (the user, 2026-12-03): which side wins more of the versus rounds (`VersusBalance`;
+the arena prints it as VERSUS BALANCE, rounds out of time counted apart). For a while it was how many
+men the winners kept standing (balanced below two on average), dropped the same day: the Order against
+a royal mamluk and four halqa kept 2.97.
 With the halqa's breath 15% over their rank's (FactionDb "breath": 1.15; the user, 2026-12-03): the
-Order won 16, the Sultan's men 16, but the winners kept 2.94 men standing: still one-sided either way.
+Order won 16, the Sultan's men 16 (the winners kept 2.94 men standing).
 The halqa were seldom winded before (2 to 4% of the time), so breath was not what held them back.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,

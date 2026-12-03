@@ -1,33 +1,26 @@
 extends TestCase
 
 
-func when_the_winners_keep_fewer_than_two_men_on_average_then_the_match_is_balanced() -> void:
+func when_one_side_wins_more_rounds_then_it_is_called_the_leader() -> void:
 	var v := VersusBalance.new()
-	for left in [1, 2, 1, 3, 1]:
-		v.add(left)
-	expect_near(v.average(), 1.6, 0.001)
-	expect(v.balanced())
+	for w in ["order", "mamluks", "order", "order"]:
+		v.add(w)
+	expect_eq(v.leader(), "order")
+	expect(v.verdict().begins_with("order wins more"), v.verdict())
+	expect(v.verdict().contains("order 3") and v.verdict().contains("mamluks 1"), v.verdict())
 
 
-func when_the_winners_keep_two_or_more_on_average_then_it_is_one_sided() -> void:
+func when_both_sides_win_as_many_then_it_is_even() -> void:
 	var v := VersusBalance.new()
-	for left in [4, 3, 2, 1]:
-		v.add(left)
-	expect_near(v.average(), 2.5, 0.001)
-	expect_false(v.balanced())
-	expect(v.verdict().contains("one-sided"), v.verdict())
+	for w in ["order", "mamluks"]:
+		v.add(w)
+	expect_eq(v.leader(), "")
+	expect(v.verdict().begins_with("even"), v.verdict())
 
 
-func when_a_round_runs_out_of_time_then_it_is_left_out_of_the_average_and_counted_apart() -> void:
+func when_a_round_runs_out_of_time_then_it_counts_for_nobody() -> void:
 	var v := VersusBalance.new()
-	v.add(1)
-	v.add(-1)
-	expect_near(v.average(), 1.0, 0.001)
+	v.add("order")
+	v.add("")
 	expect_eq(v.undecided, 1)
 	expect(v.verdict().contains("1 out of time"), v.verdict())
-
-
-func when_no_round_is_won_then_nothing_is_called_balanced() -> void:
-	var v := VersusBalance.new()
-	v.add(-1)
-	expect_false(v.balanced())
