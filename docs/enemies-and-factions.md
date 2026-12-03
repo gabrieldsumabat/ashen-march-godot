@@ -236,6 +236,15 @@ call up a party, or two to fight each other, ahead of you; clear the field; and 
 blow can touch you, whether the parties let you be, and whether the gangs weigh the odds.
 `--spawn=order,mamluks` calls them up at once (two: one against the other).
 
+**The raid log** (2026-12-03, the user): every raid writes a page that plays it back on the map
+(`RaidLog`, `RaidLogFile`) to `%APPDATA%/Godot/app_userdata/Ashen March/raid_logs/`, the newest also as
+`latest.html`, every 30 s while it runs and once more at its end; the last 20 are kept. Every 2 s it
+takes where each man and each player stands; beside that a timeline of each party coming, taking up a
+new errand, coming to blows (counted over after 10 s out of them), breaking, losing men and leaving,
+with the Duke's waves (and his budget) and horns (and who answered), and all the director told. Each
+party goes by a name no other has (`the Duke's patrol #4`). The page (`data/raid_log/viewer.html`)
+plays it at 2–60×, hides a side or a kind of event, and jumps to an event when it is clicked.
+
 **Choosing a foe and guarding** (2026-12-02, the user): a man in a fight between parties goes first for a
 foe within his reach (the one who struck him last before the rest), then holds his place in his
 formation, then takes a foe within its range (`FoeChoice.pick`); his guard minds every man near him who

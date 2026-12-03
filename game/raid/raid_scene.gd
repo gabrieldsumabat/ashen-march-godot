@@ -51,6 +51,7 @@ var interaction: RaidInteraction
 var kit: RaidKit
 var soundscape: RaidSoundscape
 var finale: RaidEnding
+var log_file: RaidLogFile
 var _second := 0.0
 
 
@@ -74,6 +75,7 @@ func _ready() -> void:
 	kit = RaidKit.new(self)
 	soundscape = RaidSoundscape.new(self)
 	finale = RaidEnding.new(self)
+	log_file = RaidLogFile.new(self)
 	vitals_part = RaidVitals.new(self)
 	builder.build_sky()
 	debug.read()
@@ -206,6 +208,7 @@ func advance_world(dt: float) -> void:
 
 
 func finish(outcome: String) -> void:
+	log_file.write(outcome)
 	finale.finish(outcome)
 
 
@@ -221,6 +224,7 @@ func _each_second() -> void:
 	if Raider.nav and world.dress:
 		world.dress.true_doors(Raider.nav)
 	debug.each_second()
+	log_file.each_second()
 	builder.apply_sky()
 	way_out.refresh()
 	searching.refresh_props()

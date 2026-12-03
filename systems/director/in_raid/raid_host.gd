@@ -127,6 +127,7 @@ func horn(band_id: int, at: Vector2) -> void:
 			continue
 		if best == null or o.pos.distance_to(at) < best.pos.distance_to(at):
 			best = o
+	d.record.note(d.raid.elapsed, "horn", "%s blow a horn: %s" % [RaidLog.name_of(from), "%s come to it" % RaidLog.name_of(best) if best else "nobody walking a road is near enough to come"], from.id, at)
 	if best:
 		best.hunt_point = at
 		best.search_left = ANSWER_SEARCH
@@ -160,6 +161,7 @@ func _send_a_wave() -> void:
 	var way := d.quiet_way_in()
 	if way.is_empty():
 		return
+	var before := standing()
 	var first := HUNTING if not _to_avenge.is_empty() else ""
 	var picks := budget.wave(_templates(), standing(), d.dice, first)
 	var sent := 0
@@ -172,6 +174,7 @@ func _send_a_wave() -> void:
 		d.add(b)
 		d.new_bands.append(b)
 		sent += 1
+	d.record.note(d.raid.elapsed, "wave", "The Duke sends a wave by %s: %s (budget %.0f, %.1f standing before it)" % [way.name, ", ".join(PackedStringArray(picks.map(func(t: Dictionary) -> String: return str(t.id)))), budget.most, before], -1, way.pos)
 	if sent > 0:
 		d.say("Horns near %s: the Duke sends %s into the village." % [Wording.mid(way.name), "a party" if sent == 1 else "%d parties" % sent], "threat", FactionDb.HOST)
 	var kept_from: Array[Vector2] = [way.pos]

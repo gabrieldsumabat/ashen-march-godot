@@ -41,6 +41,7 @@ var roller := PartyRoller.new(self)
 var arrivals := RaidArrivals.new(self)
 var fights := FightAftermath.new(self)
 var gates := RaidGates.new(self)
+var record := RaidLog.new()      # what happened, for reading after the raid
 var last_killer: Warband = null   # the party whose man struck down the last to fall (report_death), or null
 ## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
 ## died and at whose hand, which parties got away, and what each part adds.
@@ -134,6 +135,7 @@ func step() -> void:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
 	for p in parts:
 		p.after_moves()
+	record.watch(raid.elapsed, bands)
 
 
 func _run_dusk() -> void:
@@ -188,6 +190,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	var killer := band(killer_band)
 	last_killer = killer
 	note_death(b, index, "player" if by_player else (killer.who() if killer else ""))
+	record.note(raid.elapsed, "death", "%s of %s falls to %s" % [FactionDb.unit_name(b.units[index]), RaidLog.name_of(b), "you" if by_player else (RaidLog.name_of(killer) if killer else "his wounds")], b.id, at)
 	for p in parts:
 		p.on_death(b, index, by_player, at)
 	var was_elite := FactionDb.is_elite(b.units[index])
@@ -234,6 +237,7 @@ func gate_post(exit_id: String) -> Vector2:
 
 func say(text: String, severity: String, faction: String) -> void:
 	events.append({"text": Wording.sentence(text), "severity": severity, "faction": faction})
+	record.note(raid.elapsed, "told", Wording.sentence(text))
 
 
 ## What a man of a party says aloud, for whoever is near to hear (the HUD shows it): who, and
