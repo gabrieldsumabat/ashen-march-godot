@@ -73,9 +73,10 @@ static func numbers(rank: int) -> Dictionary:
 	return TABLE[clampi(rank, 1, MOST)]
 
 
-## His breath, a full bar of it, by his rank.
-static func breath(rank: int) -> float:
-	return BreathRules.BREATH * float(numbers(rank).breath)
+## His breath, a full bar of it, by his rank, and by his kind where it says so (FactionDb "breath": the
+## halqa's 1.15, the user, 2026-12-03).
+static func breath(rank: int, kind := "") -> float:
+	return BreathRules.BREATH * float(numbers(rank).breath) * float(FactionDb.trait_of(kind, "breath", 1.0))
 
 
 ## Whether he raises his guard against a heavy you have held this long.

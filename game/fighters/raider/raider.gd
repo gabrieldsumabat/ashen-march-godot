@@ -344,7 +344,7 @@ func set_rank(n: int) -> void:
 	unblockable_chance = float(rank_n.red)
 	parry_skill = float(rank_n.parry)
 	T["feint"] = float(rank_n.feint)
-	max_stamina = CombatRank.breath(combat_rank)
+	max_stamina = CombatRank.breath(combat_rank, kind)
 	stamina = max_stamina
 
 

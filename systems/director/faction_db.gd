@@ -64,7 +64,7 @@ const UNITS := {
 	# the Sultan's men's own (2026-12-02): the halqa strike and spring back, the royal mamluk goes
 	# straight at the best of the foe and duels him
 	"halqa": {"name": "Halqa", "side": "mamluks", "pool": "fodder", "strength": 3.0, "view": 36.0, "skill": 0.55, "loot": "pockets", "built": true, "carry": 6,
-		"fights": "pair", "parry": 0.25, "parry_time": 0.08, "dodges": true},
+		"fights": "pair", "parry": 0.25, "parry_time": 0.08, "dodges": true, "breath": 1.15},
 	"royal_mamluk": {"name": "Royal Mamluk", "side": "mamluks", "pool": "elite", "strength": 6.5, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,
 		"leads": true, "fights": "duel", "role": "press", "patience": 0.8},
 }

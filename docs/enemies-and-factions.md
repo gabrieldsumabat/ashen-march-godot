@@ -214,7 +214,7 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 | Man-at-Arms (Order) | mail, kite shield, sword, axe or mace | 3 | 1.5× | either side of the knight: surer parries, and a full fighter otherwise (the user, 2026-12-02); keeps near the knight but fights his own foe |
 | Halberdier (Order) | mail and a polearm | 3 | 1.5× | behind the knight, striking over the line, teaming up on a foe a fellow is on (`CombatRole.SECOND`, `FoeChoice` team) |
 | Knight (Order) | plate and a greatsword, or a war hammer and a good shield | 5 (every knight) | 2× | the middle of the line, aggressive; his men keep within 4.5 m of him (`Raider.anchor`) |
-| Halqa (Sultan) | light armour, turban helm, shield, sabre or flanged mace (the maces back, 2026-12-03) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
+| Halqa (Sultan) | light armour, turban helm, shield, sabre or flanged mace (the maces back, 2026-12-03) | 3, with 15% more breath | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
 | Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | goes straight at the strongest of the foe and duels him (`PartyFight`) |
 
 The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four
@@ -262,6 +262,9 @@ Sultan's men 12, fights about 113 s.
 men standing on average (`VersusBalance`; the arena prints it as VERSUS BALANCE, rounds out of time
 left out). The Order against a royal mamluk and four halqa with sabres or maces: 2.97 over 32 rounds
 (the Order won 24), one-sided.
+With the halqa's breath 15% over their rank's (FactionDb "breath": 1.15; the user, 2026-12-03): the
+Order won 16, the Sultan's men 16, but the winners kept 2.94 men standing: still one-sided either way.
+The halqa were seldom winded before (2 to 4% of the time), so breath was not what held them back.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):

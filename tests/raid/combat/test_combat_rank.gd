@@ -88,3 +88,8 @@ func when_a_man_is_rank_5_then_his_breath_is_yours_and_each_rank_down_has_15_per
 	expect_near(CombatRank.breath(5), BreathRules.BREATH, 0.001)
 	for n in range(1, CombatRank.MOST):
 		expect_near(CombatRank.breath(n), BreathRules.BREATH * (1.0 - 0.15 * (CombatRank.MOST - n)), 0.001, "rank %d" % n)
+
+
+func when_a_halqa_comes_out_then_he_has_a_little_more_breath_than_his_rank_gives() -> void:
+	expect_near(CombatRank.breath(3, "halqa"), CombatRank.breath(3) * 1.15, 0.001)
+	expect_near(CombatRank.breath(3, "order_man_at_arms"), CombatRank.breath(3), 0.001, "others by their rank alone")
