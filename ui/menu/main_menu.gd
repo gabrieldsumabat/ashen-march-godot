@@ -1,12 +1,13 @@
 class_name MainMenu
 extends Control
 ## Where the game opens, before the camp: the name over the cellar's embers, and Continue (when
-## there is a campaign to go back to), New game (softcore or hardcore, RunMode), Settings and Quit.
+## there is a campaign to go back to), New game (softcore or hardcore, RunMode), the Arena (to try
+## fighting, nothing kept: Game.start_arena), Settings and Quit.
 ## A hardcore run that has fallen is remembered here instead of continued, and the menu tells how
 ## it ended when it has just fallen.
 ## For captures: --settings=<page> opens the settings on that page (sound, view, keys, display);
-## --show=new opens the new game's choice; --show=end shows a hardcore run just fallen (made up, in
-## memory only).
+## --show=new opens the new game's choice; --show=arena goes into the arena; --show=end shows a hardcore
+## run just fallen (made up, in memory only).
 
 const BUTTON_SIZE := Vector2(340, 54)
 const CARD_SIZE := Vector2(300, 160)
@@ -56,6 +57,8 @@ func _ready() -> void:
 		where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		buttons.add_child(where)
 	_button(buttons, "New game", Palette.EMBER, _ask_new_game)
+	var arena := _button(buttons, "Arena", Palette.TEXT_DIM, Game.start_arena)
+	arena.tooltip_text = "Try fighting: call up parties of any side from its console (`), and watch them or join in. Nothing there is kept."
 	buttons.add_child(_coop_row())
 	_button(buttons, "Settings", Palette.TEXT_DIM, open_settings)
 	_button(buttons, "Quit", Palette.TEXT_FAINT, _quit)
@@ -72,6 +75,8 @@ func _ready() -> void:
 	if Game.summary.get("fallen", false):
 		show_the_end(Game.summary)
 		Game.summary = {}
+	if Args.text("--show") == "arena":
+		Game.start_arena.call_deferred()
 	if Args.text("--show") == "new":
 		_ask_new_game()
 

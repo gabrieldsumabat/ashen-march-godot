@@ -31,6 +31,9 @@ var saving := true         # --no-save: captures and checks never touch the real
 var save_path := SAVE_PATH
 var guest_men: Array = []  # a guest going up: the host's men already standing (PartyWire.MAN)
 var guest_fallen: Array = []   # and the bodies already lying there ({"man", "pose"})
+var arena := false         # in the arena from the main menu (start_arena): nothing of it is kept
+var _set_aside: Campaign = null   # your own campaign while you are in the arena
+var _saving_before := true
 
 
 func _ready() -> void:
@@ -59,6 +62,36 @@ func ensure_campaign() -> void:
 func start_new_game(mode := RunMode.SOFTCORE) -> void:
 	new_game(mode)
 	get_tree().change_scene_to_file(CAMP_SCENE)
+
+
+## From the main menu: the arena (the user, 2026-12-03), to try fighting. It is played with a
+## campaign of its own, fresh and never saved; yours is set aside and comes back untouched when you
+## leave (leave_arena).
+func start_arena() -> void:
+	_set_aside = campaign
+	_saving_before = saving
+	saving = false
+	arena = true
+	campaign = Campaign.new_game(int(Time.get_unix_time_from_system()))
+	campaign.give_every_weapon()
+	raid_seed = hash(["arena", Time.get_ticks_usec()])
+	var map_id: String = MapDb.built()[0]
+	launch(map_id, str(MapDb.get_map(map_id).starts[0].id), {"sandbox": true, "minutes": RaidScene.ARENA_MINUTES})
+	get_tree().change_scene_to_file(RAID_SCENE)
+
+
+## Out of the arena, however you left it: nothing of it is kept, and your own campaign is back.
+func leave_arena() -> void:
+	campaign = _set_aside
+	saving = _saving_before
+	arena = false
+	_set_aside = null
+	raid = null
+	director = null
+	party.end_raid()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 ## From the main menu: back to the cellar of the campaign loaded.

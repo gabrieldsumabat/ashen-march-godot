@@ -89,3 +89,12 @@ func when_new_game_is_asked_over_a_campaign_then_it_asks_first() -> void:
 	expect_has(_buttons(m), "Start over")
 	Game.campaign = saved
 	m.free()
+
+
+func when_the_menu_opens_then_the_arena_is_offered_beside_a_new_game() -> void:
+	for camp in [null, Campaign.new_game(3)]:
+		var m := _menu_with(camp)
+		var names := _buttons(m)
+		expect_has(names, "Arena")
+		expect_eq(names.find("Arena"), names.find("New game") + 1, "just after New game")
+		m.free()

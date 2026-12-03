@@ -43,8 +43,12 @@ func finish(outcome: String) -> void:
 	scene.player.frozen = true
 
 
-## The raid is over for you: home to the camp (or, a guest, to your own camp).
+## The raid is over for you: home to the camp (or, a guest, to your own camp; from the arena, back to
+## the main menu with nothing kept).
 func end_raid() -> void:
+	if Game.arena:
+		Game.leave_arena()
+		return
 	var outcome := scene.ending
 	scene.ending = "done"
 	scene.waiting = false
