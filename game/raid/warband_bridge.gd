@@ -84,11 +84,13 @@ func spawn(b: Warband) -> void:
 			continue
 		var at: Vector2 = b.pos + FormationSlots.party_offset(i)
 		at = RaiderWays.open_near(at)   # nobody starts inside a wall
-		var r := Muster.man(b, i, dice, director.host.kit_stage())
+		var r := Muster.man(b, i, dice)
 		r.target = nearest_player(ground(at))
 		r.engaged = false
 		r.role = roles[i]
 		r.friendly = b.faction in director.lets_be
+		if b.in_hall:
+			r.home_ground = director.bandits.hall_ground()   # the lord's men set on you only inside the hall
 		scene.add_child(r)
 		r.global_position = ground(at) + SPAWN_LIFT
 		r.rotation.y = dice.range_f(0.0, TAU)

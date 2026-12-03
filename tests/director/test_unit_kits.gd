@@ -54,9 +54,6 @@ func when_any_kit_gives_a_shield_then_its_man_fights_one_handed() -> void:
 	for faction in UnitKits.FACTION_KITS:
 		for unit in UnitKits.FACTION_KITS[faction]:
 			kits.append([unit, UnitKits.FACTION_KITS[faction][unit]])
-	for unit in UnitKits.HOST_SETS:
-		for grade in UnitKits.HOST_SETS[unit].grades:
-			kits.append([unit, grade])
 	for style in GangStyles.STYLES:
 		for unit in GangStyles.STYLES[style].kits:
 			kits.append([unit, GangStyles.STYLES[style].kits[unit]])
@@ -81,9 +78,6 @@ func when_any_kit_arms_a_man_then_the_weapon_fits_his_hands() -> void:
 	for faction in UnitKits.FACTION_KITS:
 		for unit in UnitKits.FACTION_KITS[faction]:
 			kits.append([unit, UnitKits.FACTION_KITS[faction][unit]])
-	for unit in UnitKits.HOST_SETS:
-		for grade in UnitKits.HOST_SETS[unit].grades:
-			kits.append([unit, grade])
 	for style in GangStyles.STYLES:
 		for unit in GangStyles.STYLES[style].kits:
 			kits.append([unit, GangStyles.STYLES[style].kits[unit]])
@@ -108,53 +102,22 @@ func when_a_party_is_dressed_then_its_leader_wears_his_rank() -> void:
 	expect_eq(UnitKits.overrides(b, "marauder", 0).head, UnitKits.LIEUTENANT_KIT.head)
 
 
-func when_the_host_sends_men_then_each_class_comes_in_its_own_kit() -> void:
-	var b := Warband.of(FactionDb.HOST, ["levy", "raider", "marauder", "halberdier", "knight"])
-	for stage in 5:
-		for i in 60:
-			var dice := Dice.new(i * 11 + stage)
-			var man_at_arms := UnitKits.roll("raider", dice, UnitKits.overrides(b, "raider", 1, stage))
-			expect(man_at_arms.has("weapon") and (man_at_arms.weapon as Item).id in ["arming_sword", "falchion", "flanged_mace"], "a man-at-arms with a sword")
-			expect(man_at_arms.has("shield"), "and a shield, at stage %d" % stage)
-			expect(man_at_arms.has("head") and man_at_arms.has("body"), "in a helm and a coat")
-			var halberdier := UnitKits.roll("halberdier", dice, UnitKits.overrides(b, "halberdier", 3, stage))
-			expect((halberdier.weapon as Item).id in ["halberd", "billhook", "poleaxe"], "a halberdier with a polearm")
-			expect_false(halberdier.has("shield"))
-			expect(halberdier.has("head") and halberdier.has("body"), "in some armour")
-			var knight := UnitKits.roll("knight", dice, UnitKits.overrides(b, "knight", 4, stage))
-			expect((knight.body as Item).id in ["plate_harness", "brigandine"], "a knight in heavy armour")
-			expect((knight.head as Item).id in ["great_helm", "bascinet"], (knight.head as Item).id)
-			expect(UnitKits.two_handed("knight"), "a knight swings in both hands")
-
-
-func when_the_host_knows_you_better_then_its_men_at_arms_wear_more_armour() -> void:
-	var b := Warband.of(FactionDb.HOST, ["raider"])
-	var mail := {}
-	for stage in [1, 3]:
-		var n := 0
-		for i in 200:
-			var kit := UnitKits.roll("raider", Dice.new(i), UnitKits.overrides(b, "raider", 0, stage))
-			if str((kit.body as Item).def().get("armor", "none")) == "armored":
-				n += 1
-		mail[stage] = n
-	expect(mail[1] < 40, "armed: padded coats (%d of 200 in mail)" % mail[1])
-	expect(mail[3] > 160, "hunting you: mail (%d of 200)" % mail[3])
-
-
-func when_the_host_does_not_know_you_then_its_levies_come_in_rags_and_never_in_mail() -> void:
-	var b := Warband.of(FactionDb.HOST, ["levy", "levy"])
-	var armour := {}
-	for stage in 5:
-		var worn := 0.0
-		for i in 200:
-			var kit := UnitKits.roll("levy", Dice.new(i * 7 + stage), UnitKits.overrides(b, "levy", 1, stage))
-			for slot in ["head", "body", "legs"]:
-				if kit.has(slot):
-					worn += 1.0
-					expect_false(str((kit[slot] as Item).def().get("armor", "none")) in ["armored", "super"], "a levy in mail at stage %d" % stage)
-		armour[stage] = worn / 200.0
-	expect(armour[0] < 0.7, "at first rags: %.2f pieces a man" % armour[0])
-	expect(armour[2] > armour[0] + 0.8, "watched, padded coats and helms: %.2f against %.2f" % [armour[2], armour[0]])
+func when_the_host_sends_a_man_then_his_kind_says_what_he_wears_whoever_knows_you() -> void:
+	var b := Warband.of(FactionDb.HOST, ["host_captain", "host_man_at_arms", "host_halberdier", "host_levy"])
+	for i in 60:
+		var dice := Dice.new(i * 11)
+		var levy := UnitKits.roll("host_levy", dice, UnitKits.overrides(b, "host_levy", 3))
+		for slot in ["head", "body", "legs"]:
+			if levy.has(slot):
+				expect_false(str((levy[slot] as Item).def().get("armor", "none")) in ["armored", "super"], "a levy never in mail")
+		var man_at_arms := UnitKits.roll("host_man_at_arms", dice, UnitKits.overrides(b, "host_man_at_arms", 1))
+		expect_eq((man_at_arms.body as Item).id, "mail_hauberk", "a man-at-arms always in mail")
+		expect(man_at_arms.has("shield") and man_at_arms.has("head"), "with a shield and a helm")
+		var halberdier := UnitKits.roll("host_halberdier", dice, UnitKits.overrides(b, "host_halberdier", 2))
+		expect((halberdier.weapon as Item).id in ["halberd", "billhook", "poleaxe"], "a halberdier with a polearm")
+		expect_false(halberdier.has("shield"))
+		var knight := UnitKits.roll("host_knight", dice, UnitKits.overrides(Warband.of(FactionDb.HOST, ["host_knight"]), "host_knight", 0))
+		expect_eq((knight.body as Item).id, "plate_harness", "a knight always in plate")
 
 
 func when_a_kind_is_asked_whether_it_fights_two_handed_then_its_usual_weapon_says() -> void:

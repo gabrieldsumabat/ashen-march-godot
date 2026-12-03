@@ -20,28 +20,21 @@ func when_a_holder_keeps_the_church_then_neither_side_is_rolled_as_a_roaming_par
 
 
 func when_a_faction_has_no_presence_then_it_is_never_rolled() -> void:
-	var d := _director({FactionDb.HOST: 1.0, FactionDb.BANDITS: 0.0})
+	var d := _director({FactionDb.BANDITS: 1.0, FactionDb.MAMLUKS: 0.0})
 	for i in 20:
-		expect_eq(d.roller.roll_band().faction, FactionDb.HOST, "roll %d" % i)
+		expect_eq(d.roller.roll_band().faction, FactionDb.BANDITS, "roll %d" % i)
 
 
 func when_a_party_is_made_then_its_aggression_and_ways_come_from_the_tables() -> void:
 	var d := _director({FactionDb.HOST: 1.0})
 	for i in 10:
-		var b := d.roller.make_band(FactionDb.HOST, "levy_pair")
-		expect_eq(b.template, "levy_pair")
-		expect_eq(b.units, ["levy", "levy"] as Array[String])
+		var b := d.roller.make_band(FactionDb.HOST, "guarding")
+		expect_eq(b.template, "guarding")
+		expect_eq(b.units, ["host_footman", "host_levy"] as Array[String])
 		expect_eq(b.aggression, int(FactionDb.FACTIONS[FactionDb.HOST].aggression))
 		expect(StrategyBook.STRATEGIES.has(b.strategy), "%s is a strategy of the playbook" % b.strategy)
 		expect_eq(b.tactic, StrategyBook.tactic_of(b.strategy))
 		expect_eq(b.objective_kind(), StrategyBook.objective_of(b.strategy))
-
-
-func when_the_host_does_not_yet_know_you_then_only_its_first_templates_are_sent() -> void:
-	var d := _director({FactionDb.HOST: 1.0})
-	for i in 30:
-		var b := d.roller.make_band(FactionDb.HOST)
-		expect_has(["levy", "levy_pair"], b.template, "no squads or knights before it has noticed you")
 
 
 func when_bandit_templates_are_asked_for_then_each_party_is_its_own_band() -> void:

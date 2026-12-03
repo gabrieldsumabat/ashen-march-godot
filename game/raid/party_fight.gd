@@ -4,6 +4,7 @@ extends RefCounted
 ## wherever they fight (Brawls and BridgeFights in a raid, the arena's watch):
 ##   - each man's foe by his way (FoeChoice): the Order's halberdier teams up on a foe a fellow is on,
 ##     the halqa pair up on a foe or one drawn off from his own; the rest go by their party's way
+##   - a party of the Duke's Host keeps close about its leader, in no line
 ##   - a party with a knight (FactionDb "centre") keeps near him (Raider.anchor) and does not wander
 ##     off, but each man fights his own foe (the user, 2026-12-02: they do not guard him by sharing his)
 ##   - a royal mamluk goes straight at the strongest of the foe and duels him, and the halqa leave that
@@ -75,12 +76,18 @@ static func strength(f: Fighter) -> float:
 	return rank * clampf(f.health / maxf(1.0, f.max_health), 0.0, 1.0)
 
 
-## The man his party keeps near (a knight), or null.
+## The man his party keeps near: an Order party's knight; a party of the Duke's Host keeps a rough
+## formation about its leader, the best man of it standing (the user, 2026-12-03: not a line, and not
+## spread wide). Null for any other.
 static func anchor_of(mine: Array[Raider]) -> Raider:
 	for r in mine:
 		if not r.dead and FactionDb.trait_of(r.kind, "centre", false) and r.kind.begins_with("order_"):
 			return r
-	return null
+	var best: Raider = null
+	for r in mine:
+		if not r.dead and r.kind.begins_with("host_") and (best == null or FactionDb.strength(r.kind) > FactionDb.strength(best.kind)):
+			best = r
+	return best
 
 
 ## After the parts are dealt: the party keeps near its knight, and a royal mamluk goes at the

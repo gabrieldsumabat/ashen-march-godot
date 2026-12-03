@@ -15,6 +15,7 @@ const LEADER_COMES := Vector2(20.0, 60.0)   # seconds after a gang's loss before
 const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
 const LORD_CLEAR := 45.0           # metres the Host keeps from the bandit lord in his hall: out of each other's sight
+const HALL_ZONE := "reeve_hall"
 const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer than this to the Host or the lord
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 
@@ -134,8 +135,9 @@ func clear_of_lord(at: Vector2) -> bool:
 
 
 ## A party of one of the gangs comes in by each way into the map, each come for what its gang wants
-## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host.
-func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2]) -> void:
+## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host. arriving:
+## the raid is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies.
+func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving := false) -> void:
 	if not has_gangs():
 		return
 	var seen := {}
@@ -160,6 +162,8 @@ func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2]) -> void:
 				continue
 			b.pos = e.pos
 			d.add(b)
+			if arriving:
+				d.new_bands.append(b)
 
 
 ## A gang that wants your blood: how its parties are announced when they come in.
@@ -297,3 +301,21 @@ func _join(b: Warband, g: Gang) -> void:
 	b.gang_name = g.called()
 	b.style = g.style
 	b.morale = float(GangStyles.style(g.style).morale)
+
+
+## The hall the bandit lord holds (the zone "reeve_hall"): {"pos", "radius"}, or {} if the map has none.
+func hall_ground() -> Dictionary:
+	var hall := MapDb.zone_in(d.raid.map, HALL_ZONE)
+	return {} if hall.is_empty() else {"pos": hall.pos, "radius": float(hall.radius)}
+
+
+## Whether a place is inside the lord's hall: his men set on nobody outside it (the user, 2026-12-03).
+func in_the_hall(at: Vector2) -> bool:
+	var hall := hall_ground()
+	return not hall.is_empty() and at.distance_to(hall.pos) <= float(hall.radius)
+
+
+## Whether two parties may come to blows as far as the lord's hall goes: his men in it fall only on a
+## party inside it; nobody outside draws them out.
+func hall_allows(a: Warband, b: Warband) -> bool:
+	return not ((a.in_hall and not in_the_hall(b.pos)) or (b.in_hall and not in_the_hall(a.pos)))

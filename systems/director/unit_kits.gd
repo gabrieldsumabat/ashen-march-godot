@@ -3,7 +3,8 @@ extends RefCounted
 ## What each kind of enemy wears and carries, so his body can be stripped of all of it: his
 ## weapon, helm, coat, leggings, belt and pack. A kit matches the man in 3D: his weapon is the
 ## one he swings, and in his kind's own kit only the armoured (halberdiers, knights) wear metal; a
-## side that arms its men better (FACTION_KITS, HOST_SETS) puts them in it. Everything taken off a
+## side that arms its men better (FACTION_KITS) puts them in it; the Duke's Host has kinds of its own,
+## each in a fixed kit (the user, 2026-12-03: so its parties are what they say). Everything taken off a
 ## body is worn from use and counts as found in the raid.
 ##   slot: [[item id, weight], ...]   ("" = nothing in that slot)
 
@@ -89,8 +90,33 @@ const KITS := {
 		"weapon": [["war_hammer", 0.5], ["flanged_mace", 0.5]], "shield": [["buckler", 1.0]],
 		"head": [["turban_helm", 1.0]], "body": [["lamellar_coat", 1.0]],
 		"legs": [["mail_chausses", 0.7], ["padded_chausses", 0.3]], "belt": [["pouch_belt", 1.0]]},
+	"host_levy": {
+		"weapon": [["hatchet", 0.3], ["seax", 0.3], ["cudgel", 0.2], ["spear", 0.2]], "shield": [["round_shield", 0.25], ["", 0.75]],
+		"head": [["coif", 0.4], ["", 0.6]], "body": [["leather_jack", 0.5], ["", 0.5]], "belt": [["rope_belt", 1.0]]},
+	"host_footman": {
+		"weapon": [["bearded_axe", 0.4], ["flanged_mace", 0.3], ["spear", 0.3]], "shield": [["round_shield", 1.0]],
+		"head": [["nasal_helm", 0.5], ["coif", 0.5]], "body": [["gambeson", 0.7], ["leather_jack", 0.3]],
+		"legs": [["padded_chausses", 0.5], ["", 0.5]], "belt": [["leather_belt", 1.0]]},
+	"host_sergeant": {
+		"weapon": [["arming_sword", 0.6], ["falchion", 0.2], ["flanged_mace", 0.2]], "shield": [["heater_shield", 1.0]],
+		"head": [["kettle_helm", 0.5], ["nasal_helm", 0.5]], "body": [["mail_hauberk", 0.5], ["gambeson", 0.5]],
+		"legs": [["padded_chausses", 0.6], ["mail_chausses", 0.4]], "belt": [["pouch_belt", 1.0]]},
+	"host_man_at_arms": {
+		"weapon": [["arming_sword", 0.4], ["bearded_axe", 0.3], ["flanged_mace", 0.3]], "shield": [["kite_shield", 1.0]],
+		"head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]], "body": [["mail_hauberk", 1.0]],
+		"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]], "belt": [["leather_belt", 1.0]]},
+	"host_halberdier": {
+		"weapon": [["halberd", 0.6], ["poleaxe", 0.2], ["billhook", 0.2]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]], "body": [["mail_hauberk", 1.0]],
+		"legs": [["mail_chausses", 0.7], ["padded_chausses", 0.3]], "belt": [["pouch_belt", 1.0]]},
+	"host_captain": {
+		"weapon": [["arming_sword", 0.5], ["war_hammer", 0.5]], "shield": [["kite_shield", 1.0]],
+		"head": [["bascinet", 1.0]], "body": [["brigandine", 0.6], ["mail_hauberk", 0.4]],
+		"legs": [["mail_chausses", 0.6], ["plate_greaves", 0.4]], "belt": [["baldric", 1.0]]},
+	"host_knight": {
+		"weapon": [["greatsword", 0.4], ["longsword", 0.3], ["poleaxe", 0.3]], "head": [["great_helm", 0.5], ["bascinet", 0.5]],
+		"body": [["plate_harness", 1.0]], "legs": [["plate_greaves", 1.0]], "belt": [["baldric", 1.0]]},
 }
-## What a faction's men wear over their kind's usual kit (the Duke's Host has its own, HOST_SETS).
+## What a faction's men wear over their kind's usual kit.
 ## slot -> [[item, weight]], as KITS.
 const FACTION_KITS := {
 	"mamluks": {
@@ -118,53 +144,6 @@ const FACTION_KITS := {
 const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
 	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
 const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
-## The Duke's Host by class, each in its own kit, and better kitted the better the Host knows you
-## (HostNotice stage: 0 unknown, 1 armed, 2 watched, 3 hunted, 4 captains). For each kind, "from": the
-## stage he first comes out at (FactionDb templates "notice"), and "grades": his kit there and at each
-## stage after (the last kept). slot -> choices, over his kind's own (KITS).
-##   levy        light troops and scouts: a hatchet, a seax or a cudgel, a jack at most; never mail
-##   raider      men-at-arms: a sword and a shield, a padded coat and a helm, then mail
-##   marauder    axemen: a bearded axe (a hammer or a mace later), padded, then mail
-##   halberdier  a polearm and a helm, padded or mail, then mail and plate at the legs
-##   knight      heavy armour: plate, a great helm or a bascinet, a two-handed sword
-const HOST_SETS := {
-	"levy": {"from": 0, "grades": [
-		{"weapon": [["hatchet", 0.4], ["seax", 0.35], ["cudgel", 0.25]], "shield": [["round_shield", 0.2], ["", 0.8]], "head": [["coif", 0.3], ["", 0.7]],
-			"body": [["leather_jack", 0.3], ["", 0.7]], "legs": [["", 1.0]], "belt": [["rope_belt", 0.7], ["", 0.3]]},
-		{"weapon": [["seax", 0.4], ["hatchet", 0.4], ["flanged_mace", 0.2]], "shield": [["buckler", 0.3], ["round_shield", 0.2], ["", 0.5]], "head": [["coif", 0.6], ["", 0.4]],
-			"body": [["leather_jack", 0.6], ["gambeson", 0.2], ["", 0.2]], "legs": [["", 1.0]], "belt": [["rope_belt", 0.6], ["leather_belt", 0.4]]},
-		{"weapon": [["seax", 0.35], ["hatchet", 0.35], ["arming_sword", 0.3]], "shield": [["buckler", 0.4], ["round_shield", 0.3], ["", 0.3]], "head": [["coif", 0.5], ["nasal_helm", 0.3], ["", 0.2]],
-			"body": [["leather_jack", 0.5], ["gambeson", 0.5]], "legs": [["padded_chausses", 0.3], ["", 0.7]], "belt": [["leather_belt", 1.0]]},
-	]},
-	"raider": {"from": 1, "grades": [
-		{"weapon": [["arming_sword", 0.8], ["falchion", 0.2]], "shield": [["heater_shield", 0.5], ["round_shield", 0.5]], "head": [["nasal_helm", 0.6], ["coif", 0.4]],
-			"body": [["gambeson", 0.7], ["leather_jack", 0.3]], "legs": [["padded_chausses", 0.5], ["", 0.5]], "belt": [["leather_belt", 1.0]]},
-		{"weapon": [["arming_sword", 0.7], ["falchion", 0.3]], "shield": [["heater_shield", 0.6], ["kite_shield", 0.4]], "head": [["nasal_helm", 0.5], ["kettle_helm", 0.5]],
-			"body": [["gambeson", 0.5], ["mail_hauberk", 0.5]], "legs": [["padded_chausses", 0.7], ["mail_chausses", 0.3]], "belt": [["pouch_belt", 1.0]]},
-		{"weapon": [["arming_sword", 0.75], ["flanged_mace", 0.25]], "shield": [["heater_shield", 0.5], ["kite_shield", 0.5]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]],
-			"body": [["mail_hauberk", 0.7], ["brigandine", 0.3]], "legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]], "belt": [["pouch_belt", 1.0]]},
-	]},
-	"marauder": {"from": 1, "grades": [
-		{"weapon": [["bearded_axe", 0.8], ["flanged_mace", 0.2]], "shield": [["round_shield", 0.3], ["", 0.7]], "head": [["nasal_helm", 0.5], ["coif", 0.5]],
-			"body": [["gambeson", 0.6], ["leather_jack", 0.4]], "legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 1.0]]},
-		{"weapon": [["bearded_axe", 0.6], ["flanged_mace", 0.2], ["war_hammer", 0.2]], "shield": [["round_shield", 0.4], ["", 0.6]], "head": [["nasal_helm", 0.7], ["kettle_helm", 0.3]],
-			"body": [["gambeson", 0.6], ["mail_hauberk", 0.4]], "legs": [["padded_chausses", 0.6], ["", 0.4]], "belt": [["leather_belt", 1.0]]},
-		{"weapon": [["bearded_axe", 0.5], ["war_hammer", 0.3], ["flanged_mace", 0.2]], "shield": [["kite_shield", 0.3], ["round_shield", 0.3], ["", 0.4]], "head": [["kettle_helm", 0.6], ["nasal_helm", 0.4]],
-			"body": [["mail_hauberk", 0.8], ["brigandine", 0.2]], "legs": [["mail_chausses", 0.4], ["padded_chausses", 0.6]], "belt": [["leather_belt", 1.0]]},
-	]},
-	"halberdier": {"from": 1, "grades": [
-		{"weapon": [["halberd", 0.5], ["billhook", 0.3], ["poleaxe", 0.2]], "shield": [["", 1.0]], "head": [["kettle_helm", 0.5], ["nasal_helm", 0.5]],
-			"body": [["gambeson", 0.6], ["mail_hauberk", 0.4]], "legs": [["padded_chausses", 0.7], ["", 0.3]], "belt": [["pouch_belt", 1.0]]},
-		{"weapon": [["halberd", 0.5], ["billhook", 0.25], ["poleaxe", 0.25]], "shield": [["", 1.0]], "head": [["kettle_helm", 0.6], ["bascinet", 0.4]],
-			"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "legs": [["padded_chausses", 0.6], ["mail_chausses", 0.4]], "belt": [["pouch_belt", 1.0]]},
-		{"weapon": [["halberd", 0.5], ["poleaxe", 0.35], ["billhook", 0.15]], "shield": [["", 1.0]], "head": [["bascinet", 0.6], ["kettle_helm", 0.4]],
-			"body": [["brigandine", 0.5], ["mail_hauberk", 0.5]], "legs": [["mail_chausses", 0.7], ["plate_greaves", 0.3]], "belt": [["pouch_belt", 1.0]]},
-	]},
-	"knight": {"from": 3, "grades": [
-		{"weapon": [["greatsword", 0.5], ["longsword", 0.3], ["estoc", 0.2]], "shield": [["", 1.0]], "head": [["great_helm", 0.5], ["bascinet", 0.5]],
-			"body": [["plate_harness", 0.7], ["brigandine", 0.3]], "legs": [["plate_greaves", 0.7], ["mail_chausses", 0.3]], "belt": [["baldric", 0.4], ["pouch_belt", 0.6]]},
-	]},
-}
 const WEAR := Vector2(0.25, 0.8)
 
 
@@ -198,19 +177,16 @@ static func roll(unit: String, dice: Dice, overrides := {}) -> Dictionary:
 	return out
 
 
-## A faction's kit for one of its men, over his kind's (FACTION_KITS; the Duke's Host by his class and
-## how well it knows you, host_kit): slot -> choices.
-static func faction_kit(faction: String, unit: String, host_stage := 0) -> Dictionary:
-	if faction == FactionDb.HOST:
-		return host_kit(unit, host_stage)
+## A faction's kit for one of its men, over his kind's (FACTION_KITS): slot -> choices.
+static func faction_kit(faction: String, unit: String) -> Dictionary:
 	return FACTION_KITS.get(faction, {}).get(unit, {})
 
 
-## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's; the
-## Host's kit by how well it knows you (host_stage: HostNotice.stage_index, host_kit); a boss or captain
-## in mail and a helm, a lieutenant in a helm (index: his place in the party, 0 its leader).
-static func overrides(b: Warband, unit: String, index: int, host_stage := 0) -> Dictionary:
-	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit, host_stage)
+## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's; a
+## boss or captain in mail and a helm, a lieutenant in a helm (index: his place in the party, 0 its
+## leader).
+static func overrides(b: Warband, unit: String, index: int) -> Dictionary:
+	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit)
 	if FactionDb.leads(unit):
 		return kit   # a bandit lieutenant or boss brings his own
 	if index == 0 and b.leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
@@ -218,16 +194,6 @@ static func overrides(b: Warband, unit: String, index: int, host_stage := 0) -> 
 	elif index == 0 and b.leader_rank == LeaderRank.LIEUTENANT:
 		kit = kit.merged(LIEUTENANT_KIT, true)
 	return kit
-
-
-## A man of the Duke's Host in his class's kit (HOST_SETS) for this stage of its notice of you; {} for
-## a kind it has no set for.
-static func host_kit(unit: String, stage: int) -> Dictionary:
-	var c: Dictionary = HOST_SETS.get(unit, {})
-	if c.is_empty():
-		return {}
-	var grades: Array = c.grades
-	return grades[clampi(stage - int(c.from), 0, grades.size() - 1)]
 
 
 ## Whether a man of this kind fights two-handed (his usual weapon takes both hands: no shield).

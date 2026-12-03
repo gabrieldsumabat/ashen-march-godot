@@ -56,7 +56,7 @@ func sense(dt: float) -> void:
 		var crouched := _crouched(target)
 		var sight_m := Senses.sight(man.view, Raider.dusk, crouched, false, Raider.raid_time) * target.seen_mult()
 		man.awareness += Senses.gain(man.global_position.distance_to(target.global_position), sight_m, crouched, band == "edge") * SENSE_EVERY
-		var lets_you_be := man.friendly and target.is_player_side()
+		var lets_you_be := (man.friendly or not man.on_his_ground(target)) and target.is_player_side()
 		if man.awareness >= Senses.SURE and lets_you_be:
 			man.awareness = Senses.SURE - 0.05
 		elif man.awareness >= Senses.SURE:

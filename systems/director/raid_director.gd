@@ -41,6 +41,7 @@ var roller := PartyRoller.new(self)
 var arrivals := RaidArrivals.new(self)
 var fights := FightAftermath.new(self)
 var gates := RaidGates.new(self)
+var last_killer: Warband = null   # the party whose man struck down the last to fall (report_death), or null
 ## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
 ## died and at whose hand, which parties got away, and what each part adds.
 ##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
@@ -185,6 +186,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 	if b == null or not b.kill(index):
 		return
 	var killer := band(killer_band)
+	last_killer = killer
 	note_death(b, index, "player" if by_player else (killer.who() if killer else ""))
 	for p in parts:
 		p.on_death(b, index, by_player, at)

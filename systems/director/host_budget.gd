@@ -1,0 +1,66 @@
+class_name HostBudget
+extends RefCounted
+## What the Duke can field in a raid (the user, 2026-12-03). Each of his parties costs what its
+## template says (FactionDb "cost"); "most" is the most he may have out at once, 12 on the village at
+## first. Every party of his that is beaten adds its cost and one more to it, so the more he loses, the
+## more he sends and the stronger. Once what he has standing falls below half of it, he sends a fresh
+## wave up to it, no party in it costing more than a third of it, all of them by one way in.
+
+const START := 12.0
+const SEND_BELOW := 0.5        # of the most: below this standing, a fresh wave
+const LARGEST_SHARE := 1.0 / 3.0   # of the most: the dearest party a wave may hold
+const BEATEN_ADDS := 1.0       # a beaten party adds its cost and this much more
+
+var most := START
+
+
+func _init(start := START) -> void:
+	most = start
+
+
+## What a party of this template costs the Duke.
+static func cost_of(template: Dictionary) -> float:
+	return float(template.get("cost", 0.0))
+
+
+## What a party standing in the field counts for: its cost by the share of its men still up.
+static func standing_worth(cost: float, alive: int, of: int) -> float:
+	return cost * float(alive) / float(maxi(of, 1))
+
+
+## The dearest party he may send in one wave.
+func dearest() -> float:
+	return most * LARGEST_SHARE
+
+
+## A party of his was beaten: he can field that much more.
+func beaten(cost: float) -> void:
+	most += cost + BEATEN_ADDS
+
+
+## Whether what he has standing is low enough to send a fresh wave.
+func wants_more(standing: float) -> bool:
+	return standing < most * SEND_BELOW
+
+
+## The templates of a fresh wave, filling the most from what stands (standing): each one he can still
+## afford and no dearer than a third of the most, the dearer the likelier (so the more he has lost, the
+## stronger his parties). first: a template to send first if he can afford it (a hunting party to
+## avenge a beaten one), "" for none.
+func wave(templates: Array, standing: float, dice: Dice, first := "") -> Array:
+	var out := []
+	var left := most - standing
+	var cap := dearest()
+	if first != "":
+		for t: Dictionary in templates:
+			if t.id == first and cost_of(t) <= minf(left, cap):
+				out.append(t)
+				left -= cost_of(t)
+	while true:
+		var fits := templates.filter(func(t: Dictionary) -> bool: return cost_of(t) <= minf(left, cap) and t.id != first)
+		if fits.is_empty():
+			break
+		var t: Dictionary = dice.pick_weighted(fits, fits.map(func(x: Dictionary) -> float: return cost_of(x)))
+		out.append(t)
+		left -= cost_of(t)
+	return out

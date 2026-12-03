@@ -6,13 +6,12 @@ extends RefCounted
 ## and its sash. The raid adds what only it needs: where he stands, his pip, his signals.
 
 
-## A man of the party, ready to add to the scene. host_stage: how well the Host knows you, which its
-## men's kit follows (RaidHost.kit_stage, UnitKits.host_kit).
-static func man(b: Warband, i: int, dice: Dice, host_stage := 0) -> Raider:
+## A man of the party, ready to add to the scene.
+static func man(b: Warband, i: int, dice: Dice) -> Raider:
 	var r: Raider = Raider.new()
 	r.kind = b.units[i]
 	r.dice = dice.fork("man %d %d" % [b.id, i])
-	r.kit = UnitKits.roll(r.kind, dice, UnitKits.overrides(b, r.kind, i, host_stage))
+	r.kit = UnitKits.roll(r.kind, dice, UnitKits.overrides(b, r.kind, i))
 	if b.style != "":
 		r.shirt = GangStyles.colour(b.style)
 	elif FactionDb.FACTIONS.get(b.faction, {}).has("livery"):

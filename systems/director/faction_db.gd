@@ -47,6 +47,20 @@ const UNITS := {
 		"fights": "team", "role": "second", "patience": 0.8},
 	"order_knight": {"name": "Knight", "side": "order", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,
 		"leads": true, "centre": true, "patience": 0.7},
+	# the Duke's Host's own men (2026-12-03): its levies and footmen from the bandits' pools, its
+	# men-at-arms and knights from the Order's; each kind's kit is fixed (UnitKits), so a party of them
+	# is what it says it is
+	"host_levy": {"name": "Levy", "side": "host", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true},
+	"host_footman": {"name": "Footman", "side": "host", "pool": "fodder", "strength": 1.8, "view": 33.0, "skill": 0.4, "loot": "pockets", "built": true},
+	"host_sergeant": {"name": "Sergeant", "side": "host", "pool": "elite", "strength": 3.0, "view": 35.0, "skill": 0.55, "loot": "pockets", "built": true, "leads": true},
+	"host_man_at_arms": {"name": "Man-at-Arms", "side": "host", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true,
+		"parry": 0.35, "guard": 0.15},
+	"host_halberdier": {"name": "Halberdier", "side": "host", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets", "built": true,
+		"fights": "team", "role": "second", "patience": 0.8},
+	"host_captain": {"name": "Captain", "side": "host", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true,
+		"leads": true, "centre": true},
+	"host_knight": {"name": "Knight", "side": "host", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true,
+		"leads": true, "centre": true, "patience": 0.7},
 	# the Sultan's men's own (2026-12-02): the halqa strike and spring back, the royal mamluk goes
 	# straight at the best of the foe and duels him
 	"halqa": {"name": "Halqa", "side": "mamluks", "pool": "fodder", "strength": 3.0, "view": 36.0, "skill": 0.55, "loot": "pockets", "built": true, "carry": 6,
@@ -64,16 +78,16 @@ const MAMLUKS := "mamluks"
 const FACTIONS := {
 	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": Aggression.BOLD, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
-		# what it sends follows how far you have made it notice you (HostNotice "notice", mostly the men
-		# of it you kill): a levy or two roaming at first; its squads once it is armed against you; its
-		# patrols once it watches for you; its household knights once it hunts you
+		# what the Duke sends into a raid and what each party costs him (RaidHost, HostBudget; the user,
+		# 2026-12-03); "extra": men each as likely as not to come too. Its leader first.
 		"templates": [
-			{"id": "levy", "units": ["levy"], "tiers": [1, 3], "weight": 2.0, "notice": "unknown"},
-			{"id": "levy_pair", "units": ["levy", "levy"], "tiers": [1, 3], "weight": 3.0, "notice": "unknown"},
-			{"id": "squad", "units": ["raider", "marauder"], "tiers": [1, 3], "weight": 3.0, "notice": "armed"},
-			{"id": "halberd_pair", "units": ["halberdier", "marauder"], "tiers": [1, 3], "weight": 2.0, "notice": "armed"},
-			{"id": "patrol", "units": ["raider", "raider", "marauder"], "tiers": [1, 3], "weight": 1.5, "notice": "watched"},
-			{"id": "household", "units": ["knight", "halberdier"], "tiers": [1, 3], "weight": 1.0, "notice": "hunted"},
+			{"id": "patrol", "units": ["host_levy", "host_levy"], "extra": ["host_levy"], "cost": 2, "tiers": [1, 3], "weight": 1.0},
+			{"id": "guarding", "units": ["host_footman", "host_levy"], "extra": ["host_levy"], "cost": 3, "tiers": [1, 3], "weight": 1.0},
+			{"id": "hunting", "units": ["host_footman", "host_levy", "host_levy"], "cost": 3, "tiers": [1, 3], "weight": 1.0},
+			{"id": "combat", "units": ["host_sergeant", "host_footman", "host_levy", "host_levy"], "cost": 5, "tiers": [1, 3], "weight": 1.0},
+			{"id": "linemen", "units": ["host_man_at_arms", "host_man_at_arms", "host_man_at_arms"], "cost": 7, "tiers": [1, 3], "weight": 1.0},
+			{"id": "captain_squad", "units": ["host_captain", "host_man_at_arms", "host_man_at_arms", "host_halberdier"], "cost": 12, "tiers": [1, 3], "weight": 1.0},
+			{"id": "lance", "units": ["host_knight", "host_captain", "host_man_at_arms", "host_man_at_arms", "host_halberdier"], "cost": 20, "tiers": [1, 3], "weight": 1.0},
 		]},
 	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": Aggression.WARY, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
@@ -166,6 +180,10 @@ static func carry_of(unit_id: String) -> int:
 	return int(UNITS.get(unit_id, {}).get("carry", CARRY_CELLS))
 
 
+static func strength(unit: String) -> float:
+	return float(UNITS.get(unit, {}).get("strength", 1.0))
+
+
 static func strength_of(units: Array) -> float:
 	var s := 0.0
 	for u in units:
@@ -207,3 +225,17 @@ static func item_wanted(want: String, item: Item) -> bool:
 ## The kinds of place a party that came for this goes through, first where it is surest to be.
 static func places_for(want: String) -> Array:
 	return WANTS.get(want, {}).get("places", [])
+
+
+## Whether two sides that are hostile come to blows where they meet (the user, 2026-12-03): the Duke's
+## Host leaves the Order and the Sultan's men to their quarrel and they leave it be; the bandits and the
+## church sides fight only over the church's goods (at_church: one of them is at it), so a gang is not
+## caught and wiped out by them anywhere else.
+static func will_quarrel(faction_a: String, faction_b: String, at_church: bool) -> bool:
+	for pair: Array in [[faction_a, faction_b], [faction_b, faction_a]]:
+		if pair[1] in CHURCH_SIDES:
+			if pair[0] == HOST:
+				return false
+			if pair[0] == BANDITS:
+				return at_church
+	return true

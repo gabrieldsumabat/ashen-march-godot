@@ -1,58 +1,90 @@
 class_name RaidHost
 extends RaidPart
-## The Duke's Host in a raid, by how well it knows you (HostNotice):
-##   - watched, it holds ways out against you
-##   - it shares what it learns of you by horns and runners: a party blows its horn half a minute after
-##     its first man falls (if any of it still stands), and one that finds its dead no sooner
-##   - hunted (once you have broken through a way out it held), a hunting party comes in after you
-##     partway through each raid, stronger every time you get away from it; at the last stage, a
-##     named captain with his party too. Both track you (TrackObjective): to the last place it knew
-##     you were, then by its huntsmen along your trail
-##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way
-##     out it held that you left by as a break-through
+## The Duke's Host in a raid (the user, 2026-12-03): it holds the village. It opens with small parties
+## of levies and footmen, some holding the places that matter (the smithy, the barn, the mill: never the
+## church, which it leaves to the Order and the Sultan's men, nor the Reeve's Hall, kept clear of the
+## bandit lord), the rest walking the roads. What it may field is its budget (HostBudget): each party
+## costs what its template says, and every party it loses lets it field more. Once what it has standing
+## falls below half of that, it sends a fresh wave by one way in out of your sight, its parties stronger
+## the more it has lost, and the bandit gangs send theirs in by the other ways (RaidGangs). Each party of
+## a wave has its errand: to hold a place, to walk a road, or to go after whoever beat one of its
+## parties, search where they were last known to be, and then leave.
+##   - a party set upon blows its horn, and the nearest party walking a road comes to it
+##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way out
+##     it held that you left by as a break-through
 
-const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man finding one of its dead to his horn, at the soonest
+const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man finding one of its dead, or being set upon, to his horn
 const HORN_AFTER_FALL := 30.0     # seconds after a party's first man falls that its horn sounds (Throat adds to it)
 const HORN_AGAIN := 30.0          # seconds before a party blows its horn again
 const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
-const HORN_HEARD_BY_YOU := 1.5     # times HORN_REACH: how far off you hear a horn
-const WAYS_LEFT_OPEN := 2         # of its ways out: the road you came in by and one more
-const RUNNER_AFTER := 40.0        # seconds before a runner takes word to all of them
-const HUNT_AT := Vector2(0.15, 0.35)
-const CAPTAIN_AT := Vector2(0.3, 0.55)
-const TRAIL_EVERY := 2.0
-const TRAIL_FOR := 60.0            # seconds your trail stays fresh, twice that while you bleed
+const HORN_HEARD_BY_YOU := 1.5    # times HORN_REACH: how far off you hear a horn
+const ANSWER_SEARCH := 30.0       # seconds a party that answers a horn searches round it before going back to its road
+const OPENING := ["patrol", "patrol", "patrol", "guarding", "guarding"]   # the parties it holds the village with when you come
+const HUNTING := "hunting"        # the template it sends after whoever beat one of its parties
+const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map may name its own: "host_holds")
+const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in
+const ARRIVE_APART := 3.5         # metres between the parties of a wave as they come in
 
-var notice: HostNotice = null     # how well it knows you (CampaignDirector); null: not at all
+var notice: HostNotice = null     # how well it knows you (CampaignDirector); the faction pass will use it
 var witness_share := 1.0          # Ghost: those who saw you count for this share of witnesses
-var last_known := Vector2.INF     # where it last knew you were (its horns and runners)
-var bleeding := false             # you bleed: your trail lasts longer (the raid sets it)
-var trail: Array[Dictionary] = [] # {"at": Vector2, "t": raid seconds}: where you have been (its huntsmen follow it)
-var hunt_at := -1.0               # when its hunting party comes in after you
-var captain_at := -1.0            # when its captain comes for you
-var _runners: Array[Dictionary] = []   # {"band": id, "at": Vector2, "t": seconds}: word on its way
-var _trail_t := 0.0
+var budget := HostBudget.new()
+var wave_at := -1.0               # when its fresh wave comes in, once it is short
+var _to_avenge: Array[Dictionary] = []   # {"at": Vector2}: where whoever beat one of its parties was last known
+var _beaten := {}                 # band id -> true once counted beaten
 
 
-func setup() -> void:
-	if notice:
-		_watch_ways_out()
-		if notice.hunts():
-			hunt_at = d.raid.duration * d.dice.range_f(HUNT_AT.x, HUNT_AT.y)
-		if notice.captain_comes():
-			captain_at = d.raid.duration * d.dice.range_f(CAPTAIN_AT.x, CAPTAIN_AT.y)
-	if d.raid.event == "hunt":
-		_send_sweep()
+## Whether the Host fields its parties by its budget this raid: it is on the map, and this is no arena.
+func musters() -> bool:
+	return float(d.presence.get(FactionDb.HOST, 0.0)) > 0.0 and not d.sandbox and not _templates().is_empty()
+
+
+## The parties it holds the village with when you come (OPENING): those holding a place stand at it,
+## those walking a road somewhere along it.
+func open() -> void:
+	budget = HostBudget.new(float(d.raid.map.get("host_budget", HostBudget.START)))
+	for id: String in OPENING:
+		var b := _party(id)
+		if b == null:
+			continue
+		if id == "guarding":
+			_hold_a_place(b)
+		else:
+			_walk_a_road(b)
+		b.pos = b.post if b.objective_kind() == GuardObjective.KIND else (b.road[b.road_at] if not b.road.is_empty() else d.dice.pick(d.patrol_points_for(b)))
+		d.add(b)
 
 
 func step() -> void:
-	_run_runners()
-	_run_hunters()
+	if not musters():
+		return
+	_count_the_beaten()
+	if wave_at >= 0.0:
+		if d.raid.elapsed >= wave_at:
+			wave_at = -1.0
+			_send_a_wave()
+		return
+	if d.raid.time_left() > RaidArrivals.STOP and budget.wants_more(standing()):
+		wave_at = d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y)
 
 
-func on_death(b: Warband, index: int, by_player: bool, _at: Vector2) -> void:
-	if b.rank_of(index) == LeaderRank.CAPTAIN:
-		d.say("%s is down." % b.title if not by_player else "%s is dead at your hand. The Host will hear of it." % b.title, "good", FactionDb.HOST)
+## What it has standing in the field, by its parties' cost and the share of each still up.
+func standing() -> float:
+	var n := 0.0
+	for b in _parties():
+		if not b.breaking:
+			n += HostBudget.standing_worth(b.cost, b.alive_count(), b.units.size())
+	return n
+
+
+## A man of it has fallen: if he was the last of his party, whoever beat it is to be gone after from
+## where they were last known (never into the bandit lord's hall).
+func on_death(b: Warband, _index: int, by_player: bool, at: Vector2) -> void:
+	if b.faction != FactionDb.HOST or b.alive_count() > 0:
+		return
+	var killer := d.last_killer
+	var where := at if by_player or killer == null else killer.pos
+	if d.bandits.clear_of_lord(where):
+		_to_avenge.append({"at": where})
 
 
 ## The raid is over: those of the Host who saw you and live, and whether you broke through a way out it
@@ -72,49 +104,6 @@ func closing(exit_id: String, outcome: String) -> void:
 		d.chronicle.append({"kind": "broke_through", "exit": exit_id})
 
 
-## How well it knows you, for its men's kit (UnitKits.host_kit): HostNotice.stage_index, 0 not at all.
-func kit_stage() -> int:
-	return notice.stage_index() if notice else 0
-
-
-## Whether it sends a party of this kind (FactionDb "templates"): each waits on how well it knows
-## you (its "notice" stage); a levy or two it always sends.
-func sends(template: Dictionary) -> bool:
-	var needs := str(template.get("notice", "unknown"))
-	return needs == "unknown" or (notice != null and notice.at_least(needs))
-
-
-## A hunting party sweeping the map from end to end (the day's event "hunt").
-func _send_sweep() -> void:
-	var b := d.make_band(FactionDb.HOST)
-	if b == null:
-		return
-	b.adopt(StrategyBook.MANHUNT)
-	var far := d.patrol_points()
-	b.pos = far[0]
-	b.hunt_point = far[far.size() - 1]
-	d.add(b)
-	d.say("A hunting party of the Duke's Host is sweeping the village from end to end.", "threat", FactionDb.HOST)
-
-
-## Watched: Host squads hold ways out against you, never all of them (the road you came in by and one
-## more stay open).
-func _watch_ways_out() -> void:
-	var most := maxi(0, d.raid.map.get("exits", []).size() - WAYS_LEFT_OPEN)
-	var held := d.bands.filter(func(b: Warband) -> bool: return b.gate != "").size()
-	for i in mini(notice.gates_held(), most - held):
-		var b := d.make_band(FactionDb.HOST)
-		if b == null:
-			continue
-		b.adopt(StrategyBook.HOLD_GATE)
-		b.gate = d.free_gate(b)
-		if b.gate == "":
-			return
-		b.post = d.gate_post(b.gate)
-		b.pos = b.post
-		d.add(b)
-
-
 ## A party of the Host has seen you: its men are witnesses unless they die.
 func saw_you(b: Warband) -> void:
 	if b.saw_you.size() != b.units.size():
@@ -125,102 +114,147 @@ func saw_you(b: Warband) -> void:
 			b.saw_you[i] = true
 
 
-## A horn from a man of the Host who saw you (or found one of its dead): every party of it in earshot
-## that is not fighting hurries to where you were, and a runner takes word to the rest later.
+## A horn from a party of the Host (set upon, or one that found its dead): the nearest party of it
+## walking a road that is not fighting hurries to it and searches round about, then goes back to its
+## road. A party holding a place stays at it.
 func horn(band_id: int, at: Vector2) -> void:
 	var from := d.band(band_id)
 	if from == null:
 		return
-	last_known = at
-	for o in d.bands:
-		if o != from and o.faction == FactionDb.HOST and not o.is_gone() and o.pos.distance_to(from.pos) <= HORN_REACH:
-			_send_after_you(o, at)
-	_runners.append({"band": band_id, "at": at, "t": RUNNER_AFTER})
-	if d.near_player(from.pos, HORN_REACH * HORN_HEARD_BY_YOU):
-		d.say("A horn, short and angry: the Host knows you are here.", "threat", FactionDb.HOST)
-
-
-func _run_runners() -> void:
-	for r: Dictionary in _runners.duplicate():
-		r.t = float(r.t) - RaidDirector.STEP
-		if float(r.t) > 0.0:
+	var best: Warband = null
+	for o in _parties():
+		if o == from or o.engaged or o.breaking or o.objective_kind() != RoadPatrolObjective.KIND or o.pos.distance_to(from.pos) > HORN_REACH:
 			continue
-		_runners.erase(r)
-		var from := d.band(int(r.band))
-		if from == null or from.alive_count() == 0:
-			continue   # nobody left to carry word
-		for o in d.bands:
-			if o.faction == FactionDb.HOST and not o.is_gone():
-				_send_after_you(o, r.at)
-		d.say("A rider goes off at a gallop toward the Host's camp. Word of you is out.", "threat", FactionDb.HOST)
+		if best == null or o.pos.distance_to(at) < best.pos.distance_to(at):
+			best = o
+	if best:
+		best.hunt_point = at
+		best.search_left = ANSWER_SEARCH
+		best.send(at, Warband.HURRY)
+	if d.near_player(from.pos, HORN_REACH * HORN_HEARD_BY_YOU):
+		d.say("A horn, short and angry: the Duke's men are calling for help.", "threat", FactionDb.HOST)
 
 
-## Sends a party of the Host to where you were, unless it is fighting or holds a post it must not leave.
-func _send_after_you(o: Warband, at: Vector2) -> void:
-	if o.engaged or o.breaking or o.objective_kind() in [HoldGateObjective.KIND, StripObjective.KIND] or o.in_hall:
-		return
-	if o.objective_kind() in [TrackObjective.KIND]:
-		o.hunt_point = at
-		return
-	o.send_hunting(at)
+## Its parties on the field.
+func _parties() -> Array[Warband]:
+	var out: Array[Warband] = []
+	for b in d.bands:
+		if b.faction == FactionDb.HOST and not b.is_gone() and b.alive_count() > 0:
+			out.append(b)
+	return out
 
 
-func _run_hunters() -> void:
-	lay_trail()
-	if hunt_at >= 0.0 and d.raid.elapsed >= hunt_at:
-		hunt_at = -1.0
-		_send_hunters(notice.hunt_units(), "")
-		d.say("Hounds giving tongue on the road: a hunting party of the Host has your scent.", "threat", FactionDb.HOST)
-	if captain_at >= 0.0 and d.raid.elapsed >= captain_at:
-		captain_at = -1.0
-		var c := notice.current_captain(d.dice)
-		var b := _send_hunters(notice.captain_units(), str(c.name))
-		if b:
-			d.say("A banner on the road: %s has come for you, with %d men." % [c.name, b.units.size() - 1], "threat", FactionDb.HOST)
+## Every party of it that has been wiped out or broken lets it field more (HostBudget.beaten), once.
+func _count_the_beaten() -> void:
+	for b in d.bands:
+		if b.faction != FactionDb.HOST or b.cost <= 0.0 or _beaten.has(b.id):
+			continue
+		if b.alive_count() == 0 or b.breaking:
+			_beaten[b.id] = true
+			budget.beaten(b.cost)
 
 
-## A party of the Host come in by a road to track you. title: a captain's name ("" for none).
-func _send_hunters(units: Array[String], title: String) -> Warband:
+## A fresh wave by one way in out of your sight: up to what it may field (HostBudget.wave), a hunting
+## party first if one of its parties is to be avenged; and the gangs send theirs in by the other ways.
+func _send_a_wave() -> void:
 	var way := d.quiet_way_in()
 	if way.is_empty():
-		return null
-	var b := Warband.of(FactionDb.HOST, units.filter(func(u: String) -> bool: return d.can_build(u)))
-	if b.units.is_empty():
-		return null
-	b.adopt(StrategyBook.MANHUNT)
-	b.set_objective(TrackObjective.KIND)
-	b.aggression = Aggression.SAVAGE
-	b.morale = 0.0
-	b.pos = way.pos
-	b.hunt_point = last_known if last_known != Vector2.INF else Vector2.ZERO
-	if title != "":
-		b.title = title
-		b.leader_rank = LeaderRank.CAPTAIN
-		b.tactic = StrategyBook.LINE
-	b.want = "silver"
-	d.add(b)
-	d.new_bands.append(b)
-	if not d.chronicle.any(func(e: Dictionary) -> bool: return e.kind == "hunted"):
-		d.chronicle.append({"kind": "hunted"})
-	return b
+		return
+	var first := HUNTING if not _to_avenge.is_empty() else ""
+	var picks := budget.wave(_templates(), standing(), d.dice, first)
+	var sent := 0
+	for t: Dictionary in picks:
+		var b := _party(str(t.id))
+		if b == null:
+			continue
+		_give_an_errand(b)
+		b.pos = d.clamp_to_map(way.pos + Vector2(ARRIVE_APART * sent, 0.0).rotated(d.dice.range_f(0.0, TAU)))
+		d.add(b)
+		d.new_bands.append(b)
+		sent += 1
+	if sent > 0:
+		d.say("Horns near %s: the Duke sends %s into the village." % [Wording.mid(way.name), "a party" if sent == 1 else "%d parties" % sent], "threat", FactionDb.HOST)
+	var kept_from: Array[Vector2] = [way.pos]
+	for b in d.live_bands():
+		kept_from.append(b.pos)
+	d.bandits.send_in_by_the_ways("", kept_from, true)
 
 
-## Where you have been, every few seconds, kept while it is fresh (longer while you bleed).
-func lay_trail() -> void:
-	_trail_t -= RaidDirector.STEP
-	if _trail_t <= 0.0 and not d.players.is_empty():
-		_trail_t = TRAIL_EVERY
-		trail.append({"at": d.players[0], "t": d.raid.elapsed})
-	var keep := TRAIL_FOR * (2.0 if bleeding else 1.0)
-	trail = trail.filter(func(p: Dictionary) -> bool: return d.raid.elapsed - float(p.t) <= keep)
+## Its errand: a hunting party (or the first of a wave while one of its parties is unavenged) goes
+## after whoever beat it; a party sent to patrol walks a road; any other holds a place nobody of it
+## holds, or with none left walks a road.
+func _give_an_errand(b: Warband) -> void:
+	if not _to_avenge.is_empty() and (b.template == HUNTING or b.template not in ["patrol", "guarding"]):
+		var a: Dictionary = _to_avenge.pop_front()
+		b.adopt("avenge")
+		b.hunt_point = a.at
+		b.search_left = 0.0
+		return
+	if b.template != "patrol" and _hold_a_place(b):
+		return
+	_walk_a_road(b)
 
 
-## The freshest point of your trail within reach of a place, or Vector2.INF if it crosses none.
-func fresh_trail_near(at: Vector2, reach: float) -> Vector2:
-	var best := Vector2.INF
-	var best_t := -INF
-	for p: Dictionary in trail:
-		if (p.at as Vector2).distance_to(at) <= reach and float(p.t) > best_t:
-			best_t = float(p.t)
-			best = p.at
-	return best
+## A party of a template, at its cost, its "extra" men each as likely as not along.
+func _party(template_id: String) -> Warband:
+	for t: Dictionary in _templates():
+		if t.id != template_id:
+			continue
+		var units: Array = (t.units as Array).duplicate()
+		for u in t.get("extra", []):
+			if d.dice.chance(0.5):
+				units.append(u)
+		var b := Warband.of(FactionDb.HOST, units.filter(func(u: String) -> bool: return d.can_build(u)))
+		if b.units.is_empty():
+			return null
+		b.template = template_id
+		b.cost = HostBudget.cost_of(t)
+		b.aggression = int(FactionDb.FACTIONS[FactionDb.HOST].aggression)
+		b.want = "silver"
+		return b
+	return null
+
+
+## It holds a place of the village nobody of it holds yet (HOLDS, or the map's own "host_holds"), out of
+## the bandit lord's sight. False if every one is held.
+func _hold_a_place(b: Warband) -> bool:
+	var held := _parties().map(func(o: Warband) -> String: return o.holds)
+	for id: String in d.raid.map.get("host_holds", HOLDS):
+		var z := MapDb.zone_in(d.raid.map, id)
+		if z.is_empty() or id in held or not d.bandits.clear_of_lord(z.pos):
+			continue
+		b.adopt("hold_place")
+		b.holds = id
+		b.post = z.pos
+		return true
+	return false
+
+
+## It walks a road of the village, the one fewest of it walk, kept to the stretch out of the bandit
+## lord's sight; on a map without roads it patrols the usual way.
+func _walk_a_road(b: Warband) -> void:
+	b.adopt("walk_road")
+	var roads: Array = d.raid.map.get("anchors", {}).get("roads", [])
+	var best: Array[Vector2] = []
+	var fewest := INF
+	for r: Dictionary in roads:
+		var clear: Array[Vector2] = []
+		for p: Vector2 in r.points:
+			if d.bandits.clear_of_lord(p):
+				clear.append(p)
+		if clear.size() < 2:
+			continue
+		var walking := _parties().filter(func(o: Warband) -> bool: return not o.road.is_empty() and o.road[0] == clear[0]).size()
+		if walking < fewest:
+			fewest = walking
+			best = clear
+	if best.is_empty():
+		b.adopt(StrategyBook.PATROL_LINE, StrategyBook.CLOSE)
+		return
+	b.road = best
+	b.road_at = d.dice.range_i(0, best.size() - 1)
+	b.road_step = 1 if d.dice.chance(0.5) else -1
+
+
+func _templates() -> Array:
+	return FactionDb.FACTIONS[FactionDb.HOST].templates.filter(func(t: Dictionary) -> bool: return (t.units as Array).all(func(u: String) -> bool: return d.can_build(u)))

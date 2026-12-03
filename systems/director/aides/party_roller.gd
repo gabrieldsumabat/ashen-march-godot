@@ -14,20 +14,22 @@ var _wants := {}                      # bandit band number -> what it came for
 
 
 ## The parties already on the map when you arrive (the user, 2026-12-02): the bandit lord in his hall
-## (RaidGangs.begin); the Duke's Host holding the village, out of the lord's sight, more of it on harder
-## maps; and a party of one of the gangs at each way in, come to loot (RaidGangs.send_in_by_the_ways).
-## Where the gangs have no part (tests of one faction, a map without them), the parties are rolled from
-## the factions' presence as before.
+## (RaidGangs.begin); the Duke's Host holding the village by its budget, out of the lord's sight
+## (RaidHost.open); and a party of one of the gangs at each way in, come to loot
+## (RaidGangs.send_in_by_the_ways). Where the gangs have no part (tests of one faction, a map without
+## them), the rest are rolled from the factions' presence as before.
 func populate() -> void:
 	for p in d.parts:
 		p.begin()
+	if d.host.musters():
+		d.host.open()
 	var free_posts := d.dice.shuffled(d.post_points().filter(func(p: Vector2) -> bool: return d.bandits.clear_of_lord(p)))
 	var count := PARTIES_AT_FIRST + d.raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
 	if d.raid.event == "muster":
 		count += EXTRA_ON_MUSTER
 	var gangs_at_the_ways := float(d.presence.get(FactionDb.BANDITS, 0.0)) > 0.0 and d.bandits.has_gangs()
-	for i in count:
-		var b := make_band(FactionDb.HOST) if gangs_at_the_ways and float(d.presence.get(FactionDb.HOST, 0.0)) > 0.0 else roll_band()
+	for i in (0 if gangs_at_the_ways else count):
+		var b := roll_band()
 		if b == null:
 			continue
 		if b.objective_kind() == GuardObjective.KIND and b.post == Vector2.ZERO:
@@ -60,6 +62,8 @@ func roll_band(arriving := false) -> Warband:
 	var factions := []
 	var weights := []
 	for f in d.presence:
+		if f == FactionDb.HOST and d.host.musters():
+			continue   # the Host sends its own, by its budget (RaidHost)
 		if arriving and f == FactionDb.THE_ORDER:
 			continue
 		if f in FactionDb.CHURCH_SIDES and not FactionDb.church_war:
@@ -128,8 +132,6 @@ func _templates(faction: String) -> Array:
 	var out := []
 	for t in FactionDb.FACTIONS.get(faction, {}).get("templates", []):
 		if d.raid.tier < int(t.tiers[0]) or d.raid.tier > int(t.tiers[1]):
-			continue
-		if faction == FactionDb.HOST and not d.host.sends(t):
 			continue
 		if t.units.all(func(u: String) -> bool: return d.can_build(u)):
 			out.append(t)

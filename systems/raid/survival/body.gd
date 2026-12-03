@@ -31,7 +31,8 @@ const SIZES := {"man": 1.0, "lieutenant": 1.5, "man_at_arms": 1.5, "knight": 2.0
 ## The kinds who are men-at-arms or knights, whatever their place in the party.
 const KIND_RANKS := {"raider": "man_at_arms", "halberdier": "man_at_arms", "knight": "knight",
 	"bandit_raider": "man_at_arms", "bandit_lieutenant": "lieutenant", "bandit_boss": "boss",
-	"order_man_at_arms": "man_at_arms", "order_halberdier": "man_at_arms", "order_knight": "knight", "royal_mamluk": "knight"}
+	"order_man_at_arms": "man_at_arms", "order_halberdier": "man_at_arms", "order_knight": "knight", "royal_mamluk": "knight",
+	"host_sergeant": "man_at_arms", "host_man_at_arms": "man_at_arms", "host_halberdier": "man_at_arms", "host_captain": "boss", "host_knight": "knight"}
 
 var hp := {}
 var max_hp := {}

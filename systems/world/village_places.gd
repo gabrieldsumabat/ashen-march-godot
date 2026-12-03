@@ -125,7 +125,23 @@ static func _anchors(plan: VillagePlan, layout: TileLayout, map: Dictionary) -> 
 		_add_unique(posts, layout.nearest_walkable(p))
 	for camp: Dictionary in map.camps:
 		_add_unique(posts, layout.nearest_walkable(camp.pos))
-	return {"patrol": patrol, "posts": posts, "hub": layout.nearest_walkable(plan.hub)}
+	return {"patrol": patrol, "posts": posts, "hub": layout.nearest_walkable(plan.hub), "roads": _roads(plan, layout)}
+
+
+## Each road as the points a patrol walking it turns at, about PATROL_STRIDE apart, end to end.
+static func _roads(plan: VillagePlan, layout: TileLayout) -> Array:
+	var out := []
+	for road in plan.roads:
+		var walk: Array[Vector2] = []
+		var points: PackedVector2Array = road.points
+		for k in points.size() - 1:
+			var steps := maxi(1, roundi(points[k].distance_to(points[k + 1]) / PATROL_STRIDE))
+			for n in steps + 1:
+				var p := points[k].lerp(points[k + 1], float(n) / steps)
+				if absf(p.x) < plan.half - 4.0 and absf(p.y) < plan.half - 4.0:
+					_add_unique(walk, layout.nearest_walkable(p))
+		out.append({"name": str(road.get("name", "")), "points": walk})
+	return out
 
 
 static func _add_unique(list: Array[Vector2], p: Vector2) -> void:

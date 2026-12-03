@@ -120,6 +120,7 @@ var _rising := false
 # false); in the arena everyone starts engaged
 var meds: Array[Item] = []     # what he carries to dress his wounds (FieldKit); left on his body
 var friendly := false          # his side lets you be (Standing): he watches you but does not set on you unless struck
+var home_ground := {}          # {"pos": Vector2, "radius"}: the only place he sets on you (the lord's men, their hall); {} anywhere
 var engaged := true
 var order_pos := Vector3.ZERO
 var has_order := false
@@ -951,3 +952,10 @@ func in_a_swing() -> bool:
 ## His wind-up as another man sees it coming, so the enemy read each other's blows as they read yours.
 func swing_seen() -> Dictionary:
 	return puppetry.swing_seen() if avatar_of >= 0 else blows.seen()
+
+
+## Whether you are where he would set on you: anywhere, unless he keeps to his own ground (home_ground).
+func on_his_ground(f: Fighter) -> bool:
+	if home_ground.is_empty():
+		return true
+	return Vector2(f.global_position.x, f.global_position.z).distance_to(home_ground.pos) <= float(home_ground.radius)

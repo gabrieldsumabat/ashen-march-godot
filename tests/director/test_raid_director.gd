@@ -102,7 +102,7 @@ func when_dusk_falls_then_every_party_grows_bolder() -> void:
 
 
 func when_the_clock_runs_then_new_parties_arrive_by_the_roads() -> void:
-	var d := _director(11)
+	var d := _director(11, 1, {FactionDb.BANDITS: 1.0})   # the Host sends its own by its budget (RaidHost)
 	var before := d.bands.size()
 	for i in 400:
 		d.tick(1.0, FAR_AWAY)
@@ -122,7 +122,7 @@ func when_little_time_is_left_then_no_more_parties_arrive() -> void:
 
 func when_hostile_parties_meet_far_from_players_then_nothing_is_settled_on_paper() -> void:
 	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
-	var a := d.make_band(FactionDb.HOST, "household")
+	var a := d.make_band(FactionDb.HOST, "lance")
 	var b := d.make_band(FactionDb.BANDITS, "pickers")
 	a.set_objective(GuardObjective.KIND)
 	b.set_objective(GuardObjective.KIND)

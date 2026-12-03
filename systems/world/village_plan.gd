@@ -88,7 +88,7 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 		var points := PackedVector2Array()
 		for p: Array in r.points:
 			points.append(Vector2(p[0], p[1]))
-		roads.append({"width": float(r.width), "points": points})
+		roads.append({"name": str(r.get("name", "")), "width": float(r.width), "points": points})
 	var cottages := 0
 	for b: Dictionary in laid.buildings:
 		var piece: Dictionary = pieces[b.piece]

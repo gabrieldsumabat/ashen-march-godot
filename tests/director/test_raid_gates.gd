@@ -14,7 +14,7 @@ func _exit_pos(d: RaidDirector, exit_id: String) -> Vector2:
 
 
 func _gate_holder(d: RaidDirector, at: Vector2) -> Warband:
-	var b := d.make_band(FactionDb.HOST, "levy_pair")
+	var b := d.make_band(FactionDb.HOST, "patrol")
 	b.pos = at
 	return b
 

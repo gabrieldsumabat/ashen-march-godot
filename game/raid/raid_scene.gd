@@ -64,6 +64,8 @@ func _ready() -> void:
 	director = Game.director
 	rng.seed = raid.seed_value
 	debug = RaidDebugOptions.new(self)
+	if Args.has("--trace"):
+		print("PRESENCE ", director.presence)
 	builder = RaidBuilder.new(self)
 	searching = RaidSearching.new(self)
 	way_out = RaidExits.new(self)
@@ -187,7 +189,6 @@ func advance_world(dt: float) -> void:
 	interaction.raiders_open_doors()
 	if director == null:
 		return
-	director.host.bleeding = player.body != null and not (player.body.light.is_empty() and player.body.heavy.is_empty())
 	var spots: Array[Vector2] = [player.map_pos()]
 	if sync:
 		spots = sync.player_spots()

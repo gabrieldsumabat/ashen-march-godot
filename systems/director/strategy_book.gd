@@ -27,6 +27,7 @@ const SKIRMISH := "skirmish"
 const HARRY := "harry"
 const STALK := "stalk"
 const MOB := "mob"
+const CLOSE := "close"
 
 const STRATEGIES := {
 	# the bandit gangs' ways (GangStyles "strategy")
@@ -45,6 +46,10 @@ const STRATEGIES := {
 	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
 	"range_harry": {"objective": "patrol", "tactic": "harry", "label": "ranging the roads"},
 	"assault": {"objective": "assault", "tactic": "harry", "label": "coming against the church"},
+	# the Duke's Host's (the user, 2026-12-03): each party keeps close about its leader, not in a line
+	"hold_place": {"objective": "guard", "tactic": "close", "label": "holding a place"},
+	"walk_road": {"objective": "road_patrol", "tactic": "close", "label": "walking the road"},
+	"avenge": {"objective": "avenge", "tactic": "close", "label": "out for blood"},
 }
 
 ## attackers: how many may swing at once (a savage party one more). crowd: how near you may come
@@ -58,14 +63,15 @@ const TACTICS := {
 	"harry": {"label": "harries", "attackers": 3, "crowd": 6.0, "break_chance": 0.5},
 	"stalk": {"label": "stalks", "says": "spread round you and wait for your back", "attackers": 2, "crowd": 5.0, "break_chance": 0.9},
 	"mob": {"label": "mobs", "says": "come at you all at once", "attackers": 4, "crowd": 9.0, "break_chance": 0.6},
+	"close": {"label": "keeps close about its leader", "says": "close up about their leader and come on", "attackers": 2, "crowd": 6.0, "break_chance": 0.5},
 }
 
 const BOOK := {
-	"host": {
-		"elite_led": [["hold_post", 3.0], ["hold_gate", 2.0], ["patrol_line", 3.0]],
-		"fodder_pack": [["patrol_line", 1.0]],   # its levies roam
-		"lone_elite": [["hold_post", 2.0], ["hold_gate", 1.0]],
-		"lone": [["patrol_line", 1.0]],
+	"host": {   # what RaidHost does not set itself: it holds places and walks the roads
+		"elite_led": [["hold_place", 1.0], ["walk_road", 1.0]],
+		"fodder_pack": [["walk_road", 1.0]],
+		"lone_elite": [["hold_place", 1.0]],
+		"lone": [["walk_road", 1.0]],
 	},
 	"bandits": {
 		"elite_led": [["scavenge", 3.0], ["ambush", 2.0], ["pillage", 1.0]],
@@ -155,7 +161,7 @@ static func roles_in_order(tactic: String, units: Array, order: Array, captain :
 			n += 1
 			continue
 		match tactic:
-			RUSH, MOB:
+			RUSH, MOB, CLOSE:
 				roles[i] = CombatRole.PRESS
 			STALK:
 				roles[i] = CombatRole.STALK

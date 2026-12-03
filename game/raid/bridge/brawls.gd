@@ -42,6 +42,8 @@ func _start_new() -> void:
 			var b := live[j]
 			if a.breaking or b.breaking or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
 				continue
+			if not bridge.director.bandits.hall_allows(a, b):
+				continue   # the lord's men fall on nobody outside his hall
 			if not bridge.director.church.may_fall_out(a, b):
 				continue
 			if fighting.has(a.id) and fighting.has(b.id):
@@ -81,6 +83,7 @@ func _set_upon(band: Warband, foes: Warband) -> void:
 		began[band.id] = bridge.raid.elapsed
 	foe_of[band.id] = foes.faction
 	bridge.director.report_engaged(band.id, true)
+	bridge.alarms.call_for_help(band)
 	var their := bridge.members(foes)
 	for r in bridge.members(band):
 		var foe := _nearest(r, their)
@@ -114,11 +117,13 @@ func _keep_going() -> void:
 			foe_of.erase(band_id)
 
 
-## The living men of every party hostile to this one.
+## The living men of every party hostile to this one that it would fight where they now stand: a fight
+## the bandits and a church side began at the church ends once they are away from it, and the lord's
+## men let go of a foe who leaves his hall (RaidChurch.may_fall_out, RaidGangs.hall_allows).
 func _foes_of(band: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for other in bridge.director.live_bands():
-		if other != band and FactionDb.are_hostile(band.faction, other.faction, band.band_no, other.band_no):
+		if other != band and FactionDb.are_hostile(band.faction, other.faction, band.band_no, other.band_no) and bridge.director.church.may_fall_out(band, other) and bridge.director.bandits.hall_allows(band, other):
 			for o in bridge.members(other):
 				if o and not o.dead:
 					out.append(o)

@@ -68,19 +68,6 @@ func _host() -> Control:
 	bar.modulate = col
 	bar.tooltip_text = "How well the Host knows you: %d of 100. Every man of it you kill and every one who sees you and lives adds to it; each quiet day takes a little off; each time you fall, half of it goes." % roundi(n.level)
 	v.add_child(bar)
-	var next := PackedStringArray()
-	if n.at_least("armed"):
-		next.append("its men come in mail and helms")
-	if n.gates_held() > 0:
-		next.append("%d way%s out held against you" % [n.gates_held(), "" if n.gates_held() == 1 else "s"])
-	if n.hunts():
-		next.append("a hunting party comes in after you")
-	elif n.at_least("hunted"):
-		next.append("break through a way out it holds, and it will hunt you")
-	if n.captain_comes():
-		next.append("%s comes for you with his men" % (str(n.captain.name) if not n.captain.is_empty() else "a captain"))
-	if not next.is_empty():
-		v.add_child(UiKit.label("Next time: " + "; ".join(next) + ".", TextSize.FINE, Palette.TEXT_DIM, true))
 	return v
 
 

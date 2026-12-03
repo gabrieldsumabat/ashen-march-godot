@@ -37,6 +37,22 @@ const TYPES := {
 		"poise": 1.0, "pace": 0.97, "arc": 0.3, "pool": "elite"},
 	"bandit_boss": {"name": "Boss", "weight": 1.4, "weapon": "sword", "armor": "armored", "helmed": true,
 		"poise": 1.4, "pace": 0.95, "arc": 0.45, "pool": "elite", "scale": 1.08},
+	# the Duke's Host's own (2026-12-03): its levies and footmen like the bandits', its men-at-arms and
+	# knights like the Order's
+	"host_levy": {"name": "Levy", "weight": 0.9, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder"},
+	"host_footman": {"name": "Footman", "weight": 1.05, "weapon": "axe", "armor": "none", "helmed": false,
+		"poise": 0.4, "pace": 1.08, "arc": 0.45, "pool": "fodder"},
+	"host_sergeant": {"name": "Sergeant", "weight": 1.2, "weapon": "sword", "armor": "armored", "helmed": true,
+		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite"},
+	"host_man_at_arms": {"name": "Man-at-Arms", "weight": 1.3, "weapon": "sword", "armor": "armored", "helmed": true,
+		"poise": 0.9, "pace": 0.98, "arc": 0.45, "pool": "elite"},
+	"host_halberdier": {"name": "Halberdier", "weight": 1.35, "weapon": "halberd", "armor": "armored", "helmed": true,
+		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite"},
+	"host_captain": {"name": "Captain", "weight": 1.4, "weapon": "sword", "armor": "armored", "helmed": true,
+		"poise": 1.4, "pace": 0.95, "arc": 0.45, "pool": "elite", "scale": 1.08},
+	"host_knight": {"name": "Knight", "weight": 1.7, "weapon": "greatsword", "armor": "super", "helmed": true,
+		"poise": 1.6, "pace": 0.85, "arc": 0.4, "pool": "elite", "scale": 1.1},
 	# the Order's: a knight with a greatsword, or a war hammer and a shield (his weapon says which
 	# moves); the Sultan's: light halqa, and a royal mamluk in lamellar
 	"order_man_at_arms": {"name": "Man-at-Arms", "weight": 1.3, "weapon": "sword", "armor": "armored", "helmed": true,

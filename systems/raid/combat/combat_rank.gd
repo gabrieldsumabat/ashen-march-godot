@@ -40,7 +40,8 @@ const BY_KIND := {"levy": 1, "thrall": 1, "marauder": 2, "raider": 3, "halberdie
 ## The bandits' men are their rank whatever their place (the user, 2026-12-02): a lieutenant and a
 ## boss are kinds of their own.
 const FIXED := {"bandit_levy": 1, "bandit_thrall": 1, "bandit_marauder": 1, "bandit_raider": 2, "bandit_lieutenant": 3, "bandit_boss": 4,
-	"order_man_at_arms": 3, "order_halberdier": 3, "order_knight": 5, "halqa": 3}
+	"order_man_at_arms": 3, "order_halberdier": 3, "order_knight": 5, "halqa": 3,
+	"host_levy": 1, "host_footman": 2, "host_sergeant": 3, "host_man_at_arms": 3, "host_halberdier": 3, "host_captain": 4, "host_knight": 5}
 ## Kinds whose rank is rolled when they come out (the user, 2026-12-02): [least, most].
 const ROLLED := {"royal_mamluk": [4, 5]}
 

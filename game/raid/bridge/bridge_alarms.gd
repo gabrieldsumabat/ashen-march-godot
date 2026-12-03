@@ -44,6 +44,7 @@ func on_noticed(who: Raider, band_id: int) -> void:
 	var stance := b.stance(_provoked.get(b.id, false), director.hostile)
 	if b.faction == "host":
 		director.host.saw_you(b)
+		call_for_help(b)
 	who.voice(("roar" if who.boss_voice else "alert") if stance == 0 else "taunt", SHOUT_DB)
 	var roles := b.roles()
 	var list: Array = bridge.bodies.get(band_id, [])
@@ -204,3 +205,10 @@ func find_the_fallen() -> void:
 				if b.faction == "host":   # no sooner than the dead man's own party would have
 					var wait := maxf(bridge.dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y), float(fallen.t) + RaidHost.HORN_AFTER_FALL - raid.elapsed)
 					_raise_horn(r, b.id, Vector2(at.x, at.z), wait)
+
+
+## A party of the Host set upon, by you or by another party: whoever of it still stands blows its horn
+## in a moment (RaidHost.horn: the nearest party walking a road comes).
+func call_for_help(b: Warband) -> void:
+	if b.faction == FactionDb.HOST:
+		_raise_horn(null, b.id, b.pos, bridge.dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y))

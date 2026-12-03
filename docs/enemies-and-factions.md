@@ -95,8 +95,9 @@ The Ash cultists are still proposed.
 > "Each faction can spawn parties into the raid that have their own goals to collect and extract
 > with. This is what is competing with the player for resources."
 
-**How a raid opens:** the Duke's Host holds the village (its parties on posts and patrols kept out
-of sight of the Reeve's Hall, `RaidGangs.LORD_CLEAR`); the bandit lord sits in the Reeve's Hall; and
+**How a raid opens:** the Duke's Host holds the village (see below); the bandit lord sits in the
+Reeve's Hall, and his men set on nobody but who comes into it (`Raider.home_ground`,
+`RaidGangs.hall_allows`); and
 a party of one of the gangs comes in by each way into the map, never by yours nor within 60 m of
 it (`RaidGangs.send_in_by_the_ways`). The Order and the Sultan's men are left out for now
 (`FactionDb.church_war`). Nobody falls on anybody in the first 90 s.
@@ -135,6 +136,61 @@ enough, runs round them for a way out. A party already in the fight fights.
 **In a fight between parties** every man is given his foe afresh twice a second (`FoeChoice`):
 whoever is at his throat, whoever his fellows are not on yet, by his party's way (the rabble the
 nearest man, the knifemen a turned back).
+
+## The Duke's Host in a raid (decided and built 2026-12-03)
+
+**Who fights whom:** the Host leaves the Order and the Sultan's men to their quarrel, and they leave
+it be. The bandits and the church sides fight only over the church's goods, within 12 m of its
+grounds; a fight that drifts away from the church ends there (`FactionDb.will_quarrel`,
+`RaidChurch.may_fall_out`). The Host and the bandits still fight wherever they meet.
+
+**Its own men,** each kind in a fixed kit (`UnitKits.KITS`), so a party is what it says:
+
+| Unit | From | Kit | Rank | Body |
+|---|---|---|---|---|
+| Levy | bandit levy | hatchet, seax, cudgel or spear; a jack at most | 1 | yours |
+| Footman | bandit marauder | axe, mace or spear, a round shield, padded, a nasal helm or coif | 2 | yours |
+| Sergeant | bandit raider | sword, heater shield, mail or padded, a helm; leads a small party | 3 | 1.5× |
+| Man-at-Arms | Order man-at-arms | sword, axe or mace, kite shield, mail; the surer parry | 3 | 1.5× |
+| Halberdier | Order halberdier | halberd, poleaxe or bill, mail; strikes over his men | 3 | 1.5× |
+| Captain | bandit boss | sword or war hammer, kite shield, brigandine or mail, bascinet; leads | 4 | 2× |
+| Knight | Order knight | greatsword, longsword or poleaxe, plate; leads | 5 | 2× |
+
+**Its parties and what each costs it** (`FactionDb` host templates "cost"):
+
+| Party | Men | Cost |
+|---|---|---|
+| Patrol | 2–3 levies | 2 |
+| Guarding | a footman and 1–2 levies | 3 |
+| Hunting | a footman and 2 levies | 3 |
+| Combat | a sergeant, a footman and 2 levies | 5 |
+| Linemen | 3 men-at-arms | 7 |
+| Captain's squad | a captain, 2 men-at-arms and a halberdier | 12 |
+| Lance | a knight, a halberdier, a captain and 2 men-at-arms | 20 |
+
+**The budget** (`HostBudget`, `RaidHost`): it may field 12 on Dunmere at first (a map may say
+`host_budget`). It opens with three patrols walking the roads and two guarding parties holding the
+places that matter (the smithy, the tithe barn, the mill, the green; never the church or the Reeve's
+Hall, and nothing in sight of the bandit lord). Every party of it wiped out or broken adds its cost
+and one more to what it may field. Once what it has standing (each party's cost by the share of its
+men still up) falls below half of that, a fresh wave comes in 20 to 40 s later by one way in out of
+your sight, filling it back up, no party in it costing more than a third of it; the dearer a party,
+the likelier. The same moment, the gangs send a party in by each of the other ways. So its first
+waves are levies and footmen, and the more it loses the stronger and more numerous its parties.
+
+**Each party's errand:** a patrol walks a road up and back (`RoadPatrolObjective`); a guarding party
+holds a place; while one of its parties is unavenged, the wave's first party (a hunting party if it
+can afford one) goes to where whoever beat it, you or a gang, was last known, searches slowly round
+about, and leaves (`AvengeObjective`); any other holds a place nobody of it holds, or walks a road.
+
+**In a fight** each party keeps close about its best man, in no line (`StrategyBook.CLOSE`,
+`PartyFight.anchor_of`). Set upon by you or a party, it blows its horn in a moment, and the nearest
+party walking a road comes and searches round the place, then goes back to its road; a guarding
+party stays at its place.
+
+**Dropped (2026-12-03):** the Host's ways out held against you, its timed hunting party and named
+captain, its runners, and its kit getting better with its notice of you. How its notice of you
+feeds the budget is for the faction pass.
 
 ## The church sides' own men (decided and built 2026-12-02)
 

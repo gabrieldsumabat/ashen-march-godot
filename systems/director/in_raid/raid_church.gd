@@ -7,6 +7,7 @@ extends RaidPart
 ## keeps the church and nothing else, and closes ranks when you kill one of its brothers.
 
 const ASSAULT_AT := Vector2(0.12, 0.4)   # how far into the raid the other side comes (share of it)
+const QUARREL_REACH := 12.0     # metres past the church's grounds within which the bandits and a church side fight over it
 
 var holder := ""          # who holds the church this raid ("order", "mamluks"); "" the old way (ChurchWar)
 var decided := false      # its clash is over for this raid: both sides have pulled back
@@ -114,8 +115,12 @@ func empty(b: Warband) -> void:
 
 
 ## Whether two hostile parties that meet come to blows: a party going against the church fights only
-## the church's holders on its way (it is not to be drawn off by everyone it passes).
+## the church's holders on its way (it is not to be drawn off by everyone it passes). Only sides that
+## quarrel there come to blows at all (FactionDb.will_quarrel: the bandits and a church side only at the
+## church, the Host never with a church side).
 func may_fall_out(a: Warband, b: Warband) -> bool:
+	if not FactionDb.will_quarrel(a.faction, b.faction, at_church(a.pos) or at_church(b.pos)):
+		return false
 	for pair: Array in [[a, b], [b, a]]:
 		var x: Warband = pair[0]
 		var y: Warband = pair[1]
@@ -153,3 +158,9 @@ func _settle(winner: Warband) -> void:
 		else:
 			b.breaking = true
 	d.say("%s have beaten %s at the church. Both sides are pulling back." % [Wording.sentence(FactionDb.called(winner.faction)), FactionDb.called(Standing.rival(winner.faction))], "info", "")
+
+
+## Whether a place is at the church, near enough to quarrel over its goods (QUARREL_REACH past its zone).
+func at_church(at: Vector2) -> bool:
+	var church := MapDb.zone_in(d.raid.map, "church")
+	return not church.is_empty() and at.distance_to(church.pos) <= float(church.get("radius", 8.0)) + QUARREL_REACH

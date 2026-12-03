@@ -131,7 +131,7 @@ func sworn_help() -> void:
 		if ally.is_gone() or ally.engaged or ally.breaking or not (ally.faction in director.sworn) or brawls.is_brawling(ally.id):
 			continue
 		for foe: Warband in director.bands:
-			if foe == ally or foe.is_gone() or not foe.engaged or brawls.is_brawling(foe.id) or not FactionDb.are_hostile(ally.faction, foe.faction, ally.band_no, foe.band_no):
+			if foe == ally or foe.is_gone() or not foe.engaged or brawls.is_brawling(foe.id) or not FactionDb.are_hostile(ally.faction, foe.faction, ally.band_no, foe.band_no) or not director.church.may_fall_out(ally, foe):
 				continue
 			if foe.pos.distance_to(ally.pos) <= SWORN_HELP:
 				brawls.join(ally, foe)

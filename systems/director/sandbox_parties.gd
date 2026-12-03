@@ -7,10 +7,12 @@ extends RefCounted
 const CHOICES := [
 	{"id": "order", "label": "Order of the White Hart", "faction": "order", "template": "lance"},
 	{"id": "mamluks", "label": "Sultan's men", "faction": "mamluks", "template": "four_halqa"},
-	{"id": "host_levies", "label": "Duke's Host: levies", "faction": "host", "template": "levy_pair"},
-	{"id": "host_squad", "label": "Duke's Host: squad", "faction": "host", "template": "squad"},
 	{"id": "host_patrol", "label": "Duke's Host: patrol", "faction": "host", "template": "patrol"},
-	{"id": "host_household", "label": "Duke's Host: household", "faction": "host", "template": "household"},
+	{"id": "host_guarding", "label": "Duke's Host: guarding", "faction": "host", "template": "guarding"},
+	{"id": "host_combat", "label": "Duke's Host: combat", "faction": "host", "template": "combat"},
+	{"id": "host_linemen", "label": "Duke's Host: linemen", "faction": "host", "template": "linemen"},
+	{"id": "host_captain_squad", "label": "Duke's Host: captain's squad", "faction": "host", "template": "captain_squad"},
+	{"id": "host_lance", "label": "Duke's Host: lance", "faction": "host", "template": "lance"},
 	{"id": "brutes", "label": "Bandits: brutes", "faction": "bandits", "style": "brutes"},
 	{"id": "knifemen", "label": "Bandits: knifemen", "faction": "bandits", "style": "knifemen"},
 	{"id": "deserters", "label": "Bandits: deserters", "faction": "bandits", "style": "deserters"},
@@ -48,7 +50,7 @@ static func band(id: String, at: Vector2, band_no: int, dice: Dice) -> Warband:
 	else:
 		b = Warband.of(faction, _template(faction, str(c.template)).units)
 		b.template = str(c.template)
-		tactic = StrategyBook.HARRY if faction == FactionDb.MAMLUKS else StrategyBook.LINE
+		tactic = StrategyBook.HARRY if faction == FactionDb.MAMLUKS else (StrategyBook.CLOSE if faction == FactionDb.HOST else StrategyBook.LINE)
 	b.band_no = band_no
 	b.adopt(StrategyBook.HOLD_POST, tactic)
 	b.post = at

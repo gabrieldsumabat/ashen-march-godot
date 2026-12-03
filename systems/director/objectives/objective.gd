@@ -26,10 +26,12 @@ static func make(objective_kind: String) -> Objective:
 			return StripObjective.new()
 		AssaultObjective.KIND:
 			return AssaultObjective.new()
-		TrackObjective.KIND:
-			return TrackObjective.new()
 		ProwlObjective.KIND:
 			return ProwlObjective.new()
+		RoadPatrolObjective.KIND:
+			return RoadPatrolObjective.new()
+		AvengeObjective.KIND:
+			return AvengeObjective.new()
 	push_error("unknown objective " + objective_kind)
 	return PatrolObjective.new()
 

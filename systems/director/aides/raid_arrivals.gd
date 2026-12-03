@@ -36,6 +36,8 @@ func step() -> void:
 		var more := d.roller.roll_band(true)
 		if more:
 			_arrive(more, "")
+	if d.host.musters():
+		return   # the Duke's waves bring the gangs' parties in with them (RaidHost)
 	next_in -= RaidDirector.STEP
 	if next_in <= 0.0:
 		var progress := d.raid.elapsed / maxf(1.0, d.raid.duration)
