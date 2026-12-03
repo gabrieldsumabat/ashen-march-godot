@@ -29,3 +29,6 @@ assets/people/*.png.import
 
 # What Blender's Python leaves beside the forge scripts it runs
 __pycache__/
+
+# raid logs copied out for review
+raid_log_*.html
