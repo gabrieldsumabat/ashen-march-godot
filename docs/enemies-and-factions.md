@@ -217,8 +217,8 @@ with its own men (`FactionDb.UNITS`, `UnitKits.KITS`):
 | Halqa (Sultan) | light armour, turban helm, shield, sabre or falchion (blades only: the blunt blows are the royal's) | 3 | 1× | hit and spring back unless parried; parry or spring back rather than block; pair up on a foe or one drawn off (`FoeChoice` pair) |
 | Royal Mamluk (Sultan) | lamellar, buckler, war hammer or mace, turban helm | 4–5, rolled | 2× | goes straight at the strongest of the foe and duels him (`PartyFight`) |
 
-The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and four
-halqa (the user: five were too many, 2026-12-02; three too few once the enemy kept his breath, 2026-12-03). Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
+The Order fields a knight, two men-at-arms and a halberdier; the Sultan a royal mamluk and three
+halqa (the user: five were too many, 2026-12-02; three too few once the enemy kept his breath, then three again for even numbers once he kept less of it, 2026-12-03). Once the Order beats the Sultan's men at the church it strips their dead, takes the church's
 goods and leaves. In a fight between parties every man now reads his foe's wind-up as he reads yours,
 and guards, parries or springs back from it.
 
