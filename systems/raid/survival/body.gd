@@ -12,7 +12,7 @@ const BASE := {"head": 35.0, "chest": 85.0, "belly": 70.0, "left_arm": 60.0, "ri
 const NAMES := {"head": "head", "chest": "chest", "belly": "belly", "left_arm": "left arm", "right_arm": "right arm", "left_leg": "left leg", "right_leg": "right leg"}
 const LIGHT_BLEED_PER_SECOND := 0.3
 const HEAVY_BLEED_PER_SECOND := 1.05
-const MAX_LIGHT_BLEEDS := 2
+const MAX_LIGHT_BLEEDS := 1   # a part bleeds once (the user, 2026-12-03): no second bleed on top of the first
 ## A cut or thrust can open a bleed only if this much of it got through the armour to the part: a
 ## light bleed from 10, a heavy one from 20. Chips through plate never bleed a knight out.
 const BLEED_FROM := 10.0
@@ -33,7 +33,7 @@ const KIND_RANKS := {"raider": "man_at_arms", "halberdier": "man_at_arms", "knig
 
 var hp := {}
 var max_hp := {}
-var light := {}       # part -> light bleeds (0..2)
+var light := {}       # part -> a light bleed (0 or 1; never with a heavy one)
 var heavy := {}       # part -> a heavy bleed
 var broken := {}      # part -> a broken bone
 var numb := 0.0       # seconds left of ignoring pain
@@ -107,7 +107,8 @@ func _spread(from: String, amount: float) -> void:
 
 
 ## A blow that got through: kind "cut", "pierce" or "blunt". Returns what it did beyond the hurt:
-## "heavy_bleed", "bleed", "broken", "ruined".
+## "heavy_bleed", "bleed", "broken", "ruined". A part has one bleed at most: a heavy one takes the place
+## of a light one, and a part already bleeding heavily or lightly opens no light one more.
 func wound(part: String, amount: float, kind: String, dice: Dice) -> Array[String]:
 	var out: Array[String] = []
 	var was_whole: bool = hp[part] > 0.0
@@ -117,8 +118,9 @@ func wound(part: String, amount: float, kind: String, dice: Dice) -> Array[Strin
 	if kind != "blunt":
 		if amount >= HEAVY_BLEED_FROM and not heavy[part] and dice.chance((amount - 14.0) / 55.0):
 			heavy[part] = true
+			light[part] = 0
 			out.append("heavy_bleed")
-		elif amount >= BLEED_FROM and light[part] < MAX_LIGHT_BLEEDS and dice.chance(amount / 48.0):
+		elif amount >= BLEED_FROM and not heavy[part] and light[part] < MAX_LIGHT_BLEEDS and dice.chance(amount / 48.0):
 			light[part] += 1
 			out.append("bleed")
 	elif part in LIMBS and amount > 12.0 and not broken[part] and dice.chance(0.36):

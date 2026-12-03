@@ -114,19 +114,19 @@ func when_two_light_bleeds_run_then_they_drain_twice_as_fast_as_one() -> void:
 
 func when_a_bandage_is_used_on_a_light_bleed_then_it_stops() -> void:
 	var b := Body.new()
-	b.light.left_leg = 2
+	b.light.left_leg = 1
 	var r := b.treat({"bleed": 1})
 	expect_eq(b.bleeding(), Vector2i(0, 0))
 	expect(str(r.text).contains("left leg"))
 
 
-## Linen won't hold a heavy bleed: it slows it to two light ones, and a ligature is still wanted.
+## Linen won't hold a heavy bleed: it slows it to a light one, and a ligature is still wanted.
 func when_a_bandage_is_used_on_a_heavy_bleed_then_it_only_slows_it() -> void:
 	var b := Body.new()
 	b.heavy.chest = true
 	b.treat({"bleed": 1})
 	expect_false(b.heavy.chest)
-	expect_eq(b.light.chest, 2)
+	expect_eq(b.light.chest, 1)
 
 
 func when_a_ligature_is_used_then_a_heavy_bleed_stops() -> void:
@@ -312,3 +312,24 @@ func when_a_part_is_hurt_then_it_is_shown_less_than_whole() -> void:
 	var s := b.shown("chest")
 	expect_eq(s.y, 88)
 	expect_eq(s.x, ceili(85.0 * 1.03 - 21.0))
+
+
+func when_a_bleeding_limb_is_cut_again_then_it_does_not_bleed_twice() -> void:
+	var b := Body.new()
+	b.wound("left_arm", 15.0, "cut", Sure.new())
+	expect_lacks(b.wound("left_arm", 15.0, "cut", Sure.new()), "bleed")
+	expect_eq(b.bleeding(), Vector2i(1, 0))
+
+
+func when_a_lightly_bleeding_limb_is_cut_deep_then_the_heavy_bleed_takes_its_place() -> void:
+	var b := Body.new()
+	b.wound("left_leg", 15.0, "cut", Sure.new())
+	expect_has(b.wound("left_leg", 30.0, "cut", Sure.new()), "heavy_bleed")
+	expect_eq(b.bleeding(), Vector2i(0, 1))
+
+
+func when_a_heavily_bleeding_limb_is_cut_again_then_no_light_bleed_is_added() -> void:
+	var b := Body.new()
+	b.heavy.right_arm = true
+	expect_lacks(b.wound("right_arm", 15.0, "cut", Sure.new()), "bleed")
+	expect_eq(b.bleeding(), Vector2i(0, 1))
