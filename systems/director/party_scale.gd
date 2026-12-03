@@ -8,7 +8,7 @@ extends RefCounted
 ## reinforcements by the roads (RaidDirector.party_joined). The campaign keeps a solo pace: each
 ## unnamed death weighs 1/players in what the raid tells it (the gangs' renown, the Host's notice).
 
-const MOST_EACH := 4   # men in a party for each player up: few enough that each is a fight of his own
+const MOST_EACH := 6   # men in a party for each player up: the biggest a side sends alone (the Sultan's royal mamluk and five halqa)
 const MOST_MEN := 12
 ## A reinforcing party comes in by a road this long after a guest drops in (seconds).
 const REINFORCE_AFTER := Vector2(15.0, 30.0)

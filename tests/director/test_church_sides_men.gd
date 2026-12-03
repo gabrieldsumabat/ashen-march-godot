@@ -64,10 +64,10 @@ func when_the_order_fights_then_its_knight_holds_the_middle_and_its_halberdier_s
 	expect_eq(roles, [CombatRole.LINE, CombatRole.LINE, CombatRole.LINE, CombatRole.SECOND] as Array[String])
 
 
-func when_the_sultans_men_fight_then_the_halqa_harry_and_the_royal_mamluk_waits() -> void:
+func when_the_sultans_men_fight_then_the_halqa_harry_and_the_royal_mamluk_presses_in() -> void:
 	var units: Array = ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"]
 	var roles := StrategyBook.roles_for(StrategyBook.HARRY, units, [true, true, true, true, true])
-	expect_eq(roles[0], CombatRole.WAIT)
+	expect_eq(roles[0], CombatRole.PRESS)
 	expect(roles.count(CombatRole.HARRY) >= 3, str(roles))
 
 
@@ -98,19 +98,6 @@ func when_a_royal_mamluk_goes_in_then_he_duels_the_strongest() -> void:
 	var worn_knight := {"dist": 2.0, "strength": 1.5}
 	var fresh_man := {"dist": 6.0, "strength": 3.0}
 	expect_eq(FoeChoice.pick([worn_knight, fresh_man], FoeChoice.DUEL), 1)
-
-
-func when_the_foe_is_worn_down_then_their_share_of_health_says_so() -> void:
-	var a := Fighter.new()
-	a.health = 20.0
-	a.max_health = 100.0
-	var b := Fighter.new()
-	b.health = 30.0
-	b.max_health = 100.0
-	expect_near(PartyFight.foes_worn([a, b] as Array[Fighter]), 0.25, 0.001)
-	expect(PartyFight.foes_worn([a, b] as Array[Fighter]) < PartyFight.ROYAL_GOES_IN)
-	a.free()
-	b.free()
 
 
 func when_the_order_has_beaten_the_sultans_men_then_it_strips_them_loots_its_church_and_goes() -> void:

@@ -118,8 +118,14 @@ func when_the_host_loses_men_to_a_co_op_party_then_it_learns_of_you_by_their_sha
 	expect_near(four.level, alone.level, 0.001)
 
 
-func when_a_party_of_more_than_four_comes_then_it_is_cut_to_four_and_its_leader_stays() -> void:
-	var b := Warband.of(FactionDb.HOST, ["knight", "raider", "marauder", "marauder", "raider", "halberdier"])
+func when_the_sultans_five_halqa_come_then_none_is_cut() -> void:
+	var b := Warband.of(FactionDb.MAMLUKS, ["royal_mamluk", "halqa", "halqa", "halqa", "halqa", "halqa"])
+	PartyScale.trim(b)
+	expect_eq(b.units.size(), 6)
+
+
+func when_a_party_of_more_than_six_comes_then_it_is_cut_to_six_and_its_leader_stays() -> void:
+	var b := Warband.of(FactionDb.HOST, ["knight", "raider", "marauder", "marauder", "raider", "halberdier", "levy", "levy"])
 	PartyScale.trim(b)
 	expect_eq(b.units.size(), PartyScale.MOST_EACH)
 	expect_eq(b.alive.size(), PartyScale.MOST_EACH)

@@ -60,7 +60,8 @@ func deal_roles(b: Warband, list: Array) -> void:
 		order.append(i)
 		score[i] = s
 	order.sort_custom(func(x: int, y: int) -> bool: return score[x] < score[y])
-	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain(), PartyScale.most_in_a_fight(bridge.live_players().size()))
+	var most := b.units.size() if bridge.brawls.is_brawling(b.id) else PartyScale.most_in_a_fight(bridge.live_players().size())   # against another party every man fights; against you they take turns
+	var roles := StrategyBook.roles_in_order(b.tactic, b.units, order, b.captain(), most)
 	for i in order:
 		(list[i] as Raider).role = roles[i]
 	var men: Array[Raider] = []

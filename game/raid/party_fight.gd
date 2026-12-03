@@ -5,11 +5,10 @@ extends RefCounted
 ##   - each man's foe by his way (FoeChoice): the Order's men-at-arms guard their knight, its halberdier
 ##     goes at the knight's foe, the halqa pair up on a foe or one drawn off from his own
 ##   - a party with a knight (FactionDb "centre") keeps near him (Raider.anchor)
-##   - a royal mamluk waits until his halqa have worn the foe down (or none of them stand), then goes
-##     in to duel the strongest of them, and the halqa leave that one to him
+##   - a royal mamluk goes straight at the strongest of the foe and duels him, and the halqa leave that
+##     one to him (the user, 2026-12-02: he fights from the start, he does not hang back)
 
 const FOE_RANGE := 25.0         # metres within which a man looks for his foe
-const ROYAL_GOES_IN := 0.55     # the foe's share of its health left below which a royal mamluk goes in
 const STRUCK_LATELY := 2.5      # seconds a blow that came at a man keeps its striker first in his mind
 const IN_REACH_SLACK := 0.4     # metres past his reach a foe still counts as one he can strike
 const FORMATION_RANGE := 6.0    # metres from his knight (or his party's middle) a foe is within his formation's range
@@ -85,8 +84,8 @@ static func anchor_of(mine: Array[Raider]) -> Raider:
 	return null
 
 
-## After the parts are dealt: the party keeps near its knight, and a royal mamluk goes in once the
-## foe is worn down (or he is the last), to duel the strongest; until then he waits.
+## After the parts are dealt: the party keeps near its knight, and a royal mamluk goes at the
+## strongest of the foe and duels him.
 static func shape(mine: Array[Raider]) -> void:
 	var anchor := anchor_of(mine)
 	for r in mine:
@@ -94,16 +93,10 @@ static func shape(mine: Array[Raider]) -> void:
 	for r in mine:
 		if r.dead or FactionDb.trait_of(r.kind, "fights", "") != FoeChoice.DUEL:
 			continue
-		if not r.dueling and _goes_in(r, mine):
+		if not r.dueling or not _alive(r.target):
 			r.dueling = true
-			r.say("He goes in")
 			_choose_whom_to_duel(r)
-		r.role = CombatRole.PRESS if r.dueling else CombatRole.WAIT
-
-
-static func _goes_in(royal: Raider, mine: Array[Raider]) -> bool:
-	var others_stand := mine.any(func(m: Raider) -> bool: return m != royal and not m.dead)
-	return not others_stand or foes_worn(foes_of(mine)) < ROYAL_GOES_IN
+		r.role = CombatRole.PRESS
 
 
 ## The foe his men are on: every living man they have as their target.
@@ -113,16 +106,6 @@ static func foes_of(mine: Array[Raider]) -> Array[Fighter]:
 		if not m.dead and _alive(m.target) and not out.has(m.target):
 			out.append(m.target)
 	return out
-
-
-## The share of its health the foe has left, all of them together (1 if there is none).
-static func foes_worn(foes: Array[Fighter]) -> float:
-	var hp := 0.0
-	var most := 0.0
-	for f in foes:
-		hp += f.health
-		most += f.max_health
-	return hp / most if most > 0.0 else 1.0
 
 
 static func _choose_whom_to_duel(royal: Raider) -> void:

@@ -95,7 +95,7 @@ func _command(f: String, standing: Dictionary) -> void:
 		if mine.has(men[i]) and (men[i] as Raider).target != null:
 			order.append(i)
 	var b := Warband.of(f, units)
-	var roles := StrategyBook.roles_in_order(tactic, units, order, b.captain())
+	var roles := StrategyBook.roles_in_order(tactic, units, order, b.captain(), units.size())   # party against party: every man fights
 	var dealt: Array[Raider] = []
 	for i in order:
 		(men[i] as Raider).role = roles[i]

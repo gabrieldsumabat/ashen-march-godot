@@ -17,8 +17,8 @@ extends RefCounted
 ##   leads: he is a leader by what he is (a bandit lieutenant or boss, a knight, a royal mamluk): his own kit and rank
 ##   fights:   whom he goes at in a fight between parties (FoeChoice intent): guard (whoever is at his
 ##             knight, else the nearest), team (his knight's foe), pair (a foe one of his fellows is on,
-##             or one drawn off from his own), duel (the strongest, once the rest are worn down)
-##   role:     his part whatever his party's tactic (CombatRole): second, wait
+##             or one drawn off from his own), duel (the strongest of them, from the start)
+##   role:     his part whatever his party's tactic (CombatRole): second, press
 ##   centre:   he stands in the middle of his party's line, and his men keep near him (Raider.anchor)
 ##   parry:    added to his parry odds (and he parries whatever his rank); parry_time: seconds added to
 ##             his parry window; guard: added to how often his guard comes up
@@ -47,12 +47,12 @@ const UNITS := {
 		"fights": "team", "role": "second", "patience": 0.8},
 	"order_knight": {"name": "Knight", "side": "order", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,
 		"leads": true, "centre": true, "patience": 0.7},
-	# the Sultan's men's own (2026-12-02): the halqa strike and spring back, the royal mamluk waits
-	# until they have worn the foe down and then duels the best of them
+	# the Sultan's men's own (2026-12-02): the halqa strike and spring back, the royal mamluk goes
+	# straight at the best of the foe and duels him
 	"halqa": {"name": "Halqa", "side": "mamluks", "pool": "fodder", "strength": 3.0, "view": 36.0, "skill": 0.55, "loot": "pockets", "built": true, "carry": 6,
 		"fights": "pair", "parry": 0.25, "parry_time": 0.08, "dodges": true},
 	"royal_mamluk": {"name": "Royal Mamluk", "side": "mamluks", "pool": "elite", "strength": 6.5, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,
-		"leads": true, "fights": "duel", "role": "wait", "patience": 0.8},
+		"leads": true, "fights": "duel", "role": "press", "patience": 0.8},
 }
 const CARRY_CELLS := 4             # what a man carries off in his pockets, if his kind does not say
 
