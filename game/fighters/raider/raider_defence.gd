@@ -20,7 +20,6 @@ const THREAT_WITHIN := 4.5     # metres within which another man winding up at h
 const AIMED_COS := 0.7         # a man facing him this squarely means the blow for him
 const FORGET_AFTER := 3.0      # seconds he remembers which swings he has answered
 const STEP_BACK_GIVES := 0.5   # seconds he gives ground after
-const WINDED_HOLD := 0.3      # seconds his guard is kept up at a time while he is winded and his man near
 const DODGE_EARLY := 0.15     # seconds before a blow lands that his dodge starts (within your dodge's clear moment)
 const DODGE_BACKS := 0.4      # how much of his sidestep also takes him back from the blow
 const DODGE_LATE := 0.25      # seconds past its moment a dodge he was too busy for is let go
@@ -60,8 +59,6 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 				return
 			if man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 				man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
-	if man.winded() and man.target_near() and man.can_hold_a_light():
-		man.block_until = maxf(man.block_until, Fighter.now() + WINDED_HOLD)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
 		man.set_state(RaiderState.IDLE)

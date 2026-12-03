@@ -91,14 +91,14 @@ func when_a_man_has_less_breath_than_a_blow_costs_then_he_cannot_begin_it() -> v
 	expect(BreathRules.swing_cost(11.0, true) > cost, "a heavy wants more")
 
 
-func when_an_enemy_would_swing_into_the_breath_he_needs_to_block_a_heavy_then_he_holds_the_blow() -> void:
-	expect(BreathRules.keeps_reserve(50.0, 50.0, 8.0, 20.0), "a full bar swings and keeps 20 back")
-	expect_false(BreathRules.keeps_reserve(25.0, 50.0, 8.0, 20.0), "17 left is short of the 20 he keeps")
+func when_an_enemy_would_swing_into_the_breath_he_needs_to_block_a_blow_then_he_holds_it() -> void:
+	expect(BreathRules.keeps_reserve(50.0, 50.0, 8.0, 12.0), "a full bar swings and keeps 12 back")
+	expect_false(BreathRules.keeps_reserve(19.0, 50.0, 8.0, 12.0), "11 left is short of the 12 he keeps")
 
 
-func when_a_heavy_would_take_more_than_half_his_bar_to_block_then_he_keeps_back_only_half() -> void:
-	expect(BreathRules.keeps_reserve(35.0, 50.0, 10.0, 60.0), "25 kept, half of 50")
-	expect_false(BreathRules.keeps_reserve(34.0, 50.0, 10.0, 60.0))
+func when_a_blow_would_take_more_than_a_quarter_of_his_bar_to_block_then_he_keeps_back_only_a_quarter() -> void:
+	expect(BreathRules.keeps_reserve(22.5, 50.0, 10.0, 60.0), "12.5 kept, a quarter of 50")
+	expect_false(BreathRules.keeps_reserve(22.0, 50.0, 10.0, 60.0))
 
 
 func when_his_bar_is_small_then_a_full_one_still_pays_for_a_blow() -> void:

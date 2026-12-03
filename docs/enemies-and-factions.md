@@ -243,6 +243,13 @@ With the fourth halqa back: the Order won 34, the Sultan's men 26, fights about 
 A rank 5 man dodges by your dodge's rules (its breath, sidestep, clear moment and wait): instead of
 30% of the blows he would guard, and of every spring or step back. Re-run: the Order won 34, the
 Sultan's men 25, one out of time; a knight dodges about once a minute.
+Since 2026-12-03 (the user, the knight too defensive): he keeps back only the breath to block one
+light blow, at most a quarter of his bar, and winded he gives ground with his guard down, getting his
+breath back the sooner (he still raises it against a blow he sees coming and can pay for). Re-run: a
+knight with a greatsword swings 16.5 to 19.4 times a minute (was 13 to 18) with his guard up 7 to 12%
+of the time (was 8 to 18%); with a war hammer and shield, the Sultan's men's first mark, he is still
+winded 30 to 54% of the time and swings about 12.5 times a minute. The Order won 14 of 32, the
+Sultan's men 18 (was 23 to 9).
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):

@@ -326,7 +326,7 @@ func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 
 
 ## Face to face with his man: warning him off, answering his swing, dodging or raising a guard as he meant to (or,
-## winded, one to give ground behind while it can hold a light blow; else he only gives ground), or
+## winded, giving ground with his guard down, the sooner to get his breath back: the user, 2026-12-03), or
 ## moving by his part in the fight and, when it is his turn and the blow will land, striking.
 func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	var target := man.target
@@ -343,9 +343,6 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 		man.dodge_at = -1.0   # he was busy when it was due: the blow has come and gone
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()
-		return
-	if man.winded() and man.target_near() and man.can_hold_a_light():
-		man.defence.raise_his_guard()   # short of breath: he gives ground behind his guard, if it can hold
 		return
 	if Fighter.now() > circle_flip:
 		_pick_footwork()

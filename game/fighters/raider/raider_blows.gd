@@ -70,11 +70,11 @@ func _any(pool: Array) -> String:
 	return str(man.dice.pick(pool))
 
 
-## Whether he has the breath for the whole of a blow and still keeps back the breath to block a
-## heavy from his man (BreathRules.keeps_reserve).
+## Whether he has the breath for the whole of a blow and still keeps back the breath to block a light
+## blow from his man (BreathRules.keeps_reserve; the user, 2026-12-03: a light, not a heavy).
 func _can_pay(heavy_blow: bool) -> bool:
 	var foe := man.target
-	var block := man.guard_cost(foe, true) if foe and is_instance_valid(foe) else 0.0
+	var block := man.guard_cost(foe, false) if foe and is_instance_valid(foe) else 0.0
 	return BreathRules.keeps_reserve(man.stamina, man.max_stamina, _cost(heavy_blow), block)
 
 

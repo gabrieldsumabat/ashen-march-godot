@@ -485,23 +485,9 @@ func hurt() -> float:
 	return clampf(1.0 - health / maxf(max_health, 1.0), 0.0, 1.0)
 
 
-## Short of breath (RaiderRoles.WINDED_BELOW of his bar): he gives ground behind his guard.
+## Short of breath (RaiderRoles.WINDED_BELOW of his bar): he gives ground with his guard down.
 func winded() -> bool:
 	return stamina < max_stamina * RaiderRoles.WINDED_BELOW
-
-
-## Whether he has the breath to hold a light blow from his man on his guard (guard_cost).
-func can_hold_a_light() -> bool:
-	return target != null and is_instance_valid(target) and stamina >= guard_cost(target, false)
-
-
-## Whether his man is near enough to strike him soon: within his own reach and a little more.
-func target_near() -> bool:
-	if target == null or not is_instance_valid(target) or target.dead:
-		return false
-	var to := target.global_position - global_position
-	to.y = 0.0
-	return to.length() < blows.next_reach() + RaiderRoles.GIVES_GROUND_WITHIN
 
 
 # ------------------------------------------------------------------ his moves
