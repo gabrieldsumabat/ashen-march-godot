@@ -2,9 +2,10 @@ class_name PartyFight
 extends RefCounted
 ## One party's men in a fight, given their foes and their parts afresh twice a second, the same
 ## wherever they fight (Brawls and BridgeFights in a raid, the arena's watch):
-##   - each man's foe by his way (FoeChoice): the Order's men-at-arms guard their knight, its halberdier
-##     goes at the knight's foe, the halqa pair up on a foe or one drawn off from his own
-##   - a party with a knight (FactionDb "centre") keeps near him (Raider.anchor)
+##   - each man's foe by his way (FoeChoice): the Order's halberdier teams up on a foe a fellow is on,
+##     the halqa pair up on a foe or one drawn off from his own; the rest go by their party's way
+##   - a party with a knight (FactionDb "centre") keeps near him (Raider.anchor) and does not wander
+##     off, but each man fights his own foe (the user, 2026-12-02: they do not guard him by sharing his)
 ##   - a royal mamluk goes straight at the strongest of the foe and duels him, and the halqa leave that
 ##     one to him (the user, 2026-12-02: he fights from the start, he does not hang back)
 
@@ -61,8 +62,6 @@ static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Rai
 			isolated = false
 	return {"dist": to_r.length(), "at_me": o.target == r, "marks": marks, "current": r.target == o,
 		"back_to_me": to_r.length() > 0.01 and o.facing().dot(to_r.normalized()) < FoeChoice.BEHIND_COS,
-		"at_anchor": anchor != null and anchor != r and o.target == anchor,
-		"anchor_foe": anchor != null and anchor != r and anchor.target == o,
 		"isolated": isolated, "duel_target": o == duel_target and not r.dueling, "strength": strength(o),
 		"struck_me": r.last_attacker == o and Fighter.now() - r.last_attacked_at < STRUCK_LATELY,
 		"in_reach": to_r.length() <= float(r.T.get("reach", BlowReach.BODY)) + IN_REACH_SLACK,

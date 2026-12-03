@@ -15,8 +15,8 @@ extends RefCounted
 ##   side:  the one faction that fields him, if he is that side's own (the bandits', the Order's, the Sultan's men's)
 ##   carry: cells of loot he carries off (his pockets, and the sack or satchel his kind brings)
 ##   leads: he is a leader by what he is (a bandit lieutenant or boss, a knight, a royal mamluk): his own kit and rank
-##   fights:   whom he goes at in a fight between parties (FoeChoice intent): guard (whoever is at his
-##             knight, else the nearest), team (his knight's foe), pair (a foe one of his fellows is on,
+##   fights:   whom he goes at in a fight between parties (FoeChoice intent): team (a foe a fellow is
+##             on), pair (a foe one of his fellows is on,
 ##             or one drawn off from his own), duel (the strongest of them, from the start)
 ##   role:     his part whatever his party's tactic (CombatRole): second, press
 ##   centre:   he stands in the middle of his party's line, and his men keep near him (Raider.anchor)
@@ -42,7 +42,7 @@ const UNITS := {
 	# the Order of the White Hart's own men (2026-12-02): a knight in the middle, a man-at-arms either
 	# side of him on the guard, a halberdier striking over them
 	"order_man_at_arms": {"name": "Man-at-Arms", "side": "order", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true, "carry": 6,
-		"fights": "guard", "parry": 0.35, "guard": 0.15},
+		"parry": 0.35, "guard": 0.15},
 	"order_halberdier": {"name": "Halberdier", "side": "order", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets", "built": true, "carry": 6,
 		"fights": "team", "role": "second", "patience": 0.8},
 	"order_knight": {"name": "Knight", "side": "order", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6,

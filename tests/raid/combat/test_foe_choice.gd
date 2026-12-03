@@ -42,7 +42,7 @@ func when_a_party_fights_its_way_then_its_men_choose_by_it() -> void:
 func when_he_chases_one_foe_and_another_cuts_at_him_then_he_turns_on_the_one_cutting() -> void:
 	var chased := _foe(4.0, {"current": true, "at_me": true})
 	var cutting := _foe(1.5, {"struck_me": true, "in_reach": true})
-	for intent in [FoeChoice.SPREAD, FoeChoice.GUARD, FoeChoice.PAIR, FoeChoice.BACKS, FoeChoice.NEAREST]:
+	for intent in [FoeChoice.SPREAD, FoeChoice.TEAM, FoeChoice.PAIR, FoeChoice.BACKS, FoeChoice.NEAREST]:
 		expect_eq(FoeChoice.pick([chased, cutting], intent), 1, intent)
 
 
@@ -67,4 +67,4 @@ func when_nobody_is_in_his_reach_then_he_takes_a_foe_in_his_formations_range_bef
 func when_a_foe_is_in_reach_then_he_comes_before_any_in_formation_range() -> void:
 	var at_the_line := _foe(2.5, {"in_formation": true, "at_me": true})
 	var in_reach := _foe(2.0, {"in_reach": true})
-	expect_eq(FoeChoice.pick([at_the_line, in_reach], FoeChoice.GUARD), 1)
+	expect_eq(FoeChoice.pick([at_the_line, in_reach], FoeChoice.SPREAD), 1)

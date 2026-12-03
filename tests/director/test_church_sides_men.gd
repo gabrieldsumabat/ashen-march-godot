@@ -70,16 +70,14 @@ func when_the_sultans_men_fight_then_the_halqa_harry_and_the_royal_mamluk_presse
 	expect(roles.count(CombatRole.HARRY) >= 3, str(roles))
 
 
-func when_a_halberdier_chooses_his_foe_then_he_joins_his_knight() -> void:
+func when_a_halberdier_chooses_his_foe_then_he_teams_up_with_a_fellow() -> void:
 	var near := {"dist": 2.0}
-	var knights := {"dist": 4.0, "anchor_foe": true}
-	expect_eq(FoeChoice.pick([near, knights], FoeChoice.TEAM), 1)
+	var a_fellows := {"dist": 4.0, "marks": 1}
+	expect_eq(FoeChoice.pick([near, a_fellows], FoeChoice.TEAM), 1)
 
 
-func when_a_man_at_arms_sees_his_knight_set_on_then_he_turns_to_that_foe() -> void:
-	var near := {"dist": 2.0}
-	var at_knight := {"dist": 4.5, "at_anchor": true}
-	expect_eq(FoeChoice.pick([near, at_knight], FoeChoice.GUARD), 1)
+func when_a_man_at_arms_chooses_his_foe_then_he_does_not_follow_his_knights() -> void:
+	expect_eq(FoeChoice.intent_for("order_man_at_arms", StrategyBook.LINE), FoeChoice.SPREAD)
 
 
 func when_a_halqa_chooses_his_foe_then_he_pairs_up_on_one_a_fellow_is_on_alone() -> void:

@@ -7,7 +7,6 @@ extends RefCounted
 ## has unless another is clearly better.
 ## A candidate: {"dist": metres, "at_me": he is going at this man, "marks": how many of this man's
 ## party are on him, "back_to_me": he has his back to this man, "current": he is this man's foe now,
-## "at_anchor": he is going at this man's knight, "anchor_foe": he is the one the knight is on,
 ## "isolated": none of his own stand near him, "duel_target": this man's royal mamluk has chosen him,
 ## "strength": how much of a fighter he is (rank by the share of his health left), "struck_me": his blow
 ## came at this man a moment ago, "in_reach": he stands within this man's reach, "in_formation": he stands
@@ -17,8 +16,7 @@ extends RefCounted
 ##   nearest  whoever is nearest (the rabble)
 ##   backs    whoever has his back turned (the knifemen)
 ##   spread   share the foes out, and answer whoever is at you (most men)
-##   guard    whoever is at his knight, else as spread (the Order's men-at-arms)
-##   team     the knight's own foe, the two of them together (the Order's halberdier)
+##   team     a foe one of his fellows is on, the two of them together (the Order's halberdier)
 ##   pair     a foe one of his fellows is on alone, or one drawn off from his own; never the one his
 ##            royal mamluk duels (the halqa)
 ##   duel     the strongest of them (a royal mamluk who has gone in)
@@ -26,8 +24,7 @@ extends RefCounted
 const AT_ME := 3.0           # metres a foe at your throat counts nearer by
 const MARKED := 1.5          # and a foe your fellows are on already counts further by, for each
 const BACK_TURNED := 4.0     # a stalker counts a turned back this much nearer
-const AT_ANCHOR := 4.0       # a guard counts a foe at his knight this much nearer
-const TEAM_UP := 6.0         # a halberdier counts his knight's foe this much nearer
+const TEAM_UP := 6.0         # a halberdier counts a foe one of his fellows is on this much nearer
 const PAIR_UP := 2.5         # a halqa counts a foe one fellow is on alone this much nearer
 const DRAWN_OFF := 2.0       # and one drawn off from his own this much
 const LEAVE_THE_DUEL := 8.0  # and the foe his royal mamluk duels this much further
@@ -40,7 +37,6 @@ const ISOLATED := 4.0        # metres from the nearest of his own, a man is draw
 const NEAREST := "nearest"
 const BACKS := "backs"
 const SPREAD := "spread"
-const GUARD := "guard"
 const TEAM := "team"
 const PAIR := "pair"
 const DUEL := "duel"
@@ -57,7 +53,7 @@ static func score(c: Dictionary, intent: String) -> float:
 			s = -10.0 * float(c.get("strength", 0.0)) + 0.1 * float(c.dist)
 		TEAM:
 			s -= AT_ME if c.get("at_me", false) else 0.0
-			s -= TEAM_UP if c.get("anchor_foe", false) else 0.0
+			s -= TEAM_UP if marks >= 1 else 0.0
 		PAIR:
 			s -= AT_ME if c.get("at_me", false) else 0.0
 			s += -PAIR_UP if marks == 1 else MARKED * maxi(0, marks - 1)
@@ -66,8 +62,6 @@ static func score(c: Dictionary, intent: String) -> float:
 		_:
 			s -= AT_ME if c.get("at_me", false) else 0.0
 			s += MARKED * marks
-			if intent == GUARD and c.get("at_anchor", false):
-				s -= AT_ANCHOR
 			if intent == BACKS and c.get("back_to_me", false):
 				s -= BACK_TURNED
 	if intent != DUEL:
