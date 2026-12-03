@@ -1,5 +1,7 @@
 # Third-party assets
 
+The game's code is under the MIT licence (`LICENSE` at the top of the project). The files listed here keep their own licences.
+
 ## What the game ships with
 
 | File | Made from | Licence |
