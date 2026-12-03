@@ -10,12 +10,16 @@ extends RaidPart
 ##     gang that holds the hall keeps its boss there, so it stops at its lieutenants
 ##   - a gang with a grudge against you is savage and sends some of its parties looking for you
 ##   - parties of gangs with a grudge between them seek each other out
+##   - with the Duke's waves, the gangs come in only with them, two parties a wave, a leader sent for
+##     first (the user, 2026-12-03)
+##   - no party but the lord's own goes into his hall (may_go)
 
 const LEADER_COMES := Vector2(20.0, 60.0)   # seconds after a gang's loss before its next leader comes in
 const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
 const LORD_CLEAR := 45.0           # metres the Host keeps from the bandit lord in his hall: out of each other's sight
 const HALL_ZONE := "reeve_hall"
+const HALL_KEEP_OFF := 4.0         # metres past the lord's hall another gang's party keeps
 const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer than this to the Host or the lord
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 
@@ -35,7 +39,8 @@ func begin() -> void:
 
 
 func step() -> void:
-	_run_leaders()
+	if not d.host.musters():
+		_run_leaders()
 
 
 ## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
@@ -136,7 +141,8 @@ func clear_of_lord(at: Vector2) -> bool:
 
 ## A party of one of the gangs comes in by each way into the map, each come for what its gang wants
 ## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host. arriving:
-## the raid is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies.
+## the raid is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies, and a
+## leader his gang has sent for comes first, in place of its scouts.
 ## most: the most parties sent, by ways picked at random; -1 for one by every way.
 func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving := false, most := -1) -> void:
 	if not has_gangs():
@@ -160,6 +166,10 @@ func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving :
 			ways.append(e)
 	if most >= 0:
 		ways = d.dice.shuffled(ways).slice(0, most)
+	if arriving:
+		while not ways.is_empty() and not _leaders_due.is_empty():   # a leader sent for comes first
+			if _send_leader(_leaders_due.pop_front(), ways.front()):
+				ways.pop_front()
 	for e: Dictionary in ways:
 		var g: Gang = gangs.list[turn % gangs.list.size()]
 		turn += 1
@@ -218,29 +228,37 @@ func send_for_next(g: Gang, at: Vector2) -> void:
 	_leaders_due.append({"gang": g.id, "rank": LeaderRank.BOSS, "name": g.boss, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
 
 
+## Each leader whose time has come comes in by a quiet way (without the Duke's waves; with them he
+## comes with the next wave, send_in_by_the_ways).
 func _run_leaders() -> void:
 	for due: Dictionary in _leaders_due.duplicate():
 		if d.raid.elapsed < float(due.at):
 			continue
 		_leaders_due.erase(due)
-		var g := gangs.gang(int(due.gang)) if gangs else null
-		if g == null:
-			continue
-		var b := _leader_band(g, str(due.rank), str(due.name))
-		if b == null:
-			continue
-		b.hunt_point = due.where   # they come to see what became of their men
 		var way := d.quiet_way_in()
-		if way.is_empty():
-			continue
-		b.pos = way.pos
-		d.add(b)
-		d.new_bands.append(b)
-		var from := Wording.mid(str(way.name))
-		if due.rank == LeaderRank.BOSS:
-			d.say("%s has lost his lieutenants. He comes in himself from %s, with his best men." % [g.boss, from], "threat", FactionDb.BANDITS)
-		else:
-			d.say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), due.name, from], "threat", FactionDb.BANDITS)
+		if not way.is_empty():
+			_send_leader(due, way)
+
+
+## A gang's lieutenant or boss comes in with his party by a way, to see what became of its men. False
+## if his gang or his body is not to be had.
+func _send_leader(due: Dictionary, way: Dictionary) -> bool:
+	var g := gangs.gang(int(due.gang)) if gangs else null
+	if g == null:
+		return false
+	var b := _leader_band(g, str(due.rank), str(due.name))
+	if b == null:
+		return false
+	b.hunt_point = due.where   # they come to see what became of their men
+	b.pos = way.pos
+	d.add(b)
+	d.new_bands.append(b)
+	var from := Wording.mid(str(way.name))
+	if due.rank == LeaderRank.BOSS:
+		d.say("%s has lost his lieutenants. He comes in himself from %s, with his best men." % [g.boss, from], "threat", FactionDb.BANDITS)
+	else:
+		d.say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), due.name, from], "threat", FactionDb.BANDITS)
+	return true
 
 
 ## A gang's lieutenant or boss with his party, come to see to its losses: he leads as many men as it
@@ -313,6 +331,28 @@ func _join(b: Warband, g: Gang) -> void:
 func hall_ground() -> Dictionary:
 	var hall := MapDb.zone_in(d.raid.map, HALL_ZONE)
 	return {} if hall.is_empty() else {"pos": hall.pos, "radius": float(hall.radius)}
+
+
+## Whether a party may go to a place: a gang's party that is not the lord's own keeps out of his hall,
+## and HALL_KEEP_OFF past it (the user, 2026-12-03).
+func may_go(b: Warband, at: Vector2) -> bool:
+	if b.faction != FactionDb.BANDITS or b.in_hall:
+		return true
+	var hall := hall_ground()
+	return hall.is_empty() or at.distance_to(hall.pos) > float(hall.radius) + HALL_KEEP_OFF
+
+
+## A gang's party sent somewhere in the lord's hall (after you, after a rival, to a noise) stops at
+## its edge instead (may_go).
+func keep_out_of_the_hall(b: Warband) -> void:
+	if not b.has_dest or may_go(b, b.dest):
+		return
+	var hall := hall_ground()
+	var middle: Vector2 = hall.pos
+	var off := b.dest - middle
+	if off.length() < 0.1:
+		off = b.pos - middle
+	b.dest = d.clamp_to_map(middle + off.normalized() * (float(hall.radius) + HALL_KEEP_OFF + 1.0))
 
 
 ## Whether a place is inside the lord's hall: his men set on nobody outside it (the user, 2026-12-03).

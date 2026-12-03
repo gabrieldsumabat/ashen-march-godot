@@ -303,3 +303,30 @@ func when_an_avenging_party_comes_near_the_place_then_it_starts_its_search_there
 	b.hunt_point = b.pos + Vector2(AvengeObjective.SEARCH_FROM - 1.0, 0.0)
 	b.objective.step(b, d)
 	expect(b.search_left > 0.0, "near enough: it searches, not stands trying to reach the very spot")
+
+
+func when_a_gangs_party_is_sent_into_the_lords_hall_then_it_stops_outside_it() -> void:
+	var d := _director(5)
+	var hall := d.bandits.hall_ground()
+	var gang: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS and not b.in_hall)[0]
+	expect_false(d.bandits.may_go(gang, hall.pos), "another gang keeps out")
+	var lord: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
+	expect(d.bandits.may_go(lord, hall.pos), "the lord's own men are at home")
+	gang.send(hall.pos, Warband.WALK)
+	d.bandits.keep_out_of_the_hall(gang)
+	expect(d.bandits.may_go(gang, gang.dest), "sent to its edge instead")
+	for p in d.patrol_points_for(gang):
+		expect(d.bandits.may_go(gang, p), "no round of it in the hall")
+
+
+func when_a_gang_sends_for_its_leader_then_he_comes_with_the_next_wave_not_before() -> void:
+	var d := _director(7)
+	var g: Gang = d.bandits.gangs.list[0]
+	d.bandits.send_for_next(g, d.hub())
+	var named := func() -> int: return d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.LIEUTENANT).size()
+	_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
+	expect_eq(named.call(), 0, "he waits for a wave")
+	var before := d.bands.size()
+	d.bandits.send_in_by_the_ways("", [] as Array[Vector2], true, RaidHost.WAVE_GANGS)
+	expect_eq(named.call(), 1, "he comes with it")
+	expect(d.bands.size() - before <= RaidHost.WAVE_GANGS, "two of the gangs at most, him among them")

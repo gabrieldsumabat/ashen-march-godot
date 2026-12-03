@@ -97,7 +97,8 @@ The Ash cultists are still proposed.
 
 **How a raid opens:** the Duke's Host holds the village (see below); the bandit lord sits in the
 Reeve's Hall, and his men set on nobody but who comes into it (`Raider.home_ground`,
-`RaidGangs.hall_allows`); and
+`RaidGangs.hall_allows`), and no other gang's party goes into it (`RaidGangs.may_go`, the user,
+2026-12-03); and
 a party of one of the gangs comes in by each way into the map, never by yours nor within 60 m of
 it (`RaidGangs.send_in_by_the_ways`). The Order and the Sultan's men are left out for now
 (`FactionDb.church_war`). Nobody falls on anybody in the first 90 s.
@@ -178,7 +179,8 @@ the share of its men still up) falls below half of that, a fresh wave comes in 2
 never sooner than 120 s after the last, out of your sight: at most two parties toward filling it back
 up, each by a way in of its own, so they never swarm in from one side; no party in it costs more than
 a third of it; the dearer a party, the likelier. The same moment, the gangs send two parties in by
-other ways still, one a way (the user, 2026-12-03). So its first waves are levies and footmen, and
+other ways still, one a way (the user, 2026-12-03), and only then: a lieutenant or boss a gang has
+sent for waits for the next wave and comes as one of its two. So its first waves are levies and footmen, and
 the more it loses the stronger its parties.
 
 **Holding ground** (the user, 2026-12-03): the Host loots nothing. A party of it that wins a fight
@@ -279,7 +281,8 @@ takes where each man and each player stands; beside that a timeline of each part
 new errand, coming to blows (counted over after 10 s out of them), breaking, losing men and leaving,
 with the Duke's waves (and his budget) and horns (and who answered), and all the director told. Each
 party goes by a name no other has (`the Duke's patrol #4`). The page (`data/raid_log/viewer.html`)
-plays it at 2–60×, hides a side or a kind of event, and jumps to an event when it is clicked.
+plays it at ½–60× (2× at first), steps 5 s either way or to the next or last event (the arrow keys,
+, and .), hides a side or a kind of event, and jumps to an event when it is clicked.
 
 **Choosing a foe and guarding** (2026-12-02, the user): a man in a fight between parties goes first for a
 foe within his reach (the one who struck him last before the rest), then holds his place in his

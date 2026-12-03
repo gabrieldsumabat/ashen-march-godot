@@ -91,7 +91,7 @@ func _nearest(band: Warband, dir: RaidDirector, fits: Callable) -> RaidContainer
 	var best: RaidContainer = null
 	var best_d := INF
 	for c: RaidContainer in dir.raid.containers.values():
-		if not _worth_it(c, band) or not fits.call(c):
+		if not _worth_it(c, band) or not fits.call(c) or not dir.bandits.may_go(band, c.pos):
 			continue
 		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(0.6, 1.4)
 		if d < best_d:

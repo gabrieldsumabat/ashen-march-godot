@@ -47,8 +47,9 @@
   <div id="left">
     <div id="mapwrap"><canvas id="map"></canvas><div id="tip"></div></div>
     <div id="controls">
-      <button id="play">Play</button>
-      <select id="speed"><option value="2">2×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="30">30×</option><option value="60">60×</option></select>
+
+      <button id="prevev" title="Previous event">&#9198;</button><button id="back5" title="Back 5 seconds (←)">−5 s</button><button id="play">Play</button><button id="fwd5" title="On 5 seconds (→)">+5 s</button><button id="nextev" title="Next event">&#9197;</button>
+      <select id="speed" title="Playback speed"><option value="0.5">½×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select>
       <input type="range" id="time" min="0" max="1" step="0.1" value="0">
       <span id="clock">0:00</span>
       <label><input type="checkbox" id="trails" checked> trails</label>
@@ -259,10 +260,22 @@ function tick(now) {
   if (t >= end) { playing = false; document.getElementById("play").textContent = "Play"; return; }
   requestAnimationFrame(tick);
 }
+// stepping: 5 seconds either way, or to the next or last event shown in the list
+function stop() { playing = false; document.getElementById("play").textContent = "Play"; }
+function toEvent(dir) {
+  const times = rows.map(r => r[0]);
+  const next = dir > 0 ? times.find(et => et > t + 0.05) : times.filter(et => et < t - 0.05).pop();
+  if (next !== undefined) { stop(); setTime(next); }
+}
+document.getElementById("back5").onclick = () => { stop(); setTime(t - 5); };
+document.getElementById("fwd5").onclick = () => { stop(); setTime(t + 5); };
+document.getElementById("prevev").onclick = () => toEvent(-1);
+document.getElementById("nextev").onclick = () => toEvent(1);
 document.getElementById("trails").onchange = draw;
 document.getElementById("names").onchange = draw;
 addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); document.getElementById("play").click(); }
-  if (e.code === "ArrowRight") setTime(t + 5); if (e.code === "ArrowLeft") setTime(t - 5); });
+  if (e.code === "ArrowRight") setTime(t + 5); if (e.code === "ArrowLeft") setTime(t - 5);
+  if (e.code === "Period") toEvent(1); if (e.code === "Comma") toEvent(-1); });
 addEventListener("resize", fit);
 renderEvents(); fit(); setTime(0);
 </script>

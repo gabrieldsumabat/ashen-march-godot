@@ -131,6 +131,7 @@ func step() -> void:
 				b.has_dest = false
 		elif not b.engaged:
 			b.objective.step(b, self)
+			bandits.keep_out_of_the_hall(b)
 		if not b.bodily and b.has_dest and not b.engaged:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
 	for p in parts:
@@ -308,12 +309,15 @@ func patrol_points() -> Array:
 
 
 ## Where this party may walk its rounds: the Host keeps clear of the bandit lord in his hall
-## (RaidGangs.LORD_CLEAR), so the raid opens with them apart.
+## (RaidGangs.LORD_CLEAR), so the raid opens with them apart; another gang's party keeps out of his
+## hall (RaidGangs.may_go).
 func patrol_points_for(b: Warband) -> Array:
 	var all := patrol_points()
-	if b.faction != FactionDb.HOST:
-		return all
-	var clear := all.filter(func(p: Vector2) -> bool: return bandits.clear_of_lord(p))
+	var clear := all
+	if b.faction == FactionDb.HOST:
+		clear = all.filter(func(p: Vector2) -> bool: return bandits.clear_of_lord(p))
+	else:
+		clear = all.filter(func(p: Vector2) -> bool: return bandits.may_go(b, p))
 	return clear if not clear.is_empty() else all
 
 
