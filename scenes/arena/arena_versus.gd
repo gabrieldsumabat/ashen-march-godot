@@ -1,7 +1,8 @@
 class_name ArenaVersus
 extends RefCounted
 ## --versus=<faction> with --faction=<faction>: a party of each fights the other while you stand
-## off; each round prints who won (VERSUS lines), then the next, --rounds=N of them, then a summary.
+## off; each round prints who won (VERSUS lines), then the next, --rounds=N of them, then a summary
+## and how busy each kind of man was (ArenaActivity).
 
 const SIDE_X := 7.0            # metres each side stands from the fire
 const FILE_SPACING := 1.6
@@ -16,6 +17,7 @@ var _round_t := 0.0
 var _check_t := 0.0
 var _wins := {}
 var _sides := {}   # faction -> {"men", "units", "template"}
+var activity := ArenaActivity.new()
 
 
 func _init(owner_arena: Arena) -> void:
@@ -51,6 +53,7 @@ func _muster(faction: String, template: Dictionary, x: float) -> Array:
 		arena.add_child(r)
 		Muster.dress(r, b, i, null)
 		r.display_name = "%s %s" % [faction, r.kind]
+		activity.watch(r)
 		var at := arena.fight_at + Vector3(x, 0, (i - count * 0.5) * FILE_SPACING)
 		r.global_position = arena.ground(at.x, at.z) + Vector3(0, 0.1, 0)
 		men.append(r)
@@ -59,6 +62,8 @@ func _muster(faction: String, template: Dictionary, x: float) -> Array:
 
 func tick(dt: float) -> void:
 	_round_t += dt
+	for f: String in _sides:
+		activity.tick(_sides[f].men, dt)
 	_check_t += dt
 	if _check_t < CHECK_EVERY or _sides.is_empty():
 		return
@@ -117,6 +122,7 @@ func _decided(f: String, standing: Dictionary) -> bool:
 				(r as Node).queue_free()
 	_sides = {}
 	if round_no >= arena.opts.rounds:
+		activity.report()
 		print("VERSUS SUMMARY %s" % str(_wins))
 		arena.get_tree().quit()
 	else:
