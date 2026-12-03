@@ -6,7 +6,7 @@ extends RefCounted
 
 const CHOICES := [
 	{"id": "order", "label": "Order of the White Hart", "faction": "order", "template": "lance"},
-	{"id": "mamluks", "label": "Sultan's men", "faction": "mamluks", "template": "three_halqa"},
+	{"id": "mamluks", "label": "Sultan's men", "faction": "mamluks", "template": "four_halqa"},
 	{"id": "host_levies", "label": "Duke's Host: levies", "faction": "host", "template": "levy_pair"},
 	{"id": "host_squad", "label": "Duke's Host: squad", "faction": "host", "template": "squad"},
 	{"id": "host_patrol", "label": "Duke's Host: patrol", "faction": "host", "template": "patrol"},
