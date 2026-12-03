@@ -17,3 +17,11 @@ func when_a_man_is_badly_hurt_then_he_fights_harder_to_save_his_life() -> void:
 
 func when_any_man_blocks_then_he_never_blocks_every_blow() -> void:
 	expect(DefenceOdds.block_chance(1.0, 1.0) <= DefenceOdds.MOST_BLOCK)
+
+
+func when_a_rank_3_man_sees_a_blow_coming_then_he_blocks_about_two_in_three() -> void:
+	expect_near(DefenceOdds.block_chance(float(CombatRank.numbers(3).skill), 0.0), 0.65, 0.01)
+
+
+func when_a_rank_5_man_sees_a_blow_coming_then_he_blocks_about_six_in_seven() -> void:
+	expect_near(DefenceOdds.block_chance(float(CombatRank.numbers(5).skill), 0.0), 0.85, 0.01)

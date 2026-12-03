@@ -325,8 +325,8 @@ func stand_off(dist: float, fwd: Vector3, right: Vector3, dt: float) -> void:
 	man.walk((right * man.circle_dir * 0.2 + fwd * s) * Raider.SPEED * man.pace, dt)
 
 
-## Face to face with his man: warning him off, answering his swing, raising a guard he meant to,
-## or moving by his part in the fight and, when it is his turn and the blow will land, striking.
+## Face to face with his man: warning him off, answering his swing, raising a guard he meant to (or,
+## winded, one to give ground behind), or moving by his part in the fight and, when it is his turn and the blow will land, striking.
 func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	var target := man.target
 	var right := Vector3.UP.cross(fwd)
@@ -338,10 +338,13 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()
 		return
+	if man.winded() and man.target_near():
+		man.defence.raise_his_guard()   # short of breath: he gives ground behind his guard, not open
+		return
 	if Fighter.now() > circle_flip:
 		_pick_footwork()
 	var flanked := on_flank()
-	var winded := man.stamina < man.max_stamina * WINDED_BELOW
+	var winded := man.winded()
 	var away := man.away_speed(fwd)
 	man.senses.look_at_his_man()
 	var opening := target.stagger_t > 0.0 or (bool(man.rank_n.punish) and target.in_a_swing() and target.swing_seen().is_empty())

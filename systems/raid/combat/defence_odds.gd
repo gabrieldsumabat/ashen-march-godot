@@ -4,7 +4,8 @@ extends RefCounted
 ## by his skill, and the more he is hurt the harder he tries, a man fighting for his life; if not,
 ## he may step back out of reach. Badly hurt, he fights warily: gives ground more, swings less.
 
-const BLOCK_SKILL := 0.85      # his skill, as a chance to get his guard up
+const BLOCK_FLOOR := 0.28      # the least of chances to get his guard up
+const BLOCK_SKILL := 0.67      # and what his skill adds: 65% at rank 3, 85% at rank 5 (the user, 2026-12-03)
 const DESPERATE := 0.45        # added when he is all but dead
 const MOST_BLOCK := 0.9
 const STEP_BACK_SKILL := 0.35
@@ -14,7 +15,7 @@ const WARY_HURT := 0.55        # this much of his life gone, and he fights waril
 
 ## hurt: how much of his life is gone, 0..1. shielded: a shield on his arm (ShieldRules.SHIELD_BLOCKS).
 static func block_chance(skill: float, hurt: float, shielded := false) -> float:
-	var c := skill * BLOCK_SKILL + DESPERATE * clampf(hurt, 0.0, 1.0) + (ShieldRules.SHIELD_BLOCKS if shielded else 0.0)
+	var c := BLOCK_FLOOR + skill * BLOCK_SKILL + DESPERATE * clampf(hurt, 0.0, 1.0) + (ShieldRules.SHIELD_BLOCKS if shielded else 0.0)
 	return clampf(c, 0.0, MOST_BLOCK)
 
 

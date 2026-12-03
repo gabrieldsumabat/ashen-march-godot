@@ -82,3 +82,9 @@ func when_a_man_is_of_low_rank_then_his_blows_come_no_slower_than_a_plain_mans()
 func when_the_rank_rises_then_he_swings_more_often() -> void:
 	for n in range(1, CombatRank.MOST):
 		expect(float(CombatRank.numbers(n + 1).tempo) < float(CombatRank.numbers(n).tempo), "tempo at %d" % n)
+
+
+func when_a_man_is_rank_5_then_his_breath_is_yours_and_each_rank_down_has_15_percent_less() -> void:
+	expect_near(CombatRank.breath(5), BreathRules.BREATH, 0.001)
+	for n in range(1, CombatRank.MOST):
+		expect_near(CombatRank.breath(n), BreathRules.BREATH * (1.0 - 0.15 * (CombatRank.MOST - n)), 0.001, "rank %d" % n)

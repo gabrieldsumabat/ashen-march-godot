@@ -70,9 +70,12 @@ func _any(pool: Array) -> String:
 	return str(man.dice.pick(pool))
 
 
-## Whether he has the breath for the whole of a blow (BreathRules.can_swing).
+## Whether he has the breath for the whole of a blow and still keeps back the breath to block a
+## heavy from his man (BreathRules.keeps_reserve).
 func _can_pay(heavy_blow: bool) -> bool:
-	return BreathRules.can_swing(man.stamina, _cost(heavy_blow))
+	var foe := man.target
+	var block := man.guard_cost(foe, true) if foe and is_instance_valid(foe) else 0.0
+	return BreathRules.keeps_reserve(man.stamina, man.max_stamina, _cost(heavy_blow), block)
 
 
 func _cost(heavy_blow: bool) -> float:
@@ -191,7 +194,7 @@ func seen() -> Dictionary:
 		return {}
 	var lands_at := (float(mv.strike[0]) + float(mv.strike[1])) * 0.5 / float(mv.length)
 	var left := Spacing.time_left(float(_tells.get(_key(), Spacing.TELL_GUESS)), done(), lands_at)
-	return {"id": man.get_instance_id() * 1000 + _swing_no, "left": left, "reach": _reach_of(String(man.ap.current_animation))}
+	return {"id": man.get_instance_id() * 1000 + _swing_no, "left": left, "reach": _reach_of(String(man.ap.current_animation)), "heavy": heavy}
 
 
 ## The heavy's wind-up breaks off to bait your guard, and a quick light comes at once.

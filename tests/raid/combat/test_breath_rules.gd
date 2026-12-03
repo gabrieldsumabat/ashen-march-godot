@@ -89,3 +89,18 @@ func when_a_man_has_less_breath_than_a_blow_costs_then_he_cannot_begin_it() -> v
 	expect(BreathRules.can_swing(cost, cost))
 	expect_false(BreathRules.can_swing(cost - 0.1, cost))
 	expect(BreathRules.swing_cost(11.0, true) > cost, "a heavy wants more")
+
+
+func when_an_enemy_would_swing_into_the_breath_he_needs_to_block_a_heavy_then_he_holds_the_blow() -> void:
+	expect(BreathRules.keeps_reserve(50.0, 50.0, 8.0, 20.0), "a full bar swings and keeps 20 back")
+	expect_false(BreathRules.keeps_reserve(25.0, 50.0, 8.0, 20.0), "17 left is short of the 20 he keeps")
+
+
+func when_a_heavy_would_take_more_than_half_his_bar_to_block_then_he_keeps_back_only_half() -> void:
+	expect(BreathRules.keeps_reserve(35.0, 50.0, 10.0, 60.0), "25 kept, half of 50")
+	expect_false(BreathRules.keeps_reserve(34.0, 50.0, 10.0, 60.0))
+
+
+func when_his_bar_is_small_then_a_full_one_still_pays_for_a_blow() -> void:
+	expect(BreathRules.keeps_reserve(20.0, 20.0, 14.0, 60.0), "a man of 20 breath with a heavy weapon still swings")
+	expect_false(BreathRules.keeps_reserve(13.0, 20.0, 14.0, 0.0), "never a blow he cannot pay for")

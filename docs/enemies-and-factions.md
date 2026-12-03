@@ -157,6 +157,14 @@ and guards, parries or springs back from it.
 **Balance (2026-12-02, `arena.tscn -- --faction=order --versus=mamluks --rounds=15`, four runs):** the
 Order won 31, the Sultan's men 29 against a royal mamluk and three halqa, after the changes of that day (knights rank 5, the halqa with blades, every man fighting, the ranks' tempo, the Order's men each fighting his own foe near the knight).
 
+**Breath and guard (2026-12-03):** an enemy's breath is his rank's: a rank 5 man has yours (50), each
+rank down 15% less (42.5, 35, 27.5, 20). He keeps back the breath to block one heavy from his man
+(at most half his bar) and will not swing into it; winded, he gives ground behind his guard; a blow
+he has not the breath to hold he steps back from rather than be beaten down. He gets his guard up
+to a blow he sees coming 45% of the time at rank 1, 65% at rank 3, 85% at rank 5. Re-run: the Order
+won 33, the Sultan's men 20, 7 rounds out of time (240 s); fights now last about 150 s, up from
+about 100.
+
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
 call up a party, or two to fight each other, ahead of you; clear the field; and switches for whether a

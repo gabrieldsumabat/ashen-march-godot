@@ -184,7 +184,7 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 	var from := blow.from
 	var side := BlockRules.side_of(facing(), to_attacker, shield)
 	var from_side := BlockRules.side_cost(side, is_player_side())
-	var base_cost := BreathRules.guard_damage(from.weapon_kg(), blow.heavy, guard_factor(), from_side, body.arms_bad() if body else 0)
+	var base_cost := guard_cost(from, blow.heavy, from_side)
 	var window := ShieldRules.parry_window(shield) + parry_bonus()
 	var cost := GuardRules.block_cost(base_cost, blow.crushing)
 	match GuardRules.verdict(facing().dot(to_attacker), now() - guard_since, window, blow.crushing, blow.crush, shield, stamina, cost):
@@ -489,6 +489,12 @@ func guard_factor() -> float:
 	return 1.0
 
 
+## Breath his guard pays to hold a blow from that man (BreathRules.guard_damage): from_side as
+## BlockRules.side_cost makes it.
+func guard_cost(from: Fighter, heavy: bool, from_side := 1.0) -> float:
+	return BreathRules.guard_damage(from.weapon_kg(), heavy, guard_factor(), from_side, body.arms_bad() if body else 0)
+
+
 ## Whether a parry costs him no breath: a sword's (ItemDb "parry_free").
 func parries_free() -> bool:
 	return false
@@ -530,8 +536,9 @@ func is_crouched() -> bool:
 
 
 ## A swing of his that another man can see coming, while it winds up: {"id": which swing, "left":
-## seconds until it falls, "reach": how far it reaches as he holds it}; a heavy he is holding back
-## has "held" (seconds held) in place of "left"; {} when there is none.
+## seconds until it falls, "reach": how far it reaches as he holds it, "heavy": whether it is one
+## (left out: a light)}; a heavy he is holding back has "held" (seconds held) in place of "left";
+## {} when there is none.
 func swing_seen() -> Dictionary:
 	return {}
 

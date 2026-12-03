@@ -20,14 +20,16 @@ extends RefCounted
 ##   punish       whether your recovery from a blow is an opening to him
 ##   tempo        times the pause before his next blow: the better he is, the more he swings and
 ##                the sooner (the user, 2026-12-02: higher ranks more aggressive)
+##   breath       his share of a full bar of breath (BreathRules.BREATH, yours): all of it at rank 5,
+##                15% less each rank down (the user, 2026-12-03)
 
 const MOST := 5
 const TABLE := {
-	1: {"skill": 0.25, "react": 0.35, "charge_read": 3.0, "heavy": 0.0, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.0, "punish": false, "tempo": 1.2},
-	2: {"skill": 0.4, "react": 0.26, "charge_read": 2.5, "heavy": 0.25, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.0, "punish": false, "tempo": 1.1},
-	3: {"skill": 0.55, "react": 0.18, "charge_read": 2.0, "heavy": 0.3, "red": 0.25, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.1, "punish": false, "tempo": 1.0},
-	4: {"skill": 0.7, "react": 0.1, "charge_read": 1.5, "heavy": 0.35, "red": 0.3, "parry": 0.3, "feint": 0.25, "shoves": true, "tell": 1.08, "tell_light": 1.0, "chain": 0.2, "punish": false, "tempo": 0.8},
-	5: {"skill": 0.85, "react": 0.04, "charge_read": 1.0, "heavy": 0.4, "red": 0.35, "parry": 0.5, "feint": 0.3, "shoves": true, "tell": 1.2, "tell_light": 1.0, "chain": 0.4, "punish": true, "tempo": 0.65},
+	1: {"skill": 0.25, "react": 0.35, "charge_read": 3.0, "heavy": 0.0, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.0, "punish": false, "tempo": 1.2, "breath": 0.4},
+	2: {"skill": 0.4, "react": 0.26, "charge_read": 2.5, "heavy": 0.25, "red": 0.0, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.0, "punish": false, "tempo": 1.1, "breath": 0.55},
+	3: {"skill": 0.55, "react": 0.18, "charge_read": 2.0, "heavy": 0.3, "red": 0.25, "parry": 0.0, "feint": 0.0, "shoves": false, "tell": 1.0, "tell_light": 1.0, "chain": 0.1, "punish": false, "tempo": 1.0, "breath": 0.7},
+	4: {"skill": 0.7, "react": 0.1, "charge_read": 1.5, "heavy": 0.35, "red": 0.3, "parry": 0.3, "feint": 0.25, "shoves": true, "tell": 1.08, "tell_light": 1.0, "chain": 0.2, "punish": false, "tempo": 0.8, "breath": 0.85},
+	5: {"skill": 0.85, "react": 0.04, "charge_read": 1.0, "heavy": 0.4, "red": 0.35, "parry": 0.5, "feint": 0.3, "shoves": true, "tell": 1.2, "tell_light": 1.0, "chain": 0.4, "punish": true, "tempo": 0.65, "breath": 1.0},
 }
 ## A plain man's rank by his kind; one not named here is a 3. Knights are always rank 5 (the user,
 ## 2026-12-02), the Duke's here and the Order's in FIXED.
@@ -65,6 +67,11 @@ static func roll(kind: String, leader_rank: String, dice: Dice) -> int:
 ## A rank's numbers (TABLE).
 static func numbers(rank: int) -> Dictionary:
 	return TABLE[clampi(rank, 1, MOST)]
+
+
+## His breath, a full bar of it, by his rank.
+static func breath(rank: int) -> float:
+	return BreathRules.BREATH * float(numbers(rank).breath)
 
 
 ## Whether he raises his guard against a heavy you have held this long.

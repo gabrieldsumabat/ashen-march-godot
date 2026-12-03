@@ -6,66 +6,49 @@ extends RefCounted
 ## The roster. Roles follow Vermintide's: fodder that swarms and dies to anything, tougher
 ## fodder, an armoured elite, a heavily armoured elite. Names and looks are Ashen March's own.
 ##   pace: how fast he moves; arc: cos of the half-angle the blow covers (sweeps go wide);
-##   pool: whose turn to swing; breath: his guard's (it breaks when it runs out). How well he
-##   fights (his heavies, parries, feints, how soon he reads you) is his CombatRank's.
+##   pool: whose turn to swing. How well he fights (his heavies, parries, feints, how soon he reads
+##   you, his breath) is his CombatRank's.
 ##   His blows (how hard, how far, how quick) are the weapon he carries (WeaponStats), as yours are.
 const TYPES := {
 	"levy": {"name": "Levy", "weight": 0.9, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder",
-		"breath": 12.5},
+		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder"},
 	"marauder": {"name": "Marauder", "weight": 1.0, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.5, "pace": 1.08, "arc": 0.45, "pool": "fodder",
-		"breath": 25.0},
+		"poise": 0.5, "pace": 1.08, "arc": 0.45, "pool": "fodder"},
 	"halberdier": {"name": "Halberdier", "weight": 1.4, "weapon": "halberd", "armor": "armored", "helmed": true,
-		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite",
-		"breath": 37.5},
+		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite"},
 	"knight": {"name": "Knight", "weight": 1.7, "weapon": "greatsword", "armor": "super", "helmed": true,
-		"poise": 1.6, "pace": 0.82, "arc": 0.3, "pool": "elite",
-		"breath": 60.0, "scale": 1.12},
+		"poise": 1.6, "pace": 0.82, "arc": 0.3, "pool": "elite", "scale": 1.12},
 	# the original duellists, kept for --duel
 	"raider": {"name": "Raider", "weight": 1.0, "weapon": "sword", "armor": "none", "helmed": false,
-		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite",
-		"breath": 37.5},
+		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite"},
 	"thrall": {"name": "Thrall", "weight": 1.1, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.3, "pace": 1.12, "arc": 0.45, "pool": "fodder",
-		"breath": 20.0},
+		"poise": 0.3, "pace": 1.12, "arc": 0.45, "pool": "fodder"},
 	# the bandits' own men: a thrall goes light for speed, a lieutenant fights with a polearm from
 	# behind his men, a boss in mail with a kite shield
 	"bandit_levy": {"name": "Levy", "weight": 0.9, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder",
-		"breath": 12.5},
+		"poise": 0.0, "pace": 1.15, "arc": 0.5, "pool": "fodder"},
 	"bandit_thrall": {"name": "Thrall", "weight": 1.0, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.2, "pace": 1.2, "arc": 0.45, "pool": "fodder",
-		"breath": 18.0},
+		"poise": 0.2, "pace": 1.2, "arc": 0.45, "pool": "fodder"},
 	"bandit_marauder": {"name": "Marauder", "weight": 1.05, "weapon": "axe", "armor": "none", "helmed": false,
-		"poise": 0.4, "pace": 1.08, "arc": 0.45, "pool": "fodder",
-		"breath": 22.0},
+		"poise": 0.4, "pace": 1.08, "arc": 0.45, "pool": "fodder"},
 	"bandit_raider": {"name": "Raider", "weight": 1.1, "weapon": "sword", "armor": "none", "helmed": false,
-		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite",
-		"breath": 32.0},
+		"poise": 0.8, "pace": 1.0, "arc": 0.45, "pool": "elite"},
 	"bandit_lieutenant": {"name": "Lieutenant", "weight": 1.3, "weapon": "halberd", "armor": "armored", "helmed": true,
-		"poise": 1.0, "pace": 0.97, "arc": 0.3, "pool": "elite",
-		"breath": 40.0},
+		"poise": 1.0, "pace": 0.97, "arc": 0.3, "pool": "elite"},
 	"bandit_boss": {"name": "Boss", "weight": 1.4, "weapon": "sword", "armor": "armored", "helmed": true,
-		"poise": 1.4, "pace": 0.95, "arc": 0.45, "pool": "elite",
-		"breath": 50.0, "scale": 1.08},
+		"poise": 1.4, "pace": 0.95, "arc": 0.45, "pool": "elite", "scale": 1.08},
 	# the Order's: a knight with a greatsword, or a war hammer and a shield (his weapon says which
 	# moves); the Sultan's: light halqa, and a royal mamluk in lamellar
 	"order_man_at_arms": {"name": "Man-at-Arms", "weight": 1.3, "weapon": "sword", "armor": "armored", "helmed": true,
-		"poise": 0.9, "pace": 0.98, "arc": 0.45, "pool": "elite",
-		"breath": 40.0},
+		"poise": 0.9, "pace": 0.98, "arc": 0.45, "pool": "elite"},
 	"order_halberdier": {"name": "Halberdier", "weight": 1.35, "weapon": "halberd", "armor": "armored", "helmed": true,
-		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite",
-		"breath": 40.0},
+		"poise": 1.0, "pace": 0.95, "arc": 0.3, "pool": "elite"},
 	"order_knight": {"name": "Knight", "weight": 1.7, "weapon": "sword", "armor": "super", "helmed": true,
-		"poise": 1.6, "pace": 0.85, "arc": 0.4, "pool": "elite",
-		"breath": 60.0, "scale": 1.1},
+		"poise": 1.6, "pace": 0.85, "arc": 0.4, "pool": "elite", "scale": 1.1},
 	"halqa": {"name": "Halqa", "weight": 1.0, "weapon": "sword", "armor": "none", "helmed": true,
-		"poise": 0.5, "pace": 1.12, "arc": 0.45, "pool": "fodder",
-		"breath": 34.0},
+		"poise": 0.5, "pace": 1.12, "arc": 0.45, "pool": "fodder"},
 	"royal_mamluk": {"name": "Royal Mamluk", "weight": 1.3, "weapon": "mace", "armor": "armored", "helmed": true,
-		"poise": 1.3, "pace": 1.0, "arc": 0.45, "pool": "elite",
-		"breath": 50.0, "scale": 1.05},
+		"poise": 1.3, "pace": 1.0, "arc": 0.45, "pool": "elite", "scale": 1.05},
 }
 const TWO_HANDED := ["halberd", "greatsword"]   # his kind's weapon takes both hands: no shield
 ## The moves made from scratch (MoveBook), a set for each way of holding a weapon: the stance, the

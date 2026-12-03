@@ -32,7 +32,6 @@ const NEXT_AFTER_HURT := Vector2(0.6, 1.2)
 const FLEES_FOR := 6.0         # seconds a broken man runs before he is gone
 const ENGAGES_IN := Vector2(0.3, 0.8)   # seconds before his first blow once set on
 const BOSS_POISE := {"boss": 1.5, "captain": 1.5, "lieutenant": 1.0}
-const BOSS_BREATH := {"boss": 2.0, "captain": 2.0, "lieutenant": 1.4}
 
 # the fight
 const LINE_SPACING := 1.5      # metres between men in a line (Formation)
@@ -331,7 +330,7 @@ func grow_body(rank := "man", scale := 1.0) -> void:
 
 
 ## How well he fights, 1 to 5 (CombatRank): his guard, his heavies (yellow from 2, red from 3),
-## his parries, shoves and feints (from 4).
+## his parries, shoves and feints (from 4), and his breath.
 func set_rank(n: int) -> void:
 	combat_rank = clampi(n, 1, CombatRank.MOST)
 	rank_n = CombatRank.numbers(combat_rank)
@@ -340,6 +339,8 @@ func set_rank(n: int) -> void:
 	unblockable_chance = float(rank_n.red)
 	parry_skill = float(rank_n.parry)
 	T["feint"] = float(rank_n.feint)
+	max_stamina = CombatRank.breath(combat_rank)
+	stamina = max_stamina
 
 
 ## Whether he parries, shoves and feints (rank 4 and up).
@@ -365,7 +366,6 @@ func _on_wounded(part: String, what: String) -> void:
 func _read_kind() -> void:
 	T = (RaiderRoster.TYPES.get(kind, RaiderRoster.TYPES.raider) as Dictionary).duplicate()
 	display_name = T.name
-	max_stamina = T.breath
 	armor = T.armor
 	helmed = T.helmed
 	poise = T.poise
@@ -416,13 +416,11 @@ func _take_forged_moves() -> void:
 	T["heavy"] = moves.heavy
 
 
-## A gang's boss or a lieutenant (WarbandBridge): harder to stop and to wear down. A boss shrugs
-## off light blows and has twice the breath; his blows are his weapon's, as anyone's. How well
-## either fights is his rank's (set_rank).
+## A gang's boss or a lieutenant (WarbandBridge): harder to stop. A boss shrugs off light blows;
+## his blows are his weapon's and his breath his rank's, as anyone's (set_rank).
 func harden(rank: String) -> void:
 	if BOSS_POISE.has(rank):
 		poise = maxf(poise, float(BOSS_POISE[rank]))
-		max_stamina *= float(BOSS_BREATH[rank])
 	stamina = max_stamina
 
 
@@ -480,6 +478,20 @@ func spares(other: Fighter) -> bool:
 ## How much of his life is gone, 0..1.
 func hurt() -> float:
 	return clampf(1.0 - health / maxf(max_health, 1.0), 0.0, 1.0)
+
+
+## Short of breath (RaiderRoles.WINDED_BELOW of his bar): he gives ground behind his guard.
+func winded() -> bool:
+	return stamina < max_stamina * RaiderRoles.WINDED_BELOW
+
+
+## Whether his man is near enough to strike him soon: within his own reach and a little more.
+func target_near() -> bool:
+	if target == null or not is_instance_valid(target) or target.dead:
+		return false
+	var to := target.global_position - global_position
+	to.y = 0.0
+	return to.length() < blows.next_reach() + RaiderRoles.GIVES_GROUND_WITHIN
 
 
 # ------------------------------------------------------------------ his moves

@@ -20,6 +20,7 @@ const THREAT_WITHIN := 4.5     # metres within which another man winding up at h
 const AIMED_COS := 0.7         # a man facing him this squarely means the blow for him
 const FORGET_AFTER := 3.0      # seconds he remembers which swings he has answered
 const STEP_BACK_GIVES := 0.5   # seconds he gives ground after
+const WINDED_HOLD := 0.3      # seconds his guard is kept up at a time while he is winded and his man near
 
 var man: Raider
 var no_block_until := 0.0     # after being baited by a feint
@@ -32,7 +33,8 @@ func _init(raider: Raider) -> void:
 
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps
-## it up if he can; otherwise it comes down when its time is out.
+## it up if he has the breath to hold it (else he steps back from it), and so does being winded with
+## his man near; otherwise it comes down when its time is out.
 func hold_guard(fwd: Vector3, dt: float) -> void:
 	var target := man.target
 	if target.is_player_side() and target.feint_at > man.guard_since:
@@ -48,8 +50,15 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 			man.block_until = maxf(man.block_until, Fighter.now() + HELD_KEEPS)
 			continue
 		if not coming.is_empty() and _first_sight(coming):
+			if not _affords(o, coming):
+				man.raise_guard(false)
+				man.set_state(RaiderState.IDLE)
+				_spring_away(fwd, STEP_BACK)
+				return
 			if man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 				man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
+	if man.winded() and man.target_near():
+		man.block_until = maxf(man.block_until, Fighter.now() + WINDED_HOLD)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
 		man.set_state(RaiderState.IDLE)
@@ -108,23 +117,33 @@ func _read_swing_of(p: Fighter, dist: float, fwd: Vector3) -> void:
 	if coming.has("held"):
 		# a heavy you hold back: he raises his guard once it has been held long enough for his rank
 		if CombatRank.reads_charge(man.combat_rank, float(coming.held)) and dist < float(coming.reach) + READS_WITHIN and Fighter.now() >= no_block_until and man.block_at < 0.0:
-			man.block_at = Fighter.now() + react
+			if _affords(p, coming):
+				man.block_at = Fighter.now() + react
+			elif man.backoff_t <= 0.0:
+				_spring_away(fwd, STEP_BACK)
 		coming = {}
 	if not coming.is_empty() and float(coming.left) > react and dist < float(coming.reach) + READS_WITHIN and _first_sight(coming):
-		_answer(float(coming.left), react, fwd)
+		_answer(float(coming.left), react, fwd, _affords(p, coming))
 
 
 ## His guard up in time, timed for a parry if he is cunning (or his kind parries: FactionDb "parry"),
-## or a step back out of reach. A man who springs back rather than block (a halqa) parries or springs.
-func _answer(lead: float, react: float, fwd: Vector3) -> void:
+## or a step back out of reach. A man who springs back rather than block (a halqa) parries or springs;
+## so does any man without the breath to hold the blow (affords: _affords), rather than be beaten down.
+func _answer(lead: float, react: float, fwd: Vector3, affords: bool) -> void:
 	if Fighter.now() >= no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 		var parries := (man.is_cunning() or man.parry_odds_bonus > 0.0) and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
-		if man.dodges and not parries:
+		if (man.dodges or not affords) and not parries:
 			_spring_away(fwd, DODGE_BACK)
 			return
 		man.block_at = Fighter.now() + (maxf(react, lead - man.dice.range_f(PARRY_EARLY.x, PARRY_EARLY.y)) if parries else react)
 	elif man.dice.chance(DefenceOdds.step_back_chance(man.skill, man.hurt())):
 		_spring_away(fwd, STEP_BACK)
+
+
+## Whether he has the breath to hold that blow on his guard (Fighter.guard_cost): a heavy held back
+## is a heavy.
+func _affords(from: Fighter, coming: Dictionary) -> bool:
+	return man.stamina >= man.guard_cost(from, coming.has("held") or bool(coming.get("heavy", false)))
 
 
 func _spring_away(fwd: Vector3, speed: float) -> void:

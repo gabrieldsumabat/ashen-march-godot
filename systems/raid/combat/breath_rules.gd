@@ -26,6 +26,7 @@ const GUARDING_BACK := 0.4     # with the guard up
 const SPENT_WAIT := 0.7        # seconds before it comes back after a swing or a push
 const BATTERED_WAIT := 1.5     # after a blow or a shove taken on the guard
 const BROKEN_WAIT := 2.5       # after the guard is broken
+const RESERVE_MOST := 0.5     # the most of his bar an enemy keeps back for his guard
 
 
 ## Breath a swing costs, from the weapon's stamina figure.
@@ -49,3 +50,10 @@ static func guard_damage(attacker_kg: float, heavy: bool, guard: float, from_sid
 ## Breath back over dt once the wait is over. recovery: what a heavy load and hunger leave of it.
 static func breath_back(guard_up: bool, recovery: float, dt: float) -> float:
 	return BREATH_BACK * (GUARDING_BACK if guard_up else 1.0) * recovery * dt
+
+
+## Whether an enemy may begin a blow and still keep back the breath to block one heavy (block_cost):
+## never more than RESERVE_MOST of his bar, nor so much that a full bar could not pay for the blow.
+static func keeps_reserve(breath: float, most: float, cost: float, block_cost: float) -> bool:
+	var reserve := minf(block_cost, minf(most * RESERVE_MOST, most - cost))
+	return can_swing(breath, cost) and breath - cost >= reserve
