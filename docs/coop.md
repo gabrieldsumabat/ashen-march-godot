@@ -89,8 +89,8 @@ solo pace: unnamed deaths weigh their share in the gangs' renown and the Host's 
 - Enemies' footfalls on a guest's machine come from their movement there. (Ragdolls were each
   machine's own at first; since 2026-11-28 the host's is sent and every machine's body lies as it
   does, except the host's own body, which only guests have and each lets fall.)
-- Fights between parties are played in 3D near any player (today: near you); far away they are
-  settled on paper, as now.
+- Fights between parties are played in 3D wherever they meet on the map; none is settled on
+  paper (since 2026-12-02).
 - Esc does not pause a raid with a party in it.
 
 ## Checks

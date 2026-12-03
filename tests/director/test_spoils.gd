@@ -86,7 +86,7 @@ func when_the_party_holds_a_post_then_it_goes_back_to_it_after() -> void:
 	expect(b.loot.size() > 0)
 
 
-func when_a_fight_is_settled_far_off_then_the_winner_strips_the_field() -> void:
+func when_a_fight_is_won_then_the_winner_strips_the_field() -> void:
 	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
 	var d := RaidDirector.new(raid, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 1.0}, Dice.new(4))
 	var a := d.make_band(FactionDb.HOST)
@@ -95,7 +95,7 @@ func when_a_fight_is_settled_far_off_then_the_winner_strips_the_field() -> void:
 	c.pos = Vector2(-45, -40)
 	d.add(a)
 	d.add(c)
-	var winner := d.resolve_fight(a, c)
-	expect_eq(winner.objective_kind(), StripObjective.KIND)
-	expect_eq(winner.strip_at, (c if winner == a else a).pos)
+	d.after_fight(a, c.pos, d.raid.elapsed, a.pos.distance_to(c.pos), c.faction)
+	expect_eq(a.objective_kind(), StripObjective.KIND)
+	expect_eq(a.strip_at, c.pos)
 

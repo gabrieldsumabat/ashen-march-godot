@@ -192,7 +192,7 @@ The director generates and controls the factions, in the campaign and on the map
 | `warband.gd` | One enemy party on the map ("warband" in code, so it isn't confused with the co-op party) |
 | `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud, hold a gate, feed. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, brings arrivals, makes everyone bolder at dusk, resolves fights between parties far from players |
-| `aides/*.gd` | What the director hands off, each an aide holding a back-reference to it (`DirectorAide`): rolling parties (`PartyRoller`), arrivals (`RaidArrivals`), fights settled on paper (`OffMapFights`) and the gates parties hold (`RaidGates`) |
+| `aides/*.gd` | What the director hands off, each an aide holding a back-reference to it (`DirectorAide`): rolling parties (`PartyRoller`), arrivals (`RaidArrivals`), what a party does once it has won a fight (`FightAftermath`) and the gates parties hold (`RaidGates`) |
 | `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the church (`RaidChurch`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail) and the bandit gangs (`RaidGangs`: the hall, scouts, escalation, feuds) |
 | `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the church's two sides come on the day a map's entry names |
 | `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
@@ -494,7 +494,7 @@ their errand and they go home; given back to the Order, the Sultan's men come on
 
 **Spoils** (decided 2026-11-26): a party that wins a fight with another strips the dead of both sides
 before anything else (`StripObjective`, from `RaidDirector.after_fight`: a 3D brawl won
-(`Brawls`, `WarbandBridge.fight_won`) or a fight settled far off (`resolve_fight`)). Each man works a
+(`Brawls`, `WarbandBridge.fight_won`); every fight is fought on the map, none on paper). Each man works a
 body, a piece every 2.5 s, the most valuable first, quest pieces left; it carries 12 kg or 4 pieces a
 man, then leaves by the nearest way out, or goes back to the post it holds (a guard or a gate). What
 it cannot carry stays, and you can snatch a piece from a body while they work at it (an open body

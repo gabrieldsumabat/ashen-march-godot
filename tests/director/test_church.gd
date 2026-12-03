@@ -133,16 +133,16 @@ func when_the_sultans_men_hold_it_then_the_order_comes_against_them() -> void:
 	expect_eq((orders[0] as Warband).objective_kind(), AssaultObjective.KIND)
 
 
-func when_the_assault_comes_to_blows_far_from_you_then_both_sides_pull_back() -> void:
+func when_the_assault_reaches_the_holders_far_from_you_then_it_goes_at_them_and_nothing_is_settled_on_paper() -> void:
 	var d := _raid()
 	d.church.assault_at = 1.0
 	_run(d, 400)
-	expect(d.church.decided, "the church was settled")
-	var clash := d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "clash")
-	expect_eq(clash.size(), 1)
+	expect_false(d.church.decided, "only a fight on the map settles it")
+	expect(d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind in ["clash", "death"]).is_empty())
+	var holders := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.THE_ORDER)
 	for b: Warband in d.bands:
-		if b.faction in FactionDb.CHURCH_SIDES and not b.is_gone():
-			expect(b.objective_kind() in [StripObjective.KIND, LeaveObjective.KIND] or b.breaking, "%s %s" % [b.faction, b.objective_kind()])
+		if b.faction == FactionDb.MAMLUKS and b.objective_kind() == AssaultObjective.KIND:
+			expect(holders.any(func(h: Warband) -> bool: return b.dest.distance_to(h.pos) <= AssaultObjective.CLOSE * 0.5), "it makes for the holders")
 
 
 func when_parties_are_rolled_then_the_church_sides_only_come_to_the_church() -> void:

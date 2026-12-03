@@ -39,18 +39,6 @@ func when_you_have_hurt_the_host_then_it_sends_its_squads_but_no_knight_until_it
 	expect(knights.hunted > 0, "hunting you, its household knights come")
 
 
-func when_a_host_squad_meets_a_bandit_party_off_the_map_then_it_wins_more_often_than_not() -> void:
-	var wins := 0
-	var fights := 200
-	for i in fights:
-		var d := _director(i, 20.0)   # armed against you: its squads, not its levies
-		var host := d.make_band(FactionDb.HOST, "squad")
-		var bandits := d.bandits.make_gang_band(d.bandits.gangs.list[i % d.bandits.gangs.list.size()])
-		if d.resolve_fight(host, bandits) == host:
-			wins += 1
-	expect(wins > fights * 0.55, "the Host won %d of %d" % [wins, fights])
-
-
 func when_the_host_hunts_you_then_its_men_at_arms_wear_mail_and_a_helm() -> void:
 	for i in 10:
 		var kit := UnitKits.roll("raider", Dice.new(i), UnitKits.faction_kit(FactionDb.HOST, "raider", 3))   # hunting you: its men-at-arms in mail

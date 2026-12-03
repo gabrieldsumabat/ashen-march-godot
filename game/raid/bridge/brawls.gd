@@ -1,12 +1,10 @@
 class_name Brawls
 extends RefCounted
-## Fights between hostile parties near you, played out in 3D. When two parties' fighters come
-## close, each turns on the nearest enemy of the other; when a foe falls they find the next.
-## Strike one of them and he turns on you instead. Far from you, the director settles such fights
-## on paper (RaidDirector.resolve_fight), so nothing is fought twice.
+## Fights between hostile parties, played out in 3D wherever on the map they meet: nothing is
+## settled on paper. When two parties' fighters come close, each turns on the nearest enemy of the
+## other; when a foe falls they find the next. Strike one of them and he turns on you instead.
 
 const START_RANGE := 12.0
-const NEAR_PLAYER := 70.0
 const FOE_RANGE := 25.0
 const PROVOKED_RANGE := 8.0
 
@@ -30,7 +28,11 @@ func is_brawling(band_id: int) -> bool:
 	return fighting.has(band_id)
 
 
+## Two hostile parties near each other fall on each other, but not in the raid's first minutes
+## (FightAftermath.AFTER): the parties that were there when you came are not already at it.
 func _start_new() -> void:
+	if bridge.raid.elapsed < FightAftermath.AFTER:
+		return
 	var live := bridge.director.live_bands()
 	for i in live.size():
 		for j in range(i + 1, live.size()):
@@ -42,7 +44,7 @@ func _start_new() -> void:
 				continue
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
-			if not (_near_player(a) or _near_player(b)) or _closest(a, b) > START_RANGE * (2.0 if bridge.director.bandits.feuding(a, b) else 1.0):
+			if _closest(a, b) > START_RANGE * (2.0 if bridge.director.bandits.feuding(a, b) else 1.0):
 				continue
 			_set_upon(a, b)
 			_set_upon(b, a)
@@ -125,10 +127,3 @@ func _closest(a: Warband, b: Warband) -> float:
 		for rb in bridge.members(b):
 			best = minf(best, ra.global_position.distance_to(rb.global_position))
 	return best
-
-
-func _near_player(band: Warband) -> bool:
-	for r in bridge.members(band):
-		if bridge.near_a_player(r.global_position, NEAR_PLAYER):
-			return true
-	return false

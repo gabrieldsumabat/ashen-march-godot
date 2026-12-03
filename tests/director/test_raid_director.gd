@@ -120,7 +120,7 @@ func when_little_time_is_left_then_no_more_parties_arrive() -> void:
 	expect_eq(d.bands.size(), before)
 
 
-func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> void:
+func when_hostile_parties_meet_far_from_players_then_nothing_is_settled_on_paper() -> void:
 	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
 	var a := d.make_band(FactionDb.HOST, "household")
 	var b := d.make_band(FactionDb.BANDITS, "pickers")
@@ -132,28 +132,11 @@ func when_two_hostile_parties_meet_far_from_players_then_one_is_destroyed() -> v
 	b.post = b.pos
 	d.add(a)
 	d.add(b)
-	d.raid.advance(OffMapFights.AFTER)
+	d.raid.advance(FightAftermath.AFTER)
 	for i in 60:
 		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
-	expect(a.is_gone() != b.is_gone(), "exactly one party survives")
-
-
-func when_the_raid_has_just_begun_then_parties_do_not_fight_yet() -> void:
-	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
-	var a := d.make_band(FactionDb.HOST, "household")
-	var b := d.make_band(FactionDb.BANDITS, "pickers")
-	a.set_objective(GuardObjective.KIND)
-	b.set_objective(GuardObjective.KIND)
-	a.pos = Vector2(-50, 50)
-	a.post = a.pos
-	b.pos = Vector2(-48, 50)
-	b.post = b.pos
-	d.add(a)
-	d.add(b)
-	for i in 30:
-		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
-		d.raid.advance(1.0)
-	expect_false(a.is_gone() or b.is_gone())
+	expect_false(a.is_gone() or b.is_gone(), "the fight is the scene's to fight (Brawls)")
+	expect_eq(a.alive_count() + b.alive_count(), a.units.size() + b.units.size())
 
 
 func when_populated_then_hostile_parties_start_apart() -> void:
@@ -162,23 +145,7 @@ func when_populated_then_hostile_parties_start_apart() -> void:
 		for a in d.bands:
 			for b in d.bands:
 				if a != b and a.objective_kind() != GuardObjective.KIND and b.objective_kind() != GuardObjective.KIND and FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
-					expect(a.pos.distance_to(b.pos) >= OffMapFights.RANGE, "seed %d: %s and %s start %.1fm apart" % [s, a.faction, b.faction, a.pos.distance_to(b.pos)])
-
-
-func when_hostile_parties_meet_near_a_player_then_the_director_leaves_the_fight_to_the_scene() -> void:
-	var d := RaidDirector.new(_raid(), {FactionDb.HOST: 1.0}, Dice.new(2))
-	var a := d.make_band(FactionDb.HOST, "picket")
-	var b := d.make_band(FactionDb.BANDITS, "pickers")
-	a.set_objective(GuardObjective.KIND)
-	b.set_objective(GuardObjective.KIND)
-	a.pos = Vector2(0, 0)
-	a.post = a.pos
-	b.pos = Vector2(2, 0)
-	b.post = b.pos
-	d.add(a)
-	d.add(b)
-	d.tick(1.0, [Vector2(5, 0)] as Array[Vector2])
-	expect_false(a.is_gone() or b.is_gone())
+					expect(a.pos.distance_to(b.pos) >= Brawls.START_RANGE, "seed %d: %s and %s start %.1fm apart" % [s, a.faction, b.faction, a.pos.distance_to(b.pos)])
 
 
 func when_two_parties_of_one_bandit_band_meet_then_they_do_not_fight() -> void:
@@ -238,17 +205,6 @@ func when_one_party_kills_a_man_of_another_then_the_chronicle_names_who_did_it()
 	expect_eq(d.chronicle[d.chronicle.size() - 1].by, "player")
 
 
-func when_two_parties_fight_it_out_off_map_then_every_death_is_chronicled() -> void:
-	var d := _director(4, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
-	var a := _party_of(d, FactionDb.HOST)
-	var b := _party_of(d, FactionDb.BANDITS)
-	var winner := d.resolve_fight(a, b)
-	var loser := b if winner == a else a
-	var losers := d.chronicle.filter(func(e: Dictionary) -> bool: return e.who == loser.who() and e.by == winner.who())
-	expect_eq(losers.size(), loser.units.size() - loser.alive_count(), "every man who fell, and only them")
-	expect(loser.alive_count() <= 1, "at most its leader gets away")
-
-
 func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> void:
 	var d := _director(4, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	var b := _party_of(d, FactionDb.BANDITS)
@@ -306,7 +262,7 @@ func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
 	b.pos = d.hub() + Vector2(40, 0)
 	d.bands.append(a)
 	d.bands.append(b)
-	d.raid.elapsed = OffMapFights.AFTER + 1.0
+	d.raid.elapsed = FightAftermath.AFTER + 1.0
 	expect_eq(d.bandits.nearest_rival(a), b)
 	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
 	d.step()

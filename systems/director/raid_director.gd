@@ -6,7 +6,7 @@ extends RefCounted
 ##   - looting parties compete with you for the containers
 ##   - more parties come in by the roads as the clock runs down (RaidArrivals)
 ##   - at dusk every party grows bolder
-##   - hostile parties that meet far from any player fight it out; the winners strip the dead (OffMapFights)
+##   - hostile parties that meet fight it out on the map (Brawls); the winners strip the dead (FightAftermath)
 ## Each faction's own rules are a part of their own: the church (RaidChurch), the Duke's Host
 ## (RaidHost) and the bandit gangs (RaidGangs).
 ## The 3D scene gives parties bodies, reports where they are and whether they are fighting,
@@ -33,7 +33,7 @@ var host := RaidHost.new(self)
 var bandits := RaidGangs.new(self)
 var roller := PartyRoller.new(self)
 var arrivals := RaidArrivals.new(self)
-var fights := OffMapFights.new(self)
+var fights := FightAftermath.new(self)
 var gates := RaidGates.new(self)
 ## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
 ## died and at whose hand, which parties got away, and what each part adds.
@@ -119,7 +119,6 @@ func step() -> void:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
 	for p in parts:
 		p.after_moves()
-	fights.step()
 
 
 func _run_dusk() -> void:
@@ -136,14 +135,9 @@ func quiet_way_in() -> Dictionary:
 	return arrivals.quiet_way_in()
 
 
-## A fight is over and this party won it (OffMapFights).
+## A fight is over and this party won it (FightAftermath).
 func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
 	fights.after_fight(winner, at, since, spread, foe_faction)
-
-
-## Two parties fight it out away from the players (OffMapFights).
-func resolve_fight(a: Warband, b: Warband) -> Warband:
-	return fights.resolve(a, b)
 
 
 # ------------------------------------------------------------------ what the scene tells us

@@ -1,0 +1,27 @@
+class_name FightAftermath
+extends DirectorAide
+## What a party does once it has won a fight. Every fight is fought out on the map, in 3D (Brawls):
+## nothing is settled on paper, wherever the players are.
+
+const AFTER := 90.0                   # nobody falls on anybody, or goes looking for a fight, in the first minutes
+const FIELD_PADDING := 10.0           # metres added to half the spread when the winner strips the field
+
+
+## A fight is over and this party won it: before anything else it strips the dead of both sides
+## where they fell (StripObjective), then leaves the map with what it carries, or goes back to the
+## post it holds. at: where the dead lie; since: when the fight began; spread: how far apart the two
+## sides fought (the field it strips).
+func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
+	if winner == null or winner.is_gone() or winner.breaking:
+		return
+	winner.strip_at = at
+	winner.strip_since = since
+	winner.strip_field = maxf(StripObjective.FIELD, spread * 0.5 + FIELD_PADDING)
+	winner.after_strip = winner.objective_kind() if _holds_post(winner) else ""
+	winner.has_dest = false
+	winner.set_objective(StripObjective.KIND)
+	d.church.after_fight(winner, foe_faction)
+
+
+func _holds_post(b: Warband) -> bool:
+	return b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND]

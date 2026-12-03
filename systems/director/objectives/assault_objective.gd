@@ -1,9 +1,8 @@
 class_name AssaultObjective
 extends Objective
 ## The other side comes against the church: it gathers at a rally point in sight of it, then goes in
-## and falls on whoever holds it. Near you the fight is fought out in front of you (Brawls); far off,
-## it is settled on paper (RaidDirector.resolve_fight). Either way, once one side is beaten both pull
-## back (RaidDirector.after_fight). An empty church is simply looked over, and they go.
+## and falls on whoever holds it, and the fight is fought out on the map (Brawls). Once one side is
+## beaten both pull back (RaidDirector.after_fight). An empty church is simply looked over, and they go.
 
 const KIND := "assault"
 const RALLY_FROM := 30.0       # metres from the church they gather
@@ -37,5 +36,5 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		if band.arrived():
 			dir.church.empty(band)
 		return
-	if band.pos.distance_to(holder.pos) <= CLOSE and not dir.near_player(band.pos, RaidDirector.FAR_FROM_PLAYERS):
-		dir.resolve_fight(band, holder)
+	if not band.has_dest or band.dest.distance_to(holder.pos) > CLOSE * 0.5:
+		band.send(holder.pos, Warband.HURRY)

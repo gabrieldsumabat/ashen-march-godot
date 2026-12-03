@@ -37,7 +37,7 @@ and set out when the journey's three needs are met.
 - **Director:** four factions with playbooks; every party has a strategy (objective + tactic)
   chosen by its faction and make-up. Patrols, guards, looters who strip containers before you,
   hunters answering alarms, arrivals by the roads, dusk boldness. Hostile parties fight
-  each other: played out in 3D near you, settled on paper far away. Between days, factions
+  each other, always played out in 3D on the map, never on paper. Between days, factions
   recover, bandits drift toward the richest map, the Order arrives.
 - **Load:** what you wear and carry slows you past 10 kg, to six tenths in full plate, and has
   momentum (longer to get going, stop and turn); running costs more breath under it.
