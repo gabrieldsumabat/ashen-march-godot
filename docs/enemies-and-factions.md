@@ -258,6 +258,10 @@ Back to a royal mamluk and four halqa, the halqa a rank higher (4; the user, 202
 won 20, the Sultan's men 12, fights about 110 s.
 Rank 3 again, each with a sabre or a flanged mace (the user, 2026-12-03): the Order won 20, the
 Sultan's men 12, fights about 113 s.
+**The balance test** (the user, 2026-12-03): a match is balanced when the winners keep fewer than two
+men standing on average (`VersusBalance`; the arena prints it as VERSUS BALANCE, rounds out of time
+left out). The Order against a royal mamluk and four halqa with sabres or maces: 2.97 over 32 rounds
+(the Order won 24), one-sided.
 
 **Watching (the arena):** `raid.tscn -- --no-save --arena`: a raid on an empty map, with your own body,
 kit and HUD, where nobody comes but whom you call up. The ` key opens its console (`ArenaConsole`):
