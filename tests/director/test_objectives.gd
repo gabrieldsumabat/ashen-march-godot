@@ -198,3 +198,18 @@ func when_a_party_leaves_then_it_goes_by_a_road_and_not_past_a_threat_it_went_ro
 	b.shunned = first
 	var second := d.nearest_way_out(b.pos, b)
 	expect(second in roads and second != first, "another road, away from what it went round")
+
+
+func when_a_gang_goes_through_the_smithys_toolbox_then_it_leaves_osrics_tongs_but_takes_any_other_pair() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var kept: Array = d.raid.map.get("extras", {}).get("smithy_toolbox", [])
+	expect_has(kept, "tongs")
+	var c := RaidContainer.make("smithy_toolbox", "toolbox", Vector2.ZERO)
+	LootRoller.fill(c.grid, [Item.found("tongs")] as Array[Item])
+	var gang := Warband.of(FactionDb.BANDITS, ["bandit_levy"])
+	gang.want = "anything"
+	expect_eq(LootObjective.take_wanted(c, gang, kept), 0, "Osric's tongs stay for you")
+	var other := RaidContainer.make("a_toolbox", "toolbox", Vector2.ZERO)
+	LootRoller.fill(other.grid, [Item.make("tongs")] as Array[Item])
+	expect_eq(LootObjective.take_wanted(other, gang), 1, "a pair anywhere else is anyone's")

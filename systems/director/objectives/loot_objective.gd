@@ -52,7 +52,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	band.work += RaidDirector.STEP
 	if band.work < WORK_TIME:
 		return
-	var taken := take_wanted(target, band)
+	var taken := take_wanted(target, band, dir.raid.map.get("extras", {}).get(target.id, []))
 	band.searched.append(target.id)
 	band.target_container = ""
 	band.has_dest = false
@@ -63,13 +63,14 @@ func step(band: Warband, dir: RaidDirector) -> void:
 
 
 ## Moves up to TAKE_PER_VISIT wanted items from the container into the band's loot. A gang leaves
-## what a quest is about (ItemDb "quest": the colours, the casket, the ledger, the map) for you.
-static func take_wanted(c: RaidContainer, band: Warband) -> int:
+## what a quest is about for you: anything marked so (ItemDb "quest": the colours, the casket, the
+## ledger, the map), and what the map put there for one (kept: MapDb "extras", Osric's tongs).
+static func take_wanted(c: RaidContainer, band: Warband, kept: Array = []) -> int:
 	var n := 0
 	for it in c.grid.items():
 		if n >= TAKE_PER_VISIT:
 			break
-		if band.faction == FactionDb.BANDITS and bool(it.def().get("quest", false)):
+		if band.faction == FactionDb.BANDITS and (bool(it.def().get("quest", false)) or it.id in kept):
 			continue
 		if FactionDb.item_wanted(band.want, it):
 			c.grid.remove(it)

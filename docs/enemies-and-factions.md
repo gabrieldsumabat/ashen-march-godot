@@ -250,7 +250,8 @@ some still looting with hauls worth 230–555. So (the user):
 - it goes through the houses nearest it, one after the next, taking what it came for wherever it
   turns up, rather than making across the village for the place its goods are surest to be;
 - it searches only indoors (`LootObjective.HOUSES`: houses, the smithy, the hall, barns, the mill,
-  the undercroft), never the woods, the green or the camps, and leaves quest items for you;
+  the undercroft), never the woods, the green or the camps, and leaves quest items for you (anything
+  marked a quest item, and what the map puts out for a quest: Osric's tongs in the smithy's toolbox);
 - it leaves by a road, as it came, never by the ferry, a tunnel or the mill race, and a road the
   Duke's men hold or one past a party it went round counts as three times as far, so it goes by
   another (a party once circled the Mill Race beside the Duke's guard for seven minutes);
