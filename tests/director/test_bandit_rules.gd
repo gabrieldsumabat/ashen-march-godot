@@ -127,3 +127,80 @@ func when_a_party_goes_round_a_threat_then_it_passes_on_the_far_side() -> void:
 	expect(p.y < 0.0, "the threat is a little to the south: it goes north of it (%s)" % p)
 	var away := Detour.round(Vector2.ZERO, Vector2(10, 0), Vector2(-40, 0))
 	expect(away.x < 0.0, "already going away: straight on")
+
+
+func when_a_gang_meets_a_rival_near_even_then_it_wants_the_fight_and_less_so_far_off() -> void:
+	var bold := GangStyles.style("brutes")
+	var close := BanditNerve.fight_chance(bold, 4, 4, 0.0, false, BanditNerve.RIVAL, 0.0, BanditNerve.NEAR)
+	var far := BanditNerve.fight_chance(bold, 4, 4, 0.0, false, BanditNerve.RIVAL, 0.0, BanditNerve.NOTICE)
+	expect_eq(close, 1.0)
+	expect(is_equal_approx(far, BanditNerve.FAR_SHARE), str(far))
+	expect_eq(BanditNerve.fight_chance(bold, 2, 6, 0.0, false, BanditNerve.RIVAL, 0.0, BanditNerve.NEAR), 0.0, "no match for them")
+
+
+func when_a_gang_meets_another_gangs_party_then_only_a_weaker_one_carrying_something_draws_it() -> void:
+	var bold := {"nerve": 0.8}   # no daring: odds and prize alone
+	expect_eq(BanditNerve.fight_chance(bold, 4, 4, 0.0, false, BanditNerve.GANG, 1.0, BanditNerve.NEAR), 0.0, "even: not worth the blood")
+	expect_eq(BanditNerve.fight_chance(bold, 8, 3, 0.0, false, BanditNerve.GANG, 0.0, BanditNerve.NEAR), 0.0, "weaker but empty-handed")
+	var rich := BanditNerve.fight_chance(bold, 8, 3, 0.0, false, BanditNerve.GANG, BanditNerve.PRIZE_FULL, BanditNerve.NEAR)
+	var poor := BanditNerve.fight_chance(bold, 8, 3, 0.0, false, BanditNerve.GANG, BanditNerve.PRIZE_FULL * 0.25, BanditNerve.NEAR)
+	expect(rich > poor and poor > 0.0, "%s %s" % [rich, poor])
+
+
+func when_a_gang_meets_the_dukes_men_then_it_is_seldom_keen_whatever_the_odds() -> void:
+	var bold := {"nerve": 0.8}
+	expect_eq(BanditNerve.fight_chance(bold, 4, 4, 0.0, false, BanditNerve.HOST, 0.0, BanditNerve.NEAR), 0.0, "even odds")
+	var best := BanditNerve.fight_chance(bold, 20, 2, 0.0, false, BanditNerve.HOST, 0.0, BanditNerve.NEAR)
+	expect(is_equal_approx(best, BanditNerve.HOST_PULL), str(best))
+
+
+func when_a_party_carries_a_good_share_of_its_cost_then_it_makes_off_with_it() -> void:
+	var b := Warband.of(FactionDb.BANDITS, ["bandit_levy", "bandit_levy"])
+	b.prices.assign([100.0, 100.0])
+	expect_false(LootObjective.done(b), "empty-handed")
+	var worth := 0.0
+	while worth < GangBank.CASH_OUT * 200.0:
+		var piece := _valuable()
+		b.loot.append(piece)
+		worth += piece.value()
+	expect(LootObjective.done(b), "it carries %.0f" % worth)
+
+
+func when_a_party_has_looted_a_long_while_then_it_goes_with_whatever_it_has() -> void:
+	var b := Warband.of(FactionDb.BANDITS, ["bandit_levy", "bandit_levy"])
+	b.prices.assign([1000.0, 1000.0])
+	b.looted_for = LootObjective.STAY_MOST
+	expect_false(LootObjective.done(b), "nothing to show yet")
+	b.loot.append(_valuable())
+	expect(LootObjective.done(b))
+
+
+func when_a_gang_buys_a_man_then_his_kit_costs_it_half_its_worth() -> void:
+	var bare := GangBank.RANK_PRICE * CombatRank.of("bandit_levy")
+	var price := GangBank.man_price("bandit_levy", "deserters")
+	expect(price > bare, "his kit costs something")
+	var full_kit := (price - bare) / GangBank.KIT_SHARE
+	expect(is_equal_approx(price, bare + GangBank.KIT_SHARE * full_kit))
+	expect_eq(GangBank.KIT_SHARE, 0.5)
+
+
+func _valuable() -> Item:
+	for id: String in ItemDb.ITEMS:
+		if float(ItemDb.def(id).get("value", 0.0)) >= 20.0:
+			return Item.make(id)
+	return null
+
+
+func when_brutes_and_fenmen_meet_an_even_party_with_a_small_edge_then_brutes_are_far_likelier_to_fall_on_it() -> void:
+	var brutes := BanditNerve.fight_chance(GangStyles.style("brutes"), 5, 4, 0.0, false, BanditNerve.GANG, 0.0, BanditNerve.NEAR)
+	var fenmen := BanditNerve.fight_chance(GangStyles.style("fenmen"), 5, 4, 0.0, false, BanditNerve.GANG, 0.0, BanditNerve.NEAR)
+	expect(is_equal_approx(brutes, float(GangStyles.style("brutes").daring)), str(brutes))
+	expect(brutes > fenmen * 5.0 and fenmen > 0.0, "%s %s" % [brutes, fenmen])
+	var host := BanditNerve.fight_chance(GangStyles.style("brutes"), 5, 4, 0.0, false, BanditNerve.HOST, 0.0, BanditNerve.NEAR)
+	expect(host < brutes, "the Duke's men are less worth it")
+	expect_eq(BanditNerve.fight_chance(GangStyles.style("brutes"), 3, 4, 0.0, false, BanditNerve.GANG, 0.0, BanditNerve.NEAR), 0.0, "outnumbered, daring does not come in")
+
+
+func when_every_gang_is_made_then_it_has_a_daring() -> void:
+	for id: String in GangStyles.STYLES:
+		expect(GangStyles.style(id).has("daring"), id)

@@ -37,6 +37,8 @@ var left := false            # walked off the map
 var bodily := false          # the 3D scene moves it; otherwise the director does
 var want := ""               # what a looting party came for (FactionDb.WANTS)
 var haul := 0
+var looted_for := 0.0         # seconds it has been at its looting (LootObjective.STAY_MOST)
+var prey := -1                # a party it has chosen to fall on (RaidGangs.weigh, FeudObjective), or -1
 var loot: Array[Item] = []
 var wait := 0.0
 var work := 0.0
@@ -85,6 +87,8 @@ func adopt(strategy_id: String, tactic_override := "") -> void:
 
 func set_objective(kind: String) -> void:
 	objective = Objective.make(kind)
+	if kind != FeudObjective.KIND:
+		prey = -1
 	has_dest = false
 	work = 0.0
 

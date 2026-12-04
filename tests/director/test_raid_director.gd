@@ -255,7 +255,7 @@ func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
 		expect_eq(d.bandits.buy_party(g).aggression, Aggression.SAVAGE)
 
 
-func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
+func when_two_gangs_feud_and_are_near_even_then_their_parties_seek_each_other_out() -> void:
 	var d := _director(6, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	for g: Gang in d.bandits.gangs.list:
 		g.bank = GangBank.start(g.style)
@@ -266,10 +266,18 @@ func when_two_gangs_feud_then_their_parties_seek_each_other_out() -> void:
 	b.pos = d.hub() + Vector2(40, 0)
 	d.bands.append(a)
 	d.bands.append(b)
+	for p in [a, b]:
+		p.units.assign(["bandit_levy", "bandit_levy"])
+		p.alive.assign([true, true])
+	a.style = "brutes"   # bold enough to want an even fight
 	d.raid.elapsed = FightAftermath.AFTER + 1.0
 	expect_eq(d.bandits.nearest_rival(a), b)
 	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
-	d.step()
+	for i in 30:
+		d.step()
+		if a.objective_kind() == FeudObjective.KIND or a.is_gone():
+			break
+		d.raid.elapsed += RaidGangs.RETHINK
 	expect(a.objective_kind() == FeudObjective.KIND or a.is_gone(), a.objective_kind())
 
 

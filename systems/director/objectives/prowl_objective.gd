@@ -3,7 +3,7 @@ extends Objective
 ## A gang that lets others start the fights (the crows): it keeps to the dark, going quietly from one
 ## hiding place to the next and lying low at each, until the noise of a fight or a light near by draws
 ## it (RaidDirector.noises). Then it goes to fall on whoever is left standing (BanditNerve, Brawls) and
-## strips the dead. Its sacks more than half full, it makes for a way out.
+## strips the dead. With enough on it (LootObjective.done), it makes for a way out.
 
 const KIND := "prowl"
 const LIE_LOW := Vector2(25.0, 60.0)   # seconds it lies low at a hiding place
@@ -16,7 +16,8 @@ func _init() -> void:
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
-	if band.fill() > LootObjective.EXTRACT_AT:
+	band.looted_for += RaidDirector.STEP
+	if LootObjective.done(band):
 		band.set_objective(LeaveObjective.KIND)
 		return
 	var drawn := dir.noise_near(band.pos)

@@ -214,6 +214,30 @@ a third of its bank on one party;
 three parties a wave; a new gang's bank of six cheapest parties; the lieutenant at two parties
 left and the boss at one; upkeep a night.
 
+**Out to get rich (decided and built 2026-12-04).** Three seeded raids showed no gang party getting
+out: 13 of 13 wiped out within two to four minutes, about 8 by the Duke's men and 5 by other gangs,
+some still looting with hauls worth 230–555. So (the user):
+- **a party cashes out** once what it carries is worth `CASH_OUT` (0.3) of what it cost, once its
+  sacks are half full, or after `STAY_MOST` (180 s) looting with anything at all (LootObjective.done);
+- **a gang buys its kit at half its worth** (`KIT_SHARE`: stolen or fenced); a man's price is his
+  rank's and half his kit's;
+- **gangs fight each other by chance, not rule** (BanditNerve.fight_chance), rolled once when a
+  party comes within 30 m of another and kept 15 s (RaidGangs.weigh):
+  - a gang it holds a grudge against: when the two are near even;
+  - another gang's party: only when it is clearly the stronger, and the more it carries (against what
+    the party itself cost) the likelier, so it goes after a weak party carrying something good;
+  - the Duke's men: seldom (at best 0.3), and only at long odds, as they carry little worth the risk;
+  - the farther off, the less keen (0.4 at 30 m);
+  - each gang's **daring** (GangStyles "daring") is how likely it is to fall on an even party with only
+    a small edge: brutes 0.5, rabble 0.35, deserters 0.2, knifemen and crows 0.1, fenmen 0.05 (a
+    third of that against the Duke's men);
+- a party that would not fight goes round from 30 m (or off with its loot), not at 12 m when it is
+  too late;
+- it chooses places to loot no nearer than 20 m to ground the Duke's men hold.
+
+After the change, 2–3 parties of about 16 got out per three raids, each bringing its gang 650–780.
+The Duke's patrols and hunters still kill most of the rest: the next thing to look at.
+
 ### The gangs' leaders (decided and built 2026-12-03)
 
 Each gang's boss fits its kind, with something that makes him dangerous and a weakness the player

@@ -18,6 +18,8 @@ extends RefCounted
 ##   wants       what its looting parties come for (FactionDb.WANTS)
 ##   kits        unit -> slot -> [[item, weight]], over UnitKits.KITS
 ##   mark        what its men wear on their heads in its colour: hood, band, cap or scarf
+##   daring      how likely its party is to fall on an even party of another gang, or the Duke's, with
+##               only a small edge in its favour (BanditNerve.fight_chance): brutes often, fenmen hardly ever
 ##
 ##   brutes     marauders and raiders with axes and heavy blows, one or two, shoulder to shoulder;
 ##              only for valuables
@@ -38,7 +40,7 @@ const RENOWN_PER_MAN := 6      # renown that brings one more man
 const STYLES := {
 	"brutes": {
 		"names": ["the Gallows Lot", "the Hammermen", "the Butcher's Boys"],
-		"colour": "5c3a1e", "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [1, 2], "ranks": 0,
+		"colour": "5c3a1e", "daring": 0.5, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [1, 2], "ranks": 0,
 		"strategy": "loot_line", "spacing": 1.1,
 		"heavy": 0.55, "feint": 0.0, "parry": 0.0, "pace": 0.95, "aggression": Aggression.BOLD, "morale": 0.4, "nerve": 0.8, "wants": ["silver"],
 		"kits": {
@@ -46,14 +48,14 @@ const STYLES := {
 			"bandit_raider": {"weapon": [["bearded_axe", 1.0]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]], "head": [["nasal_helm", 0.6], ["coif", 0.4]]}}},
 	"knifemen": {
 		"names": ["the Lean Dogs", "the Quick Knives", "the Alley Rats"],
-		"colour": "3c4a3a", "mark": "scarf", "roster": [["bandit_levy", 1.0]], "size": [2, 4], "ranks": 0,
+		"colour": "3c4a3a", "daring": 0.1, "mark": "scarf", "roster": [["bandit_levy", 1.0]], "size": [2, 4], "ranks": 0,
 		"strategy": "loot_stalk",
 		"heavy": 0.0, "feint": 0.3, "parry": 0.05, "pace": 1.12, "aggression": Aggression.WARY, "morale": 1.4, "nerve": 1.5, "wants": ["anything"],
 		"kits": {
 			"bandit_levy": {"weapon": [["seax", 0.45], ["rough_hatchet", 0.2], ["hatchet", 0.2], ["falchion", 0.15]], "shield": [["", 1.0]], "body": [["", 0.85], ["leather_jack", 0.15]], "head": [["", 1.0]]}}},
 	"deserters": {
 		"names": ["the Tallymen", "the Broken Company", "the Turncoats"],
-		"colour": "4a5568", "mark": "band", "roster": [["bandit_levy", 1.0], ["bandit_marauder", 1.0], ["bandit_raider", 1.0]], "size": [2, 4], "ranks": 5,
+		"colour": "4a5568", "daring": 0.2, "mark": "band", "roster": [["bandit_levy", 1.0], ["bandit_marauder", 1.0], ["bandit_raider", 1.0]], "size": [2, 4], "ranks": 5,
 		"strategy": "loot_line", "spacing": 1.15,
 		"heavy": 0.0, "feint": 0.1, "parry": 0.15, "pace": 1.0, "aggression": Aggression.WARY, "morale": 0.7, "nerve": 1.0, "wants": ["provisions"],
 		"kits": {
@@ -62,14 +64,14 @@ const STYLES := {
 			"bandit_raider": {"weapon": [["arming_sword", 0.7], ["spear", 0.3]], "shield": [["kite_shield", 0.5], ["heater_shield", 0.5]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]], "head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]]}}},
 	"rabble": {
 		"names": ["the Ditchers", "the Scrapers", "the Mudlarks"],
-		"colour": "8a7a4a", "mark": "cap", "roster": [["bandit_levy", 1.0]], "size": [2, 4], "ranks": 0,
+		"colour": "8a7a4a", "daring": 0.35, "mark": "cap", "roster": [["bandit_levy", 1.0]], "size": [2, 4], "ranks": 0,
 		"strategy": "loot_mob",
 		"heavy": 0.0, "feint": 0.0, "parry": 0.0, "pace": 1.05, "aggression": Aggression.BOLD, "morale": 1.6, "nerve": 0.7, "wants": ["anything"],
 		"kits": {
 			"bandit_levy": {"weapon": [["cudgel", 0.8], ["flanged_mace", 0.2]], "shield": [["", 0.85], ["round_shield", 0.15]], "body": [["", 0.8], ["leather_jack", 0.2]], "head": [["", 1.0]]}}},
 	"crows": {
 		"names": ["the Crows", "the Rooks", "the Black Hoods"],
-		"colour": "1e1e24", "mark": "hood", "roster": [["bandit_thrall", 2.0], ["bandit_marauder", 1.0]], "size": [2, 3], "ranks": 0,
+		"colour": "1e1e24", "daring": 0.1, "mark": "hood", "roster": [["bandit_thrall", 2.0], ["bandit_marauder", 1.0]], "size": [2, 3], "ranks": 0,
 		"strategy": "prowl",
 		"heavy": 0.0, "feint": 0.15, "parry": 0.05, "pace": 1.05, "aggression": Aggression.WARY, "morale": 0.8, "nerve": 1.2, "wants": ["kit"],
 		"kits": {
@@ -77,7 +79,7 @@ const STYLES := {
 			"bandit_marauder": {"weapon": [["bearded_axe", 0.6], ["falchion", 0.4]], "shield": [["buckler", 0.5], ["round_shield", 0.5]], "body": [["leather_jack", 0.6], ["gambeson", 0.4]], "head": [["coif", 1.0]]}}},
 	"fenmen": {
 		"names": ["the Marsh Boys", "the Eel Catchers", "the Fen Wardens"],
-		"colour": "3e5a52", "mark": "hood", "roster": [["bandit_marauder", 1.0]], "size": [3, 3], "ranks": 0,
+		"colour": "3e5a52", "daring": 0.05, "mark": "hood", "roster": [["bandit_marauder", 1.0]], "size": [3, 3], "ranks": 0,
 		"strategy": "loot_line", "spacing": 1.7,
 		"heavy": 0.3, "feint": 0.0, "parry": 0.0, "pace": 1.05, "aggression": Aggression.WARY, "morale": 1.0, "nerve": 1.0, "wants": ["forage"],
 		"kits": {

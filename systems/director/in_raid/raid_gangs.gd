@@ -19,13 +19,16 @@ const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a gr
 const LORD_CLEAR := 45.0           # metres the Host keeps from the bandit lord in his hall: out of each other's sight
 const HALL_ZONE := "reeve_hall"
 const HALL_KEEP_OFF := 4.0         # metres past the lord's hall another gang's party keeps
+const HOST_SHY := 20.0             # metres a gang's party keeps its looting from a place the Duke's men hold
 const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer than this to the Host or the lord
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
+const RETHINK := 15.0              # seconds a party keeps to its mind about another before weighing it again
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set
 var _named := {}                  # bosses and lieutenants on the map this raid
 var _turn := 0                    # whose turn it is to send a party (make_band)
 var _feuds_told := {}
+var _minds := {}                  # "party:other" -> whether it means to fall on it, and until when (weigh)
 
 
 func begin() -> void:
@@ -44,8 +47,8 @@ func after_moves() -> void:
 		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall:
 			continue
 		var rival := nearest_rival(b)
-		if rival == null:
-			continue
+		if rival == null or not _mind(b, rival, b.pos.distance_to(rival.pos)):
+			continue   # a rival it is no match for, or not yet: it keeps at its errand
 		b.set_objective(FeudObjective.KIND)
 		var key := "%d:%d" % [b.gang_id, rival.gang_id]
 		if not _feuds_told.has(key):
@@ -186,24 +189,77 @@ func _tell_bank(g: Gang, what: String, b: Warband, at := Vector2.INF) -> void:
 	d.record.note(d.raid.elapsed, "bank", "%s (bank %.0f)" % [what, g.bank], b.id if b.id > 0 else -1, at)
 
 
-## A party of a gang meets a foe of this strength at `at` (BanditNerve): it fights (true), or goes
-## round it and keeps at its errand, or makes for a way out round it with what it carries (false).
-## A party of no gang (the Host, the arena's) always fights. foe_busy: the foe is fighting someone else.
+## A party of a gang meets you, of this strength, at `at` (BanditNerve.decide): it fights (true), or
+## goes round you and keeps at its errand, or makes for a way out round you with what it carries
+## (false). A party of no gang (the Host, the arena's) always fights. foe_busy: you are fighting
+## someone else.
 func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
 	if b.style == "" or b.in_hall or not d.weigh_odds:
 		return true
 	var choice := BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), theirs, b.fill(), foe_busy, b.engaged)
 	if choice == BanditNerve.FIGHT:
 		return true
+	_steer_clear(b, at, choice == BanditNerve.FLEE)
+	return false
+
+
+## A party of a gang has come within `dist` metres of another party (BanditNerve.NOTICE): whether it
+## means to fall on it (BanditNerve.fight_chance, rolled once and kept for RETHINK). If it does not,
+## it goes round, or off with what it carries; if it does and that party is a gang's, it goes after
+## it (FeudObjective). A party of no gang (the Host) always means to.
+func weigh(b: Warband, other: Warband, dist: float) -> bool:
+	if b.style == "" or b.in_hall or not d.weigh_odds:
+		return true
+	if _mind(b, other, dist):
+		return true
+	_steer_clear(b, other.pos, LootObjective.done(b) or b.fill() >= BanditNerve.FLEES_WITH)
+	return false
+
+
+## Whether it means to fall on another party `dist` metres off: rolled (fight_chance) and kept for
+## RETHINK; meaning to, it goes after a gang's party (_go_after).
+func _mind(b: Warband, other: Warband, dist: float) -> bool:
+	if b.engaged or b.prey == other.id:
+		return true
+	var key := "%d:%d" % [b.id, other.id]
+	var mind: Dictionary = _minds.get(key, {})
+	if mind.is_empty() or d.raid.elapsed >= float(mind.until):
+		var kind := kind_of(b, other)
+		var chance := BanditNerve.fight_chance(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), BanditNerve.strength(other.alive_units()),
+			b.fill(), other.engaged, kind, GangBank.haul(other) / maxf(1.0, GangBank.cost_of(b)), dist)
+		mind = {"until": d.raid.elapsed + RETHINK, "fight": d.dice.chance(chance), "kind": kind}
+		_minds[key] = mind
+		if mind.fight and kind != BanditNerve.HOST:
+			_go_after(b, other, kind)
+	return bool(mind.fight)
+
+
+## What another party is to a gang's: a rival gang's, another gang's, or the Duke's (anyone of no gang).
+func kind_of(b: Warband, other: Warband) -> String:
+	if other.gang_id < 0 or other.style == "":
+		return BanditNerve.HOST
+	return BanditNerve.RIVAL if feuding(b, other) else BanditNerve.GANG
+
+
+func _go_after(b: Warband, other: Warband, kind: String) -> void:
+	if b.objective_kind() == LeaveObjective.KIND or b.breaking:
+		return
+	b.prey = other.id
+	b.set_objective(FeudObjective.KIND)
+	if kind == BanditNerve.GANG:
+		d.record.note(d.raid.elapsed, "errand", "%s go after %s for what they carry" % [RaidLog.name_of(b), RaidLog.name_of(other)], b.id, b.pos)
+
+
+## It goes round a party at `at` and keeps at its errand, or (off) makes for a way out round it.
+func _steer_clear(b: Warband, at: Vector2, off: bool) -> void:
 	if b.is_going_round():
-		return false
-	if choice == BanditNerve.FLEE and b.objective_kind() != LeaveObjective.KIND:
+		return
+	if off and b.objective_kind() != LeaveObjective.KIND:
 		b.set_objective(LeaveObjective.KIND)
 		if d.near_player(b.pos, LeaveObjective.SEEN_LEAVING):
 			d.say("%s think better of it and make off with what they carry." % b.called(), "info", b.faction)
-	var way := d.nearest_way_out(b.pos) if choice == BanditNerve.FLEE else (b.dest if b.has_dest else d.hub())
-	b.go_round(at, way, Warband.HURRY if choice == BanditNerve.FLEE else Warband.WALK)
-	return false
+	var way := d.nearest_way_out(b.pos) if off else (b.dest if b.has_dest else d.hub())
+	b.go_round(at, way, Warband.HURRY if off else Warband.WALK)
 
 
 ## Whether a place is out of sight of the bandit lord in his hall (or there is no lord there).
@@ -344,6 +400,15 @@ func may_go(b: Warband, at: Vector2) -> bool:
 		return true
 	var hall := hall_ground()
 	return hall.is_empty() or at.distance_to(hall.pos) > float(hall.radius) + HALL_KEEP_OFF
+
+
+## Whether a place is within HOST_SHY of a party of the Duke's that holds ground there: a gang's
+## party loots elsewhere (LootObjective; the user, 2026-12-04: the Duke's men are not worth the risk).
+func held_by_the_host(at: Vector2) -> bool:
+	for o in d.bands:
+		if o.faction == "host" and o.holds != "" and not o.is_gone() and o.pos.distance_to(at) < HOST_SHY:
+			return true
+	return false
 
 
 ## A gang's party sent somewhere in the lord's hall (after you, after a rival, to a noise) stops at

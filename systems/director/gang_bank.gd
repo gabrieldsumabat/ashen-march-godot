@@ -2,8 +2,10 @@ class_name GangBank
 extends RefCounted
 ## What a gang's parties cost it and bring it (the user, 2026-12-03; docs/enemies-and-factions.md,
 ## "The gangs' economy"). A gang's bank, in silver, buys its parties; a party lives for one raid.
-##   - a man costs a price for his rank and the value of the kit his gang arms him with (on average,
-##     by its kits' odds), so better men cost more
+##   - a man costs a price for his rank and half the value of the kit his gang arms him with (on average,
+##     by its kits' odds: a gang's kit is stolen or fenced, the user, 2026-12-04), so better men cost more
+##   - a party carrying loot worth CASH_OUT of its own cost makes off with it (cashes_out): getting out
+##     with its men alive is what pays
 ##   - a party that gets out by a way out brings its living men's cost back and twice what it looted;
 ##     one wiped out brings half what it had looted when its last man fell (never its own kit, and
 ##     what anyone strips from the bodies after changes nothing)
@@ -13,6 +15,8 @@ extends RefCounted
 ##     below that start; a gang that cannot pay for its cheapest party is broken
 
 const RANK_PRICE := 50.0
+const KIT_SHARE := 0.5         # a gang buys its kit stolen or fenced: at this share of its worth
+const CASH_OUT := 0.3          # a party carrying this share of its own cost in loot makes off with it
 const OUT_PAYS := 2.0          # times what a party looted, when it gets out
 const WIPED_PAYS := 0.5        # and when it is wiped out
 const START_PARTIES := 6       # a new gang's bank, in its cheapest parties
@@ -28,7 +32,8 @@ const BOSS := "boss"
 static var _parties := {}   # style -> its parties, cheapest first (parties)
 
 
-## What one man of a gang of this style costs: his rank's price and his kit's worth on average.
+## What one man of a gang of this style costs: his rank's price and his kit's worth on average, at
+## the gang's price for it (KIT_SHARE).
 static func man_price(unit: String, style_id: String) -> float:
 	var kit: Dictionary = UnitKits.KITS.get(unit, {}).duplicate()
 	kit.merge(GangStyles.kit_for(style_id, unit), true)
@@ -43,7 +48,7 @@ static func man_price(unit: String, style_id: String) -> float:
 				total += float(ItemDb.def(id).get("value", 0.0)) * float(choice[1])
 		if weights > 0.0:
 			worth += total / weights
-	return RANK_PRICE * CombatRank.of(unit) + worth
+	return RANK_PRICE * CombatRank.of(unit) + KIT_SHARE * worth
 
 
 ## What a party of these men costs a gang of this style.
@@ -151,3 +156,17 @@ static func after_upkeep(bank: float, style_id: String) -> float:
 ## Whether a bank can no longer pay for a party: the gang is broken.
 static func broke(bank: float, style_id: String) -> bool:
 	return parties_left(bank, style_id) < 1
+
+
+## What a party cost its gang: the men it bought (0 for a party it did not buy).
+static func cost_of(b: Warband) -> float:
+	var n := 0.0
+	for p in b.prices:
+		n += p
+	return n
+
+
+## Whether a party carries enough to make off with it: loot worth CASH_OUT of what it cost.
+static func cashes_out(b: Warband) -> bool:
+	var cost := cost_of(b)
+	return cost > 0.0 and haul(b) >= CASH_OUT * cost

@@ -1,11 +1,12 @@
 class_name Brawls
 extends RefCounted
 ## Fights between hostile parties, played out in 3D wherever on the map they meet: nothing is
-## settled on paper. When two parties come close, a bandit party first weighs whether to fight at all
-## (RaidGangs.meets, BanditNerve): it may go round, or run with its loot; a party already set upon
-## fights. In the fight every man is given his foe afresh twice a second (FoeChoice): whoever is at
-## his throat, whoever his fellows are not on yet, by his party's way of fighting. Strike one of them
-## and he turns on you instead. A fight is heard far off (RaidDirector.hear), and draws the crows.
+## settled on paper. When two parties come near (BanditNerve.NOTICE), a bandit party weighs whether
+## to fight at all (RaidGangs.weigh, BanditNerve.fight_chance): it may go round, go after them, or run
+## with its loot; a party already set upon fights. In the fight every man is given his foe afresh
+## twice a second (FoeChoice): whoever is at his throat, whoever his fellows are not on yet, by his
+## party's way of fighting. Strike one of them and he turns on you instead.
+## A fight is heard far off (RaidDirector.hear), and draws the crows.
 
 const START_RANGE := 12.0
 const PROVOKED_RANGE := 8.0
@@ -48,10 +49,14 @@ func _start_new() -> void:
 				continue
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
-			if _closest(a, b) > START_RANGE * (2.0 if bridge.director.bandits.feuding(a, b) else 1.0):
+			var dist := _closest(a, b)
+			if dist > START_RANGE * (2.0 if bridge.director.bandits.feuding(a, b) else 1.0):
+				if dist <= BanditNerve.NOTICE:
+					_sees_coming(a, b, dist)
+					_sees_coming(b, a, dist)
 				continue
-			var a_will := _will_fight(a, b)
-			var b_will := _will_fight(b, a)
+			var a_will := _will_fight(a, b, dist)
+			var b_will := _will_fight(b, a, dist)
 			if not (a_will or b_will):
 				continue   # each goes its way round the other
 			_set_upon(a, b)
@@ -62,13 +67,19 @@ func _start_new() -> void:
 				bridge.director.say("%s have fallen on %s." % [a.called(), b.called()], "info", "")
 
 
+## A party not yet fighting sees another coming (BanditNerve.NOTICE): a gang's goes round it, or
+## goes after it (RaidGangs.weigh).
+func _sees_coming(band: Warband, other: Warband, dist: float) -> void:
+	if not fighting.has(band.id):
+		bridge.director.bandits.weigh(band, other, dist)
+
+
 ## Whether a party falls on another it has come near: one already fighting it or set upon does; a
-## gang's party weighs the odds, its loot and whether the other is busy (RaidGangs.meets).
-func _will_fight(band: Warband, other: Warband) -> bool:
+## gang's party weighs the odds, what each carries and whether the other is busy (RaidGangs.weigh).
+func _will_fight(band: Warband, other: Warband, dist: float) -> bool:
 	if fighting.has(band.id) and str(foe_of.get(band.id, "")) == other.faction:
 		return true
-	var busy := fighting.has(other.id) or other.engaged
-	return bridge.director.bandits.meets(band, other.pos, BanditNerve.strength(other.alive_units()), busy)
+	return bridge.director.bandits.weigh(band, other, dist)
 
 
 ## A party joins a fight on its own account (a side sworn to you, falling on those you fight).

@@ -1,14 +1,16 @@
 class_name LootObjective
 extends Objective
 ## Goes from container to container taking only what its band came for (its agenda: FactionDb.WANTS),
-## and once its sacks are more than half full (Warband.fill) it makes for a way out with it (the user,
-## 2026-12-02). So what is missing from a place tells you who has been through it, and a looting band
-## can beat you to the good loot.
+## and makes for a way out with it (the user, 2026-12-02, 2026-12-04) once its sacks are more than half
+## full (Warband.fill), once what it carries is worth enough to its gang (GangBank.cashes_out), or once
+## it has been at it STAY_MOST with anything at all. So what is missing from a place tells you who has
+## been through it, and a looting band can beat you to the good loot.
 
 const KIND := "loot"
 const WORK_TIME := 8.0
 const TAKE_PER_VISIT := 3
 const EXTRACT_AT := 0.5        # this full, it goes
+const STAY_MOST := 180.0       # seconds it loots before it goes with whatever it has
 const TELL_RANGE := 40.0
 const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
 const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
@@ -19,10 +21,11 @@ func _init() -> void:
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
-	if band.fill() > EXTRACT_AT:
+	band.looted_for += RaidDirector.STEP
+	if done(band):
 		band.set_objective(LeaveObjective.KIND)
 		if dir.near_player(band.pos, TELL_RANGE):
-			dir.say("%s have their sacks full and make for a way out." % band.called(), "info", band.faction)
+			dir.say("%s have what they came for and make for a way out." % band.called(), "info", band.faction)
 		return
 	var target := dir.raid.container(band.target_container)
 	if target and not _worth_it(target, band):
@@ -91,7 +94,7 @@ func _nearest(band: Warband, dir: RaidDirector, fits: Callable) -> RaidContainer
 	var best: RaidContainer = null
 	var best_d := INF
 	for c: RaidContainer in dir.raid.containers.values():
-		if not _worth_it(c, band) or not fits.call(c) or not dir.bandits.may_go(band, c.pos):
+		if not _worth_it(c, band) or not fits.call(c) or not dir.bandits.may_go(band, c.pos) or (band.faction == FactionDb.BANDITS and dir.bandits.held_by_the_host(c.pos)):
 			continue
 		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(0.6, 1.4)
 		if d < best_d:
@@ -105,3 +108,11 @@ func _has_wanted(c: RaidContainer, band: Warband) -> bool:
 		if FactionDb.item_wanted(band.want, it):
 			return true
 	return false
+
+
+## Whether it has looted enough to go: its sacks full, a haul worth its gang's while, or long enough
+## at it with something to show.
+static func done(band: Warband) -> bool:
+	if band.fill() > EXTRACT_AT or GangBank.cashes_out(band):
+		return true
+	return band.looted_for >= STAY_MOST and not band.loot.is_empty()
