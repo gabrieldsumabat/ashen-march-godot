@@ -256,7 +256,10 @@ func _steer_clear(b: Warband, at: Vector2, off: bool) -> void:
 		b.set_objective(LeaveObjective.KIND)
 		if d.near_player(b.pos, LeaveObjective.SEEN_LEAVING):
 			d.say("%s think better of it and make off with what they carry." % b.called(), "info", b.faction)
-	var way := d.nearest_way_out(b.pos) if off else (b.dest if b.has_dest else d.hub())
+	if off or b.objective_kind() == LeaveObjective.KIND:
+		b.shunned = at
+		off = true
+	var way := d.nearest_way_out(b.pos, b) if off else (b.dest if b.has_dest else d.hub())
 	b.go_round(at, way, Warband.HURRY if off else Warband.WALK)
 
 

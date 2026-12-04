@@ -162,3 +162,39 @@ func when_the_order_and_the_sultans_men_leave_dead_then_no_gang_picks_them_over(
 	expect(LootObjective.its_to_take(levy, gang), "the Duke's dead are fair game")
 	var halqa := Warband.of("mamluks", ["halqa"])
 	expect(LootObjective.its_to_take(knight, halqa), "the Sultan's men strip the Order's dead")
+
+
+func when_a_gangs_party_loots_then_it_searches_only_indoors() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "anything"
+	for i in 120:
+		_run(d, 1)
+		var c := d.raid.container(b.target_container)
+		if c:
+			expect_has(LootObjective.HOUSES, c.place)
+		if b.objective_kind() != LootObjective.KIND:
+			break
+
+
+func when_a_gang_goes_through_a_chest_then_it_leaves_what_a_quest_is_about() -> void:
+	var c := RaidContainer.make("test_chest", "chest", Vector2.ZERO)
+	LootRoller.fill(c.grid, [Item.found("company_colours"), Item.make("bread")] as Array[Item])
+	var gang := Warband.of(FactionDb.BANDITS, ["bandit_levy"])
+	gang.want = "anything"
+	LootObjective.take_wanted(c, gang)
+	expect(c.grid.items().any(func(it: Item) -> bool: return it.id == "company_colours"), "the colours stay for you")
+	expect_false(gang.loot.any(func(it: Item) -> bool: return bool(it.def().get("quest", false))))
+
+
+func when_a_party_leaves_then_it_goes_by_a_road_and_not_past_a_threat_it_went_round() -> void:
+	var s := _setup(LeaveObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	var roads := d.arrivals.roads_in().map(func(e: Dictionary) -> Vector2: return e.pos)
+	var first := d.nearest_way_out(b.pos, b)
+	expect(first in roads, "a road")
+	b.shunned = first
+	var second := d.nearest_way_out(b.pos, b)
+	expect(second in roads and second != first, "another road, away from what it went round")

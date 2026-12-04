@@ -12,6 +12,7 @@ const TAKE_PER_VISIT := 3
 const EXTRACT_AT := 0.5        # this full, it goes
 const STAY_MOST := 180.0       # seconds it loots before it goes with whatever it has
 const NEAREST_SPREAD := 0.2    # "nearest" is reckoned give or take this share, so two parties do not walk the same round
+const HOUSES := ["house", "smithy", "hall", "barn", "mill", "undercroft", "strongroom"]   # the places a gang searches: indoors (LootTables.PLACES), never the woods, the green or the camps
 const TELL_RANGE := 40.0
 const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
 const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
@@ -61,12 +62,15 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	band.wait = dir.dice.range_f(NEXT_AFTER_FIND.x, NEXT_AFTER_FIND.y) if taken > 0 else dir.dice.range_f(NEXT_AFTER_NOTHING.x, NEXT_AFTER_NOTHING.y)
 
 
-## Moves up to TAKE_PER_VISIT wanted items from the container into the band's loot.
+## Moves up to TAKE_PER_VISIT wanted items from the container into the band's loot. A gang leaves
+## what a quest is about (ItemDb "quest": the colours, the casket, the ledger, the map) for you.
 static func take_wanted(c: RaidContainer, band: Warband) -> int:
 	var n := 0
 	for it in c.grid.items():
 		if n >= TAKE_PER_VISIT:
 			break
+		if band.faction == FactionDb.BANDITS and bool(it.def().get("quest", false)):
+			continue
 		if FactionDb.item_wanted(band.want, it):
 			c.grid.remove(it)
 			band.loot.append(it)
@@ -84,14 +88,14 @@ static func its_to_take(c: RaidContainer, band: Warband) -> bool:
 	return c.side == "" or FactionDb.will_quarrel(band.faction, c.side)
 
 
-## Where to go next. A gang's party goes through the houses nearest it, one after the next, taking
-## what it came for wherever it turns up (the user, 2026-12-04: no beeline across the village to the
+## Where to go next. A gang's party goes through the houses nearest it (HOUSES: indoors, never the
+## woods), one after the next, taking what it came for wherever it turns up (the user, 2026-12-04: no beeline across the village to the
 ## place its goods are surest to be). Anyone else makes for the nearest container not yet searched in
 ## the kind of place its goods are surest to be (FactionDb.places_for: iron at the smithy, then the
 ## camps), then the next kind; once those are done, anywhere that still holds what it came for.
 func _pick(band: Warband, dir: RaidDirector) -> RaidContainer:
 	if band.faction == FactionDb.BANDITS:
-		return _nearest(band, dir, func(c: RaidContainer) -> bool: return c.kind != "body")
+		return _nearest(band, dir, func(c: RaidContainer) -> bool: return c.kind != "body" and c.place in HOUSES)
 	for place: String in FactionDb.places_for(band.want):
 		var there := _nearest(band, dir, func(c: RaidContainer) -> bool: return c.place == place)
 		if there:

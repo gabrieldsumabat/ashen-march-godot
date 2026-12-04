@@ -12,7 +12,7 @@ func _init() -> void:
 
 func step(band: Warband, dir: RaidDirector) -> void:
 	if not band.has_dest:
-		band.send(dir.nearest_way_out(band.pos), Warband.HURRY if band.breaking else Warband.WALK)
+		band.send(dir.nearest_way_out(band.pos, band), Warband.HURRY if band.breaking else Warband.WALK)
 		return
 	if band.arrived():
 		band.left = true

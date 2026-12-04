@@ -249,6 +249,11 @@ some still looting with hauls worth 230–555. So (the user):
 - it chooses places to loot no nearer than 20 m to ground the Duke's men hold.
 - it goes through the houses nearest it, one after the next, taking what it came for wherever it
   turns up, rather than making across the village for the place its goods are surest to be;
+- it searches only indoors (`LootObjective.HOUSES`: houses, the smithy, the hall, barns, the mill,
+  the undercroft), never the woods, the green or the camps, and leaves quest items for you;
+- it leaves by a road, as it came, never by the ferry, a tunnel or the mill race, and a road the
+  Duke's men hold or one past a party it went round counts as three times as far, so it goes by
+  another (a party once circled the Mill Race beside the Duke's guard for seven minutes);
 - gangs with a grudge find each other only within 20 m, not from across the map (90 m before).
 
 After the change, 2–3 parties of about 16 got out per three raids, each bringing its gang 650–780.

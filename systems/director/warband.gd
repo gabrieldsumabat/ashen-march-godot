@@ -39,6 +39,7 @@ var want := ""               # what a looting party came for (FactionDb.WANTS)
 var haul := 0
 var looted_for := 0.0         # seconds it has been at its looting (LootObjective.STAY_MOST)
 var prey := -1                # a party it has chosen to fall on (RaidGangs.weigh, FeudObjective), or -1
+var shunned := Vector2.INF   # where a threat stood that it went round on its way out: it leaves by another road (RaidDirector.nearest_way_out)
 var loot: Array[Item] = []
 var wait := 0.0
 var work := 0.0

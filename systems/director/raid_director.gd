@@ -17,6 +17,8 @@ const FAR_FROM_PLAYERS := 40.0
 const MAP_EDGE_MARGIN := 4.0       # metres a party keeps inside the map's edge
 const HEARS_FIGHT := 60.0          # metres off a prowling party hears a fight
 const SEES_LIGHT := 40.0           # and sees a light carried after dusk
+const HELD_ROAD := 3.0             # a road the Duke holds, or one past a threat it went round, counts this many times as far to a gang leaving
+const SHUN_REACH := 30.0           # metres from a threat it went round within which a road out is shunned
 const NOISE_FRESH := 4.0           # seconds a noise is worth going to after it was last heard
 
 var raid: RaidState
@@ -334,15 +336,20 @@ func hub() -> Vector2:
 	return raid.map.anchors.hub
 
 
-func nearest_way_out(from: Vector2) -> Vector2:
+## The nearest road out (RaidArrivals.roads_in: a party leaves the way parties come, never by the ferry,
+## a tunnel or the mill race). A gang's party (b) reckons a road the Duke's men hold, or one near a
+## threat it went round (Warband.shunned), HELD_ROAD times as far, so it goes by another rather than
+## walking into them again and again.
+func nearest_way_out(from: Vector2, b: Warband = null) -> Vector2:
 	var best := from
 	var best_d := INF
-	for list_name in ["exits", "starts"]:
-		for e in raid.map.get(list_name, []):
-			var dist := from.distance_to(e.pos)
-			if dist < best_d:
-				best_d = dist
-				best = e.pos
+	var shy := b != null and b.faction == FactionDb.BANDITS
+	for e: Dictionary in arrivals.roads_in():
+		var shun := shy and (bandits.held_by_the_host(e.pos) or (e.pos as Vector2).distance_to(b.shunned) < SHUN_REACH)
+		var dist: float = from.distance_to(e.pos) * (HELD_ROAD if shun else 1.0)
+		if dist < best_d:
+			best_d = dist
+			best = e.pos
 	return best
 
 
