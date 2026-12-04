@@ -213,3 +213,28 @@ func when_a_gang_goes_through_the_smithys_toolbox_then_it_leaves_osrics_tongs_bu
 	var other := RaidContainer.make("a_toolbox", "toolbox", Vector2.ZERO)
 	LootRoller.fill(other.grid, [Item.make("tongs")] as Array[Item])
 	expect_eq(LootObjective.take_wanted(other, gang), 1, "a pair anywhere else is anyone's")
+
+
+func when_a_looter_is_taken_off_its_way_to_a_container_then_it_sets_out_for_it_again() -> void:
+	var s := _setup(LootObjective.KIND)
+	var b: Warband = s[1]
+	b.want = "anything"
+	_run(s[0], 2)
+	var target := (s[0] as RaidDirector).raid.container(b.target_container)
+	expect(target != null, "it chose somewhere")
+	b.has_dest = false
+	_run(s[0], 1)
+	expect(b.has_dest and target and b.dest == target.pos, "it walks on to where it was going")
+
+
+func when_a_party_stands_stuck_on_its_way_then_it_gives_that_goal_up_for_another() -> void:
+	var s := _setup(LootObjective.KIND)
+	var b: Warband = s[1]
+	b.want = "anything"
+	b.bodily = true   # the scene moves it, and here nothing does: it stands where it is
+	_run(s[0], 2)
+	var first := b.target_container
+	expect(first != "", "it chose somewhere")
+	_run(s[0], int(RaidDirector.STUCK_AFTER) + 2)
+	expect_has(b.searched, first)
+	expect(b.target_container != first, "it turned to another")

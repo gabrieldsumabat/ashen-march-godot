@@ -342,22 +342,71 @@ func when_a_party_stands_near_a_road_then_nobody_comes_in_by_it() -> void:
 	expect_false(d.arrivals.quiet_ways_in().any(func(w: Dictionary) -> bool: return w.pos == road.pos), "not offered as a way in")
 
 
-func when_the_gangs_parties_are_down_to_half_then_they_send_a_wave_of_their_own_apart_from_the_dukes() -> void:
-	var d := _director(7)
-	var opened := d.bandits.standing()
-	expect(opened >= 2, "%d gang parties at the start" % opened)
-	d.raid.elapsed = 60.0
-	d.host.last_wave = d.raid.elapsed - RaidGangs.WAVE_GRACE + 5.0
-	var gangs := d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall)
-	for i in ceili(opened / 2.0):
-		_wipe_out(d, gangs[i])
-	expect_false(d.bandits.wants_a_wave(), "too soon after the Duke's wave")
-	d.host.last_wave = d.raid.elapsed - RaidGangs.WAVE_GRACE
-	d.host.wave_at = d.raid.elapsed + RaidGangs.WAVE_GRACE - 5.0
-	expect_false(d.bandits.wants_a_wave(), "the Duke's next comes too soon")
+func _gang_parties(d: RaidDirector) -> Array:
+	return d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall and not b.is_gone())
+
+
+func _clear_of_the_duke(d: RaidDirector) -> void:
+	d.host.last_wave = -INF
 	d.host.wave_at = -1.0
-	expect(d.bandits.wants_a_wave(), "down to half, clear of the Duke")
+
+
+func when_a_gang_party_is_gone_then_another_takes_its_place_in_its_own_time() -> void:
+	var d := _director(7)
+	d.raid.elapsed = 60.0
+	_clear_of_the_duke(d)
+	_wipe_out(d, _gang_parties(d)[0])
+	var due: float = d.bandits.owed()[0]
+	expect(due >= 60.0 + RaidGangs.REPLACE_AFTER.x and due <= 60.0 + RaidGangs.REPLACE_AFTER.y, "owed in %.0f s" % (due - 60.0))
 	var before := d.bands.size()
 	d.bandits.step()
-	expect(d.bands.size() > before, "a wave comes in")
-	expect_false(d.bandits.wants_a_wave(), "and the mark is reset")
+	expect_eq(d.bands.size(), before, "not before its time")
+	d.raid.elapsed = due
+	d.bandits.step()
+	expect_eq(d.bands.size(), before + 1, "it comes in")
+	expect(d.bandits.owed().is_empty(), "and is no longer owed")
+
+
+func when_several_parties_are_owed_then_they_come_in_one_at_a_time_by_different_roads() -> void:
+	var d := _director(7)
+	var gangs := _gang_parties(d)
+	expect(gangs.size() >= 2, "%d gang parties at the start" % gangs.size())
+	_wipe_out(d, gangs[0])
+	_wipe_out(d, gangs[1])
+	d.raid.elapsed = RaidGangs.REPLACE_AFTER.y + 1.0
+	_clear_of_the_duke(d)
+	var before := d.bands.size()
+	d.bandits.step()
+	d.bandits.step()
+	expect_eq(d.bands.size(), before + 1, "one at a time")
+	var first: Warband = d.bands[before]
+	first.pos = Vector2(0, 0)   # off the road, so it is free again: the next still takes another
+	d.raid.elapsed += RaidGangs.ARRIVAL_GAP.y
+	d.bandits.step()
+	expect_eq(d.bands.size(), before + 2, "the next, a while after")
+	var second: Warband = d.bands[before + 1]
+	expect(second.pos.distance_to(d.bands[before].pos) > 1.0 and second.pos.distance_to(Vector2(0, 0)) > 20.0, "by another road")
+
+
+func when_the_dukes_wave_is_near_then_no_gang_party_comes_in() -> void:
+	var d := _director(7)
+	d.raid.elapsed = 100.0
+	d.host.last_wave = d.raid.elapsed - RaidGangs.WAVE_GRACE + 5.0
+	d.host.wave_at = -1.0
+	expect_false(d.bandits.may_send_now(), "too soon after the Duke's wave")
+	d.host.last_wave = -INF
+	d.host.wave_at = d.raid.elapsed + RaidGangs.WAVE_GRACE - 5.0
+	expect_false(d.bandits.may_send_now(), "the Duke's next comes too soon")
+	d.host.wave_at = -1.0
+	expect(d.bandits.may_send_now(), "clear of the Duke")
+
+
+func when_a_party_is_making_for_a_road_to_get_away_then_nobody_comes_in_by_it() -> void:
+	var d := _director(7)
+	var road: Dictionary = d.arrivals.roads_in()[0]
+	var b := Warband.of(FactionDb.BANDITS, ["bandit_levy"])
+	b.pos = road.pos + Vector2(60, 0).rotated(road.pos.angle() + PI)   # well inside the map
+	b.set_objective(LeaveObjective.KIND)
+	b.send(road.pos, Warband.WALK)
+	d.bands.append(b)
+	expect_false(d.arrivals.road_free(road.pos), "it is someone's way out")

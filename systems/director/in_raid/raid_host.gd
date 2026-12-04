@@ -69,7 +69,7 @@ func step() -> void:
 			_send_a_wave()
 		return
 	if d.raid.time_left() > RaidArrivals.STOP and budget.wants_more(standing()):
-		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), maxf(last_wave + WAVE_GAP, d.bandits.last_wave + RaidGangs.WAVE_GRACE))
+		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), maxf(last_wave + WAVE_GAP, d.bandits.last_arrival + RaidGangs.WAVE_GRACE))
 
 
 ## A party of it with fewer than half its men still up falls back off the map: what it cost is free

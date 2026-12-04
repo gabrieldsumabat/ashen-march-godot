@@ -13,6 +13,8 @@ extends RefCounted
 ## and reads their orders (dest, speed, roles). Parties without bodies are moved here.
 
 const STEP := 1.0
+const STUCK_AFTER := 12.0   # seconds a party may stand without headway toward its goal before it gives the goal up
+const HEADWAY := 1.5        # metres it must cover for that to count as headway
 const FAR_FROM_PLAYERS := 40.0
 const MAP_EDGE_MARGIN := 4.0       # metres a party keeps inside the map's edge
 const HEARS_FIGHT := 60.0          # metres off a prowling party hears a fight
@@ -136,9 +138,27 @@ func step() -> void:
 			bandits.keep_out_of_the_hall(b)
 		if not b.bodily and b.has_dest and not b.engaged:
 			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
+		_watch_headway(b)
 	for p in parts:
 		p.after_moves()
 	record.watch(raid.elapsed, bands)
+
+
+## A party stuck on its way (a leader against a wall, a goal off the walkable ground) gives the goal
+## up after STUCK_AFTER, so its errand picks another instead of it standing there all raid.
+func _watch_headway(b: Warband) -> void:
+	if b.engaged or not b.has_dest or b.arrived():
+		b.stuck_for = 0.0
+		b.headway_from = b.pos
+		return
+	if b.headway_from == Vector2.INF or b.pos.distance_to(b.headway_from) >= HEADWAY:
+		b.stuck_for = 0.0
+		b.headway_from = b.pos
+		return
+	b.stuck_for += STEP
+	if b.stuck_for >= STUCK_AFTER:
+		record.note(raid.elapsed, "errand", "%s are stuck on their way and turn to something else" % RaidLog.name_of(b), b.id, b.pos)
+		b.give_up_goal()
 
 
 func _run_dusk() -> void:

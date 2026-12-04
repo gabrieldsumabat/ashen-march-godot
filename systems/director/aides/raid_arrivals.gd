@@ -81,9 +81,14 @@ func roads_in() -> Array[Dictionary]:
 	return out
 
 
-## Whether no party stands within BUSY_ROAD of a road in.
+## Whether no party stands within BUSY_ROAD of a road in, nor is making for it on its way out: nobody
+## comes in on top of a party getting away (the user, 2026-12-04).
 func road_free(at: Vector2) -> bool:
-	return not d.live_bands().any(func(b: Warband) -> bool: return b.pos.distance_to(at) < BUSY_ROAD)
+	return not d.live_bands().any(func(b: Warband) -> bool: return b.pos.distance_to(at) < BUSY_ROAD or _leaving_by(b, at))
+
+
+func _leaving_by(b: Warband, at: Vector2) -> bool:
+	return b.objective_kind() == LeaveObjective.KIND and b.has_dest and b.dest.distance_to(at) < BUSY_ROAD
 
 
 func _arrive(b: Warband, announcement: String) -> void:

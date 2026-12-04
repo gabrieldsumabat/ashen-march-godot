@@ -71,7 +71,7 @@ func frame(t: float, list: Array[Warband], men: Dictionary, players: Array[Vecto
 		if b.is_gone() or b.alive_count() == 0:
 			continue
 		var at: Array = men.get(b.id, [b.pos])
-		out[str(b.id)] = {"men": at.map(func(p: Vector2) -> Array: return _xy(p)), "obj": b.objective_kind(), "engaged": b.engaged, "breaking": b.breaking}
+		out[str(b.id)] = {"men": at.map(func(p: Vector2) -> Array: return _xy(p)), "obj": b.objective_kind(), "engaged": b.engaged, "breaking": b.breaking, "at": _xy(b.pos), "dest": _xy(b.dest) if b.has_dest else null, "target": b.target_container}
 	frames.append({"t": snappedf(t, 0.1), "players": players.map(func(p: Vector2) -> Array: return _xy(p)), "bands": out})
 
 

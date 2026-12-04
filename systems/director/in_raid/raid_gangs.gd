@@ -8,8 +8,8 @@ extends RaidPart
 ##     lieutenant comes out with the cheapest; down to one, its boss (the hall's keeps to his hall).
 ##     A party that gets out brings its living men's cost and twice its haul back; one wiped out,
 ##     half its haul
-##   - one party comes in by each free road at first; then a wave of their own, apart from the
-##     Duke's, whenever their parties are down to half (step, wants_a_wave)
+##   - one party comes in by each free road at first; each party gone, got out or wiped out, is
+##     followed by a fresh one in its own time, one at a time, by the road least used (step)
 ##   - a gang with a grudge against you is savage and sends some of its parties looking for you
 ##   - parties of gangs with a grudge between them seek each other out
 ##   - no party but the lord's own goes into his hall (may_go)
@@ -23,16 +23,19 @@ const HOST_SHY := 20.0             # metres a gang's party keeps its looting fro
 const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer than this to the Host or the lord
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 const RETHINK := 15.0              # seconds a party keeps to its mind about another before weighing it again
-const WAVE_GRACE := 30.0           # seconds the gangs' wave keeps from the Duke's, either way (the user, 2026-12-04)
+const WAVE_GRACE := 30.0           # seconds a gang party's coming keeps from the Duke's waves, either way (the user, 2026-12-04)
+const REPLACE_AFTER := Vector2(45.0, 90.0)   # seconds after a party is gone that the one taking its place comes in
+const ARRIVAL_GAP := Vector2(20.0, 30.0)     # seconds between one gang party coming in and the next
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set
 var _named := {}                  # bosses and lieutenants on the map this raid
 var _turn := 0                    # whose turn it is to send a party (make_band)
 var _feuds_told := {}
 var _minds := {}                  # "party:other" -> whether it means to fall on it, and until when (weigh)
-var _opened := 0                  # gang parties that came in at the start: what a wave makes up to
-var _mustered := 0                # gang parties standing after the start or the last wave
-var last_wave := -INF             # when the gangs last sent a wave
+var _owed: Array[float] = []      # when each party owed for one gone comes in (step)
+var _gap := 0.0                   # seconds the next party keeps from the last (ARRIVAL_GAP)
+var last_arrival := -INF          # when a gang party last came in after the start
+var _road_used := {}              # road id -> when a gang party last came in by it
 
 
 func begin() -> void:
@@ -171,6 +174,7 @@ func on_left(b: Warband) -> void:
 	var g := gang_of(b)
 	if g == null or b.in_hall:
 		return
+	_owe_one(b)
 	var back := GangBank.got_out(b)
 	g.bank += back
 	_tell_bank(g, "%s get out with %.0f worth: %.0f back to %s" % [RaidLog.name_of(b), GangBank.haul(b), back, g.called()], b, b.pos)
@@ -178,6 +182,7 @@ func on_left(b: Warband) -> void:
 
 ## A party's last man has fallen: its gang gets half of what it had looted.
 func _wiped_out(b: Warband) -> void:
+	_owe_one(b)
 	var g := gang_of(b)
 	if g == null:
 		return
@@ -298,13 +303,16 @@ func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving :
 			continue
 		ways.append(e)
 	if most >= 0:
-		ways = d.dice.shuffled(ways).slice(0, most)
+		ways = d.dice.shuffled(ways)
+		ways.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(_road_used.get(a.id, -INF)) < float(_road_used.get(b.id, -INF)))
+		ways = ways.slice(0, most)
 	for e: Dictionary in ways:
 		var b := make_band()
 		if b == null:
 			return   # no gang can pay for another party
 		b.pos = e.pos
 		d.add(b)
+		_road_used[e.id] = d.raid.elapsed
 		if arriving:
 			d.new_bands.append(b)
 		if b.leader_rank != "":
@@ -456,41 +464,49 @@ func hall_allows(a: Warband, b: Warband) -> bool:
 	return not ((a.in_hall and not in_the_hall(b.pos)) or (b.in_hall and not in_the_hall(a.pos)))
 
 
-## The gangs' parties at the start of the raid set the mark (setup): a wave of their own comes in once
-## those standing are down to half or fewer of what stood after the last (the user, 2026-12-04), apart
-## from the Duke's waves and at least WAVE_GRACE from his last or next.
-func setup() -> void:
-	_opened = standing()
-	_mustered = _opened
-
-
+## Each party of the gangs that is gone from the map, got out or wiped out, sends a fresh one after it
+## in its own time (REPLACE_AFTER, the user, 2026-12-04), so a party that loots has the time to finish
+## and get away before the next comes. They come in one at a time, ARRIVAL_GAP apart and WAVE_GRACE
+## from the Duke's waves either way, each by the road the gangs have gone longest without using.
 func step() -> void:
-	if not wants_a_wave():
+	if _owed.is_empty() or not may_send_now():
+		return
+	if _owed.min() > d.raid.elapsed:
 		return
 	var kept_from: Array[Vector2] = []
 	for b in d.live_bands():
 		kept_from.append(b.pos)
 	var before := d.bands.size()
-	send_in_by_the_ways("", kept_from, true, maxi(1, _opened - standing()))
-	last_wave = d.raid.elapsed
-	_mustered = standing()
-	var came := d.bands.slice(before).map(func(b: Warband) -> String: return RaidLog.name_of(b))
-	if not came.is_empty():
-		d.record.note(d.raid.elapsed, "wave", "The gangs send a wave: %s" % ", ".join(PackedStringArray(came)), -1, (d.bands[before] as Warband).pos)
+	send_in_by_the_ways("", kept_from, true, 1)
+	if d.bands.size() == before:
+		return   # no free road, or no gang can pay: it waits
+	_owed.erase(_owed.min())
+	last_arrival = d.raid.elapsed
+	_gap = d.dice.range_f(ARRIVAL_GAP.x, ARRIVAL_GAP.y)
+	var b: Warband = d.bands[before]
+	d.record.note(d.raid.elapsed, "wave", "%s come in to take the place of a party gone" % RaidLog.name_of(b), b.id, b.pos)
 
 
-## Whether the gangs send a wave now: they are on the map, there is time, their parties are down to half,
-## and the Duke's last wave and his next are WAVE_GRACE away.
-func wants_a_wave() -> bool:
-	if not has_gangs() or d.sandbox or _opened <= 0 or d.raid.time_left() < RaidArrivals.STOP:
+## Whether a gang's party may come in now: there is time left, the last came ARRIVAL_GAP ago, and the
+## Duke's last wave and his next are WAVE_GRACE away.
+func may_send_now() -> bool:
+	if not has_gangs() or d.sandbox or d.raid.time_left() < RaidArrivals.STOP:
 		return false
-	if standing() * 2 > _mustered:
+	if d.raid.elapsed - last_arrival < _gap:
 		return false
 	if d.raid.elapsed - d.host.last_wave < WAVE_GRACE:
 		return false
 	return not (d.host.wave_at >= 0.0 and d.host.wave_at - d.raid.elapsed < WAVE_GRACE)
 
 
-## The gangs' parties still at their errands on the map: not the lord's in his hall, not one leaving.
-func standing() -> int:
-	return d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall and not b.is_gone() and b.objective_kind() != LeaveObjective.KIND).size()
+## A party of the gangs is gone from the map: another comes after it, in REPLACE_AFTER.
+func _owe_one(b: Warband) -> void:
+	if b.gang_id >= 0 and not b.in_hall and not d.sandbox:
+		_owed.append(d.raid.elapsed + d.dice.range_f(REPLACE_AFTER.x, REPLACE_AFTER.y))
+
+
+## When the parties owed are due, soonest first.
+func owed() -> Array[float]:
+	var out := _owed.duplicate()
+	out.sort()
+	return out

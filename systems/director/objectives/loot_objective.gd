@@ -45,6 +45,9 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		band.work = 0.0
 		band.send(target.pos, Warband.WALK)
 		return
+	if not band.has_dest:   # a fight or a detour took it off its way: it sets out again
+		band.send(target.pos, Warband.WALK)
+		return
 	if not band.arrived():
 		return
 	if band.work == 0.0 and dir.near_player(band.pos, TELL_RANGE):

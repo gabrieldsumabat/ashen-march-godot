@@ -41,6 +41,8 @@ var looted_for := 0.0         # seconds it has been at its looting (LootObjectiv
 var prey := -1                # a party it has chosen to fall on (RaidGangs.weigh, FeudObjective), or -1
 var shunned := Vector2.INF   # where a threat stood that it went round on its way out: it leaves by another road (RaidDirector.nearest_way_out)
 var loot: Array[Item] = []
+var stuck_for := 0.0         # seconds it has made no headway toward where it is going (RaidDirector.STUCK_AFTER)
+var headway_from := Vector2.INF   # where it stood when it last made headway
 var wait := 0.0
 var work := 0.0
 var target_container := ""
@@ -181,6 +183,21 @@ func go_round(threat: Vector2, way: Vector2, pace: float) -> void:
 
 func is_going_round() -> bool:
 	return detour_left > 0.0
+
+
+## It has stood stuck on its way too long: it gives up that goal. A place it meant to search counts as
+## searched, and a road it meant to leave by is passed over (shunned), so its errand picks another.
+func give_up_goal() -> void:
+	if target_container != "":
+		searched.append(target_container)
+		target_container = ""
+	if objective_kind() == LeaveObjective.KIND:
+		shunned = dest
+	detour_left = 0.0
+	has_dest = false
+	wait = 0.0
+	stuck_for = 0.0
+	headway_from = Vector2.INF
 
 
 func engage_range() -> float:
