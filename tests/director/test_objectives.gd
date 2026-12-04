@@ -96,8 +96,8 @@ func when_an_unknown_objective_is_asked_for_then_it_falls_back_to_patrol() -> vo
 	expect_eq(PatrolObjective.new().kind, PatrolObjective.KIND)
 
 
-func when_a_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
-	var s := _setup(LootObjective.KIND)
+func when_a_non_gang_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
+	var s := _setup(LootObjective.KIND, FactionDb.HOST)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "iron"
@@ -106,6 +106,23 @@ func when_a_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
 	expect(first != null, "it chose somewhere")
 	if first:
 		expect_eq(first.place, "smithy")
+
+
+func when_a_gangs_party_loots_then_it_goes_through_the_houses_nearest_it_whatever_it_came_for() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "iron"
+	var nearest := INF
+	for c: RaidContainer in d.raid.containers.values():
+		if c.kind != "body" and not c.is_locked() and d.bandits.may_go(b, c.pos) and not d.bandits.held_by_the_host(c.pos):
+			nearest = minf(nearest, c.pos.distance_to(b.pos))
+	_run(d, 2)
+	var first := d.raid.container(b.target_container)
+	expect(first != null, "it chose somewhere")
+	if first:
+		var spread := (1.0 + LootObjective.NEAREST_SPREAD) / (1.0 - LootObjective.NEAREST_SPREAD)
+		expect(first.pos.distance_to(b.pos) <= nearest * spread + 0.01, "%.1f m off, the nearest %.1f m" % [first.pos.distance_to(b.pos), nearest])
 
 
 func when_a_band_comes_for_silver_then_it_makes_first_for_the_church_unless_it_is_a_gangs() -> void:

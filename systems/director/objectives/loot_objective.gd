@@ -11,6 +11,7 @@ const WORK_TIME := 8.0
 const TAKE_PER_VISIT := 3
 const EXTRACT_AT := 0.5        # this full, it goes
 const STAY_MOST := 180.0       # seconds it loots before it goes with whatever it has
+const NEAREST_SPREAD := 0.2    # "nearest" is reckoned give or take this share, so two parties do not walk the same round
 const TELL_RANGE := 40.0
 const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
 const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
@@ -83,10 +84,14 @@ static func its_to_take(c: RaidContainer, band: Warband) -> bool:
 	return c.side == "" or FactionDb.will_quarrel(band.faction, c.side)
 
 
-## Where to go next: the nearest container not yet searched in the kind of place its goods are
-## surest to be (FactionDb.places_for: iron at the smithy, then the camps), then the next kind;
-## once those are done, anywhere that still holds what it came for.
+## Where to go next. A gang's party goes through the houses nearest it, one after the next, taking
+## what it came for wherever it turns up (the user, 2026-12-04: no beeline across the village to the
+## place its goods are surest to be). Anyone else makes for the nearest container not yet searched in
+## the kind of place its goods are surest to be (FactionDb.places_for: iron at the smithy, then the
+## camps), then the next kind; once those are done, anywhere that still holds what it came for.
 func _pick(band: Warband, dir: RaidDirector) -> RaidContainer:
+	if band.faction == FactionDb.BANDITS:
+		return _nearest(band, dir, func(c: RaidContainer) -> bool: return c.kind != "body")
 	for place: String in FactionDb.places_for(band.want):
 		var there := _nearest(band, dir, func(c: RaidContainer) -> bool: return c.place == place)
 		if there:
@@ -102,7 +107,7 @@ func _nearest(band: Warband, dir: RaidDirector, fits: Callable) -> RaidContainer
 	for c: RaidContainer in dir.raid.containers.values():
 		if not _worth_it(c, band) or not fits.call(c) or not dir.bandits.may_go(band, c.pos) or (band.faction == FactionDb.BANDITS and dir.bandits.held_by_the_host(c.pos)):
 			continue
-		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(0.6, 1.4)
+		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(1.0 - NEAREST_SPREAD, 1.0 + NEAREST_SPREAD)
 		if d < best_d:
 			best_d = d
 			best = c
