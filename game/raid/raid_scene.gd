@@ -208,6 +208,8 @@ func advance_world(dt: float) -> void:
 
 
 func finish(outcome: String) -> void:
+	if director:
+		director.bandits.settle_the_rest()   # the gangs' parties still out get away, before the log is written
 	log_file.write(outcome)
 	finale.finish(outcome)
 

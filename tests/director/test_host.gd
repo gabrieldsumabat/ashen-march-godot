@@ -410,3 +410,21 @@ func when_a_party_is_making_for_a_road_to_get_away_then_nobody_comes_in_by_it() 
 	b.send(road.pos, Warband.WALK)
 	d.bands.append(b)
 	expect_false(d.arrivals.road_free(road.pos), "it is someone's way out")
+
+
+func when_the_raid_ends_then_the_gangs_parties_still_out_get_away_with_what_they_carry() -> void:
+	var d := _director(7)
+	var b: Warband = _gang_parties(d)[0]
+	b.loot.append(Item.make("silver_ring"))
+	var g := d.bandits.gang_of(b)
+	var bank := g.bank
+	var back := 0.0
+	for o: Warband in _gang_parties(d):
+		if d.bandits.gang_of(o) == g:
+			back += GangBank.got_out(o)
+	d.closing("", "died")
+	expect(b.left, "it got away")
+	expect_near(g.bank, bank + back, 0.01)
+	d.bandits.settle_the_rest()
+	expect_near(g.bank, bank + back, 0.01, "and is paid for once")
+	expect(d.bands.filter(func(o: Warband) -> bool: return o.in_hall).all(func(o: Warband) -> bool: return not o.left), "the lord stays in his hall")

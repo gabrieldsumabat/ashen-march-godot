@@ -180,6 +180,22 @@ func on_left(b: Warband) -> void:
 	_tell_bank(g, "%s get out with %.0f worth: %.0f back to %s" % [RaidLog.name_of(b), GangBank.haul(b), back, g.called()], b, b.pos)
 
 
+## The raid is over: every party of the gangs still out gets away with what it carries, as if it had
+## left by a road (the user, 2026-12-04). Settled once, whichever comes first: the raid log's last
+## writing or the chronicle.
+func closing(_exit_id: String, _outcome: String) -> void:
+	settle_the_rest()
+
+
+func settle_the_rest() -> void:
+	for b in d.bands:
+		if b.gang_id < 0 or b.in_hall or b.is_gone():
+			continue
+		b.left = true
+		d.record.note(d.raid.elapsed, "left", "%s are still out when the raid ends and get away with %s" % [RaidLog.name_of(b), "%d men" % b.alive_count()], b.id, b.pos)
+		d.note_left(b)
+
+
 ## A party's last man has fallen: its gang gets half of what it had looted.
 func _wiped_out(b: Warband) -> void:
 	_owe_one(b)
