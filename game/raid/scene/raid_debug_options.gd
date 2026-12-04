@@ -7,7 +7,8 @@ extends RefCounted
 ##   player out of the input loop (the camera holds still for the shot), --trace prints every party
 ##   every five seconds, --smite fells the nearest enemy every 4 s, --map opens the map, --free cuts
 ##   the nearest captive loose, --pause opens the Esc menu; in co-op --watch turns you to the
-##   nearest other player and --swing strikes every second and a half (with --still).
+##   nearest other player and --swing strikes every second and a half (with --still); --watch-leader
+##   turns you to the nearest man who leads a party (a gang's boss), for capturing him.
 ##   --hunt=metres: every man within that far of you is set on you and told each second where you
 ##   are (for checking how they find their way to you); with --trace each prints when he reaches
 ##   you, every man who stands stuck prints where and against what (STUCK), and every five seconds
@@ -45,6 +46,7 @@ var cut_free := false
 var pause := false
 var swing := false
 var watch := false
+var watch_leader := false
 var hunt := 0.0
 var _hunt_reached := {}   # Raider -> seconds he took to come to you
 var _frame_ms := 0.0      # --trace: the time from each physics frame to the next, summed (run headless, that is all a frame costs)
@@ -72,6 +74,7 @@ func read() -> void:
 	pause = Args.has("--pause")
 	swing = Args.has("--swing")
 	watch = Args.has("--watch")
+	watch_leader = Args.has("--watch-leader")
 	hunt = Args.number("--hunt", 0.0)
 
 
@@ -119,6 +122,8 @@ func _wound_the_player() -> void:
 func each_frame(dt: float) -> void:
 	if trace:
 		_time_frame()
+	if watch_leader:
+		_watch_leader()
 	if swing or watch:
 		_test_party(dt)
 
@@ -264,3 +269,17 @@ func check_rules() -> void:
 		print("RULE %-10s at (%.1f, %.1f): %s" % [b.rule, b.at.x, b.at.y, b.text])
 	print("RULES %s: %d broken, of %d buildings, %d things to search and %d places" % [raid.map_id, broken.size(), plan.buildings.size(), stood.size(), MapRules.places_of(raid.map).size()])
 	scene.get_tree().quit(1 if not broken.is_empty() else 0)
+
+
+## --watch-leader: you look at the nearest man who leads a party (a gang's boss or lieutenant), for
+## capturing him (with --still).
+func _watch_leader() -> void:
+	var player := scene.player
+	var near: Raider = null
+	for f in scene.get_tree().get_nodes_in_group("fighters"):
+		var r := f as Raider
+		if r and not r.dead and r.display_name != "" and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
+			near = r
+	if near:
+		player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
+		player.bot_has_look = true
