@@ -138,6 +138,96 @@ enough, runs round them for a way out. A party already in the fight fights.
 whoever is at his throat, whoever his fellows are not on yet, by his party's way (the rabble the
 nearest man, the knifemen a turned back).
 
+## The gangs' economy (decided 2026-12-03, not built yet)
+
+> "Their goal should be to maximize increasing their value so each time they extract successfully
+> they can 'level' up their party." (the user)
+
+Each gang is a business. What it fields, how good its men are and when its leaders come out all
+follow from one number, its **bank**, counted in silver like everything its men carry. A gang you let
+slip away with full sacks comes back stronger; a gang you bleed sends out its lieutenant, then its
+boss, then breaks.
+
+**Parties are spent, not kept.** A party lives for one raid only: it is the gang's wealth put to
+work, not a band of named men that comes back. "Levelling up" is the gang growing richer and so
+buying bigger and better parties.
+
+**What a man costs** is his rank and his kit together: a price for his rank (`RANK_PRICE` a rank, a
+first guess 50) plus the silver value of what he is armed and dressed in (`ItemDb` "value", which
+already runs from a rough hatchet's 0 to a great helm's 420). A party costs its men. For a sense of
+the range, with today's kits:
+
+| Party | Men | Cost, about |
+|---|---|---|
+| Knifemen, three | levies with a seax and no armour (50 + 24 each) | 220 |
+| Rabble, three | levies with cudgels (50 + 10 each) | 180 |
+| Deserters, three | a levy, a marauder and a raider, shields, gambeson or mail | 1,000 to 1,300 |
+| Brutes, two | a marauder and a raider with axes, gambeson or mail | 600 to 800 |
+
+So better kit is a thing a gang buys: the same three knifemen with falchions and jacks cost more
+and are worth more dead.
+
+**What a party brings home:**
+- **It gets out by a way out:** its men come home, so what they cost goes back to the bank, and the
+  bank gains **twice the value of what it looted**.
+- **Some fall and the rest get out:** the living men's cost comes back, the fallen men's is lost, and
+  what it carried out counts twice.
+- **It is wiped out:** what its men cost is lost, and the bank gains **half the value of what it had
+  looted** at the moment its last man fell.
+- **What was looted** is only what the party took in the raid, never the kit it came in with, and it
+  is counted at the moment of death: what you strip from the bodies afterwards changes nothing. (So a
+  gang cannot be drained by being robbed of its own gear, and you are not made its banker.)
+
+**Sending parties.** A gang buys the best party it can afford from its style's roster and kits,
+without spending itself down into its lieutenant's ground on purpose. Each gang that can afford a
+party puts one in a queue; each of the Duke's waves takes **three** from the queue, round the gangs
+in turn, each by its own way in (`RaidHost` waves). The opening is the same: a party from the queue
+by each way in, as now. Three a wave is a starting point, to be watched in the raid log and tuned.
+
+**When the leaders come out**, by what is left in the bank:
+- it can afford only **two more** of its cheapest party: its **lieutenant** comes out with the next
+  one, to look after what is left;
+- it can afford only its **last** party: the **boss** comes out with it, everything on one throw;
+- the boss falls, or the bank is empty: the gang is **broken**, swallowed by whoever broke it or
+  scattered, and a new gang takes its place in the hills (as `Gangs` does now).
+
+This takes the place of today's chain (a party of scouts wiped out sends for the lieutenant, his
+death for the next, the last for the boss): a rich gang never needs its leaders, a poor one is down
+to them.
+
+**Between raids:**
+- the bank pays a little each night for the men it keeps (upkeep), so a gang that only hoards drains
+  slowly;
+- renown becomes the bank, or is read from it, so the campaign's growth of a gang and what it can
+  field in a raid are the same number;
+- a new gang starts poor: about four of its cheapest parties;
+- Black Tom's gang, holding the Reeve's Hall, keeps its boss and guard in the hall as now; its bank
+  pays for its parties outside like any other gang's.
+
+**Watching it** (the user: it needs monitoring and testing): the raid log should show each gang's
+bank as the raid goes (each party bought, each that gets out or is wiped out, and what that brought
+in), so a run can be read for whether gangs grow, bleed or break too fast.
+
+**First guesses to tune:** `RANK_PRICE` 50; twice the haul for getting out, half for being wiped out;
+three parties a wave; a new gang's bank of four cheapest parties; the lieutenant at two parties
+left and the boss at one; upkeep a night.
+
+### The gangs' leaders (decided 2026-12-03, not built yet)
+
+Each gang's boss fits its kind, with something that makes him dangerous and a weakness the player
+can learn; its lieutenant is a lighter version of him (the same way of fighting, half the edge).
+
+| Gang | Boss | Kit | His edge | How he is beaten |
+|---|---|---|---|---|
+| Knifemen | the Quick Knife | a fine long knife (the rondel), no shield, a jack | 20% faster than other men; dodges where another would block; feints often; goes for arms and legs | he **never blocks**: a parry stuns him (about 1.5 s), and a blow aimed where he is about to be catches him mid-sidestep |
+| Brutes | the Butcher | a two-handed axe, mail under a brigandine, a great helm | every blow a heavy, more of them unblockable; beats guards down; shoves | slow and greedy: about 15% slower, a long recovery after each swing, winded quickly; step out of his swing and strike while he recovers |
+| Deserters | the Sergeant, a turncoat | arming sword, heater shield, kettle helm, mail | while he stands his men keep a tight shield line, block more and never break | the line is him: he falls, they break at once; ordinary man to man, so get round the line to him |
+| Rabble | King of the Ditch | a great club or maul, no armour, a big body (2×) | his shoves knock men down; the men near him are bold and never run while he lives | no armour and no parry: blades cut him up; keep out of his shoving reach and wear him down |
+| Crows | the Carrion Lord | falchion and buckler, a dark hood | joins only fights someone else began; finishes men who are staggered or down; slips away hurt and comes back later | frail: little health and only a buckler, and a hard blow drives him off; catch him before he gets away |
+| Fenmen | the Fen Warden | a long bill or fork (longer than a halberd), a padded coat | keeps you at the end of his reach; his hook trips you or drags your shield aside | helpless close in: inside his reach he can only shove; get in and stay in |
+
+Black Tom, who holds the Reeve's Hall, stays a boss of his own.
+
 ## The Duke's Host in a raid (decided and built 2026-12-03)
 
 **Who fights whom** (the user, 2026-12-03): the Order and the Sultan's men fight each other and
