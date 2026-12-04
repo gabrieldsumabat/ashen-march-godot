@@ -138,7 +138,7 @@ enough, runs round them for a way out. A party already in the fight fights.
 whoever is at his throat, whoever his fellows are not on yet, by his party's way (the rabble the
 nearest man, the knifemen a turned back).
 
-## The gangs' economy (decided 2026-12-03, not built yet)
+## The gangs' economy (decided and built 2026-12-03)
 
 > "Their goal should be to maximize increasing their value so each time they extract successfully
 > they can 'level' up their party." (the user)
@@ -178,7 +178,7 @@ and are worth more dead.
   is counted at the moment of death: what you strip from the bodies afterwards changes nothing. (So a
   gang cannot be drained by being robbed of its own gear, and you are not made its banker.)
 
-**Sending parties.** A gang buys the best party it can afford from its style's roster and kits,
+**Sending parties.** A gang buys the best party it can afford with a third of its bank (`GangBank.SPEND_SHARE`) from its style's roster and kits,
 without spending itself down into its lieutenant's ground on purpose. Each gang that can afford a
 party puts one in a queue; each of the Duke's waves takes **three** from the queue, round the gangs
 in turn, each by its own way in (`RaidHost` waves). The opening is the same: a party from the queue
@@ -198,18 +198,20 @@ to them.
 **Between raids:**
 - the bank pays a little each night for the men it keeps (upkeep), so a gang that only hoards drains
   slowly;
-- renown becomes the bank, or is read from it, so the campaign's growth of a gang and what it can
-  field in a raid are the same number;
-- a new gang starts poor: about four of its cheapest parties;
+- renown stays for now beside the bank (it still sizes a boss and weighs the gangs' fights off the map);
+  what a gang fields in a raid is its bank alone. Folding renown into the bank is still to do;
+- a new gang starts poor: six of its cheapest parties (four at first; with a whole bank to spend at
+  once it brought out its lieutenant on its second party);
 - Black Tom's gang, holding the Reeve's Hall, keeps its boss and guard in the hall as now; its bank
   pays for its parties outside like any other gang's.
 
-**Watching it** (the user: it needs monitoring and testing): the raid log should show each gang's
+**Watching it** (the user: it needs monitoring and testing): the raid log shows each gang's
 bank as the raid goes (each party bought, each that gets out or is wiped out, and what that brought
-in), so a run can be read for whether gangs grow, bleed or break too fast.
+in: the "gang banks" events), so a run can be read for whether gangs grow, bleed or break too fast.
 
 **First guesses to tune:** `RANK_PRICE` 50; twice the haul for getting out, half for being wiped out;
-three parties a wave; a new gang's bank of four cheapest parties; the lieutenant at two parties
+a third of its bank on one party;
+three parties a wave; a new gang's bank of six cheapest parties; the lieutenant at two parties
 left and the boss at one; upkeep a night.
 
 ### The gangs' leaders (decided 2026-12-03, not built yet)

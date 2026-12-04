@@ -92,7 +92,7 @@ func when_a_thrall_carries_a_sack_then_he_carries_off_more_than_a_levy() -> void
 
 func when_a_party_meets_a_stronger_one_with_loot_then_it_runs_round_it_for_a_way_out() -> void:
 	var d := _raid()
-	var b := d.bandits.make_gang_band(d.bandits.gangs.list[0])
+	var b := d.bandits.buy_party(d.bandits.gangs.list[0])
 	b.style = "knifemen"
 	b.pos = Vector2(0, 0)
 	d.add(b)
@@ -105,7 +105,7 @@ func when_a_party_meets_a_stronger_one_with_loot_then_it_runs_round_it_for_a_way
 
 func when_a_party_already_in_the_fight_weighs_the_odds_then_it_fights() -> void:
 	var d := _raid()
-	var b := d.bandits.make_gang_band(d.bandits.gangs.list[0])
+	var b := d.bandits.buy_party(d.bandits.gangs.list[0])
 	b.engaged = true
 	expect(d.bandits.meets(b, Vector2(5, 0), 99, false))
 

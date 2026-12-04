@@ -55,6 +55,7 @@ var road_at := 0
 var road_step := 1
 var holds := ""              # the place it holds for the Duke (a zone id), or ""
 var cost := 0.0              # what it cost the Duke to send (HostBudget)
+var prices: Array[float] = [] # by member: what each man cost his gang (GangBank), 0 for one it did not buy
 var fever := false
 var detour := Vector2.ZERO      # the point it goes by to get round a party in its way (go_round)
 var detour_left := 0.0         # seconds it keeps to that before taking up its errand again

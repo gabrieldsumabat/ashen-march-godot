@@ -6,7 +6,10 @@ extends RefCounted
 ##   - a big gang slowly loses men overnight; a gang that kills another's lieutenant is owed a grudge
 ##   - its boss killed, the first lieutenant leads and holds a grudge against the killer (you, or
 ##     the gang that did it); a new lieutenant may rise from the ranks
-##   - a gang with no boss and no lieutenant is swallowed by the gang that broke it, or scatters
+##   - a gang with no boss and no lieutenant, or whose boss falls when it cannot pay for another party,
+##     is swallowed by the gang that broke it, or scatters
+##   - each gang has a bank of silver that buys its parties in a raid (GangBank); each night it pays
+##     its upkeep, and a gang that can no longer pay for a party drifts apart
 ##   - overnight, gangs with a grudge may meet off the map; a gang gone is replaced by a new one
 ## Each change is told as a line for the report. Black Tom's gang holds the Reeve's Hall at first.
 
@@ -103,7 +106,7 @@ func apply(chronicle: Array, dice: Dice) -> Array[String]:
 
 func _boss_falls(g: Gang, by: String, dice: Dice, lines: Array[String]) -> void:
 	var old := g.boss
-	if g.lieutenants.is_empty():
+	if g.lieutenants.is_empty() or GangBank.broke(g.bank, g.style):   # a boss out with its last party: it dies with him
 		var winner := by_who(by)
 		if winner and winner != g:
 			_swallow(g, winner, lines)
@@ -162,7 +165,12 @@ func fallen(boss_name: String, by: String, dice: Dice) -> Array[String]:
 func advance_day(dice: Dice) -> Array[String]:
 	var lines: Array[String] = []
 	_clash(dice, lines)
-	for g in list:
+	for g in list.duplicate():
+		if GangBank.broke(g.bank, g.style) and not g.holds_hall:
+			_remove(g)
+			lines.append("%s are finished: %s can no longer pay his men, and they have drifted off." % [Wording.sentence(g.called()), g.boss])
+			continue
+		g.bank = GangBank.after_upkeep(g.bank, g.style)
 		if g.lieutenants.size() < 2 and dice.chance(RECRUIT_CHANCE):
 			g.lieutenants.append(_new_name(dice))
 		if g.renown > BLEEDS_ABOVE:
@@ -207,6 +215,7 @@ func _make(style_id: String, dice: Dice) -> Gang:
 	if dice.chance(0.5):
 		g.lieutenants.append(_new_name(dice))
 	g.renown = dice.range_i(0, 1)
+	g.bank = GangBank.start(style_id)
 	return g
 
 

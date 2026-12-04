@@ -35,7 +35,7 @@
   .ev.now { background:#d9a44122; opacity:1; }
   .k-wave { border-left-color:#c0392b; } .k-death { border-left-color:#777; } .k-fight { border-left-color:#e67e22; }
   .k-horn { border-left-color:#c0392b; } .k-arrived { border-left-color:#4a90c2; } .k-left { border-left-color:#555; }
-  .k-broke { border-left-color:#8e44ad; } .k-told { border-left-color:var(--accent); }
+  .k-broke { border-left-color:#8e44ad; } .k-told { border-left-color:var(--accent); } .k-bank { border-left-color:#d9a441; }
 </style>
 </head>
 <body>
@@ -67,7 +67,7 @@ const LOG = /*RAID_LOG*/null;
 const COLOURS = { host:"#d2483a", bandits:"#c98a3a", order:"#f2f2f2", mamluks:"#f0cc2e", player:"#34d3e8" };
 const FACTION_NAMES = { host:"Duke's Host", bandits:"Bandits", order:"Order", mamluks:"Sultan's men" };
 const KINDS = { arrived:"came / errands", errand:"came / errands", wave:"waves & horns", horn:"waves & horns", fight:"fights", calm:"fights",
-  death:"deaths", broke:"broke / left", left:"broke / left", told:"told" };
+  death:"deaths", broke:"broke / left", left:"broke / left", told:"told", bank:"gang banks" };
 const TRAIL = 20;   // seconds of trail behind each party
 
 const canvas = document.getElementById("map"), ctx = canvas.getContext("2d");

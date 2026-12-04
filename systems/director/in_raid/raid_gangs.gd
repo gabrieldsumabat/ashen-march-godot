@@ -3,18 +3,17 @@ extends RaidPart
 ## The bandit gangs in a raid (Gangs, GangStyles):
 ##   - whoever holds the hall (the map's boss post) sits there with his guard from the start: Black
 ##     Tom while he lives, then the boss of whichever gang holds it
-##   - a gang sends scouts first: small parties of its common men, no named leader. When a party of
-##     its scouts is wiped out (whoever did it), its lieutenant comes in by a road with his men to
-##     see to it; when he falls, the next lieutenant, and when the last has fallen, the boss himself
-##     with his best men. Once the boss is down or gone, the gang sends no one else this raid. The
-##     gang that holds the hall keeps its boss there, so it stops at its lieutenants
+##   - each party is bought from its gang's bank (GangBank, the user, 2026-12-03), the gangs taking
+##     turns: the best it can afford while it keeps back its last two parties. Down to two, its
+##     lieutenant comes out with the cheapest; down to one, its boss (the hall's keeps to his hall).
+##     A party that gets out brings its living men's cost and twice its haul back; one wiped out,
+##     half its haul
+##   - one party comes in by each way into the map at first; then, with the Duke's waves, three a
+##     wave and only then (RaidHost.WAVE_GANGS)
 ##   - a gang with a grudge against you is savage and sends some of its parties looking for you
 ##   - parties of gangs with a grudge between them seek each other out
-##   - with the Duke's waves, the gangs come in only with them, two parties a wave, a leader sent for
-##     first (the user, 2026-12-03)
 ##   - no party but the lord's own goes into his hall (may_go)
 
-const LEADER_COMES := Vector2(20.0, 60.0)   # seconds after a gang's loss before its next leader comes in
 const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
 const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
 const LORD_CLEAR := 45.0           # metres the Host keeps from the bandit lord in his hall: out of each other's sight
@@ -24,9 +23,8 @@ const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer 
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set
-var gang_step := {}               # gang id -> its next leader to come this raid: "lieutenant", "boss", "spent"
 var _named := {}                  # bosses and lieutenants on the map this raid
-var _leaders_due: Array[Dictionary] = []   # {"gang": id, "rank", "name", "at": raid seconds, "where": Vector2}
+var _turn := 0                    # whose turn it is to send a party (make_band)
 var _feuds_told := {}
 
 
@@ -36,11 +34,6 @@ func begin() -> void:
 	var boss: Dictionary = d.raid.map.get("boss", {})
 	if not boss.is_empty():
 		_add_hall_band(boss.pos)
-
-
-func step() -> void:
-	if not d.host.musters():
-		_run_leaders()
 
 
 ## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
@@ -60,20 +53,11 @@ func after_moves() -> void:
 			d.say("%s have caught wind of %s: there is bad blood between them." % [b.called(), rival.called()], "info", "")
 
 
-## One of a gang's men has fallen: if it ends a party of scouts, or it is its leader, the next leader
-## of the gang is sent for.
-func on_death(b: Warband, index: int, _by_player: bool, at: Vector2) -> void:
-	if d.sandbox:
-		return   # in the arena no leader comes to see to his men
-	var g := gang_of(b)
-	if g == null:
+## One of a gang's men has fallen: if he was the last of his party, his gang gets half its haul.
+func on_death(b: Warband, _index: int, _by_player: bool, _at: Vector2) -> void:
+	if d.sandbox or b.alive_count() > 0 or b.in_hall:
 		return
-	var rank := b.rank_of(index)
-	if rank == LeaderRank.BOSS:
-		gang_step[g.id] = "spent"
-		return
-	if rank == LeaderRank.LIEUTENANT or (b.leader_rank == "" and b.alive_count() == 0):
-		send_for_next(g, at)
+	_wiped_out(b)
 
 
 func has_gangs() -> bool:
@@ -84,22 +68,53 @@ func gang_of(b: Warband) -> Gang:
 	return gangs.gang(b.gang_id) if gangs and b.gang_id >= 0 else null
 
 
-## A party of one of the gangs, the bigger ones more often.
+## The next party of the gangs, the gangs taking turns: the next one in turn that can pay for one
+## buys it (buy_party). Null if none can.
 func make_band() -> Warband:
-	var list := gangs.list
-	return make_gang_band(d.dice.pick_weighted(list, list.map(func(g: Gang) -> float: return 1.0 + g.renown)))
+	for i in gangs.list.size():
+		var g: Gang = gangs.list[_turn % gangs.list.size()]
+		_turn += 1
+		var b := buy_party(g)
+		if b:
+			return b
+	return null
 
 
-## A party of a gang's scouts: men from its roster (more and better as it grows), its style's way of
-## fighting and what it comes for; bold, and some of its parties out looking for you, if it holds a
-## grudge against you.
-func make_gang_band(g: Gang) -> Warband:
-	var s := GangStyles.style(g.style)
-	var b := Warband.of(FactionDb.BANDITS, g.scout_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
-	if b.units.is_empty():
+## A party bought from a gang's bank (GangBank.choose): the best it can afford while it keeps back
+## its last two; down to two, its lieutenant comes out with the cheapest (each of them once a raid),
+## down to one its boss (unless he holds the hall). Its style's way of fighting and what it comes for;
+## savage, and some of its parties out looking for you, if it holds a grudge against you. Null if the
+## gang cannot pay for a party.
+func buy_party(g: Gang) -> Warband:
+	var choice := GangBank.choose(g.style, g.bank, d.dice)
+	if choice.is_empty():
 		return null
+	var men: Array = (choice.units as Array).filter(func(u: String) -> bool: return d.can_build(u))
+	if men.is_empty():
+		return null
+	var lead := ""
+	var leader := ""
+	if choice.lead == GangBank.BOSS and not g.holds_hall and not _named.has(g.boss) and d.can_build(Gang.BOSS_UNIT):
+		lead = LeaderRank.BOSS
+		leader = g.boss
+	elif choice.lead != GangBank.PARTY:
+		for l in g.lieutenants:
+			if not _named.has(l) and d.can_build(Gang.LIEUTENANT_UNIT):
+				lead = LeaderRank.LIEUTENANT
+				leader = l
+				break
+	var s := GangStyles.style(g.style)
+	var units: Array = ([Gang.BOSS_UNIT if lead == LeaderRank.BOSS else Gang.LIEUTENANT_UNIT] if lead != "" else []) + men
+	var b := Warband.of(FactionDb.BANDITS, units)
 	_join(b, g)
-	b.aggression = int(s.aggression)
+	b.prices.assign(units.map(func(u: String) -> float: return 0.0 if u in [Gang.BOSS_UNIT, Gang.LIEUTENANT_UNIT] else GangBank.man_price(u, g.style)))
+	if lead != "":
+		_named[leader] = true
+		b.title = leader
+		b.leader_rank = lead
+		if lead == LeaderRank.BOSS:
+			b.boss_id = g.who()
+	b.aggression = maxi(int(s.aggression), Aggression.BOLD if lead != "" else 0)
 	b.strategy = str(s.strategy)
 	if g.has_grudge("player") and d.dice.chance(GRUDGE_HUNTS):
 		b.strategy = StrategyBook.MANHUNT
@@ -108,7 +123,37 @@ func make_gang_band(g: Gang) -> Warband:
 	b.want = str(d.dice.pick(s.wants))
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE
+	var cost := 0.0
+	for p in b.prices:
+		cost += p
+	g.bank -= cost
+	_tell_bank(g, "%s pay %.0f for %s%s" % [Wording.sentence(g.called()), cost, "1 man" if men.size() == 1 else "%d men" % men.size(), ", with %s at their head" % leader if leader != "" else ""], b)
 	return b
+
+
+## A party of a gang has walked off the map: its living men's cost and twice its haul come back.
+func on_left(b: Warband) -> void:
+	var g := gang_of(b)
+	if g == null or b.in_hall:
+		return
+	var back := GangBank.got_out(b)
+	g.bank += back
+	_tell_bank(g, "%s get out with %.0f worth: %.0f back to %s" % [RaidLog.name_of(b), GangBank.haul(b), back, g.called()], b, b.pos)
+
+
+## A party's last man has fallen: its gang gets half of what it had looted.
+func _wiped_out(b: Warband) -> void:
+	var g := gang_of(b)
+	if g == null:
+		return
+	var back := GangBank.wiped_out(b)
+	g.bank += back
+	_tell_bank(g, "%s are wiped out with %.0f worth: %.0f back to %s" % [RaidLog.name_of(b), GangBank.haul(b), back, g.called()], b, b.pos)
+
+
+## Into the raid log: what a gang's bank did, and what it holds now.
+func _tell_bank(g: Gang, what: String, b: Warband, at := Vector2.INF) -> void:
+	d.record.note(d.raid.elapsed, "bank", "%s (bank %.0f)" % [what, g.bank], b.id if b.id > 0 else -1, at)
 
 
 ## A party of a gang meets a foe of this strength at `at` (BanditNerve): it fights (true), or goes
@@ -140,15 +185,14 @@ func clear_of_lord(at: Vector2) -> bool:
 
 
 ## A party of one of the gangs comes in by each way into the map, each come for what its gang wants
-## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host. arriving:
-## the raid is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies, and a
-## leader his gang has sent for comes first, in place of its scouts.
-## most: the most parties sent, by ways picked at random; -1 for one by every way.
+## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host. Each is
+## bought from its gang's bank, the gangs taking their turn (next_gang, buy_party). arriving: the raid
+## is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies. most: the most
+## parties sent, by ways picked at random; -1 for one by every way.
 func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving := false, most := -1) -> void:
 	if not has_gangs():
 		return
 	var seen := {}
-	var turn := 0
 	var yours := Vector2.INF
 	for e: Dictionary in d.raid.map.get("starts", []):
 		if e.id == start_id:
@@ -166,20 +210,21 @@ func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving :
 			ways.append(e)
 	if most >= 0:
 		ways = d.dice.shuffled(ways).slice(0, most)
-	if arriving:
-		while not ways.is_empty() and not _leaders_due.is_empty():   # a leader sent for comes first
-			if _send_leader(_leaders_due.pop_front(), ways.front()):
-				ways.pop_front()
 	for e: Dictionary in ways:
-		var g: Gang = gangs.list[turn % gangs.list.size()]
-		turn += 1
-		var b := make_gang_band(g)
+		var b := make_band()
 		if b == null:
-			continue
+			return   # no gang can pay for another party
 		b.pos = e.pos
 		d.add(b)
 		if arriving:
 			d.new_bands.append(b)
+		if b.leader_rank != "":
+			var g := gang_of(b)
+			var from := Wording.mid(str(e.name))
+			if b.leader_rank == LeaderRank.BOSS:
+				d.say("%s is down to his last men. He comes in himself from %s." % [g.boss, from], "threat", FactionDb.BANDITS)
+			else:
+				d.say("%s are running short. %s comes in from %s to look after what is left." % [Wording.sentence(g.called()), b.title, from], "threat", FactionDb.BANDITS)
 
 
 ## A gang that wants your blood: how its parties are announced when they come in.
@@ -209,77 +254,6 @@ func feuding(a: Warband, b: Warband) -> bool:
 	var ga := gang_of(a)
 	var gb := gang_of(b)
 	return (ga != null and ga.has_grudge(b.who())) or (gb != null and gb.has_grudge(a.who()))
-
-
-func send_for_next(g: Gang, at: Vector2) -> void:
-	if str(gang_step.get(g.id, "")) == "spent" or _leaders_due.any(func(due: Dictionary) -> bool: return int(due.gang) == g.id):
-		return
-	for l in g.lieutenants:
-		if not _named.has(l):
-			_named[l] = true
-			gang_step[g.id] = LeaderRank.LIEUTENANT
-			_leaders_due.append({"gang": g.id, "rank": LeaderRank.LIEUTENANT, "name": l, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
-			return
-	if g.holds_hall or _named.has(g.boss) or not d.can_build(Gang.BOSS_UNIT):
-		gang_step[g.id] = "spent"
-		return
-	_named[g.boss] = true
-	gang_step[g.id] = LeaderRank.BOSS
-	_leaders_due.append({"gang": g.id, "rank": LeaderRank.BOSS, "name": g.boss, "at": d.raid.elapsed + d.dice.range_f(LEADER_COMES.x, LEADER_COMES.y), "where": at})
-
-
-## Each leader whose time has come comes in by a quiet way (without the Duke's waves; with them he
-## comes with the next wave, send_in_by_the_ways).
-func _run_leaders() -> void:
-	for due: Dictionary in _leaders_due.duplicate():
-		if d.raid.elapsed < float(due.at):
-			continue
-		_leaders_due.erase(due)
-		var way := d.quiet_way_in()
-		if not way.is_empty():
-			_send_leader(due, way)
-
-
-## A gang's lieutenant or boss comes in with his party by a way, to see what became of its men. False
-## if his gang or his body is not to be had.
-func _send_leader(due: Dictionary, way: Dictionary) -> bool:
-	var g := gangs.gang(int(due.gang)) if gangs else null
-	if g == null:
-		return false
-	var b := _leader_band(g, str(due.rank), str(due.name))
-	if b == null:
-		return false
-	b.hunt_point = due.where   # they come to see what became of their men
-	b.pos = way.pos
-	d.add(b)
-	d.new_bands.append(b)
-	var from := Wording.mid(str(way.name))
-	if due.rank == LeaderRank.BOSS:
-		d.say("%s has lost his lieutenants. He comes in himself from %s, with his best men." % [g.boss, from], "threat", FactionDb.BANDITS)
-	else:
-		d.say("%s have lost men. %s comes in from %s with his own." % [Wording.sentence(g.called()), due.name, from], "threat", FactionDb.BANDITS)
-	return true
-
-
-## A gang's lieutenant or boss with his party, come to see to its losses: he leads as many men as it
-## sends, more as it grows (Gang.party_units).
-func _leader_band(g: Gang, rank: String, name: String) -> Warband:
-	var leader := Gang.BOSS_UNIT if rank == LeaderRank.BOSS else Gang.LIEUTENANT_UNIT
-	if not d.can_build(leader):
-		return null
-	var units: Array = [leader] + Array(g.party_units(d.dice)).filter(func(u: String) -> bool: return d.can_build(u))
-	var b := Warband.of(FactionDb.BANDITS, units)
-	_join(b, g)
-	b.title = name
-	b.leader_rank = rank
-	if rank == LeaderRank.BOSS:
-		b.boss_id = g.who()
-	b.aggression = maxi(Aggression.BOLD, int(GangStyles.style(g.style).aggression))
-	b.adopt(StrategyBook.MANHUNT, StrategyBook.tactic_of(str(GangStyles.style(g.style).strategy)))
-	b.want = str(d.dice.pick(GangStyles.style(g.style).wants))
-	if g.has_grudge("player"):
-		b.aggression = Aggression.SAVAGE
-	return b
 
 
 ## Whoever holds the hall sits there with his guard: Black Tom while he lives, then the boss of

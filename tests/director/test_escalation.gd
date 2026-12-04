@@ -32,49 +32,89 @@ func when_a_raid_begins_then_no_gang_leader_roams_the_map() -> void:
 			expect_eq(b.leader_rank, "", "%s led by %s" % [b.gang_name, b.title])
 
 
-func when_a_gangs_scouts_are_wiped_out_then_its_lieutenant_comes_in_after_a_while() -> void:
+## A gang that has spent nothing yet this raid, its lieutenants and boss still at home.
+func _roamer_gang(d: RaidDirector) -> Gang:
+	d.bandits.gangs = Gangs.fresh(Dice.new(5))
+	for g: Gang in d.bandits.gangs.list:
+		if not g.holds_hall:
+			return g
+	return null
+
+
+func when_a_gang_is_rich_then_it_buys_the_best_party_it_can_and_keeps_back_two() -> void:
 	var d := _raid()
-	var scouts: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS and not b.in_hall)[0]
-	var g := d.bandits.gangs.gang(scouts.gang_id)
-	_wipe(d, scouts)
-	_run(d, 2)
-	expect(_roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.LIEUTENANT).is_empty(), "word takes time to reach him")
-	_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
-	var lt := _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.LIEUTENANT)
-	expect_eq(lt.size(), 1)
-	expect_has(g.lieutenants, (lt[0] as Warband).title)
-	expect_eq((lt[0] as Warband).hunt_point, scouts.pos, "he comes to see what became of them")
+	var g := _roamer_gang(d)
+	var cheap := GangBank.cheapest(g.style)
+	g.bank = cheap * 10.0
+	var b := d.bandits.buy_party(g)
+	expect_eq(b.leader_rank, "", "no leader while it is rich")
+	var spent := cheap * 10.0 - g.bank
+	expect(spent <= cheap * 8.0 + 0.01, "it keeps back two: spent %.0f of %.0f" % [spent, cheap * 10.0])
+	expect(spent > cheap * 1.01 or GangBank.parties(g.style).size() == 1, "and buys better than its cheapest")
 
 
-func when_its_lieutenants_fall_then_the_boss_himself_comes() -> void:
+func when_a_gang_can_pay_for_two_more_then_its_lieutenant_comes_out_with_the_cheapest() -> void:
 	var d := _raid()
-	var scouts: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS and not b.in_hall and not d.bandits.gangs.gang(b.gang_id).holds_hall)[0]
-	var g := d.bandits.gangs.gang(scouts.gang_id)
-	d.bands = d.bands.filter(func(b: Warband) -> bool: return b == scouts)   # nobody else about to fall on them
-	d.arrivals.next_in = INF   # nor anyone coming in by the roads
-	_wipe(d, scouts)
-	for i in g.lieutenants.size():
-		_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
-		var lt: Warband = _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.LIEUTENANT and b.alive[0])[0]
-		d.report_death(lt.id, 0, true, lt.pos)
-	_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
-	var boss := _roaming(d, g.id).filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.BOSS)
-	expect_eq(boss.size(), 1)
-	expect_eq((boss[0] as Warband).title, g.boss)
-	d.report_death((boss[0] as Warband).id, 0, true, Vector2.ZERO)
-	expect_eq(str(d.bandits.gang_step[g.id]), "spent", "he is the last it sends")
+	var g := _roamer_gang(d)
+	g.bank = GangBank.cheapest(g.style) * 2.5
+	var b := d.bandits.buy_party(g)
+	expect_eq(b.leader_rank, LeaderRank.LIEUTENANT)
+	expect_has(g.lieutenants, b.title)
+	expect_eq(b.units.slice(1), GangBank.parties(g.style)[0], "with its cheapest party")
+	expect_near(g.bank, GangBank.cheapest(g.style) * 1.5, 0.01, "he costs nothing: his men do")
 
 
-func when_the_gang_holding_the_hall_loses_its_lieutenants_then_its_boss_stays_in_the_hall() -> void:
+func when_a_gang_is_down_to_its_last_party_then_its_boss_comes_out() -> void:
+	var d := _raid()
+	var g := _roamer_gang(d)
+	g.bank = GangBank.cheapest(g.style) * 1.2
+	var b := d.bandits.buy_party(g)
+	expect_eq(b.leader_rank, LeaderRank.BOSS)
+	expect_eq(b.title, g.boss)
+	expect(d.bandits.buy_party(g) == null, "and then it can pay for nothing more")
+
+
+func when_the_gang_holding_the_hall_is_down_to_its_last_party_then_its_boss_stays_in_the_hall() -> void:
 	var d := _raid()
 	var hall: Gang = d.bandits.gangs.hall_holder()
 	if hall == null:
 		return
-	for l in hall.lieutenants:
-		d.bandits.send_for_next(hall, Vector2.ZERO)
-		_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
-		for b: Warband in _roaming(d, hall.id).filter(func(x: Warband) -> bool: return x.leader_rank == LeaderRank.LIEUTENANT):
-			d.report_death(b.id, 0, true, b.pos)
-	d.bandits.send_for_next(hall, Vector2.ZERO)
-	expect_eq(str(d.bandits.gang_step[hall.id]), "spent")
-	expect(_roaming(d, hall.id).filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.BOSS).is_empty())
+	hall.bank = GangBank.cheapest(hall.style) * 1.2
+	var b := d.bandits.buy_party(hall)
+	expect(b.leader_rank != LeaderRank.BOSS, "he keeps to his hall")
+
+
+func when_a_party_gets_out_then_its_gang_gets_its_mens_cost_back_and_twice_its_haul() -> void:
+	var d := _raid()
+	var g := _roamer_gang(d)
+	var b := d.bandits.buy_party(g)
+	d.add(b)
+	var before := g.bank
+	b.loot.append(Item.make("arming_sword"))
+	var haul := GangBank.haul(b)
+	d.note_left(b)
+	var men := 0.0
+	for p in b.prices:
+		men += p
+	expect_near(g.bank - before, men + 2.0 * haul, 0.01)
+
+
+func when_a_party_is_wiped_out_then_its_gang_gets_half_what_it_had_looted() -> void:
+	var d := _raid()
+	var g := _roamer_gang(d)
+	var b := d.bandits.buy_party(g)
+	d.add(b)
+	b.loot.append(Item.make("arming_sword"))
+	var haul := GangBank.haul(b)
+	var before := g.bank
+	_wipe(d, b)
+	expect_near(g.bank - before, 0.5 * haul, 0.01)
+
+
+func when_no_gang_can_pay_for_a_party_then_none_comes_in() -> void:
+	var d := _raid()
+	for g: Gang in d.bandits.gangs.list:
+		g.bank = 0.0
+	var before := d.bands.size()
+	d.bandits.send_in_by_the_ways("", [] as Array[Vector2], true, 3)
+	expect_eq(d.bands.size(), before)

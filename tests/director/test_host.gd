@@ -319,14 +319,13 @@ func when_a_gangs_party_is_sent_into_the_lords_hall_then_it_stops_outside_it() -
 		expect(d.bandits.may_go(gang, p), "no round of it in the hall")
 
 
-func when_a_gang_sends_for_its_leader_then_he_comes_with_the_next_wave_not_before() -> void:
+func when_a_wave_comes_then_the_gangs_send_three_parties_each_by_a_way_of_its_own() -> void:
 	var d := _director(7)
-	var g: Gang = d.bandits.gangs.list[0]
-	d.bandits.send_for_next(g, d.hub())
-	var named := func() -> int: return d.bands.filter(func(b: Warband) -> bool: return b.leader_rank == LeaderRank.LIEUTENANT).size()
-	_run(d, int(RaidGangs.LEADER_COMES.y) + 2)
-	expect_eq(named.call(), 0, "he waits for a wave")
 	var before := d.bands.size()
 	d.bandits.send_in_by_the_ways("", [] as Array[Vector2], true, RaidHost.WAVE_GANGS)
-	expect_eq(named.call(), 1, "he comes with it")
-	expect(d.bands.size() - before <= RaidHost.WAVE_GANGS, "two of the gangs at most, him among them")
+	var fresh := d.bands.slice(before)
+	expect_eq(fresh.size(), RaidHost.WAVE_GANGS)
+	for b: Warband in fresh:
+		for o: Warband in fresh:
+			expect(o == b or o.pos.distance_to(b.pos) > 20.0, "each by its own way")
+	expect(fresh.map(func(b: Warband) -> int: return b.gang_id).size() > 1, "the gangs take turns")

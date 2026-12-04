@@ -216,6 +216,7 @@ func note_death(b: Warband, index: int, by: String) -> void:
 ## A party walked off the map (LeaveObjective), with what it took.
 func note_left(b: Warband) -> void:
 	chronicle.append({"kind": "left", "faction": b.faction, "who": b.who(), "haul": b.haul, "breaking": b.breaking})
+	bandits.on_left(b)
 
 
 ## The raid is over: each part leaves what the campaign should know in the chronicle.

@@ -25,7 +25,7 @@ const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds
 const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in
 const WAVE_GAP := 120.0          # seconds at least from one wave to the next
 const WAVE_PARTIES := 2           # the most parties of the Host in one wave
-const WAVE_GANGS := 2             # and of the gangs, by other ways in, alongside it
+const WAVE_GANGS := 3             # and of the gangs, by other ways in, alongside it (the user, 2026-12-03)
 const HOLD_REACH := 15.0          # metres round the place it holds that its men keep to (RaidDirector.ground_kept)
 
 var notice: HostNotice = null     # how well it knows you (CampaignDirector); the faction pass will use it

@@ -16,6 +16,7 @@ var lieutenants: Array[String] = []
 var renown := 0
 var grudges: Array[String] = []     # "player" or another gang's who() ("gang:<id>")
 var holds_hall := false
+var bank := 0.0               # silver it has to field its parties with (GangBank)
 
 
 func who() -> String:
@@ -58,7 +59,7 @@ func scout_units(dice: Dice) -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"id": id, "name": name, "style": style, "boss": boss, "lieutenants": lieutenants.duplicate(),
-		"renown": renown, "grudges": grudges.duplicate(), "holds_hall": holds_hall}
+		"renown": renown, "grudges": grudges.duplicate(), "holds_hall": holds_hall, "bank": bank}
 
 
 static func from_dict(d: Dictionary) -> Gang:
@@ -73,4 +74,5 @@ static func from_dict(d: Dictionary) -> Gang:
 	for gr in SaveRead.array_at(d, "grudges"):
 		g.grudges.append(str(gr))
 	g.holds_hall = SaveRead.flag_at(d, "holds_hall")
+	g.bank = maxf(0.0, SaveRead.number_at(d, "bank", GangBank.start(g.style)))   # a save from before the banks: a new gang's
 	return g
