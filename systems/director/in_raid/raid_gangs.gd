@@ -8,8 +8,8 @@ extends RaidPart
 ##     lieutenant comes out with the cheapest; down to one, its boss (the hall's keeps to his hall).
 ##     A party that gets out brings its living men's cost and twice its haul back; one wiped out,
 ##     half its haul
-##   - one party comes in by each way into the map at first; then, with the Duke's waves, three a
-##     wave and only then (RaidHost.WAVE_GANGS)
+##   - one party comes in by each free road at first; then a wave of their own, apart from the
+##     Duke's, whenever their parties are down to half (step, wants_a_wave)
 ##   - a gang with a grudge against you is savage and sends some of its parties looking for you
 ##   - parties of gangs with a grudge between them seek each other out
 ##   - no party but the lord's own goes into his hall (may_go)
@@ -23,12 +23,16 @@ const HOST_SHY := 20.0             # metres a gang's party keeps its looting fro
 const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer than this to the Host or the lord
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 const RETHINK := 15.0              # seconds a party keeps to its mind about another before weighing it again
+const WAVE_GRACE := 30.0           # seconds the gangs' wave keeps from the Duke's, either way (the user, 2026-12-04)
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set
 var _named := {}                  # bosses and lieutenants on the map this raid
 var _turn := 0                    # whose turn it is to send a party (make_band)
 var _feuds_told := {}
 var _minds := {}                  # "party:other" -> whether it means to fall on it, and until when (weigh)
+var _opened := 0                  # gang parties that came in at the start: what a wave makes up to
+var _mustered := 0                # gang parties standing after the start or the last wave
+var last_wave := -INF             # when the gangs last sent a wave
 
 
 func begin() -> void:
@@ -450,3 +454,43 @@ func in_the_hall(at: Vector2) -> bool:
 ## party inside it; nobody outside draws them out.
 func hall_allows(a: Warband, b: Warband) -> bool:
 	return not ((a.in_hall and not in_the_hall(b.pos)) or (b.in_hall and not in_the_hall(a.pos)))
+
+
+## The gangs' parties at the start of the raid set the mark (setup): a wave of their own comes in once
+## those standing are down to half or fewer of what stood after the last (the user, 2026-12-04), apart
+## from the Duke's waves and at least WAVE_GRACE from his last or next.
+func setup() -> void:
+	_opened = standing()
+	_mustered = _opened
+
+
+func step() -> void:
+	if not wants_a_wave():
+		return
+	var kept_from: Array[Vector2] = []
+	for b in d.live_bands():
+		kept_from.append(b.pos)
+	var before := d.bands.size()
+	send_in_by_the_ways("", kept_from, true, maxi(1, _opened - standing()))
+	last_wave = d.raid.elapsed
+	_mustered = standing()
+	var came := d.bands.slice(before).map(func(b: Warband) -> String: return RaidLog.name_of(b))
+	if not came.is_empty():
+		d.record.note(d.raid.elapsed, "wave", "The gangs send a wave: %s" % ", ".join(PackedStringArray(came)), -1, (d.bands[before] as Warband).pos)
+
+
+## Whether the gangs send a wave now: they are on the map, there is time, their parties are down to half,
+## and the Duke's last wave and his next are WAVE_GRACE away.
+func wants_a_wave() -> bool:
+	if not has_gangs() or d.sandbox or _opened <= 0 or d.raid.time_left() < RaidArrivals.STOP:
+		return false
+	if standing() * 2 > _mustered:
+		return false
+	if d.raid.elapsed - d.host.last_wave < WAVE_GRACE:
+		return false
+	return not (d.host.wave_at >= 0.0 and d.host.wave_at - d.raid.elapsed < WAVE_GRACE)
+
+
+## The gangs' parties still at their errands on the map: not the lord's in his hall, not one leaving.
+func standing() -> int:
+	return d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall and not b.is_gone() and b.objective_kind() != LeaveObjective.KIND).size()

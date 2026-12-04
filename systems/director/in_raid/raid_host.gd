@@ -25,7 +25,6 @@ const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds
 const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in
 const WAVE_GAP := 120.0          # seconds at least from one wave to the next
 const WAVE_PARTIES := 2           # the most parties of the Host in one wave
-const WAVE_GANGS := 3             # and of the gangs, by other ways in, alongside it (the user, 2026-12-03)
 const HOLD_REACH := 15.0          # metres round the place it holds that its men keep to (RaidDirector.ground_kept)
 
 var notice: HostNotice = null     # how well it knows you (CampaignDirector); the faction pass will use it
@@ -70,7 +69,7 @@ func step() -> void:
 			_send_a_wave()
 		return
 	if d.raid.time_left() > RaidArrivals.STOP and budget.wants_more(standing()):
-		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), last_wave + WAVE_GAP)
+		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), maxf(last_wave + WAVE_GAP, d.bandits.last_wave + RaidGangs.WAVE_GRACE))
 
 
 ## A party of it with fewer than half its men still up falls back off the map: what it cost is free
@@ -178,7 +177,7 @@ func _count_the_beaten() -> void:
 
 ## A fresh wave out of your sight, each party by a way in of its own (the user, 2026-12-03: they do
 ## not swarm in from one side): up to what it may field (HostBudget.wave), a hunting
-## party first if one of its parties is to be avenged; and the gangs send theirs in by other ways still.
+## party first if one of its parties is to be avenged. The gangs send theirs apart from it (RaidGangs.step).
 func _send_a_wave() -> void:
 	var ways := d.arrivals.quiet_ways_in()
 	if ways.is_empty():
@@ -201,9 +200,6 @@ func _send_a_wave() -> void:
 		kept_from.append(way.pos)
 		d.say("Horns near %s: the Duke sends a party into the village." % Wording.mid(way.name), "threat", FactionDb.HOST)
 	d.record.note(d.raid.elapsed, "wave", "The Duke sends a wave: %s (budget %.0f, %.1f standing before it)" % [", ".join(PackedStringArray(came)), budget.most, before], -1, kept_from[0] if not kept_from.is_empty() else Vector2.INF)
-	for b in d.live_bands():
-		kept_from.append(b.pos)
-	d.bandits.send_in_by_the_ways("", kept_from, true, WAVE_GANGS)
 
 
 ## Its errand: a hunting party (or the first of a wave while one of its parties is unavenged) goes

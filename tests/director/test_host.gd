@@ -105,10 +105,9 @@ func when_the_host_holds_places_then_each_is_its_own_and_never_the_church_or_the
 				expect(d.bandits.clear_of_lord(p), "kept clear of the Reeve's Hall")
 
 
-func when_the_host_loses_parties_then_a_wave_comes_in_each_party_by_its_own_way_and_the_gangs_send_theirs() -> void:
+func when_the_host_loses_parties_then_a_wave_comes_in_each_party_by_its_own_way() -> void:
 	var d := _director(7)
 	var before := _hosts(d)
-	var bandits := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS).size()
 	_wipe_out(d, before[0])
 	_wipe_out(d, before[1])
 	_wipe_out(d, before[3])
@@ -129,7 +128,6 @@ func when_the_host_loses_parties_then_a_wave_comes_in_each_party_by_its_own_way_
 		cost += b.cost
 	expect(d.host.standing() <= d.host.budget.most + 0.001, "never more than it may field")
 	expect_eq(fresh[0].objective_kind(), AvengeObjective.KIND, "the first goes after whoever beat it")
-	expect(d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS).size() > bandits, "the gangs came in too")
 
 
 func when_a_host_party_sounds_its_horn_then_only_the_nearest_patrol_comes() -> void:
@@ -182,7 +180,7 @@ func when_the_lords_men_hold_his_hall_then_they_fall_only_on_those_who_come_into
 	expect(d.bandits.hall_allows(hall, host), "inside: they fight")
 
 
-func when_a_wave_comes_then_it_holds_at_most_two_of_the_dukes_parties_and_two_of_the_gangs() -> void:
+func when_the_duke_sends_a_wave_then_it_holds_at_most_two_of_his_parties_and_none_of_the_gangs() -> void:
 	var d := _director(7)
 	var before := d.bands.duplicate()
 	for b in _hosts(d):
@@ -193,7 +191,7 @@ func when_a_wave_comes_then_it_holds_at_most_two_of_the_dukes_parties_and_two_of
 			break
 	var fresh := d.bands.filter(func(b: Warband) -> bool: return not before.has(b))
 	expect_eq(fresh.filter(func(b: Warband) -> bool: return b.faction == FactionDb.HOST).size(), RaidHost.WAVE_PARTIES)
-	expect(fresh.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS).size() <= RaidHost.WAVE_GANGS, "two of the gangs at most")
+	expect_eq(fresh.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS and b.objective_kind() != LeaveObjective.KIND).size(), 0, "the gangs come apart from him")
 
 
 func when_a_wave_has_come_then_the_next_waits_its_gap() -> void:
@@ -323,9 +321,9 @@ func when_a_wave_comes_then_the_gangs_send_up_to_three_parties_each_by_a_free_ro
 	var d := _director(7)
 	var free := d.arrivals.roads_in().filter(func(e: Dictionary) -> bool: return d.arrivals.road_free(e.pos))
 	var before := d.bands.size()
-	d.bandits.send_in_by_the_ways("", [] as Array[Vector2], true, RaidHost.WAVE_GANGS)
+	d.bandits.send_in_by_the_ways("", [] as Array[Vector2], true, 3)
 	var fresh := d.bands.slice(before)
-	expect_eq(fresh.size(), mini(RaidHost.WAVE_GANGS, free.size()))
+	expect_eq(fresh.size(), mini(3, free.size()))
 	for b: Warband in fresh:
 		for o: Warband in fresh:
 			expect(o == b or o.pos.distance_to(b.pos) > 20.0, "each by its own way")
@@ -342,3 +340,24 @@ func when_a_party_stands_near_a_road_then_nobody_comes_in_by_it() -> void:
 	d.bands.append(b)
 	expect_false(d.arrivals.road_free(road.pos))
 	expect_false(d.arrivals.quiet_ways_in().any(func(w: Dictionary) -> bool: return w.pos == road.pos), "not offered as a way in")
+
+
+func when_the_gangs_parties_are_down_to_half_then_they_send_a_wave_of_their_own_apart_from_the_dukes() -> void:
+	var d := _director(7)
+	var opened := d.bandits.standing()
+	expect(opened >= 2, "%d gang parties at the start" % opened)
+	d.raid.elapsed = 60.0
+	d.host.last_wave = d.raid.elapsed - RaidGangs.WAVE_GRACE + 5.0
+	var gangs := d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall)
+	for i in ceili(opened / 2.0):
+		_wipe_out(d, gangs[i])
+	expect_false(d.bandits.wants_a_wave(), "too soon after the Duke's wave")
+	d.host.last_wave = d.raid.elapsed - RaidGangs.WAVE_GRACE
+	d.host.wave_at = d.raid.elapsed + RaidGangs.WAVE_GRACE - 5.0
+	expect_false(d.bandits.wants_a_wave(), "the Duke's next comes too soon")
+	d.host.wave_at = -1.0
+	expect(d.bandits.wants_a_wave(), "down to half, clear of the Duke")
+	var before := d.bands.size()
+	d.bandits.step()
+	expect(d.bands.size() > before, "a wave comes in")
+	expect_false(d.bandits.wants_a_wave(), "and the mark is reset")

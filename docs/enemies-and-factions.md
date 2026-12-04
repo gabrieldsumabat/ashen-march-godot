@@ -224,7 +224,7 @@ in: the "gang banks" events), so a run can be read for whether gangs grow, bleed
 
 **First guesses to tune:** `RANK_PRICE` 50; twice the haul for getting out, half for being wiped out;
 a third of its bank on one party;
-three parties a wave; a new gang's bank of six cheapest parties; the lieutenant at two parties
+three parties a wave (now the gangs' own waves, made up to the start's count); a new gang's bank of six cheapest parties; the lieutenant at two parties
 left and the boss at one; upkeep a night.
 
 **Out to get rich (decided and built 2026-12-04).** Three seeded raids showed no gang party getting
@@ -256,6 +256,13 @@ some still looting with hauls worth 230–555. So (the user):
   Duke's men hold or one past a party it went round counts as three times as far, so it goes by
   another (a party once circled the Mill Race beside the Duke's guard for seven minutes);
 - gangs with a grudge find each other only within 20 m, not from across the map (90 m before).
+
+**The gangs' own waves (the user, 2026-12-04):** the gangs no longer come in with the Duke's waves.
+Their parties come in at the start (one by each free road), and that count is the mark. Once the
+parties standing at their errands (not the lord's in his hall, not those leaving) are down to half
+or fewer of what stood after the start or the last wave, the gangs send a wave of their own to make
+up the start's count, one by each free road (`RaidGangs.step`, `wants_a_wave`). A gangs' wave and a
+Duke's wave are at least 30 s apart, either way (`RaidGangs.WAVE_GRACE`).
 
 After the change, 2–3 parties of about 16 got out per three raids, each bringing its gang 650–780.
 The Duke's patrols and hunters still kill most of the rest: the next thing to look at.
