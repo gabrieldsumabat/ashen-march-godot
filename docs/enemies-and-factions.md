@@ -224,7 +224,7 @@ in: the "gang banks" events), so a run can be read for whether gangs grow, bleed
 
 **First guesses to tune:** `RANK_PRICE` 50; twice the haul for getting out, half for being wiped out;
 a third of its bank on one party;
-three parties a wave (now the gangs' own waves, made up to the start's count); a new gang's bank of six cheapest parties; the lieutenant at two parties
+three parties a wave (now one party following each one gone, by the gangs' own timers); a new gang's bank of six cheapest parties; the lieutenant at two parties
 left and the boss at one; upkeep a night.
 
 **Out to get rich (decided and built 2026-12-04).** Three seeded raids showed no gang party getting
@@ -257,12 +257,19 @@ some still looting with hauls worth 230–555. So (the user):
   another (a party once circled the Mill Race beside the Duke's guard for seven minutes);
 - gangs with a grudge find each other only within 20 m, not from across the map (90 m before).
 
-**The gangs' own waves (the user, 2026-12-04):** the gangs no longer come in with the Duke's waves.
-Their parties come in at the start (one by each free road), and that count is the mark. Once the
-parties standing at their errands (not the lord's in his hall, not those leaving) are down to half
-or fewer of what stood after the start or the last wave, the gangs send a wave of their own to make
-up the start's count, one by each free road (`RaidGangs.step`, `wants_a_wave`). A gangs' wave and a
-Duke's wave are at least 30 s apart, either way (`RaidGangs.WAVE_GRACE`).
+**The gangs' own arrivals (the user, 2026-12-04):** the gangs no longer come in with the Duke's waves,
+nor in waves of their own. Their parties come in at the start (one by each free road). After that,
+each party that is gone from the map, got out or wiped out, is followed by a fresh one 45–90 s later
+(`RaidGangs.REPLACE_AFTER`), so a looting party has time to finish and get away before the next
+comes. Parties owed come in one at a time, 20–30 s apart (`ARRIVAL_GAP`), each by the free road the
+gangs have gone longest without using. A gang party's coming and a Duke's wave are at least 30 s
+apart, either way (`WAVE_GRACE`). Nobody, gang or Duke, comes in by a road a party stands near or is
+making for on its way out (`RaidArrivals.road_free`).
+
+**Stuck parties (2026-12-04):** a party that makes no headway toward its goal for 12 s gives that
+goal up (`RaidDirector.STUCK_AFTER`, `Warband.give_up_goal`): a place it meant to search counts as
+searched, a road it meant to leave by is passed over. A looter taken off its way by a fight or a
+detour sets out again for the place it was going.
 
 After the change, 2–3 parties of about 16 got out per three raids, each bringing its gang 650–780.
 The Duke's patrols and hunters still kill most of the rest: the next thing to look at.
