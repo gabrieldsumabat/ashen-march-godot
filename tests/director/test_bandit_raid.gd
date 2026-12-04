@@ -52,7 +52,7 @@ func when_a_raid_begins_then_a_gangs_party_comes_in_by_each_road_but_yours_and_n
 	for e: Dictionary in d.arrivals.roads_in():
 		ways[e.id] = e.pos
 	for e: Dictionary in d.raid.map.get("exits", []):
-		expect(ways.has(e.id) == (str(e.get("rule", "")) == RaidArrivals.ROAD), "%s: only the roads" % e.id)
+		expect(ways.has(e.id) == (str(e.get("rule", "")) in RaidArrivals.ROADS), "%s: only the roads" % e.id)
 	var at_ways := 0
 	for b in d.bands:
 		if b.gang_id >= 0 and not b.in_hall:

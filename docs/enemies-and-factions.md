@@ -106,8 +106,8 @@ was dropped 2026-12-04: patrols walked past gangs).
 
 **Ways in (the user, 2026-12-04):** every party, the gangs', the Duke's and the church sides', comes
 in by a road (`RaidArrivals.roads_in`: the starts and the exits whose rule is "road"), never by a way
-out with a condition (the Old Road, the ferry, the undercroft tunnel, the Drovers' Gate, the mill
-race), and never by a road with a party within 20 m of it (`road_free`).
+out with a condition (the ferry, the undercroft tunnel, the mill race; the Old Road and the Drovers'
+Gate count as roads), and never by a road with a party within 20 m of it (`road_free`).
 
 **The church is left to its two sides (the user, 2026-12-04):** no gang's party goes into the
 church (`RaidGangs.may_go`); a fight between the Order and the Sultan's men draws neither the gangs
