@@ -483,9 +483,13 @@ func shield_item() -> Item:
 	return Loadout.shield_with(kit.get("shield"), kit.get("weapon"))
 
 
-## A man whose side lets you be: his blows pass through you, as yours through him.
+## A man whose side lets you be: his blows pass through you, as yours through him. Sides that will
+## not quarrel (FactionDb.will_quarrel: the church's two and everyone else) pass through each other
+## too, so a bandit walking past the Order's fight with the Sultan's men is not cut down in it.
 func spares(other: Fighter) -> bool:
-	return super(other) or (friendly and other.is_player_side())
+	if super(other) or (friendly and other.is_player_side()):
+		return true
+	return other is Raider and not other.is_player_side() and not FactionDb.will_quarrel(side, (other as Raider).side)
 
 
 ## How much of his life is gone, 0..1.

@@ -107,3 +107,20 @@ func when_the_order_has_beaten_the_sultans_men_then_it_strips_them_loots_its_chu
 	expect_eq(order.objective_kind(), StripObjective.KIND)
 	expect_eq(order.after_strip, LootObjective.KIND)
 	expect_eq(order.want, "church")
+
+
+func when_a_bandit_walks_through_the_orders_fight_with_the_sultans_men_then_their_blows_pass_him_by() -> void:
+	var knight := Raider.new()
+	knight.side = "order"
+	knight.team = "order0"
+	var bandit := Raider.new()
+	bandit.side = FactionDb.BANDITS
+	bandit.team = "bandits3"
+	var halqa := Raider.new()
+	halqa.side = "mamluks"
+	halqa.team = "mamluks1"
+	expect(knight.spares(bandit), "the knight's blow passes the bandit by")
+	expect(bandit.spares(knight), "and the bandit's the knight")
+	expect_false(knight.spares(halqa), "the knight's blow lands on the Sultan's man")
+	for r in [knight, bandit, halqa]:
+		r.free()
