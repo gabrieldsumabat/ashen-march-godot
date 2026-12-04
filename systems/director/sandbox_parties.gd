@@ -1,8 +1,9 @@
 class_name SandboxParties
 extends RefCounted
 ## The parties the arena can call up (raid.tscn -- --arena, ArenaConsole), each as a raid fields it:
-## a side's own template, or a party of a bandit gang's style. A party called up holds the spot it
-## comes to (a post) and falls on whatever hostile party comes near (Brawls).
+## a side's own template, or a party of a bandit gang's style, or a gang's boss (GangLeaders) with its
+## cheapest party. A party called up holds the spot it comes to (a post) and falls on whatever hostile
+## party comes near (Brawls).
 
 const CHOICES := [
 	{"id": "order", "label": "Order of the White Hart", "faction": "order", "template": "lance"},
@@ -19,6 +20,12 @@ const CHOICES := [
 	{"id": "rabble", "label": "Bandits: rabble", "faction": "bandits", "style": "rabble"},
 	{"id": "crows", "label": "Bandits: crows", "faction": "bandits", "style": "crows"},
 	{"id": "fenmen", "label": "Bandits: fenmen", "faction": "bandits", "style": "fenmen"},
+	{"id": "knifemen_boss", "label": "Bandits: the Quick Knife (knifemen's boss)", "faction": "bandits", "style": "knifemen", "lead": "boss"},
+	{"id": "brutes_boss", "label": "Bandits: the Butcher (brutes' boss)", "faction": "bandits", "style": "brutes", "lead": "boss"},
+	{"id": "deserters_boss", "label": "Bandits: the Sergeant (deserters' boss)", "faction": "bandits", "style": "deserters", "lead": "boss"},
+	{"id": "rabble_boss", "label": "Bandits: King of the Ditch (rabble's boss)", "faction": "bandits", "style": "rabble", "lead": "boss"},
+	{"id": "crows_boss", "label": "Bandits: the Carrion Lord (crows' boss)", "faction": "bandits", "style": "crows", "lead": "boss"},
+	{"id": "fenmen_boss", "label": "Bandits: the Fen Warden (fenmen's boss)", "faction": "bandits", "style": "fenmen", "lead": "boss"},
 ]
 
 
@@ -41,12 +48,20 @@ static func band(id: String, at: Vector2, band_no: int, dice: Dice) -> Warband:
 	var tactic := ""
 	if c.has("style"):
 		var style := GangStyles.style(str(c.style))
-		b = Warband.of(faction, GangStyles.roll_units(str(c.style), dice))
+		var men: Array = GangStyles.roll_units(str(c.style), dice)
+		if c.has("lead"):   # a gang's boss with its cheapest party (GangLeaders)
+			men = [Gang.BOSS_UNIT] + GangBank.parties(str(c.style))[0]
+		b = Warband.of(faction, men)
 		b.style = str(c.style)
 		b.morale = float(style.morale)
 		b.gang_name = str(dice.pick(style.names))
 		b.want = str(dice.pick(style.wants))
 		tactic = StrategyBook.tactic_of(str(style.strategy))
+		if c.has("lead"):
+			b.leader_rank = str(c.lead)
+			b.title = GangLeaders.called(str(c.style))
+			if b.leader_way().get("rally", false):
+				b.morale = 0.0
 	else:
 		b = Warband.of(faction, _template(faction, str(c.template)).units)
 		b.template = str(c.template)

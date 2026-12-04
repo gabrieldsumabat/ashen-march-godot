@@ -117,7 +117,7 @@ func _read_swing_of(p: Fighter, dist: float, fwd: Vector3) -> void:
 	if coming.has("held"):
 		# a heavy you hold back: he raises his guard once it has been held long enough for his rank
 		if CombatRank.reads_charge(man.combat_rank, float(coming.held)) and dist < float(coming.reach) + READS_WITHIN and Fighter.now() >= no_block_until and man.block_at < 0.0:
-			if _affords(p, coming):
+			if _affords(p, coming) and not man.never_blocks:
 				man.block_at = Fighter.now() + react
 			elif man.backoff_t <= 0.0:
 				_spring_away(fwd, STEP_BACK)
@@ -132,9 +132,13 @@ func _read_swing_of(p: Fighter, dist: float, fwd: Vector3) -> void:
 ## A man whose rank dodges (rank 5) sidesteps, timed to the blow, for some of the blows he would guard
 ## and in place of every spring or step back, while he has the breath and is ready (_dodge_if_he_can).
 func _answer(lead: float, react: float, fwd: Vector3, affords: bool) -> void:
+	if man.never_blocks:   # a leader who never blocks (the knifemen's): he dodges, or springs back out of reach
+		if not _dodge_if_he_can(lead, react, fwd):
+			_spring_away(fwd, DODGE_BACK)
+		return
 	if Fighter.now() >= no_block_until and man.dice.chance(DefenceOdds.block_chance(man.skill, man.hurt(), man.shield_model != null)):
 		var parries := (man.is_cunning() or man.parry_odds_bonus > 0.0) and man.dice.chance(ShieldRules.parry_odds(man.parry_skill, man.shield_def()))
-		if not parries and man.dice.chance(float(man.rank_n.get("dodge", 0.0))) and _dodge_if_he_can(lead, react, fwd):
+		if not parries and man.dice.chance(man.dodge_odds()) and _dodge_if_he_can(lead, react, fwd):
 			return
 		if (man.dodges or not affords) and not parries:
 			if not _dodge_if_he_can(lead, react, fwd):
@@ -155,7 +159,7 @@ func _affords(from: Fighter, coming: Dictionary) -> bool:
 ## it lands (Raider.dodge_at; RaiderRoles.fight takes it): false if his rank does not dodge or he has
 ## not the breath or is not ready (DefenceOdds.can_dodge).
 func _dodge_if_he_can(lead: float, react: float, fwd: Vector3) -> bool:
-	if man.dodge_at > 0.0 or not DefenceOdds.can_dodge(float(man.rank_n.get("dodge", 0.0)), man.stamina, Fighter.now(), man.dodge_ready_at):
+	if man.dodge_at > 0.0 or not DefenceOdds.can_dodge(man.dodge_odds(), man.stamina, Fighter.now(), man.dodge_ready_at):
 		return false
 	var side := Vector3.UP.cross(fwd) * (1.0 if man.dice.chance(0.5) else -1.0)
 	man.dodge_way = (side - fwd * DODGE_BACKS).normalized()
@@ -198,6 +202,9 @@ func _shove_a_held_guard(p: Fighter, dist: float, fwd: Vector3) -> bool:
 
 ## The guard he meant to raise comes up now.
 func raise_his_guard() -> void:
+	if man.never_blocks:
+		man.block_at = -1.0
+		return
 	man.block_at = -1.0
 	man.raise_guard(true)
 	man.block_until = Fighter.now() + man.dice.range_f(BLOCK_FOR.x, BLOCK_FOR.y)

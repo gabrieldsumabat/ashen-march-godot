@@ -79,6 +79,14 @@ var dmg_light := 0.0
 var dmg_heavy := 0.0
 var heavy_chance := 0.3
 var unblockable_chance := 0.0  # the share of his heavies no guard can stop (a red glint)
+# a gang leader's way (GangLeaders, Muster.lead):
+var never_blocks := false      # he never raises a guard: he dodges or springs back instead
+var dodge_share := -1.0        # the share of the blows he would guard that he dodges; -1: his rank's
+var recover_mult := 1.0        # times how long he stands open after a swing
+var swing_breath := 1.0        # times the breath his swings take
+var finisher := false          # he goes first for a man reeling or down
+var keeps_reach := false       # he keeps his foe at the end of his weapon and will not swing close in
+var hooks := false             # his heavy on a guard drags it aside, landing it trips (the foe reels)
 var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
 var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (Muster)
 var shield_mark := ""                   # and its device (ShieldModel)
@@ -757,7 +765,7 @@ func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 				play(idle_anim, Blend.EASE)
 			walk(Vector3.ZERO, dt)
 		RaiderState.RECOVER:
-			if state_t >= RaiderBlows.RECOVER_TIME:
+			if state_t >= RaiderBlows.RECOVER_TIME * recover_mult:
 				set_state(RaiderState.IDLE)
 			walk(-fwd * RECOVER_BACKS, dt)
 		RaiderState.FLEE:
@@ -951,3 +959,8 @@ func on_his_ground(f: Fighter) -> bool:
 ## Whether he may go to look at a place: anywhere, unless his party holds ground he keeps to (keeps_to).
 func may_go_to(at: Vector3) -> bool:
 	return keeps_to.is_empty() or Vector2(at.x, at.z).distance_to(keeps_to.pos) <= float(keeps_to.radius)
+
+
+## The share of the blows he would guard that he dodges: his own (a gang leader's way) or his rank's.
+func dodge_odds() -> float:
+	return dodge_share if dodge_share >= 0.0 else float(rank_n.get("dodge", 0.0))

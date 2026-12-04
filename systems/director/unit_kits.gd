@@ -188,7 +188,7 @@ static func faction_kit(faction: String, unit: String) -> Dictionary:
 static func overrides(b: Warband, unit: String, index: int) -> Dictionary:
 	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit)
 	if FactionDb.leads(unit):
-		return kit   # a bandit lieutenant or boss brings his own
+		return kit.merged(b.leader_way().get("kit", {}), true)   # a bandit lieutenant or boss brings his own, his gang's kind's (GangLeaders)
 	if index == 0 and b.leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
 		kit = kit.merged(BOSS_KIT, true)
 	elif index == 0 and b.leader_rank == LeaderRank.LIEUTENANT:

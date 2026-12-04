@@ -55,6 +55,8 @@ const STEP_OUT := 0.6          # and out
 const SIDESTEP := 0.4          # at the edge of his reach, a step to the side instead
 
 const WINDED_BELOW := 0.22     # of his breath, he is winded
+const KEEPS_OFF := 0.75        # a leader who keeps his reach (GangLeaders) gives ground inside this share of it
+const TOO_CLOSE := 1.4         # and does not swing at a man nearer than this (metres)
 const WARY_KEEP := 7.8         # where a wary man stands off you
 const TIMID_KEEP := 11.5       # and a timid one
 const TIMID_RUN := 4.7         # press a timid man this close and he runs for it
@@ -85,7 +87,9 @@ func move(dist: float, fwd: Vector3, right: Vector3, flanked: bool, winded: bool
 	var step := _part_step(dist, fwd, right, flanked, reach, dt)
 	if _bandit_backs_off(dist, reach, dt):
 		man.backoff_t = man.dice.range_f(GIVE_GROUND_FOR.x, GIVE_GROUND_FOR.y)
-	if (man.backoff_t > 0.0 or winded) and dist < reach + GIVES_GROUND_WITHIN:
+	if man.keeps_reach and dist < reach * KEEPS_OFF:
+		step = -fwd   # the Fen Warden keeps you at the end of his weapon
+	elif (man.backoff_t > 0.0 or winded) and dist < reach + GIVES_GROUND_WITHIN:
 		step = _give_ground(fwd, right)
 	step = _keep_near_anchor(step)
 	step *= man.pace * (man.body.pace_mult() if man.body else 1.0)
@@ -353,7 +357,7 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	var opening := target.stagger_t > 0.0 or (bool(man.rank_n.punish) and target.in_a_swing() and target.swing_seen().is_empty())
 	var giving_ground := (man.backoff_t > 0.0 or winded) and not opening
 	var will_land := man.target_clear and Spacing.commits(dist, man.blows.next_reach(), away, man.blows.next_tell_time(), man.top_speed())
-	var my_turn := may_strike(dist, flanked) and not giving_ground and (Fighter.now() >= man.next_attack or opening)
+	var my_turn := may_strike(dist, flanked) and not giving_ground and (Fighter.now() >= man.next_attack or opening) and not (man.keeps_reach and dist < TOO_CLOSE)
 	var step := move(dist, fwd, right, flanked, winded, dt) * Raider.SPEED
 	if my_turn and not will_land and man.target_clear and Raider._holders(target) < man.attacker_limit():
 		step = _into_reach(fwd)   # his turn, and his weapon will not reach from where he stands

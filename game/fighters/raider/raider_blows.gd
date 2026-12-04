@@ -6,6 +6,8 @@ extends RefCounted
 ## hit is decided here at the middle of the strike, not by the clip.
 
 const RECOVER_TIME := 0.75     # open after every swing
+const HOOK_DRAG := 0.8         # seconds a hooked guard is dragged aside (a leader who hooks: GangLeaders)
+const HOOK_TRIP := 1.3         # and seconds a man tripped by the hook reels
 const HEAVY_HOLD := Vector2(0.04, 0.09)      # seconds a heavy is held at the top
 const STEP_THROUGH := 5.0      # m/s he steps in as a short blow falls
 const LONGEST := 4.0           # seconds a blow may take before he gives it up
@@ -79,7 +81,7 @@ func _can_pay(heavy_blow: bool) -> bool:
 
 
 func _cost(heavy_blow: bool) -> float:
-	return BreathRules.swing_cost(float(man.weapon_def.get("stam", Player.UNARMED_STAM)), heavy_blow)
+	return BreathRules.swing_cost(float(man.weapon_def.get("stam", Player.UNARMED_STAM)), heavy_blow) * man.swing_breath
 
 
 ## Whether he can pay for the blow he means to strike next: a heavy he cannot afford becomes a
@@ -285,6 +287,11 @@ func _strike(t: Fighter, to: Vector3) -> void:
 	var r := t.receive_blow(blow)
 	if r == BlowResult.PARRY:
 		_parried = true
+	if man.hooks and heavy and not t.dead:   # the Fen Warden's hook: a guard dragged aside, or a man tripped
+		if BlowResult.is_guarded(r) and r != BlowResult.PARRY:
+			t.stagger(HOOK_DRAG)
+		elif BlowResult.is_through(r):
+			t.stagger(HOOK_TRIP)
 	var tip := man.sword.tip_point()
 	if BlowResult.is_guarded(r):
 		if t is Player:   # your own guard throws its own sparks, from where you see it meet the blow

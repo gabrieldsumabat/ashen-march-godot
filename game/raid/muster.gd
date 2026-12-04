@@ -25,7 +25,8 @@ static func man(b: Warband, i: int, dice: Dice) -> Raider:
 
 ## A man in the scene: a boss's or lieutenant's health and his name over his head, a fever's toll,
 ## a leader hardened to his rank, his gang's way of fighting, his side's guard (FactionDb
-## "guard_bonus"), its looks, and the sash of his side (his gang's colour for bandits). gang: the
+## "guard_bonus"), a gang leader's own way and his men's guard under a Sergeant (lead, GangLeaders),
+## its looks, and the sash of his side (his gang's colour for bandits). gang: the
 ## campaign's gang he belongs to, or null.
 static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	var rank := "man"
@@ -41,6 +42,9 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	elif i == 0 and b.title != "":
 		rank = "lieutenant"
 		r.display_name = b.title
+	var way := b.leader_way()
+	if i == 0:
+		size *= float(way.get("size", 1.0))
 	r.grow_body(rank, size)
 	r.set_rank(CombatRank.roll(r.kind, "" if rank == "man" else rank, r.dice))
 	take_traits(r)
@@ -49,7 +53,36 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	if b.style != "":
 		_take(r, StyleStats.styled(_numbers(r), GangStyles.style(b.style), r.is_cunning()))
 	_take(r, StyleStats.drilled(_numbers(r), float(FactionDb.FACTIONS.get(b.faction, {}).get("guard_bonus", 0.0)), r.is_cunning()))
+	if i == 0:
+		lead(r, way)
+	else:
+		r.skill = minf(StyleStats.MOST_SKILL, r.skill + float(way.get("line", 0.0)))   # the Sergeant's line
 	look(r, b.faction, b.style)
+
+
+## A gang leader's way of fighting (GangLeaders): what makes him dangerous, and his weakness.
+static func lead(r: Raider, way: Dictionary) -> void:
+	if way.is_empty():
+		return
+	r.pace *= float(way.get("pace", 1.0))
+	r.never_blocks = bool(way.get("never_blocks", false))
+	r.dodge_share = float(way.get("dodge", -1.0))
+	r.parry_stun = float(way.get("parry_stun", 0.0))
+	if way.has("feint"):
+		r.T["feint"] = float(way.feint)
+	if way.has("heavy"):
+		r.heavy_chance = float(way.heavy)
+	if way.has("red"):
+		r.unblockable_chance = float(way.red)
+	r.recover_mult = float(way.get("recover", 1.0))
+	r.swing_breath = float(way.get("swing_breath", 1.0))
+	if way.get("no_parry", false):
+		r.parry_skill = 0.0
+		r.parry_odds_bonus = 0.0
+	r.skill = clampf(r.skill + float(way.get("guard", 0.0)), 0.0, StyleStats.MOST_SKILL)
+	r.finisher = bool(way.get("finisher", false))
+	r.keeps_reach = bool(way.get("keeps_reach", false))
+	r.hooks = bool(way.get("hooks", false))
 
 
 ## What his kind brings beyond his rank (FactionDb.UNITS): a surer parry, a guard that comes up more

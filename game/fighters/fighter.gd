@@ -52,6 +52,7 @@ var stamina_regen_mult := 1.0   # hunger and thirst slow breath recovery in a ra
 var breath_back_mult := 1.0     # your vigor (Progress.mods)
 var rocked_mult := 1.0         # how hard a blow on the guard rocks him (Sure Footing)
 var riposte_bonus := 0.0       # seconds added to a riposte's moment (Riposte)
+var parry_stun := 0.0          # seconds he reels, beyond the usual, when a blow of his is parried (a gang leader's way)
 var guard_up := false
 var guard_since := -100.0
 var stagger_t := 0.0
@@ -195,6 +196,8 @@ func _on_guard(blow: Blow, shield: Dictionary, to_attacker: Vector3) -> String:
 			if not parries_free():
 				spend(GuardRules.PARRY_COST)
 			from.stagger(GuardRules.PARRIED_REEL.x, GuardRules.PARRIED_REEL.y)
+			if from.parry_stun > 0.0:
+				from.stagger(from.parry_stun)
 			on_parried(blow.heavy)
 			return BlowResult.PARRY
 		GuardRules.SMASHED:

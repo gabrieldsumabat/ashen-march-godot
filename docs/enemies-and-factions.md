@@ -214,7 +214,7 @@ a third of its bank on one party;
 three parties a wave; a new gang's bank of six cheapest parties; the lieutenant at two parties
 left and the boss at one; upkeep a night.
 
-### The gangs' leaders (decided 2026-12-03, not built yet)
+### The gangs' leaders (decided and built 2026-12-03)
 
 Each gang's boss fits its kind, with something that makes him dangerous and a weakness the player
 can learn; its lieutenant is a lighter version of him (the same way of fighting, half the edge).
@@ -229,6 +229,22 @@ can learn; its lieutenant is a lighter version of him (the same way of fighting,
 | Fenmen | the Fen Warden | a long bill or fork (longer than a halberd), a padded coat | keeps you at the end of his reach; his hook trips you or drags your shield aside | helpless close in: inside his reach he can only shove; get in and stay in |
 
 Black Tom, who holds the Reeve's Hall, stays a boss of his own.
+
+**As built** (`GangLeaders`, each boss's and lieutenant's kit and way; `Muster.lead`): the Quick Knife
+never raises a guard and dodges every blow he can (a parry stuns him 1.5 s), 20% faster; the Butcher
+has a poleaxe, every blow a heavy and a quarter of them unblockable, 15% slower, open 1.8 times as
+long after a swing and his swings take 30% more breath; the Sergeant's men block 15% more while he
+stands and break the moment he falls; King of the Ditch is a quarter bigger, wears nothing, never
+parries and blocks less, and his men are savage and never break until he falls; the Carrion Lord is
+smaller, goes first for a man reeling or down, and runs with his party below half his health; the
+Fen Warden gives ground inside three quarters of his billhook's reach and will not swing closer than
+1.4 m, and his heavy on a guard drags it aside (0.8 s) and landing trips (1.3 s). The lieutenants
+have a lighter version of each. The shoves of King of the Ditch come from his weight alone (his big
+body), and the Carrion Lord does not come back once gone. The arena calls each boss up with his
+gang's cheapest party (`SandboxParties`, "the Quick Knife (knifemen's boss)" and the rest).
+Against a Duke's combat party (headless, one run each): the Quick Knife dodged about every 5 s; the
+Butcher fell at 1:57; the Sergeant's men fell before him; King of the Ditch fell at 0:57; the Carrion
+Lord slipped away hurt at 1:05; the Fen Warden outlasted them all.
 
 ## The Duke's Host in a raid (decided and built 2026-12-03)
 

@@ -151,6 +151,9 @@ func _physics_process(dt: float) -> void:
 		elif b.engaged:
 			if deal:
 				fights.deal_roles(b, list)
+				var leader: Raider = list[0] if b.leader_rank != "" and not list.is_empty() else null
+				if leader and is_up(leader):
+					director.bandits.leader_hurt(b, leader.health / maxf(1.0, leader.max_health))
 			fights.share_sight(list)
 			fights.watch_for_disengage(b, list, dt)
 		else:

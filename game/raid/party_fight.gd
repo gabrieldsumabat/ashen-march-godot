@@ -67,7 +67,8 @@ static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Rai
 		"isolated": isolated, "duel_target": o == duel_target and not r.dueling, "strength": strength(o),
 		"struck_me": r.last_attacker == o and Fighter.now() - r.last_attacked_at < STRUCK_LATELY,
 		"in_reach": to_r.length() <= float(r.T.get("reach", BlowReach.BODY)) + IN_REACH_SLACK,
-		"in_formation": o.global_position.distance_to(centre) <= FORMATION_RANGE}
+		"in_formation": o.global_position.distance_to(centre) <= FORMATION_RANGE,
+		"reeling": o.stagger_t > 0.0, "finisher": r.finisher}
 
 
 ## How much of a fighter a man is, for a royal mamluk choosing whom to duel: his rank by the share of

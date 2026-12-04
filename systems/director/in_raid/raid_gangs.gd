@@ -53,11 +53,38 @@ func after_moves() -> void:
 			d.say("%s have caught wind of %s: there is bad blood between them." % [b.called(), rival.called()], "info", "")
 
 
-## One of a gang's men has fallen: if he was the last of his party, his gang gets half its haul.
-func on_death(b: Warband, _index: int, _by_player: bool, _at: Vector2) -> void:
+## One of a gang's men has fallen: if he was the last of his party, his gang gets half its haul. If
+## he led it, what he held together goes with him (GangLeaders): a Sergeant's line breaks at once, a
+## King of the Ditch's men are no longer sure to stand.
+func on_death(b: Warband, index: int, _by_player: bool, _at: Vector2) -> void:
+	if index == 0 and b.leader_rank != "" and b.alive_count() > 0:
+		_leader_falls(b)
 	if d.sandbox or b.alive_count() > 0 or b.in_hall:
 		return
 	_wiped_out(b)
+
+
+func _leader_falls(b: Warband) -> void:
+	var way := b.leader_way()
+	if way.get("rally", false):
+		var s := GangStyles.style(b.style)
+		b.morale = float(s.morale)
+		b.aggression = int(s.aggression)
+	if way.get("line_breaks", false) and not b.breaking:
+		b.breaking = true
+		b.engaged = false
+		d.say("%s has fallen, and %s break at once." % [b.title, b.called()], "good", b.faction)
+
+
+## A gang leader who breaks off when hurt (GangLeaders "flees_hurt", the Carrion Lord) is down to that
+## share of his health: his party runs with him. The scene tells it (WarbandBridge).
+func leader_hurt(b: Warband, health_share: float) -> void:
+	var at := float(b.leader_way().get("flees_hurt", 0.0))
+	if at <= 0.0 or health_share >= at or b.breaking or b.is_gone():
+		return
+	b.breaking = true
+	b.engaged = false
+	d.say("%s is hurt and slips away, and %s go with him." % [b.title, b.called()], "info", b.faction)
 
 
 func has_gangs() -> bool:
@@ -123,6 +150,9 @@ func buy_party(g: Gang) -> Warband:
 	b.want = str(d.dice.pick(s.wants))
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE
+	if b.leader_way().get("rally", false):   # King of the Ditch: his men are savage and stand while he does
+		b.aggression = Aggression.SAVAGE
+		b.morale = 0.0
 	var cost := 0.0
 	for p in b.prices:
 		cost += p

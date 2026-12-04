@@ -8,6 +8,7 @@ extends RefCounted
 ## A candidate: {"dist": metres, "at_me": he is going at this man, "marks": how many of this man's
 ## party are on him, "back_to_me": he has his back to this man, "current": he is this man's foe now,
 ## "isolated": none of his own stand near him, "duel_target": this man's royal mamluk has chosen him,
+## "reeling": he is staggered or down, "finisher": this man goes first for such a man (a Carrion Lord),
 ## "strength": how much of a fighter he is (rank by the share of his health left), "struck_me": his blow
 ## came at this man a moment ago, "in_reach": he stands within this man's reach, "in_formation": he stands
 ## within reach of this man's formation (PartyFight.FORMATION_RANGE)}. Whatever the man is
@@ -31,6 +32,7 @@ const DRAWN_OFF := 2.0       # and one drawn off from his own this much
 const LEAVE_THE_DUEL := 8.0  # and the foe his royal mamluk duels this much further
 const STRUCK_ME := 4.0       # a foe whose blow came at you in the last moments counts this much nearer
 const IN_REACH := 2.5        # and one within reach of your weapon this much: a man you can strike beats one you chase
+const FINISHES := 6.0        # a leader who finishes men (GangLeaders "finisher") counts a man reeling or down this much nearer
 const STICK := 1.5           # another must be this much better to turn to him
 const STICK_OUT_OF_REACH := 0.6   # and only this much while the one he has is out of his reach
 const BEHIND_COS := -0.2     # a man faces away from you when you stand this far round behind his shoulders
@@ -71,6 +73,7 @@ static func score(c: Dictionary, intent: String) -> float:
 	if intent != DUEL:
 		s -= STRUCK_ME if c.get("struck_me", false) else 0.0
 		s -= IN_REACH if c.get("in_reach", false) else 0.0
+		s -= FINISHES if c.get("finisher", false) and c.get("reeling", false) else 0.0
 	if c.get("current", false):
 		s -= STICK if c.get("in_reach", false) or intent == DUEL else STICK_OUT_OF_REACH
 	return s
