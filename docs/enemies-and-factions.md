@@ -266,7 +266,8 @@ each party that is gone from the map, got out or wiped out, is followed by a fre
 comes. Parties owed come in one at a time, 20–30 s apart (`ARRIVAL_GAP`), each by the free road the
 gangs have gone longest without using. A gang party's coming and a Duke's wave are at least 30 s
 apart, either way (`WAVE_GRACE`). Nobody, gang or Duke, comes in by a road a party stands near or is
-making for on its way out (`RaidArrivals.road_free`).
+making for on its way out (`RaidArrivals.road_free`). When the raid ends, every gang party still out
+gets away with what it carries and is paid for as if it had left by a road (`RaidGangs.settle_the_rest`).
 
 **Stuck parties (2026-12-04):** a party that makes no headway toward its goal for 12 s gives that
 goal up (`RaidDirector.STUCK_AFTER`, `Warband.give_up_goal`): a place it meant to search counts as
