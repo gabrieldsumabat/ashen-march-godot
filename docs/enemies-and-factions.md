@@ -244,7 +244,7 @@ some still looting with hauls worth 230–555. So (the user):
   - the Duke's men: seldom (at best 0.3), and only at long odds, as they carry little worth the risk;
   - the farther off, the less keen (0.4 at 20 m);
   - each gang's **daring** (GangStyles "daring") is how likely it is to fall on an even party with only
-    a small edge: brutes 0.5, rabble 0.35, deserters 0.2, knifemen and crows 0.1, fenmen 0.05 (a
+    a small edge: rabble 0.35, brutes 0.3 (0.5 until 2026-12-04: at two or three to a party they fell on every gang they met), deserters 0.2, knifemen and crows 0.1, fenmen 0.05 (a
     third of that against the Duke's men);
 - a party that would not fight goes round from 20 m (or off with its loot), not at 12 m when it is
   too late;
