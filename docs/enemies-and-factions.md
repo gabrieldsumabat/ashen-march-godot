@@ -142,7 +142,7 @@ enough, runs round them for a way out. A party already in the fight fights.
 
 | Gang | Men | Fights | Loots |
 |---|---|---|---|
-| Brutes | 1–2 marauders and raiders, axes, heavy blows | a tight line | valuables |
+| Brutes | 2–3 marauders and raiders, axes, heavy blows (the user, 2026-12-04: 1–2 were too few to carry or keep a haul) | a tight line | anything (all gangs, 2026-12-04) |
 | Knifemen | 2–4 levies, cheap blades, no armour | stalk: round to your back, then arms and legs; run when evenly matched | anything |
 | Deserters | levies, marauders, raiders, ranks 5 at most | a tight line covering each other | food and valuables |
 | Rabble | levies with clubs | a mob, each at the nearest man | anything |
@@ -285,7 +285,7 @@ can learn; its lieutenant is a lighter version of him (the same way of fighting,
 | Gang | Boss | Kit | His edge | How he is beaten |
 |---|---|---|---|---|
 | Knifemen | the Quick Knife | a fine long knife (the rondel), no shield, a jack | 20% faster than other men; dodges where another would block; feints often; goes for arms and legs | he **never blocks**: a parry stuns him (about 1.5 s), and a blow aimed where he is about to be catches him mid-sidestep |
-| Brutes | the Butcher | a two-handed axe, mail under a brigandine, a great helm | every blow a heavy, more of them unblockable; beats guards down; shoves | slow and greedy: about 15% slower, a long recovery after each swing, winded quickly; step out of his swing and strike while he recovers |
+| Brutes | the Butcher | a two-handed axe, mail under a brigandine, a great helm | every blow a heavy, more of them unblockable; beats guards down; shoves | slow and greedy: about 15% slower, a long recovery after each swing, half again the breath, back twice as fast (2026-12-04); step out of his swing and strike while he recovers |
 | Deserters | the Sergeant, a turncoat | arming sword, heater shield, kettle helm, mail | while he stands his men keep a tight shield line, block more and never break | the line is him: he falls, they break at once; ordinary man to man, so get round the line to him |
 | Rabble | King of the Ditch | a great club or maul, no armour, a big body (2×) | his shoves knock men down; the men near him are bold and never run while he lives | no armour and no parry: blades cut him up; keep out of his shoving reach and wear him down |
 | Crows | the Carrion Lord | falchion and buckler, a dark hood | joins only fights someone else began; finishes men who are staggered or down; slips away hurt and comes back later | frail: little health and only a buckler, and a hard blow drives him off; catch him before he gets away |

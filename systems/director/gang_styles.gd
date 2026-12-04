@@ -21,7 +21,7 @@ extends RefCounted
 ##   daring      how likely its party is to fall on an even party of another gang, or the Duke's, with
 ##               only a small edge in its favour (BanditNerve.fight_chance): brutes often, fenmen hardly ever
 ##
-##   brutes     marauders and raiders with axes and heavy blows, one or two, shoulder to shoulder
+##   brutes     marauders and raiders with axes and heavy blows, two or three, shoulder to shoulder
 ##   knifemen   levies with cheap blades and no armour, two to four: they surround you, wait for
 ##              you to turn away and go for your arms and legs; evenly matched, they run with what
 ##              they have
@@ -38,7 +38,7 @@ const RENOWN_PER_MAN := 6      # renown that brings one more man
 const STYLES := {
 	"brutes": {
 		"names": ["the Gallows Lot", "the Hammermen", "the Butcher's Boys"],
-		"colour": "5c3a1e", "daring": 0.5, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [1, 2], "ranks": 0,
+		"colour": "5c3a1e", "daring": 0.5, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [2, 3], "ranks": 0,
 		"strategy": "loot_line", "spacing": 1.1,
 		"heavy": 0.55, "feint": 0.0, "parry": 0.0, "pace": 0.95, "aggression": Aggression.BOLD, "morale": 0.4, "nerve": 0.8, "wants": ["anything"],
 		"kits": {
