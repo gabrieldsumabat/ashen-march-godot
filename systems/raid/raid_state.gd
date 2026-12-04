@@ -181,14 +181,15 @@ func release_all(member_id: int) -> Array[String]:
 
 
 ## A body left where someone fell, searchable like any container.
-## A man fallen: what was in his pockets (items) and what he wore (gear, slot -> Item).
-func add_body(at: Vector2, items: Array[Item], label: String, gear := {}) -> String:
+## A man fallen: what was in his pockets (items), what he wore (gear, slot -> Item), and his side.
+func add_body(at: Vector2, items: Array[Item], label: String, gear := {}, side := "") -> String:
 	_bodies += 1
 	var body_id := "body_%d" % _bodies
 	var c := RaidContainer.make(body_id, "body", at)
 	c.label = label
 	c.born = elapsed
 	c.gear = gear
+	c.side = side
 	LootRoller.fill(c.grid, items)
 	containers[body_id] = c
 	return body_id

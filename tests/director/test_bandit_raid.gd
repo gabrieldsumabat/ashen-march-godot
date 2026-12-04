@@ -46,20 +46,21 @@ func when_the_host_walks_its_rounds_then_it_keeps_clear_of_the_lord() -> void:
 		expect(p.distance_to(lord.pos) >= RaidGangs.LORD_CLEAR)
 
 
-func when_a_raid_begins_then_a_gangs_party_comes_in_by_each_way_but_yours() -> void:
+func when_a_raid_begins_then_a_gangs_party_comes_in_by_each_road_but_yours_and_never_a_conditional_way() -> void:
 	var d := _raid()
 	var ways := {}
-	for list_name in ["starts", "exits"]:
-		for e: Dictionary in d.raid.map.get(list_name, []):
-			ways[e.id] = e.pos
+	for e: Dictionary in d.arrivals.roads_in():
+		ways[e.id] = e.pos
+	for e: Dictionary in d.raid.map.get("exits", []):
+		expect(ways.has(e.id) == (str(e.get("rule", "")) == RaidArrivals.ROAD), "%s: only the roads" % e.id)
 	var at_ways := 0
 	for b in d.bands:
 		if b.gang_id >= 0 and not b.in_hall:
-			expect(ways.values().any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < 1.0), "a gang party comes in by a way")
+			expect(ways.values().any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < 1.0), "a gang party comes in by a road")
 			expect(b.pos.distance_to(ways.south_ford) > 1.0, "never by the way you came in")
 			expect_has([LootObjective.KIND, ProwlObjective.KIND], b.objective_kind())
 			at_ways += 1
-	expect(at_ways >= 3, "%d parties at the ways" % at_ways)
+	expect(at_ways >= 1, "%d parties at the roads" % at_ways)
 
 
 func when_the_church_war_is_off_then_the_church_sides_are_not_there() -> void:

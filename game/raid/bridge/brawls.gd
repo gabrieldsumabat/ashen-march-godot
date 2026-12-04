@@ -31,11 +31,9 @@ func is_brawling(band_id: int) -> bool:
 	return fighting.has(band_id)
 
 
-## Two hostile parties near each other fall on each other, but not in the raid's first minutes
-## (FightAftermath.AFTER): the parties that were there when you came are not already at it.
+## Two hostile parties near each other fall on each other, from the raid's first moment (the user,
+## 2026-12-04: a patrol that walks past a gang is no patrol).
 func _start_new() -> void:
-	if bridge.raid.elapsed < FightAftermath.AFTER and not bridge.director.sandbox:
-		return
 	var live := bridge.director.live_bands()
 	for i in live.size():
 		for j in range(i + 1, live.size()):
@@ -112,7 +110,7 @@ func _keep_going() -> void:
 			fighting.erase(band_id)
 			began.erase(band_id)
 			continue
-		bridge.director.hear(band.pos, "fight")
+		bridge.director.hear(band.pos, "fight", band.faction)
 		var mine := bridge.members(band)
 		for r in mine:
 			if bridge.is_player(r.last_attacker) and r.target != r.last_attacker and r.global_position.distance_to(r.last_attacker.global_position) < PROVOKED_RANGE:

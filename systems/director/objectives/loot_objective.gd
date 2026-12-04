@@ -74,7 +74,13 @@ static func take_wanted(c: RaidContainer, band: Warband) -> int:
 
 
 func _worth_it(c: RaidContainer, band: Warband) -> bool:
-	return not c.is_locked() and c.claimed_by == -1 and not c.id in band.searched
+	return not c.is_locked() and c.claimed_by == -1 and not c.id in band.searched and its_to_take(c, band)
+
+
+## Whether a party may take from it: not the dead of a side it would not fall out with
+## (FactionDb.will_quarrel), so the gangs leave the Order's and the Sultan's dead to each other.
+static func its_to_take(c: RaidContainer, band: Warband) -> bool:
+	return c.side == "" or FactionDb.will_quarrel(band.faction, c.side)
 
 
 ## Where to go next: the nearest container not yet searched in the kind of place its goods are

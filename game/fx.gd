@@ -113,7 +113,7 @@ static func blow_on(armour: String) -> String:
 
 static func sound(parent: Node3D, kind: String, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
 	if NOISY.has(kind):
-		RaiderSenses.hear(parent.get_tree(), at)
+		RaiderSenses.hear(parent.get_tree(), at, RaiderSenses.NOISE_REACH, (parent as Raider).side if parent is Raider else "")
 	var where := parent.get_parent() if parent.get_parent() else parent
 	for layer: Array in BANK.get(kind, []):
 		var name: String = layer[0]

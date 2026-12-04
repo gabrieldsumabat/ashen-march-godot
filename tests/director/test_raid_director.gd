@@ -132,7 +132,6 @@ func when_hostile_parties_meet_far_from_players_then_nothing_is_settled_on_paper
 	b.post = b.pos
 	d.add(a)
 	d.add(b)
-	d.raid.advance(FightAftermath.AFTER)
 	for i in 60:
 		d.tick(1.0, [Vector2(60, -60)] as Array[Vector2])
 	expect_false(a.is_gone() or b.is_gone(), "the fight is the scene's to fight (Brawls)")
@@ -270,7 +269,7 @@ func when_two_gangs_feud_and_are_near_even_then_their_parties_seek_each_other_ou
 		p.units.assign(["bandit_levy", "bandit_levy"])
 		p.alive.assign([true, true])
 	a.style = "brutes"   # bold enough to want an even fight
-	d.raid.elapsed = FightAftermath.AFTER + 1.0
+	d.raid.elapsed = 1.0
 	expect_eq(d.bandits.nearest_rival(a), b)
 	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
 	for i in 30:

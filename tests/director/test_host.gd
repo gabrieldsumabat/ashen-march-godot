@@ -319,13 +319,26 @@ func when_a_gangs_party_is_sent_into_the_lords_hall_then_it_stops_outside_it() -
 		expect(d.bandits.may_go(gang, p), "no round of it in the hall")
 
 
-func when_a_wave_comes_then_the_gangs_send_three_parties_each_by_a_way_of_its_own() -> void:
+func when_a_wave_comes_then_the_gangs_send_up_to_three_parties_each_by_a_free_road_of_its_own() -> void:
 	var d := _director(7)
+	var free := d.arrivals.roads_in().filter(func(e: Dictionary) -> bool: return d.arrivals.road_free(e.pos))
 	var before := d.bands.size()
 	d.bandits.send_in_by_the_ways("", [] as Array[Vector2], true, RaidHost.WAVE_GANGS)
 	var fresh := d.bands.slice(before)
-	expect_eq(fresh.size(), RaidHost.WAVE_GANGS)
+	expect_eq(fresh.size(), mini(RaidHost.WAVE_GANGS, free.size()))
 	for b: Warband in fresh:
 		for o: Warband in fresh:
 			expect(o == b or o.pos.distance_to(b.pos) > 20.0, "each by its own way")
-	expect(fresh.map(func(b: Warband) -> int: return b.gang_id).size() > 1, "the gangs take turns")
+	for b: Warband in fresh:
+		expect(free.any(func(e: Dictionary) -> bool: return e.pos.distance_to(b.pos) < 1.0), "by a free road")
+
+
+func when_a_party_stands_near_a_road_then_nobody_comes_in_by_it() -> void:
+	var d := _director(7)
+	var road: Dictionary = d.arrivals.roads_in()[0]
+	expect(d.arrivals.road_free(road.pos))
+	var b := Warband.of(FactionDb.HOST, ["host_levy"])
+	b.pos = road.pos + Vector2(5, 0)
+	d.bands.append(b)
+	expect_false(d.arrivals.road_free(road.pos))
+	expect_false(d.arrivals.quiet_ways_in().any(func(w: Dictionary) -> bool: return w.pos == road.pos), "not offered as a way in")

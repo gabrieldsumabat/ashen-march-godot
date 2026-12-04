@@ -277,17 +277,21 @@ func drain_new_bands() -> Array[Warband]:
 
 
 ## Something a prowling party hears or sees from afar (ProwlObjective): a fight ("fight"), or a light
-## carried in the dark ("light"). The scene tells it each time it is still going on.
-func hear(at: Vector2, what: String) -> void:
-	noises.append({"at": at, "what": what, "t": raid.elapsed})
+## carried in the dark ("light"). The scene tells it each time it is still going on. side: the side of a
+## party in the fight ("": you, or a light).
+func hear(at: Vector2, what: String, side := "") -> void:
+	noises.append({"at": at, "what": what, "t": raid.elapsed, "side": side})
 
 
 ## The nearest fresh noise a party at `at` would go to, or Vector2.INF: a fight within HEARS_FIGHT, a
-## light within SEES_LIGHT once the light is going.
-func noise_near(at: Vector2) -> Vector2:
+## light within SEES_LIGHT once the light is going. side: the listener's; a fight between sides it would
+## not fall out with (FactionDb.will_quarrel: the church's two, to anyone else) does not draw it.
+func noise_near(at: Vector2, side := "") -> Vector2:
 	var best := Vector2.INF
 	for n: Dictionary in noises:
 		if raid.elapsed - float(n.t) > NOISE_FRESH:
+			continue
+		if side != "" and str(n.get("side", "")) != "" and not FactionDb.will_quarrel(side, str(n.side)):
 			continue
 		if n.what == "light" and not raid.is_dusk():
 			continue

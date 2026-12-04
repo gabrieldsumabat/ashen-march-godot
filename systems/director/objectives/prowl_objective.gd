@@ -20,7 +20,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if LootObjective.done(band):
 		band.set_objective(LeaveObjective.KIND)
 		return
-	var drawn := dir.noise_near(band.pos)
+	var drawn := dir.noise_near(band.pos, band.faction)
 	if drawn != Vector2.INF:
 		if not band.has_dest or band.dest.distance_to(drawn) > Warband.ARRIVE:
 			band.send(drawn, Warband.HURRY)

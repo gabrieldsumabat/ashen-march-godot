@@ -99,9 +99,22 @@ The Ash cultists are still proposed.
 Reeve's Hall, and his men set on nobody but who comes into it (`Raider.home_ground`,
 `RaidGangs.hall_allows`), and no other gang's party goes into it (`RaidGangs.may_go`, the user,
 2026-12-03); and
-a party of one of the gangs comes in by each way into the map, never by yours nor within 60 m of
+a party of one of the gangs comes in by each road into the map, never by yours nor within 60 m of
 it (`RaidGangs.send_in_by_the_ways`). The Order and the Sultan's men are left out for now
-(`FactionDb.church_war`). Nobody falls on anybody in the first 90 s.
+(`FactionDb.church_war`). Parties fall on each other from the first moment (the 90 s quiet start
+was dropped 2026-12-04: patrols walked past gangs).
+
+**Ways in (the user, 2026-12-04):** every party, the gangs', the Duke's and the church sides', comes
+in by a road (`RaidArrivals.roads_in`: the starts and the exits whose rule is "road"), never by a way
+out with a condition (the Old Road, the ferry, the undercroft tunnel, the Drovers' Gate, the mill
+race), and never by a road with a party within 20 m of it (`road_free`).
+
+**The church is left to its two sides (the user, 2026-12-04):** no gang's party goes into the
+church (`RaidGangs.may_go`); a fight between the Order and the Sultan's men draws neither the gangs
+nor the Duke's men, by its noise to a party (`RaidDirector.noise_near`) or by its clash to a man
+(`RaiderSenses.hear`: he turns his head, and stays); their dead are not picked over by anyone but the
+other church side (`LootObjective.its_to_take`); and blows between sides that will not quarrel pass
+through (`Raider.spares`).
 
 **Looting:** each gang comes for its own agenda (`FactionDb.WANTS`: silver, anything, provisions,
 kit, forage). A party's sacks hold its men's cells (`FactionDb.UNITS` "carry": a thrall's sack the

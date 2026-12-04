@@ -10,6 +10,8 @@ const CROWDED_FROM := 9               # live parties; above this, arrivals slow 
 const CROWDED_SLOWDOWN := 1.6
 const STOP := 100.0                   # no new parties in the last 100 s
 const CLEAR := 45.0                   # new parties come in by a way that is this far from players
+const BUSY_ROAD := 20.0               # nobody comes in by a road with a party this near it already
+const ROAD := "road"                  # the exits a party comes in by (MapDb "rule"): the roads, never a way out with a condition
 
 var next_in := 0.0
 var _reinforce_at := -1.0           # a guest dropped in: when their reinforcements come (raid seconds)
@@ -54,16 +56,34 @@ func quiet_way_in() -> Dictionary:
 	return ways[0] if not ways.is_empty() else {}
 
 
-## Every way in clear of every player, each once, in no order ({"pos", "name"}).
+## Every road in clear of every player and of every party, each once, in no order ({"pos", "name"}).
 func quiet_ways_in() -> Array:
 	var ways := []
-	var seen := {}
-	for list_name in ["starts", "exits"]:
-		for e in d.raid.map.get(list_name, []):
-			if not seen.has(e.id) and not d.near_player(e.pos, CLEAR):
-				seen[e.id] = true
-				ways.append({"pos": e.pos, "name": e.name})
+	for e in roads_in():
+		if not d.near_player(e.pos, CLEAR) and road_free(e.pos):
+			ways.append({"pos": e.pos, "name": e.name})
 	return d.dice.shuffled(ways)
+
+
+## The roads into the map, each once: where the players start, and the ways out that are roads (the
+## user, 2026-12-04). A way out with a condition (a toll, a key, dusk, the boss's road, the mill race)
+## never brings anybody in.
+func roads_in() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seen := {}
+	for e: Dictionary in d.raid.map.get("starts", []):
+		seen[e.id] = true
+		out.append(e)
+	for e: Dictionary in d.raid.map.get("exits", []):
+		if not seen.has(e.id) and str(e.get("rule", "")) == ROAD:
+			seen[e.id] = true
+			out.append(e)
+	return out
+
+
+## Whether no party stands within BUSY_ROAD of a road in.
+func road_free(at: Vector2) -> bool:
+	return not d.live_bands().any(func(b: Warband) -> bool: return b.pos.distance_to(at) < BUSY_ROAD)
 
 
 func _arrive(b: Warband, announcement: String) -> void:

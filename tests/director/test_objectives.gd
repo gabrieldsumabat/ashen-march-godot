@@ -108,11 +108,40 @@ func when_a_band_comes_for_iron_then_it_makes_first_for_the_smithy() -> void:
 		expect_eq(first.place, "smithy")
 
 
-func when_a_band_comes_for_silver_then_it_makes_first_for_the_church() -> void:
-	var s := _setup(LootObjective.KIND)
+func when_a_band_comes_for_silver_then_it_makes_first_for_the_church_unless_it_is_a_gangs() -> void:
+	var s := _setup(LootObjective.KIND, FactionDb.HOST)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "silver"
 	_run(d, 2)
 	var first := d.raid.container(b.target_container)
 	expect(first != null and first.place == "church", "the church")
+	var g := _setup(LootObjective.KIND)
+	var gang: Warband = g[1]
+	gang.want = "silver"
+	_run(g[0], 2)
+	var theirs := (g[0] as RaidDirector).raid.container(gang.target_container)
+	expect(theirs == null or theirs.place != "church", "the gangs leave the church to the Order and the Sultan's men")
+
+
+func when_the_order_and_the_sultans_men_fight_then_its_noise_draws_no_gang_but_the_other_church_side() -> void:
+	var s := _setup(ProwlObjective.KIND)
+	var d: RaidDirector = s[0]
+	d.hear(Vector2(10, 4), "fight", FactionDb.THE_ORDER)
+	expect_eq(d.noise_near(Vector2(0, 4), FactionDb.BANDITS), Vector2.INF, "the gangs leave it be")
+	expect_eq(d.noise_near(Vector2(0, 4), FactionDb.HOST), Vector2.INF, "and so do the Duke's men")
+	expect_eq(d.noise_near(Vector2(0, 4), "mamluks"), Vector2(10, 4), "the Sultan's men come to it")
+	d.hear(Vector2(12, 4), "fight", FactionDb.HOST)
+	expect_eq(d.noise_near(Vector2(0, 4), FactionDb.BANDITS), Vector2(12, 4), "a fight with the Duke's men draws the crows")
+
+
+func when_the_order_and_the_sultans_men_leave_dead_then_no_gang_picks_them_over() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var gang: Warband = s[1]
+	var knight := d.raid.container(d.raid.add_body(Vector2(2, 4), [] as Array[Item], "Knight", {}, FactionDb.THE_ORDER))
+	var levy := d.raid.container(d.raid.add_body(Vector2(3, 4), [] as Array[Item], "Levy", {}, FactionDb.HOST))
+	expect_false(LootObjective.its_to_take(knight, gang), "the Order's dead")
+	expect(LootObjective.its_to_take(levy, gang), "the Duke's dead are fair game")
+	var halqa := Warband.of("mamluks", ["halqa"])
+	expect(LootObjective.its_to_take(knight, halqa), "the Sultan's men strip the Order's dead")

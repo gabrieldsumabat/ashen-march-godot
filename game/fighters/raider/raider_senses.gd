@@ -215,14 +215,20 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 			r.senses.turn_toward(at)   # his head comes round, and his eyes do the rest
 
 
-## A fight is heard: men within reach of it who are not fighting come to look.
-static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH) -> void:
+## A fight is heard: men within reach of it who are not fighting come to look, unless it is between
+## sides they would not fall out with (FactionDb.will_quarrel: the Order hearing bandits and the Duke's
+## men at it): those only turn their heads. side: the side of the man whose blow it was ("": you).
+static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH, side := "") -> void:
 	if Raider.layout == null or tree == null:
 		return
 	for f in tree.get_nodes_in_group("fighters"):
 		var r := f as Raider
-		if r and not r.engaged and not r.dead and r.global_position.distance_to(at) < reach:
-			r.senses.come_to_look(at + Vector3(r.dice.range_f(-1, 1), 0, r.dice.range_f(-1, 1)), 0.35)
+		if r == null or r.engaged or r.dead or r.global_position.distance_to(at) >= reach:
+			continue
+		if side != "" and r.side != "" and not FactionDb.will_quarrel(r.side, side):
+			r.senses.turn_toward(at)
+			continue
+		r.senses.come_to_look(at + Vector3(r.dice.range_f(-1, 1), 0, r.dice.range_f(-1, 1)), 0.35)
 
 
 ## Whether anything stands between him and his man (a table, a wall's end): looked at a few times

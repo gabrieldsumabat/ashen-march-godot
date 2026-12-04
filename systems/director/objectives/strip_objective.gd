@@ -42,7 +42,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 static func field(band: Warband, dir: RaidDirector) -> Array[RaidContainer]:
 	var out: Array[RaidContainer] = []
 	for c: RaidContainer in dir.raid.containers.values():
-		if c.kind == "body" and c.born >= band.strip_since and c.pos.distance_to(band.strip_at) <= band.strip_field and _best_on(c, band) != null:
+		if c.kind == "body" and c.born >= band.strip_since and c.pos.distance_to(band.strip_at) <= band.strip_field and LootObjective.its_to_take(c, band) and _best_on(c, band) != null:
 			out.append(c)
 	return out
 

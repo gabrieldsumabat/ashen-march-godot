@@ -41,8 +41,6 @@ func begin() -> void:
 
 ## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
 func after_moves() -> void:
-	if d.raid.elapsed < FightAftermath.AFTER:
-		return
 	for b in d.bands:
 		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall:
 			continue
@@ -270,7 +268,8 @@ func clear_of_lord(at: Vector2) -> bool:
 	return true
 
 
-## A party of one of the gangs comes in by each way into the map, each come for what its gang wants
+## A party of one of the gangs comes in by each road into the map with no party near it (RaidArrivals.roads_in,
+## road_free), each come for what its gang wants
 ## (the user, 2026-12-02): never by the way you came in, nor in sight of you or of the Host. Each is
 ## bought from its gang's bank, the gangs taking their turn (next_gang, buy_party). arriving: the raid
 ## is under way (with the Duke's waves, RaidHost), so the scene is to give them bodies. most: the most
@@ -278,22 +277,19 @@ func clear_of_lord(at: Vector2) -> bool:
 func send_in_by_the_ways(start_id: String, kept_from: Array[Vector2], arriving := false, most := -1) -> void:
 	if not has_gangs():
 		return
-	var seen := {}
 	var yours := Vector2.INF
 	for e: Dictionary in d.raid.map.get("starts", []):
 		if e.id == start_id:
 			yours = e.pos
 	var ways := []
-	for list_name in ["starts", "exits"]:
-		for e: Dictionary in d.raid.map.get(list_name, []):
-			if seen.has(e.id) or e.id == start_id:
-				continue
-			seen[e.id] = true
-			if d.near_player(e.pos, RaidArrivals.CLEAR) or (yours != Vector2.INF and yours.distance_to(e.pos) < FROM_YOUR_WAY):
-				continue
-			if kept_from.any(func(p: Vector2) -> bool: return p.distance_to(e.pos) < WAYS_CLEAR):
-				continue
-			ways.append(e)
+	for e: Dictionary in d.arrivals.roads_in():
+		if e.id == start_id or not d.arrivals.road_free(e.pos):
+			continue
+		if d.near_player(e.pos, RaidArrivals.CLEAR) or (yours != Vector2.INF and yours.distance_to(e.pos) < FROM_YOUR_WAY):
+			continue
+		if kept_from.any(func(p: Vector2) -> bool: return p.distance_to(e.pos) < WAYS_CLEAR):
+			continue
+		ways.append(e)
 	if most >= 0:
 		ways = d.dice.shuffled(ways).slice(0, most)
 	for e: Dictionary in ways:
@@ -394,12 +390,15 @@ func hall_ground() -> Dictionary:
 
 
 ## Whether a party may go to a place: a gang's party that is not the lord's own keeps out of his hall,
-## and HALL_KEEP_OFF past it (the user, 2026-12-03).
+## and HALL_KEEP_OFF past it (the user, 2026-12-03); and every gang's keeps out of the church, which
+## the Order and the Sultan's men fight over and the gangs leave to them (the user, 2026-12-04).
 func may_go(b: Warband, at: Vector2) -> bool:
-	if b.faction != FactionDb.BANDITS or b.in_hall:
+	if b.faction != FactionDb.BANDITS:
 		return true
-	var hall := hall_ground()
-	return hall.is_empty() or at.distance_to(hall.pos) > float(hall.radius) + HALL_KEEP_OFF
+	for ground in _kept_off(b):
+		if at.distance_to(ground.pos) <= float(ground.radius) + HALL_KEEP_OFF:
+			return false
+	return true
 
 
 ## Whether a place is within HOST_SHY of a party of the Duke's that holds ground there: a gang's
@@ -411,17 +410,31 @@ func held_by_the_host(at: Vector2) -> bool:
 	return false
 
 
-## A gang's party sent somewhere in the lord's hall (after you, after a rival, to a noise) stops at
-## its edge instead (may_go).
+## A gang's party sent somewhere in the lord's hall or the church (after you, after a rival, to a
+## noise) stops at its edge instead (may_go).
 func keep_out_of_the_hall(b: Warband) -> void:
 	if not b.has_dest or may_go(b, b.dest):
 		return
+	for ground in _kept_off(b):
+		var middle: Vector2 = ground.pos
+		if b.dest.distance_to(middle) > float(ground.radius) + HALL_KEEP_OFF:
+			continue
+		var off := b.dest - middle
+		if off.length() < 0.1:
+			off = b.pos - middle
+		b.dest = d.clamp_to_map(middle + off.normalized() * (float(ground.radius) + HALL_KEEP_OFF + 1.0))
+
+
+## The places a gang's party keeps out of (may_go): the church, and the lord's hall unless it is his.
+func _kept_off(b: Warband) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var church := MapDb.zone_in(d.raid.map, "church")
+	if not church.is_empty():
+		out.append({"pos": church.pos, "radius": float(church.get("radius", 8.0))})
 	var hall := hall_ground()
-	var middle: Vector2 = hall.pos
-	var off := b.dest - middle
-	if off.length() < 0.1:
-		off = b.pos - middle
-	b.dest = d.clamp_to_map(middle + off.normalized() * (float(hall.radius) + HALL_KEEP_OFF + 1.0))
+	if not hall.is_empty() and not b.in_hall:
+		out.append(hall)
+	return out
 
 
 ## Whether a place is inside the lord's hall: his men set on nobody outside it (the user, 2026-12-03).

@@ -62,7 +62,7 @@ func drop_body(b: Warband, index: int, at3: Vector3, kit := {}, meds: Array = []
 		b.loot.clear()
 	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), Wording.sentence(b.gang_name) if b.gang_name != "" else FactionDb.faction_name(b.faction)]
 	var gear: Dictionary = kit if not kit.is_empty() else UnitKits.roll(unit, dice, UnitKits.overrides(b, unit, -1))
-	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, gear)
+	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, gear, b.faction)
 	bridge.body_dropped.emit(id)
 
 

@@ -3,7 +3,6 @@ extends DirectorAide
 ## What a party does once it has won a fight. Every fight is fought out on the map, in 3D (Brawls):
 ## nothing is settled on paper, wherever the players are.
 
-const AFTER := 90.0                   # nobody falls on anybody, or goes looking for a fight, in the first minutes
 const FIELD_PADDING := 10.0           # metres added to half the spread when the winner strips the field
 
 
