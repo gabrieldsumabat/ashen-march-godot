@@ -190,5 +190,21 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
   one face; Maud and Ysolde wear clothes cut on the man's shape; a spear beside a shield is
   carried point-up like a sword; a shield push lowers the shield.
 - **Unbuilt:** the abbey and the hold, to be made as villages like Dunmere.
+- **To do (the user, 2026-12-04):**
+  - **The gang bosses' signature looks.** For now a boss is marked only by colour (GangLeaders
+    "colour"): his plain cloth dyed in it, his name in it, the leaf his wounds are drawn on
+    stained with it. Each still wants a piece of his own:
+    - King of the Ditch: a crude iron circlet;
+    - the Butcher: a bloodied apron over his brigandine;
+    - the Sergeant: his old company's faded tabard;
+    - the Carrion Lord: a crow-feather hood;
+    - the Fen Warden: a ragged reed cloak;
+    - the Quick Knife: a long scarf.
+    Each boss should also be drawn at his body's size (the King big, the Carrion Lord slight): a
+    leader's "size" is still his health only.
+  - **More faces and hair:** the fighting men share one face, and their hair is a short cut in a
+    few tints (ManLook). They need more custom faces and haircuts.
+  - **The graphics generally need fixing** (the user): the work starts from the weak points
+    listed above.
 - **Budgets were never measured:** the body is 27k triangles against a first guess of 14k; the
   user's machine plays it. A raid frame on the green is about 3.7 million primitives.

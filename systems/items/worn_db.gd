@@ -7,6 +7,7 @@ extends RefCounted
 ##   hair:   false if it covers the hair (and with it a beard, unless "beard" says otherwise)
 ##   livery: it carries its side's colours itself, so no sash goes over it
 ##   dyed:   forged pale and dyed by the game in the wearer's colour (his gang's, his side's)
+##   cloth:  plain cloth that a man with a colour of his own (a gang boss) wears dyed in it
 
 const _COAT := ["torso", "upper_arms", "hips"]
 const _SLEEVED := ["torso", "upper_arms", "forearms", "hips"]
@@ -27,7 +28,7 @@ const PIECES := {
 	"mark_scarf": {"slot": "head", "hides": [], "dyed": true, "beard": false},
 	"wimple": {"slot": "head", "hides": [], "hair": false},
 	"headscarf": {"slot": "head", "hides": [], "hair": false},
-	"tunic_plain": {"slot": "body", "hides": _SLEEVED},
+	"tunic_plain": {"slot": "body", "hides": _SLEEVED, "cloth": true},
 	"gown_maud": {"slot": "body", "hides": _SLEEVED},
 	"gown_ysolde": {"slot": "body", "hides": _SLEEVED},
 	"habit": {"slot": "body", "hides": _SLEEVED},
@@ -35,19 +36,19 @@ const PIECES := {
 	"tunic_host": {"slot": "body", "hides": _SLEEVED, "livery": true},
 	"tunic_order": {"slot": "body", "hides": _SLEEVED, "livery": true},
 	"tunic_mamluk": {"slot": "body", "hides": _SLEEVED, "livery": true},
-	"gambeson": {"slot": "body", "hides": _SLEEVED},
+	"gambeson": {"slot": "body", "hides": _SLEEVED, "cloth": true},
 	"gambeson_order": {"slot": "body", "hides": _SLEEVED, "livery": true},
-	"leather_jack": {"slot": "body", "hides": _SLEEVED},
+	"leather_jack": {"slot": "body", "hides": _SLEEVED, "cloth": true},
 	"mail_plain": {"slot": "body", "hides": _COAT},
 	"mail_tabard_duke": {"slot": "body", "hides": _HARNESS, "livery": true},
 	"mail_surcoat_order": {"slot": "body", "hides": _COAT, "livery": true},
-	"brigandine": {"slot": "body", "hides": _COAT},
+	"brigandine": {"slot": "body", "hides": _COAT, "cloth": true},
 	"brigandine_order": {"slot": "body", "hides": _COAT, "livery": true},
 	"lamellar_coat": {"slot": "body", "hides": _COAT},
 	"plate_harness": {"slot": "body", "hides": _HARNESS},
-	"trousers_shoes": {"slot": "legs", "hides": _LEGS},
+	"trousers_shoes": {"slot": "legs", "hides": _LEGS, "cloth": true},
 	"hose_boots": {"slot": "legs", "hides": _LEGS},
-	"padded_chausses": {"slot": "legs", "hides": _LEGS},
+	"padded_chausses": {"slot": "legs", "hides": _LEGS, "cloth": true},
 	"mail_chausses": {"slot": "legs", "hides": _LEGS},
 	"plate_greaves": {"slot": "legs", "hides": _LEGS},
 	"sash": {"slot": "sash", "hides": [], "dyed": true},
@@ -108,3 +109,7 @@ static func is_livery(piece: String) -> bool:
 
 static func is_dyed(piece: String) -> bool:
 	return bool((PIECES.get(piece, {}) as Dictionary).get("dyed", false))
+
+
+static func is_cloth(piece: String) -> bool:
+	return bool((PIECES.get(piece, {}) as Dictionary).get("cloth", false))

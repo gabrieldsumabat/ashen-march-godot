@@ -56,9 +56,9 @@ static func part_colour(body: Body, part: String) -> Color:
 
 ## The leaf of vellum the figure is drawn on, for a figure at pos and scale: ruled round twice
 ## in ink, as a page is.
-static func draw_leaf(ci: CanvasItem, pos: Vector2, scale: float) -> void:
+static func draw_leaf(ci: CanvasItem, pos: Vector2, scale: float, tint := Color(0, 0, 0, 0)) -> void:
 	var leaf := Rect2(pos - Vector2.ONE * MARGIN * scale, (SIZE + Vector2.ONE * MARGIN * 2.0) * scale)
-	UiKit.rounded(ci, leaf, Palette.VELLUM, 7.0 * scale, Palette.FIGURE_INK, 2.0)
+	UiKit.rounded(ci, leaf, Palette.leaf(tint), 7.0 * scale, Palette.FIGURE_INK, 2.0)
 	UiKit.rounded(ci, leaf.grow(-4.0 * scale), Color.TRANSPARENT, 4.0 * scale, Palette.VELLUM_EDGE, 1.0)
 
 

@@ -86,3 +86,28 @@ func when_the_arena_calls_up_a_gangs_boss_then_he_leads_its_cheapest_party() -> 
 	expect_eq(b.units.slice(1), GangBank.parties("knifemen")[0])
 	expect_eq(b.leader_rank, LeaderRank.BOSS)
 	expect_eq(b.title, "the Quick Knife")
+
+
+func when_bosses_are_dressed_then_each_has_a_colour_of_his_own_unlike_his_gangs_and_the_others() -> void:
+	var seen: Array[Color] = []
+	for style_id: String in GangStyles.STYLES:
+		var own := GangLeaders.colour(style_id)
+		expect(own.a > 0.0, style_id)
+		expect(not own.is_equal_approx(GangStyles.colour(style_id)), "%s: his own colour is his gang's" % style_id)
+		expect_false(own in seen, "%s shares a colour" % style_id)
+		seen.append(own)
+	expect_eq(GangLeaders.colour("no_such_style").a, 0.0)
+
+
+func when_a_bosss_plain_cloth_is_worn_then_it_takes_his_colour_and_his_armour_does_not() -> void:
+	expect(WornDb.is_cloth("tunic_plain"))
+	expect(WornDb.is_cloth("trousers_shoes"))
+	expect_false(WornDb.is_cloth("mail_plain"))
+	expect_false(WornDb.is_cloth("great_helm"))
+
+
+func when_a_boss_is_looked_at_then_the_leaf_under_his_wounds_is_stained_his_colour() -> void:
+	expect_eq(Palette.leaf(Color(0, 0, 0, 0)), Palette.VELLUM)
+	var red := Palette.leaf(GangLeaders.colour("brutes"))
+	expect(not red.is_equal_approx(Palette.VELLUM), "stained")
+	expect_eq(red.a, Palette.VELLUM.a)

@@ -41,7 +41,7 @@ static func dress_puppet(r: Raider, d: Dictionary) -> void:
 	r.boss_voice = str(d.rank) == "boss"
 	r.set_meta("faction", str(d.faction))
 	r.set_meta("side_name", str(d.get("side", "")))
-	Muster.look(r, str(d.faction), str(d.style))
+	Muster.look(r, str(d.faction), str(d.style), str(d.rank) == "boss")
 
 
 ## Another player's body: a man in their kit (Loadout slot -> Item), with a sash in their colour.

@@ -441,8 +441,8 @@ func weapon_model() -> String:
 	return sword.kind if sword else ""
 
 
-func dress_as(gang_mark: String, colour: Color, with_sash := true) -> void:
-	outfit.dress_as(gang_mark, colour, with_sash)
+func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE) -> void:
+	outfit.dress_as(gang_mark, colour, with_sash, own_cloth)
 
 
 func strip_to(gear: Dictionary) -> void:

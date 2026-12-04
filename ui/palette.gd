@@ -49,6 +49,8 @@ const FLASH_HURT := Color(0.6, 0.02, 0.0)          # and when you are near death
 ## Vellum and ink: the leaf the body is drawn on, the breath bar, and the parchment map (M).
 const VELLUM := Color(0.62, 0.54, 0.38, 0.9)
 const VELLUM_EDGE := Color(0.42, 0.34, 0.2)
+const LEAF_STAIN := 0.45           # how far a boss's colour stains the vellum his wounds are drawn on
+const BOSS_NAME_LIGHT := 0.3       # how much a boss's colour is lightened for his name
 const FIGURE_INK := Color(0.17, 0.11, 0.07)
 const BREATH_FILL := Color(0.74, 0.67, 0.5)        # pale vellum, not a bright yellow
 const BREATH_BACK := Color(0.16, 0.12, 0.08, 0.9)
@@ -167,3 +169,17 @@ static func meter(frac: float) -> Color:
 
 static func player(member: int) -> Color:
 	return PLAYERS[posmod(member, PLAYERS.size())]
+
+
+## The vellum a body is drawn on, stained with a boss's colour if he has one (transparent: plain).
+static func leaf(tint: Color) -> Color:
+	if tint.a <= 0.0:
+		return VELLUM
+	var stained := VELLUM.lerp(tint, LEAF_STAIN)
+	stained.a = VELLUM.a
+	return stained
+
+
+## A boss's name in his own colour, made light enough to read over the dark.
+static func boss_name(colour: Color) -> Color:
+	return colour.lightened(BOSS_NAME_LIGHT)

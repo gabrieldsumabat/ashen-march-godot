@@ -19,6 +19,7 @@ var dresser: Dresser           # puts them on him, and takes them off his corpse
 var mark := ""                 # his gang's mark, worn on a bare head (WornDb.MARKS)
 var dye := Color.WHITE         # the colour of his gang's mark and of his side's sash
 var sashed := false            # he wears that sash, unless his coat carries his side's colours itself
+var cloth := Color.WHITE       # the colour of his plain cloth: a gang boss's own (GangLeaders.colour), else undyed
 var _wore: Array = []          # the slots of the kit he was given: stripped of it he is bare, not in his kind's usual
 
 
@@ -46,7 +47,7 @@ func build(scale: float) -> void:
 ## when something is taken off his body.
 func redress() -> void:
 	look = WornLook.of(_worn_ids(), man.side, mark, sashed)
-	dresser.wear(look, dye)
+	dresser.wear(look, dye, cloth)
 	if man.sword:
 		man.sword.visible = man.kit.has("weapon") or not _wore.has("weapon")
 	if man.shield_model:
@@ -65,13 +66,14 @@ func strip_to(gear: Dictionary) -> void:
 
 ## His gang's mark on a bare head and, if he is to wear one, the sash of his side, both in this
 ## colour.
-func dress_as(gang_mark: String, colour: Color, with_sash := true) -> void:
+func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE) -> void:
 	var own := ManLook.of(man.speaker)   # his own hair and beard, the same wherever he is seen
 	dresser.hair_tint = own.hair
 	dresser.beard = "beard_man" if own.beard else ""
 	mark = gang_mark
 	dye = colour
 	sashed = with_sash
+	cloth = own_cloth
 	redress()
 
 

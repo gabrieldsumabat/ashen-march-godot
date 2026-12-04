@@ -23,10 +23,11 @@ func _init(skeleton: Skeleton3D, body_piece := "body") -> void:
 
 
 ## dye: the colour the look's dyed pieces take (WornDb "dyed"): a gang's, a side's, a player's.
-func wear(look: Dictionary, dye := Color.WHITE) -> void:
+## cloth: the colour his plain cloth takes (WornDb "cloth"): a gang boss's own; white leaves it be.
+func wear(look: Dictionary, dye := Color.WHITE, cloth := Color.WHITE) -> void:
 	var wanted := {}
 	for piece: String in (look.pieces as Dictionary).values():
-		wanted[piece] = dye if WornDb.is_dyed(piece) else Color.WHITE
+		wanted[piece] = dye if WornDb.is_dyed(piece) else (cloth if WornDb.is_cloth(piece) else Color.WHITE)
 	if bool(look.hair) and hair != "":
 		wanted[hair] = hair_tint
 	if beard != "" and bool(look.get("beard", true)):

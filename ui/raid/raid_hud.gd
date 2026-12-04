@@ -436,14 +436,15 @@ func _draw_enemy(font: Font, p: Player) -> void:
 		return   # one of your party
 	var faction: String = scene.bridge.faction_of(best) if scene.bridge else str(best.get_meta("faction", ""))
 	var col := Palette.faction(faction)
+	var own: Color = best.get_meta("boss_colour", Color(0, 0, 0, 0))   # a gang boss's own colour (Muster.look)
 	var at := Vector2(FOE_AT.x + BodyFigure.MARGIN * FOE_SCALE, FOE_AT.y)
 	var side := str(best.get_meta("side_name", ""))   # his gang's own name, else his side's (Muster)
 	if side == "":
 		side = FactionDb.faction_name(faction)
-	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - FOE_NAME_ABOVE), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, col)
+	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - FOE_NAME_ABOVE), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.boss_name(own) if own.a > 0.0 else col)
 	if best.body == null:
 		return
-	BodyFigure.draw_leaf(self, at, FOE_SCALE)
+	BodyFigure.draw_leaf(self, at, FOE_SCALE, own)
 	BodyFigure.draw_figure(self, best.body, at, FOE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0), true)
 	var sy := at.y + FIRST_LINE
 	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + BESIDE_GAP
