@@ -235,18 +235,21 @@ some still looting with hauls worth 230–555. So (the user):
 - **a gang buys its kit at half its worth** (`KIT_SHARE`: stolen or fenced); a man's price is his
   rank's and half his kit's;
 - **gangs fight each other by chance, not rule** (BanditNerve.fight_chance), rolled once when a
-  party comes within 30 m of another and kept 15 s (RaidGangs.weigh):
+  party comes within 20 m (`NOTICE`; 30 m until the user dropped it, so parties do not find each other from far off) of another and kept 15 s (RaidGangs.weigh):
   - a gang it holds a grudge against: when the two are near even;
   - another gang's party: only when it is clearly the stronger, and the more it carries (against what
     the party itself cost) the likelier, so it goes after a weak party carrying something good;
   - the Duke's men: seldom (at best 0.3), and only at long odds, as they carry little worth the risk;
-  - the farther off, the less keen (0.4 at 30 m);
+  - the farther off, the less keen (0.4 at 20 m);
   - each gang's **daring** (GangStyles "daring") is how likely it is to fall on an even party with only
     a small edge: brutes 0.5, rabble 0.35, deserters 0.2, knifemen and crows 0.1, fenmen 0.05 (a
     third of that against the Duke's men);
-- a party that would not fight goes round from 30 m (or off with its loot), not at 12 m when it is
+- a party that would not fight goes round from 20 m (or off with its loot), not at 12 m when it is
   too late;
 - it chooses places to loot no nearer than 20 m to ground the Duke's men hold.
+- it goes through the houses nearest it, one after the next, taking what it came for wherever it
+  turns up, rather than making across the village for the place its goods are surest to be;
+- gangs with a grudge find each other only within 20 m, not from across the map (90 m before).
 
 After the change, 2–3 parties of about 16 got out per three raids, each bringing its gang 650–780.
 The Duke's patrols and hunters still kill most of the rest: the next thing to look at.

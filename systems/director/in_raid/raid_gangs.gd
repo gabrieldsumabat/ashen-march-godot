@@ -15,7 +15,7 @@ extends RaidPart
 ##   - no party but the lord's own goes into his hall (may_go)
 
 const GRUDGE_HUNTS := 0.5          # a party of a gang that wants you dead comes looking for you
-const FEUD_SEEK := 90.0            # metres a party seeks out a gang it has a grudge against
+const FEUD_SEEK := BanditNerve.NOTICE   # metres within which a party finds a gang it has a grudge against, or keeps after its prey
 const LORD_CLEAR := 45.0           # metres the Host keeps from the bandit lord in his hall: out of each other's sight
 const HALL_ZONE := "reeve_hall"
 const HALL_KEEP_OFF := 4.0         # metres past the lord's hall another gang's party keeps

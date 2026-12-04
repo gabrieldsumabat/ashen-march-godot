@@ -262,7 +262,7 @@ func when_two_gangs_feud_and_are_near_even_then_their_parties_seek_each_other_ou
 	var b := d.bandits.buy_party(d.bandits.gangs.list[2])
 	d.bandits.gangs.list[1].grudges.append(d.bandits.gangs.list[2].who())
 	a.pos = d.hub()
-	b.pos = d.hub() + Vector2(40, 0)
+	b.pos = d.hub() + Vector2(BanditNerve.NOTICE - 4.0, 0)
 	d.bands.append(a)
 	d.bands.append(b)
 	for p in [a, b]:
