@@ -76,6 +76,9 @@ static func lead(r: Raider, way: Dictionary) -> void:
 		r.unblockable_chance = float(way.red)
 	r.recover_mult = float(way.get("recover", 1.0))
 	r.swing_breath = float(way.get("swing_breath", 1.0))
+	r.max_stamina *= float(way.get("breath", 1.0))
+	r.stamina = r.max_stamina
+	r.breath_back_mult = float(way.get("breath_back", 1.0))
 	if way.get("no_parry", false):
 		r.parry_skill = 0.0
 		r.parry_odds_bonus = 0.0

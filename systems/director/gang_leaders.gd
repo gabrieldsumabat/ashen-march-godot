@@ -12,6 +12,7 @@ extends RefCounted
 ##   feint, heavy, red   his share of feints, of heavies, and of heavies no guard can stop
 ##   recover       times how long he stands open after a swing
 ##   swing_breath  times the breath his swings take
+##   breath        times his bar of breath; breath_back: times how fast it comes back
 ##   size          times his body (a boss's is already big: Body)
 ##   no_parry      he never parries; guard: added to how often his guard comes up
 ##   finisher      he goes first for a man who is reeling or down (FoeChoice)
@@ -34,7 +35,7 @@ const LEADERS := {
 	"brutes": {
 		"called": "the Butcher", "colour": "8e1b1b",
 		"boss": {"kit": {"weapon": [["poleaxe", 1.0]], "shield": [["", 1.0]], "body": [["brigandine", 1.0]], "head": [["great_helm", 1.0]]},
-			"heavy": 1.0, "red": 0.25, "pace": 0.85, "recover": 1.8, "swing_breath": 1.3},
+			"heavy": 1.0, "red": 0.25, "pace": 0.85, "recover": 1.8, "swing_breath": 1.3, "breath": 1.5, "breath_back": 2.0},
 		"lieutenant": {"kit": {"weapon": [["bearded_axe", 1.0]], "body": [["mail_hauberk", 1.0]], "head": [["nasal_helm", 1.0]]},
 			"heavy": 0.75, "red": 0.1, "pace": 0.93, "recover": 1.4, "swing_breath": 1.15}},
 	"deserters": {

@@ -72,11 +72,11 @@ func when_the_rabble_is_armed_then_it_carries_clubs() -> void:
 		expect_eq(BlowRules.mix_of((kit.weapon as Item).def()).keys(), ["blunt"])
 
 
-func when_each_gang_loots_then_it_comes_for_what_its_way_wants() -> void:
-	expect(FactionDb.item_wanted("silver", Item.make("silver_ring")))
-	expect_false(FactionDb.item_wanted("provisions", Item.make("nails")), "deserters leave stores")
-	expect(FactionDb.item_wanted("kit", Item.make("bandage")), "crows take medicine")
-	expect(FactionDb.item_wanted("forage", Item.make("nails")), "fenmen forage stores")
+func when_any_gang_loots_then_it_takes_anything_it_can_carry() -> void:
+	for style_id: String in GangStyles.STYLES:
+		expect_eq(GangStyles.style(style_id).wants, ["anything"], style_id)
+	for id in ["silver_ring", "nails", "bandage", "bread"]:
+		expect(FactionDb.item_wanted("anything", Item.make(id)), id)
 
 
 func when_the_odds_are_good_then_a_party_fights() -> void:

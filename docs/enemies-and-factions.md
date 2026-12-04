@@ -116,8 +116,10 @@ nor the Duke's men, by its noise to a party (`RaidDirector.noise_near`) or by it
 other church side (`LootObjective.its_to_take`); and blows between sides that will not quarrel pass
 through (`Raider.spares`).
 
-**Looting:** each gang comes for its own agenda (`FactionDb.WANTS`: silver, anything, provisions,
-kit, forage). A party's sacks hold its men's cells (`FactionDb.UNITS` "carry": a thrall's sack the
+**Looting:** every gang takes anything it can carry (the user, 2026-12-04; before, each had its own
+agenda: silver, provisions, kit, forage, and the brutes' silver was nearly all in the church and the
+strongroom, out of their reach). The Butcher has half again the breath and gets it back twice as fast,
+so his heavies come (`GangLeaders` "breath", "breath_back"). A party's sacks hold its men's cells (`FactionDb.UNITS` "carry": a thrall's sack the
 most); once they are more than half full it makes for a way out (`LootObjective.EXTRACT_AT`).
 
 **Nerve** (`BanditNerve`): meeting another party or you, a gang's party weighs its men's ranks

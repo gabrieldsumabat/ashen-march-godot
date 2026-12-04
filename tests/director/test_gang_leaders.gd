@@ -111,3 +111,14 @@ func when_a_boss_is_looked_at_then_the_leaf_under_his_wounds_is_stained_his_colo
 	var red := Palette.leaf(GangLeaders.colour("brutes"))
 	expect(not red.is_equal_approx(Palette.VELLUM), "stained")
 	expect_eq(red.a, Palette.VELLUM.a)
+
+
+func when_the_butcher_takes_the_field_then_he_has_more_breath_and_gets_it_back_twice_as_fast() -> void:
+	var way := GangLeaders.way_of("brutes", LeaderRank.BOSS)
+	var r := Raider.new()
+	r.max_stamina = 100.0
+	Muster.lead(r, way)
+	expect_near(r.max_stamina, 150.0, 0.01)
+	expect_near(r.stamina, 150.0, 0.01)
+	expect_near(r.breath_back_mult, 2.0, 0.001)
+	r.free()
