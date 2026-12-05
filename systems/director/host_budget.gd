@@ -2,14 +2,14 @@ class_name HostBudget
 extends RefCounted
 ## What the Duke can field in a raid (the user, 2026-12-03). Each of his parties costs what its
 ## template says (FactionDb "cost"); "most" is the most he may have out at once, 12 on the village at
-## first. Every party of his that is beaten adds its cost and one more to it, so the more he loses, the
+## first. Every party of his that is beaten adds half its cost to it (BEATEN_SHARE), so the more he loses, the
 ## more he sends and the stronger. Once what he has standing falls below half of it, he sends a fresh
 ## wave up to it, no party in it costing more than a third of it, each by a way in of its own.
 
 const START := 12.0
 const SEND_BELOW := 0.5        # of the most: below this standing, a fresh wave
 const LARGEST_SHARE := 1.0 / 3.0   # of the most: the dearest party a wave may hold
-const BEATEN_ADDS := 1.0       # a beaten party adds its cost and this much more
+const BEATEN_SHARE := 0.5      # a beaten party adds this share of its cost (the user, 2026-12-05: its full cost and one more grew him into six waves a raid)
 
 var most := START
 
@@ -35,7 +35,7 @@ func dearest() -> float:
 
 ## A party of his was beaten: he can field that much more.
 func beaten(cost: float) -> void:
-	most += cost + BEATEN_ADDS
+	most += cost * BEATEN_SHARE
 
 
 ## Whether what he has standing is low enough to send a fresh wave.

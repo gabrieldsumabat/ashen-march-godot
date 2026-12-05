@@ -5,10 +5,10 @@ func _templates() -> Array:
 	return FactionDb.FACTIONS[FactionDb.HOST].templates
 
 
-func when_a_party_is_beaten_then_the_duke_may_field_its_cost_and_one_more() -> void:
+func when_a_party_is_beaten_then_the_duke_may_field_half_its_cost_more() -> void:
 	var b := HostBudget.new()
-	b.beaten(2.0)
-	expect_near(b.most, 15.0, 0.001)
+	b.beaten(4.0)
+	expect_near(b.most, HostBudget.START + 2.0, 0.001)
 
 
 func when_less_than_half_stands_then_he_wants_a_fresh_wave() -> void:

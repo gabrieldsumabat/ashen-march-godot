@@ -349,7 +349,7 @@ contests, balanced apart: the bandits against the Duke, the Order against the Su
 places that matter (the smithy, the tithe barn, the mill, the green; never the church or the Reeve's
 Hall, and nothing in sight of the bandit lord). A party of it down to fewer than half its men falls
 back off the map (nothing else breaks it): what it cost is free, but it adds nothing to what it may
-field. A party wiped out adds its cost and one more. Once what it has standing (each party's cost by
+field. A party wiped out adds half its cost (2026-12-05; before, its cost and one more, which grew him to six waves a raid). Once what it has standing (each party's cost by
 the share of its men still up) falls below half of that, a fresh wave comes in 20 to 40 s later, and
 never sooner than 120 s after the last, out of your sight: at most two parties toward filling it back
 up, each by a way in of its own, so they never swarm in from one side; no party in it costs more than
