@@ -33,8 +33,9 @@ static var _parties := {}   # style -> its parties, cheapest first (parties)
 
 
 ## What one man of a gang of this style costs: his rank's price and his kit's worth on average, at
-## the gang's price for it (KIT_SHARE).
-static func man_price(unit: String, style_id: String) -> float:
+## the gang's price for it (KIT_SHARE). A style with a discount (GangStyles "discount", the
+## brutes' half, the user, 2026-12-05) pays that much less; full: the price before it.
+static func man_price(unit: String, style_id: String, full := false) -> float:
 	var kit: Dictionary = UnitKits.KITS.get(unit, {}).duplicate()
 	kit.merge(GangStyles.kit_for(style_id, unit), true)
 	var worth := 0.0
@@ -48,7 +49,8 @@ static func man_price(unit: String, style_id: String) -> float:
 				total += float(ItemDb.def(id).get("value", 0.0)) * float(choice[1])
 		if weights > 0.0:
 			worth += total / weights
-	return RANK_PRICE * CombatRank.of(unit) + KIT_SHARE * worth
+	var price := RANK_PRICE * CombatRank.of(unit) + KIT_SHARE * worth
+	return price if full else price * (1.0 - float(GangStyles.style(style_id).get("discount", 0.0)))
 
 
 ## What a party of these men costs a gang of this style.
@@ -97,9 +99,16 @@ static func cheapest(style_id: String) -> float:
 	return party_cost(all[0], style_id) if not all.is_empty() else INF
 
 
-## A new gang's bank.
+## A new gang's bank: START_PARTIES of its cheapest at the full price, so a gang with a discount
+## starts with as much silver as without and its men go further.
 static func start(style_id: String) -> float:
-	return START_PARTIES * cheapest(style_id)
+	var all := parties(style_id)
+	if all.is_empty():
+		return 0.0
+	var n := 0.0
+	for u in all[0]:
+		n += man_price(str(u), style_id, true)
+	return START_PARTIES * n
 
 
 ## How many of its cheapest parties a bank still buys.

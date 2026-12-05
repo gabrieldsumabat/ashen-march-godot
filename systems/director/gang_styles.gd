@@ -18,6 +18,7 @@ extends RefCounted
 ##   wants       what its looting parties come for (FactionDb.WANTS): anything, for every gang (the user, 2026-12-04)
 ##   kits        unit -> slot -> [[item, weight]], over UnitKits.KITS
 ##   mark        what its men wear on their heads in its colour: hood, band, cap or scarf
+##   discount    the share off what its men cost it (GangBank.man_price): the brutes' half, the fenmen's 30% (2026-12-05)
 ##   daring      how likely its party is to fall on an even party of another gang, or the Duke's, with
 ##               only a small edge in its favour (BanditNerve.fight_chance): brutes often, fenmen hardly ever
 ##
@@ -38,7 +39,7 @@ const RENOWN_PER_MAN := 6      # renown that brings one more man
 const STYLES := {
 	"brutes": {
 		"names": ["the Gallows Lot", "the Hammermen", "the Butcher's Boys"],
-		"colour": "5c3a1e", "daring": 0.3, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [2, 3], "ranks": 0,
+		"colour": "5c3a1e", "daring": 0.3, "discount": 0.5, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [2, 3], "ranks": 0,
 		"strategy": "loot_line", "spacing": 1.1,
 		"heavy": 0.55, "feint": 0.0, "parry": 0.0, "pace": 0.95, "aggression": Aggression.BOLD, "morale": 0.4, "nerve": 0.8, "wants": ["anything"],
 		"kits": {
@@ -77,7 +78,7 @@ const STYLES := {
 			"bandit_marauder": {"weapon": [["bearded_axe", 0.6], ["falchion", 0.4]], "shield": [["buckler", 0.5], ["round_shield", 0.5]], "body": [["leather_jack", 0.6], ["gambeson", 0.4]], "head": [["coif", 1.0]]}}},
 	"fenmen": {
 		"names": ["the Marsh Boys", "the Eel Catchers", "the Fen Wardens"],
-		"colour": "3e5a52", "daring": 0.05, "mark": "hood", "roster": [["bandit_marauder", 1.0]], "size": [3, 3], "ranks": 0,
+		"colour": "3e5a52", "daring": 0.05, "discount": 0.3, "mark": "hood", "roster": [["bandit_marauder", 1.0]], "size": [3, 3], "ranks": 0,
 		"strategy": "loot_line", "spacing": 1.7,
 		"heavy": 0.3, "feint": 0.0, "parry": 0.0, "pace": 1.05, "aggression": Aggression.WARY, "morale": 1.0, "nerve": 1.0, "wants": ["anything"],
 		"kits": {

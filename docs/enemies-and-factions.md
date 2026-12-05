@@ -236,6 +236,10 @@ some still looting with hauls worth 230–555. So (the user):
   sacks are half full, or after `STAY_MOST` (180 s) looting with anything at all (LootObjective.done);
 - **a gang buys its kit at half its worth** (`KIT_SHARE`: stolen or fenced); a man's price is his
   rank's and half his kit's;
+- **the brutes pay half for their men, the fenmen 30% less** (GangStyles "discount", the user,
+  2026-12-05), to help them keep going; a new gang's bank is still six of its cheapest parties at the
+  full price, so its silver buys more men. A party getting out brings back the price its men were bought at;
+- **brutes come two or three to a party, with a daring of 0.3** (2026-12-04);
 - **gangs fight each other by chance, not rule** (BanditNerve.fight_chance), rolled once when a
   party comes within 20 m (`NOTICE`; 30 m until the user dropped it, so parties do not find each other from far off) of another and kept 15 s (RaidGangs.weigh):
   - a gang it holds a grudge against: when the two are near even;
