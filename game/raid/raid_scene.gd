@@ -52,10 +52,12 @@ var kit: RaidKit
 var soundscape: RaidSoundscape
 var finale: RaidEnding
 var log_file: RaidLogFile
+var perf: RaidPerf
 var _second := 0.0
 
 
 func _ready() -> void:
+	var began := Time.get_ticks_msec()
 	Game.ensure_campaign()
 	camp = Game.campaign
 	me = Net.me if Net.is_on() else 0
@@ -76,6 +78,7 @@ func _ready() -> void:
 	soundscape = RaidSoundscape.new(self)
 	finale = RaidEnding.new(self)
 	log_file = RaidLogFile.new(self)
+	perf = RaidPerf.new(self)
 	vitals_part = RaidVitals.new(self)
 	builder.build_sky()
 	debug.read()
@@ -110,6 +113,8 @@ func _ready() -> void:
 	debug.apply()
 	if Net.is_on():
 		sync = RaidSync.attach(self)
+	if perf.on:
+		print("PERF LOAD %d ms to build the raid" % (Time.get_ticks_msec() - began))
 
 
 ## The arena: its console on the ` key, and the parties --spawn=a,b asks for (two: one against the other).
@@ -172,6 +177,8 @@ func _physics_process(dt: float) -> void:
 		return
 	advance_world(dt)
 	debug.each_frame(dt)
+	if perf.on:
+		perf.each_frame()
 	vitals_part.tick(dt)
 	kit.update_use(dt)
 	_second += dt
@@ -198,7 +205,9 @@ func advance_world(dt: float) -> void:
 	var spots: Array[Vector2] = [player.map_pos()]
 	if sync:
 		spots = sync.player_spots()
+	var began := Time.get_ticks_usec()
 	director.tick(dt, spots)
+	perf.dir_us += Time.get_ticks_usec() - began
 	for e in director.drain_events():   # what the parties are doing is not told: only what a man says
 		if e.has("line"):
 			hud.speak(str(e.who), str(e.line), str(e.faction))
@@ -207,7 +216,7 @@ func advance_world(dt: float) -> void:
 		if debug.trace:
 			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
 	for b in director.drain_new_bands():
-		bridge.spawn(b)
+		bridge.arrive(b)
 		soundscape.herald(b)
 
 
@@ -231,6 +240,8 @@ func _each_second() -> void:
 		world.dress.true_doors(Raider.nav)
 	debug.each_second()
 	log_file.each_second()
+	if perf.on:
+		perf.each_second()
 	builder.apply_sky()
 	way_out.refresh()
 	searching.refresh_props()
@@ -324,3 +335,8 @@ func add_body_prop(c: RaidContainer) -> void:
 
 func opened_by_host(container_id: String, used_key: String) -> void:
 	searching.opened_by_host(container_id, used_key)
+
+
+func _exit_tree() -> void:
+	if perf and perf.on:
+		perf.summary()

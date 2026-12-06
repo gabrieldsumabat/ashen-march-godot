@@ -29,6 +29,7 @@ var party_size := 1
 var spawnable: Array = []
 var bands: Array[Warband] = []
 var players: Array[Vector2] = []
+var nav: NavGrid = null          # the walk grid once the scene has drawn it: a party with no bodies keeps to it (Warband.walk_alone)
 var events: Array[Dictionary] = []
 var noises: Array[Dictionary] = []   # {"at", "what", "t"}: fights and lights heard or seen (hear)
 var new_bands: Array[Warband] = []
@@ -136,7 +137,7 @@ func step() -> void:
 			b.objective.step(b, self)
 			bandits.keep_out_of_the_hall(b)
 		if not b.bodily and b.has_dest and not b.engaged:
-			b.pos = b.pos.move_toward(b.dest, b.speed * STEP)
+			b.walk_alone(nav, STEP, raid.elapsed)
 		_watch_headway(b)
 	for p in parts:
 		p.after_moves()

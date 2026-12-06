@@ -6,6 +6,8 @@ extends RefCounted
 const WALK := 1.4
 const HURRY := 2.6
 const ARRIVE := 3.0
+const ALONE_FINDS_EVERY := 8.0   # seconds more a party with no bodies keeps a way found (Route.stagger): it has far to go and nobody sees it
+const ALONE_CORNERS := 8         # corners at most it turns in one of the director's steps
 
 var id := 0
 var faction := ""
@@ -38,6 +40,7 @@ var engaged := false
 var breaking := false        # morale gone: making for the nearest way out
 var left := false            # walked off the map
 var bodily := false          # the 3D scene moves it; otherwise the director does
+var route := Route.new()     # its way while the director walks it, round what stands in it (walk_alone)
 var want := ""               # what a looting party came for (FactionDb.WANTS)
 var haul := 0
 var looted_for := 0.0         # seconds it has been at its looting (LootObjective.STAY_MOST)
@@ -115,6 +118,26 @@ func send(to: Vector2, pace: float) -> void:
 	dest = to
 	has_dest = true
 	speed = pace
+
+
+## The director walks a party with no bodies for step seconds toward where it is going: along the
+## walk grid if there is one (round houses and walls, as its men would go), else straight. now: the
+## raid clock, seconds.
+func walk_alone(nav: NavGrid, step: float, now: float) -> void:
+	if nav == null:
+		pos = pos.move_toward(dest, speed * step)
+		return
+	route.stagger = ALONE_FINDS_EVERY
+	var left := speed * step
+	for i in ALONE_CORNERS:
+		var to := route.next(nav, pos, dest, now)
+		var far := pos.distance_to(to)
+		if far < 0.001:
+			return
+		pos = pos.move_toward(to, left)
+		left -= far
+		if left <= 0.0:
+			return
 
 
 func arrived() -> bool:

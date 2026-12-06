@@ -1,0 +1,158 @@
+class_name RaidPerf
+extends RefCounted
+## --perf: where a raid's frame time goes, printed every PRINT_EVERY seconds (PERF) and summed up
+## when it ends (PERF SUM), for weighing what a larger map would cost. Run headless with
+## --fixed-fps the frames follow each other as fast as they can be worked, so the time between
+## physics frames is what the raid costs the machine; run in a window it adds the drawing. Each
+## second of raid has 60 physics frames and (at --fixed-fps 30) 30 idle ones; ms are per physics frame.
+##   frame   ms from one physics frame to the next, idle frames included (mean, and the worst tenth's mean)
+##   minds   every man's own frame (Raider._physics_process: senses, ways, fighting)
+##   dir     the director's tick; bridge: WarbandBridge's frame (brawls, orders, reports)
+##   rest    frame less minds, dir and bridge: the physics step, animation and skeletons, drawing
+##   proc    Godot's own count of an idle frame (animation, skeletons, _process), ms per idle frame
+##   men     bodies standing; near: within NEAR m of a player; torches: lights they carry
+##           and why their parties have them (BodyRange.why; none: no need, under --all-bodies)
+##   draws   draw calls and objects drawn (a window only); cpu/gpu: the viewport's render ms
+
+const PRINT_EVERY := 10
+const SETTLE := 3.0
+const NEAR := 150.0
+const US_PER_MS := 1000.0
+const WORST_SHARE := 0.1
+
+var scene: RaidScene
+var on := false
+var dir_us := 0
+var bridge_us := 0
+var _began := 0
+var _frames: Array[float] = []   # this second's
+var _all: Array[float] = []
+var _mind_from := 0
+var _sum := {}            # name -> summed per-second samples
+var _samples := 0
+var _men_peak := 0
+var _men_seconds := 0     # body-seconds: every man standing, each second
+
+
+func _init(owner_scene: RaidScene) -> void:
+	scene = owner_scene
+	on = Args.has("--perf")
+	if on and DisplayServer.get_name() != "headless":
+		RenderingServer.viewport_set_measure_render_time(scene.get_viewport().get_viewport_rid(), true)
+
+
+func each_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if scene.raid.elapsed > SETTLE and _began > 0:
+		var ms := (now - _began) / US_PER_MS
+		_frames.append(ms)
+		_all.append(ms)
+	_began = now
+
+
+func each_second() -> void:
+	if scene.raid.elapsed <= SETTLE:
+		_all.clear()
+		_reset_counters()
+		return
+	var s := _sample()
+	_samples += 1
+	for k in s:
+		_sum[k] = float(_sum.get(k, 0.0)) + float(s[k])
+	_men_peak = maxi(_men_peak, int(s.men))
+	_men_seconds += int(s.men)
+	if int(scene.raid.elapsed) % PRINT_EVERY == 0:
+		print("PERF t=%.0f %s" % [scene.raid.elapsed, _line(s)])
+
+
+func summary() -> void:
+	if _samples == 0:
+		return
+	var mean := {}
+	for k in _sum:
+		mean[k] = float(_sum[k]) / _samples
+	var all := _all.duplicate()
+	all.sort()
+	var worst := all.slice(int(all.size() * (1.0 - WORST_SHARE)))
+	mean.frame = _mean(all)
+	mean.worst = _mean(worst)
+	print("PERF SUM over %.0f s, %d frames: %s, men peak %d, body-seconds %d" % [scene.raid.elapsed, all.size(), _line(mean), _men_peak, _men_seconds])
+
+
+func _reset_counters() -> void:
+	_frames.clear()
+	_mind_from = FightTrace.mind_us
+	dir_us = 0
+	bridge_us = 0
+
+
+## This second's figures: frame times since the last sample, and the counts as they stand.
+func _sample() -> Dictionary:
+	var fresh := _frames.duplicate()
+	var sorted := fresh.duplicate()
+	sorted.sort()
+	var n := maxf(1.0, fresh.size())
+	var men := 0
+	var near := 0
+	var torches := 0
+	var why_men := {}   # BodyRange.why -> men standing for it ("": no need, under --all-bodies)
+	var spots := _player_spots()
+	if scene.bridge:
+		for band_id in scene.bridge.bodies:
+			var why: String = scene.bridge.why_of.get(band_id, "")
+			for r in scene.bridge.bodies[band_id]:
+				if not WarbandBridge.is_up(r):
+					continue
+				men += 1
+				why_men[why] = int(why_men.get(why, 0)) + 1
+				var at := Vector2((r as Raider).global_position.x, (r as Raider).global_position.z)
+				if spots.any(func(p: Vector2) -> bool: return p.distance_to(at) <= NEAR):
+					near += 1
+				if (r as Raider).torch_arm:
+					torches += 1
+	var vp := scene.get_viewport().get_viewport_rid()
+	var s := {
+		"frame": _mean(fresh),
+		"worst": _mean(sorted.slice(int(sorted.size() * (1.0 - WORST_SHARE)))),
+		"minds": (FightTrace.mind_us - _mind_from) / US_PER_MS / n,
+		"dir": dir_us / US_PER_MS / n,
+		"bridge": bridge_us / US_PER_MS / n,
+		"proc": Performance.get_monitor(Performance.TIME_PROCESS) * US_PER_MS,
+		"men": men,
+		"for_fight": why_men.get(BodyRange.FIGHTING, 0),
+		"for_player": why_men.get(BodyRange.PLAYER, 0),
+		"for_foe": why_men.get(BodyRange.FOE, 0),
+		"for_none": why_men.get("", 0),
+		"near": near,
+		"torches": torches,
+		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		"bodies3d": Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),
+		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"objects": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		"cpu": RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
+		"gpu": RenderingServer.viewport_get_measured_render_time_gpu(vp),
+	}
+	_reset_counters()
+	return s
+
+
+func _player_spots() -> Array[Vector2]:
+	if scene.director and not scene.director.players.is_empty():
+		return scene.director.players
+	return [scene.player.map_pos()]
+
+
+func _line(s: Dictionary) -> String:
+	return "frame %.2f worst %.2f | minds %.2f dir %.2f bridge %.2f rest %.2f | proc %.2f | men %d near %d torches %d (for a fight %d, a player %d, a foe %d, none %d) | nodes %d active %d | draws %d objects %d cpu %.2f gpu %.2f" % [
+		s.frame, s.worst, s.minds, s.dir, s.bridge, s.frame - s.minds - s.dir - s.bridge, s.proc, s.men, s.near, s.torches,
+		s.for_fight, s.for_player, s.for_foe, s.for_none,
+		s.nodes, s.bodies3d, s.draws, s.objects, s.cpu, s.gpu]
+
+
+static func _mean(values: Array) -> float:
+	if values.is_empty():
+		return 0.0
+	var total := 0.0
+	for v in values:
+		total += float(v)
+	return total / values.size()

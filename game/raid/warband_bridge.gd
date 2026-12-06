@@ -44,6 +44,10 @@ var chatter: BridgeChatter
 var _brawl_t := 0.0
 var _roles_t := 0.0
 var _fallen_t := 0.0
+var everywhere := false   # --all-bodies: every party has its bodies wherever it is (the old way, to measure against)
+var kept := {}            # band id -> {member index: {"kit", "body", "meds"}}: the men of a party whose bodies were put away
+var reach := BodyRange.GAIN   # --body-range=metres: a shorter reach, standing in for a bigger map
+var why_of := {}           # band id -> why it has its bodies (BodyRange.why), for --perf
 
 
 func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you: Player) -> void:
@@ -63,8 +67,71 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	Raider.max_attackers = 1
 	RaiderBlows.forget_learned()
 	Raider.layout = MapDb.layout(raid.map_id)
+	everywhere = Args.has("--all-bodies")
+	reach = Args.number("--body-range", BodyRange.GAIN)
 	for b in director.bands:
+		arrive(b)
+
+
+## A party has come (or the raid begins with it there): bodies if it is near a player or a foe
+## (BodyRange), else the director walks it until it is.
+func arrive(b: Warband) -> void:
+	if everywhere or BodyRange.wants_bodies(b, false, _player_spots(), director.bands, reach, _could_fight):
 		spawn(b)
+	else:
+		b.bodily = false
+
+
+## Once a second: parties come near a player or a foe get their bodies; those gone out of
+## everyone's reach lose them, and are walked by the director (BodyRange).
+func mind_the_range() -> void:
+	director.nav = Raider.nav
+	var spots := _player_spots()
+	for b: Warband in director.bands:
+		if b.is_gone():
+			continue
+		var has := bodies.has(b.id)
+		var why := BodyRange.why(b, has, spots, director.bands, reach, _could_fight)
+		why_of[b.id] = why
+		if everywhere:
+			continue   # --all-bodies: why is only counted (--perf), every party keeps its bodies
+		var wants := why != ""
+		if wants and not has:
+			spawn(b)
+		elif has and not wants and not brawls.is_brawling(b.id):
+			put_away(b)
+
+
+## A party's living men leave the world, remembered as they are (gear, wounds, what they carry to
+## dress them) for when the party is near enough to be seen again; its dead stay where they fell.
+func put_away(b: Warband) -> void:
+	var men: Dictionary = kept.get(b.id, {})
+	var list: Array = bodies.get(b.id, [])
+	for i in list.size():
+		if not is_up(list[i]):
+			continue
+		var r: Raider = list[i]
+		men[i] = {"kit": r.kit, "body": r.body, "meds": r.meds}
+		deaths.remove(r)
+	kept[b.id] = men
+	bodies.erase(b.id)
+	b.route.forget()
+	b.bodily = false
+
+
+## Whether two parties could fall on each other at all, as Brawls weighs it: hostile, and neither
+## the lord's hall nor the church keeps them apart.
+func _could_fight(a: Warband, b: Warband) -> bool:
+	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.hall_allows(a, b) and director.church.may_fall_out(a, b)
+
+
+func _player_spots() -> Array[Vector2]:
+	if not director.players.is_empty():
+		return director.players
+	var out: Array[Vector2] = []
+	for p in live_players():
+		out.append(Vector2(p.global_position.x, p.global_position.z))
+	return out
 
 
 func _exit_tree() -> void:
@@ -78,6 +145,8 @@ func spawn(b: Warband) -> void:
 	b.bodily = true
 	var list := []
 	var roles := b.roles()
+	var was: Dictionary = kept.get(b.id, {})
+	kept.erase(b.id)
 	for i in b.units.size():
 		if not b.alive[i]:
 			list.append(null)
@@ -85,6 +154,8 @@ func spawn(b: Warband) -> void:
 		var at: Vector2 = b.pos + FormationSlots.party_offset(i)
 		at = RaiderWays.open_near(at)   # nobody starts inside a wall
 		var r := Muster.man(b, i, dice)
+		if was.has(i):
+			r.kit = was[i].kit   # before he stands up: his clothes are made from it
 		r.target = nearest_player(ground(at))
 		r.engaged = false
 		r.role = roles[i]
@@ -94,6 +165,8 @@ func spawn(b: Warband) -> void:
 		r.global_position = ground(at) + SPAWN_LIFT
 		r.rotation.y = dice.range_f(0.0, TAU)
 		Muster.dress(r, b, i, director.bandits.gang_of(b))
+		if was.has(i):
+			_as_he_was(r, was[i])
 		r.died.connect(deaths.on_died.bind(b.id, i))
 		r.noticed.connect(alarms.on_noticed.bind(b.id))
 		r.provoked.connect(alarms.on_provoked.bind(b.id))
@@ -107,6 +180,12 @@ func spawn(b: Warband) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	var began := Time.get_ticks_usec()
+	_frame(dt)
+	scene.perf.bridge_us += Time.get_ticks_usec() - began
+
+
+func _frame(dt: float) -> void:
 	alarms.blow_horns(dt)
 	_fallen_t += dt
 	if _fallen_t >= FALLEN_EVERY:
@@ -127,6 +206,7 @@ func _physics_process(dt: float) -> void:
 		for p in live_players():
 			if bool(p.get("torch_out")):
 				director.hear(Vector2(p.global_position.x, p.global_position.z), "light")   # the crows see a light carried in the dark
+		mind_the_range()
 		fights.sworn_help()
 		if players.size() > 1:
 			fights.mind_the_nearest()
@@ -259,3 +339,11 @@ func killer_of(f: Fighter) -> String:
 func faction_of(f: Fighter) -> String:
 	var b := director.band(band_of(f))
 	return b.faction if b else ""
+
+
+## A man put away comes back as he went: his wounds and what he carries to dress them.
+func _as_he_was(r: Raider, was: Dictionary) -> void:
+	r.body = was.body
+	r.meds = was.meds
+	r.max_health = r.body.total_max()
+	r.sync_health()
