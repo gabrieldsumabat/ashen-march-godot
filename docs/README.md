@@ -16,6 +16,7 @@ exists today.
 | [roadmap.md](roadmap.md) | The order to build it in |
 | [systems.md](systems.md) | How the code is organised, system by system, and how it is tested |
 | [browser-parity.md](browser-parity.md) | What the browser version has that this one does not yet, system by system |
+| [big-map-performance.md](big-map-performance.md) | What a raid costs the machine, what a map four times the size would, and the plan to afford it |
 
 ## How to read them
 
