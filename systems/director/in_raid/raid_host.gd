@@ -23,7 +23,7 @@ const OPENING := ["patrol", "patrol", "patrol", "guarding", "guarding"]   # the 
 const HUNTING := "hunting"        # the template it sends after whoever beat one of its parties
 const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map may name its own: "host_holds")
 const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in
-const WAVE_GAP := 120.0          # seconds at least from one wave to the next
+const WAVE_GAP := 180.0          # seconds at least from one wave to the next (120 until 2026-12-05: the user, waves spaced out more)
 const WAVE_PARTIES := 2           # the most parties of the Host in one wave
 const HOLD_REACH := 15.0          # metres round the place it holds that its men keep to (RaidDirector.ground_kept)
 

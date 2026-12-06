@@ -130,7 +130,8 @@ func _open_arena() -> void:
 ## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
 ## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --church=order
 ## or mamluks: that side holds the church, the other comes against it; --notice=N: the Host knows
-## you this well (0..100); --breaks=N: you have broken through N times. --arena: the arena, an empty map where
+## you this well (0..100); --breaks=N: you have broken through N times; --gang-respawn=S: a gang party gone is followed in about
+## S seconds. --arena: the arena, an empty map where
 ## nobody comes but whom you call up from its console (RaidSandbox, ArenaConsole), and nothing ends it.
 func _roll_own_raid() -> void:
 	var map_id := Args.text("--map", MapDb.built()[0])
@@ -145,6 +146,9 @@ func _roll_own_raid() -> void:
 		options.sandbox = true
 		options.minutes = ARENA_MINUTES
 	Game.launch(map_id, start_id, options)
+	if Args.given("--gang-respawn"):   # seconds, give or take a quarter: how soon a gang party gone is followed
+		var s := Args.number("--gang-respawn")
+		Game.director.bandits.replace_after = Vector2(s * 0.75, s * 1.25)
 
 
 ## Where a point on the map meets the ground: the browser version's maps are flat, so walls, props

@@ -36,6 +36,7 @@ var _owed: Array[float] = []      # when each party owed for one gone comes in (
 var _gap := 0.0                   # seconds the next party keeps from the last (ARRIVAL_GAP)
 var last_arrival := -INF          # when a gang party last came in after the start
 var _road_used := {}              # road id -> when a gang party last came in by it
+var replace_after := REPLACE_AFTER   # seconds, least and most (a test run sets its own: --gang-respawn)
 
 
 func begin() -> void:
@@ -518,7 +519,7 @@ func may_send_now() -> bool:
 ## A party of the gangs is gone from the map: another comes after it, in REPLACE_AFTER.
 func _owe_one(b: Warband) -> void:
 	if b.gang_id >= 0 and not b.in_hall and not d.sandbox:
-		_owed.append(d.raid.elapsed + d.dice.range_f(REPLACE_AFTER.x, REPLACE_AFTER.y))
+		_owed.append(d.raid.elapsed + d.dice.range_f(replace_after.x, replace_after.y))
 
 
 ## When the parties owed are due, soonest first.

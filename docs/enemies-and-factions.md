@@ -236,8 +236,8 @@ some still looting with hauls worth 230–555. So (the user):
   sacks are half full, or after `STAY_MOST` (180 s) looting with anything at all (LootObjective.done);
 - **a gang buys its kit at half its worth** (`KIT_SHARE`: stolen or fenced); a man's price is his
   rank's and half his kit's;
-- **the brutes pay half for their men, the fenmen 30% less** (GangStyles "discount", the user,
-  2026-12-05), to help them keep going; a new gang's bank is still six of its cheapest parties at the
+- **every gang pays 30% less for its men, the brutes half** (`GangBank.BASE_DISCOUNT`, GangStyles
+  "discount", the user, 2026-12-05), to help them keep going; a new gang's bank is still six of its cheapest parties at the
   full price, so its silver buys more men. A party getting out brings back the price its men were bought at;
 - **brutes come two or three to a party, with a daring of 0.3** (2026-12-04);
 - **gangs fight each other by chance, not rule** (BanditNerve.fight_chance), rolled once when a
@@ -351,7 +351,7 @@ Hall, and nothing in sight of the bandit lord). A party of it down to fewer than
 back off the map (nothing else breaks it): what it cost is free, but it adds nothing to what it may
 field. A party wiped out adds half its cost (2026-12-05; before, its cost and one more, which grew him to six waves a raid). Once what it has standing (each party's cost by
 the share of its men still up) falls below half of that, a fresh wave comes in 20 to 40 s later, and
-never sooner than 120 s after the last, out of your sight: at most two parties toward filling it back
+never sooner than 180 s after the last (120 s until 2026-12-05), out of your sight: at most two parties toward filling it back
 up, each by a way in of its own, so they never swarm in from one side; no party in it costs more than
 a third of it; the dearer a party, the likelier. The same moment, the gangs send two parties in by
 other ways still, one a way (the user, 2026-12-03), and only then: a lieutenant or boss a gang has

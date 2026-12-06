@@ -18,6 +18,8 @@ func _init(owner_scene: RaidScene) -> void:
 	scene = owner_scene
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	path = "%s/raid_%s_%s.html" % [FOLDER, stamp, scene.raid.map_id]
+	if Args.given("--log-name"):   # a test run of several at once: its own file, and not latest.html
+		path = "%s/run_%s.html" % [FOLDER, Args.text("--log-name")]
 
 
 ## Every second of the raid: a frame when one is due, and the page written out now and then.
@@ -50,7 +52,7 @@ func write(outcome: String) -> void:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	var data := director.record.to_data(scene.raid.map, MapDb.village(scene.raid.map_id), outcome)
 	var page := viewer.replace(SLOT, JSON.stringify(data))
-	for p in [path, FOLDER + "/latest.html"]:
+	for p in ([path] if Args.given("--log-name") else [path, FOLDER + "/latest.html"]):
 		var f := FileAccess.open(p, FileAccess.WRITE)
 		if f:
 			f.store_string(page)

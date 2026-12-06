@@ -16,6 +16,7 @@ extends RefCounted
 
 const RANK_PRICE := 50.0
 const KIT_SHARE := 0.5         # a gang buys its kit stolen or fenced: at this share of its worth
+const BASE_DISCOUNT := 0.3     # every gang buys its men this much under their price (the user, 2026-12-05); a style's own discount, if bigger, instead
 const CASH_OUT := 0.3          # a party carrying this share of its own cost in loot makes off with it
 const OUT_PAYS := 2.0          # times what a party looted, when it gets out
 const WIPED_PAYS := 0.5        # and when it is wiped out
@@ -33,8 +34,8 @@ static var _parties := {}   # style -> its parties, cheapest first (parties)
 
 
 ## What one man of a gang of this style costs: his rank's price and his kit's worth on average, at
-## the gang's price for it (KIT_SHARE). A style with a discount (GangStyles "discount", the
-## brutes' half, the user, 2026-12-05) pays that much less; full: the price before it.
+## the gang's price for it (KIT_SHARE). Every gang pays BASE_DISCOUNT less, a style with a bigger discount
+## (GangStyles "discount": the brutes' half) that much less; full: the price before it.
 static func man_price(unit: String, style_id: String, full := false) -> float:
 	var kit: Dictionary = UnitKits.KITS.get(unit, {}).duplicate()
 	kit.merge(GangStyles.kit_for(style_id, unit), true)
@@ -50,7 +51,7 @@ static func man_price(unit: String, style_id: String, full := false) -> float:
 		if weights > 0.0:
 			worth += total / weights
 	var price := RANK_PRICE * CombatRank.of(unit) + KIT_SHARE * worth
-	return price if full else price * (1.0 - float(GangStyles.style(style_id).get("discount", 0.0)))
+	return price if full else price * (1.0 - maxf(BASE_DISCOUNT, float(GangStyles.style(style_id).get("discount", 0.0))))
 
 
 ## What a party of these men costs a gang of this style.

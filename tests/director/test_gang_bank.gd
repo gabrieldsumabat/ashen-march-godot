@@ -61,8 +61,8 @@ func when_a_gang_is_saved_then_its_bank_comes_back() -> void:
 	expect_near(Gang.from_dict(old).bank, GangBank.start(g.style), 0.01, "a save from before the banks")
 
 
-func when_brutes_or_fenmen_buy_men_then_they_pay_less_and_start_as_rich_as_ever() -> void:
+func when_a_gang_buys_men_then_it_pays_less_the_brutes_half_and_starts_as_rich_as_ever() -> void:
 	expect_near(GangBank.man_price("bandit_marauder", "brutes"), GangBank.man_price("bandit_marauder", "brutes", true) * 0.5, 0.01)
 	expect_near(GangBank.man_price("bandit_marauder", "fenmen"), GangBank.man_price("bandit_marauder", "fenmen", true) * 0.7, 0.01)
-	expect_near(GangBank.man_price("bandit_levy", "rabble"), GangBank.man_price("bandit_levy", "rabble", true), 0.01, "no discount for the rest")
+	expect_near(GangBank.man_price("bandit_levy", "rabble"), GangBank.man_price("bandit_levy", "rabble", true) * (1.0 - GangBank.BASE_DISCOUNT), 0.01, "every gang pays less")
 	expect(GangBank.start("brutes") > GangBank.START_PARTIES * GangBank.cheapest("brutes") * 1.9, "its silver buys twice the men")
