@@ -24,7 +24,7 @@ const WAYS_CLEAR := 40.0           # a gang's party comes in by a way no nearer 
 const FROM_YOUR_WAY := 60.0        # nor nearer than this to the way you came in by
 const RETHINK := 15.0              # seconds a party keeps to its mind about another before weighing it again
 const WAVE_GRACE := 30.0           # seconds a gang party's coming keeps from the Duke's waves, either way (the user, 2026-12-04)
-const REPLACE_AFTER := Vector2(45.0, 90.0)   # seconds after a party is gone that the one taking its place comes in
+const REPLACE_AFTER := Vector2(120.0, 150.0)   # seconds after a party is gone that the one taking its place comes in: two minutes at least (45 to 90 until the user, 2026-12-05)
 const ARRIVAL_GAP := Vector2(20.0, 30.0)     # seconds between one gang party coming in and the next
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set

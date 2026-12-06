@@ -142,7 +142,7 @@ enough, runs round them for a way out. A party already in the fight fights.
 
 | Gang | Men | Fights | Loots |
 |---|---|---|---|
-| Brutes | 2–3 marauders and raiders, axes, heavy blows (the user, 2026-12-04: 1–2 were too few to carry or keep a haul) | a tight line | anything (all gangs, 2026-12-04) |
+| Brutes | 2 marauders and raiders, axes, heavy blows (the user: 1–2 until 2026-12-04, too few to carry a haul; 2–3 until 2026-12-05) | a tight line | anything (all gangs, 2026-12-04) |
 | Knifemen | 2–4 levies, cheap blades, no armour | stalk: round to your back, then arms and legs; run when evenly matched | anything |
 | Deserters | levies, marauders, raiders, ranks 5 at most | a tight line covering each other | food and valuables |
 | Rabble | levies with clubs | a mob, each at the nearest man | anything |
@@ -239,7 +239,7 @@ some still looting with hauls worth 230–555. So (the user):
 - **every gang pays 30% less for its men, the brutes half** (`GangBank.BASE_DISCOUNT`, GangStyles
   "discount", the user, 2026-12-05), to help them keep going; a new gang's bank is still six of its cheapest parties at the
   full price, so its silver buys more men. A party getting out brings back the price its men were bought at;
-- **brutes come two or three to a party, with a daring of 0.3** (2026-12-04);
+- **brutes come two to a party (two or three until 2026-12-05), with a daring of 0.3** (2026-12-04);
 - **gangs fight each other by chance, not rule** (BanditNerve.fight_chance), rolled once when a
   party comes within 20 m (`NOTICE`; 30 m until the user dropped it, so parties do not find each other from far off) of another and kept 15 s (RaidGangs.weigh):
   - a gang it holds a grudge against: when the two are near even;
@@ -265,7 +265,7 @@ some still looting with hauls worth 230–555. So (the user):
 
 **The gangs' own arrivals (the user, 2026-12-04):** the gangs no longer come in with the Duke's waves,
 nor in waves of their own. Their parties come in at the start (one by each free road). After that,
-each party that is gone from the map, got out or wiped out, is followed by a fresh one 45–90 s later
+each party that is gone from the map, got out or wiped out, is followed by a fresh one 120–150 s later (45–90 s until 2026-12-05: two minutes at least, the user)
 (`RaidGangs.REPLACE_AFTER`), so a looting party has time to finish and get away before the next
 comes. Parties owed come in one at a time, 20–30 s apart (`ARRIVAL_GAP`), each by the free road the
 gangs have gone longest without using. A gang party's coming and a Duke's wave are at least 30 s
@@ -350,7 +350,7 @@ places that matter (the smithy, the tithe barn, the mill, the green; never the c
 Hall, and nothing in sight of the bandit lord). A party of it down to fewer than half its men falls
 back off the map (nothing else breaks it): what it cost is free, but it adds nothing to what it may
 field. A party wiped out adds half its cost (2026-12-05; before, its cost and one more, which grew him to six waves a raid). Once what it has standing (each party's cost by
-the share of its men still up) falls below half of that, a fresh wave comes in 20 to 40 s later, and
+the share of its men still up) falls below half of that, a fresh wave comes in 120 to 150 s later (20 to 40 s until 2026-12-05: two minutes at least, the user), and
 never sooner than 180 s after the last (120 s until 2026-12-05), out of your sight: at most two parties toward filling it back
 up, each by a way in of its own, so they never swarm in from one side; no party in it costs more than
 a third of it; the dearer a party, the likelier. The same moment, the gangs send two parties in by

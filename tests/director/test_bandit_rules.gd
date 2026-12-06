@@ -53,10 +53,10 @@ func when_a_party_of_fenmen_is_made_then_it_is_three_marauders_with_polearms() -
 		expect_false(kit.has("shield"))
 
 
-func when_a_party_of_brutes_is_made_then_it_is_two_or_three_men() -> void:
+func when_a_party_of_brutes_is_made_then_it_is_two_men() -> void:
 	for i in 30:
 		var units := GangStyles.roll_units("brutes", Dice.new(i))
-		expect(units.size() >= 2 and units.size() <= 3, str(units))
+		expect_eq(units.size(), 2, str(units))
 
 
 func when_knifemen_are_armed_then_they_carry_blades_and_no_armour() -> void:
