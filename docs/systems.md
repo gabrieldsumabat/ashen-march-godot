@@ -379,7 +379,9 @@ raid decisions. This should overhaul the player tab UI too"). First pass:
   A fallen man's gear is laid out on the same outline (`YouPanel.doll`), and an empty slot shows the faint
   shape of what belongs in it (`ItemSlot.BELONGS`). Taking all from a body (R) takes what is loose (in his belt,
   his pack and his pockets) and leaves what he wears on him ("the grab all should not take equipment just belt
-  and pack").
+  and pack"). Taking all fills your belt and your pack, then your secure pouch (`Loadout.take_in`; the user,
+  2026-12-07: "Take all should go into my secure pouch as well"); a thing picked up on its own still goes into
+  the pouch only by hand.
 - **Nothing is a bare square** (the user, asked what was blocky: "The UI itself, the icons are a step in the
   right direction"): boards, buttons, slots, item tiles, meters and the figure's leaf have worn, rounded
   corners and a soft shadow under them (`UiKit.ROUND`, `UiKit.SMALL`, `UiKit.rounded`); a grid is a tray lined

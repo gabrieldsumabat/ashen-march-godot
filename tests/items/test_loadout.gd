@@ -183,3 +183,55 @@ func when_a_saved_loadout_has_junk_slots_then_the_pouch_still_loads() -> void:
 	var l := Loadout.new()
 	l.load_from({"slots": 5, "pouch": Loadout.new().pouch.to_dict()})
 	expect(l.item_in("weapon") == null, "junk slots are empty slots")
+
+
+func when_everything_is_taken_and_the_belt_has_room_then_nothing_goes_into_the_secure_pouch() -> void:
+	var l := _kit()
+	expect(l.take_in(Item.make("silver_ring")))
+	expect_eq(l.pouch.items().size(), 0)
+	expect_eq(l.item_in("belt").contents.count("silver_ring"), 1)
+
+
+func when_everything_is_taken_and_the_belt_and_pack_are_full_then_the_rest_goes_into_the_secure_pouch() -> void:
+	var l := _kit()
+	var taken := 0
+	while l.add_carried(Item.make("hatchet")) and taken < 200:
+		taken += 1
+	expect(taken > 0 and taken < 200, "the belt and the pack are full after %d hatchets" % taken)
+	expect_eq(l.pouch.items().size(), 0, "filling them by hand never touches the pouch")
+	expect(l.take_in(Item.make("silver_ring")), "there is room in the pouch")
+	expect_eq(l.pouch.count("silver_ring"), 1)
+
+
+func when_everything_is_taken_and_the_pouch_holds_a_stack_of_it_then_what_the_belt_cannot_hold_tops_that_stack_up() -> void:
+	var l := Loadout.new()   # no belt and no pack: only the pouch
+	l.pouch.add(Item.make("coin", 5))
+	expect(l.take_in(Item.make("coin", 7)))
+	expect_eq(l.pouch.items().size(), 1, "one stack")
+	expect_eq(l.pouch.count("coin"), 12)
+
+
+func when_everything_is_taken_and_the_pouch_is_full_too_then_it_is_left_where_it_was() -> void:
+	var l := Loadout.new()
+	var taken := 0
+	while l.take_in(Item.make("hatchet")) and taken < 50:
+		taken += 1
+	expect(taken > 0 and taken < 50, "the pouch is full after %d hatchets" % taken)
+	var left := Item.make("hatchet")
+	expect_false(l.take_in(left))
+	expect_eq(left.count, 1, "nothing of it was lost")
+
+
+func when_a_pack_is_taken_with_everything_then_it_is_not_put_into_the_pouch() -> void:
+	var l := Loadout.new()
+	l.equip(Item.make("sack"), "pack")
+	while l.add_carried(Item.make("hatchet")):
+		pass
+	expect_false(l.take_in(Item.make("rucksack")), "no pack goes into the pouch")
+	expect_eq(l.pouch.items().size(), 0)
+
+
+func when_one_thing_is_picked_up_with_no_room_for_it_then_it_does_not_go_into_the_pouch() -> void:
+	var l := Loadout.new()
+	expect_false(l.add_carried(Item.make("silver_ring")), "the pouch is filled by hand, or by taking everything")
+	expect_eq(l.pouch.items().size(), 0)

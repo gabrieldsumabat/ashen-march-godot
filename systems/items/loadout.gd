@@ -69,7 +69,8 @@ func item_in(slot: String) -> Item:
 	return slots.get(slot)
 
 
-## Belt first (quick to reach), then the pack. The pouch is filled only by hand.
+## Belt first (quick to reach), then the pack. The pouch is filled by hand, or by taking
+## everything at once when these are full (take_in).
 func carry_grids() -> Array[ItemGrid]:
 	var out: Array[ItemGrid] = []
 	for s in ["belt", "pack"]:
@@ -120,6 +121,17 @@ func add_carried(item: Item) -> bool:
 		if g.add(item):
 			return true
 	return false
+
+
+## Into what you carry, and what your belt and pack have no room for into your secure pouch: for
+## taking everything from what you search at once (the user, 2026-12-07: "Take all should go into
+## my secure pouch as well"). A thing picked up on its own still goes into the pouch only by hand.
+## False if it fits nowhere; what did not fit is still the item's count.
+func take_in(item: Item) -> bool:
+	if add_carried(item):
+		return true
+	pouch.top_up(item)
+	return item.count <= 0 or pouch.add(item)
 
 
 func count_carried(item_id: String) -> int:

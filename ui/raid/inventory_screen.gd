@@ -242,7 +242,8 @@ func _take_gear(it: Item, view: GearSlotView) -> void:
 	_build()
 
 
-## Takes everything loose, as far as you have room for it: what is in a fallen man's belt and
+## Takes everything loose, as far as you have room for it, into your belt and pack and then your
+## secure pouch (Loadout.take_in): what is in a fallen man's belt and
 ## pack, and what is in his pockets or in the thing searched. What he wears and holds (his
 ## weapon, his armour, the belt and the pack themselves) stays on him to be taken piece by piece:
 ## "the grab all should not take equipment just belt and pack" (the user, 2026-12-01).
@@ -254,10 +255,10 @@ func take_all() -> void:
 		if worn == null or worn.contents == null:
 			continue
 		for it in worn.contents.items():
-			if worn.contents.remove(it) and not loadout.add_carried(it):
+			if worn.contents.remove(it) and not loadout.take_in(it):
 				worn.contents.add(it)
 	for it in container.grid.items():
-		if container.grid.remove(it) and not loadout.add_carried(it):
+		if container.grid.remove(it) and not loadout.take_in(it):
 			container.grid.add(it)
 	_build()
 
