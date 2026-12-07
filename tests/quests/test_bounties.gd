@@ -36,19 +36,6 @@ func when_you_kill_whoever_leads_the_gang_then_the_bounty_is_ready() -> void:
 	expect_eq(c.quests.state(c.quests.bounties[0], c), QuestState.READY)
 
 
-func when_black_tom_leads_the_gang_with_a_price_on_it_then_killing_him_counts() -> void:
-	var c := _camp()
-	var tom := c.world.gangs.hall_holder()
-	tom.renown = Bounties.POSTED_AT
-	Bounties.update(c)
-	var q: Dictionary = c.quests.bounties.filter(func(b: Dictionary) -> bool: return b.objectives[0].boss == tom.who())[0]
-	var r := RaidResult.new()
-	r.map_id = "dunmere"
-	r.kills = [{"unit": "raider", "faction": FactionDb.BANDITS, "boss": "black_tom", "gang": tom.who()}]
-	c.quests.apply_raid(r, c)
-	expect_eq(c.quests.state(q, c), QuestState.READY)
-
-
 func when_the_gang_is_gone_then_its_bounty_is_withdrawn() -> void:
 	var c := _camp()
 	var g := _strong(c)

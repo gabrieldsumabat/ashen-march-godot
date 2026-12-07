@@ -4,7 +4,7 @@ const FAR_AWAY: Array[Vector2] = [Vector2(69, 69)]
 
 
 func _raid(seed_value := 3, minutes := 18.0) -> RaidState:
-	return RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 1, "start_id": "south_ford", "minutes": minutes})
+	return RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 1, "start_id": "cellar", "minutes": minutes})
 
 
 func _director(seed_value := 3, party := 1, presence := {}) -> RaidDirector:
@@ -20,6 +20,9 @@ func when_populated_then_the_boss_holds_his_hall() -> void:
 	expect_eq(boss.size(), 1)
 	expect_eq(boss[0].objective_kind(), GuardObjective.KIND)
 	expect_eq(boss[0].aggression, Aggression.SAVAGE)
+	expect(boss[0].in_hall)
+	expect_eq(boss[0].title, Gangs.BLACK_TOM)
+	expect_eq(boss[0].gang_id, -1, "Black Tom is no band's")
 
 
 func when_populated_twice_from_one_seed_then_the_parties_match() -> void:
@@ -222,6 +225,8 @@ func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> vo
 func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its_own() -> void:
 	var d := _director(6, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	for b in d.bands:
+		if b.in_hall:
+			continue
 		expect(b.gang_id >= 0, "every bandit party is a gang's")
 		expect_eq(b.band_no, b.gang_id)
 		expect(d.bandits.gangs.gang(b.gang_id) != null, "no gang %d" % b.gang_id)
@@ -231,18 +236,25 @@ func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its
 	expect_false(FactionDb.are_hostile(same.faction, other.faction, same.band_no, other.band_no))
 
 
-func when_black_tom_is_dead_then_his_successor_holds_the_hall() -> void:
-	var raid := _raid(3)
-	var gangs := Gangs.fresh(Dice.new(3))
-	var tom := gangs.hall_holder()
-	gangs.apply([{"kind": "death", "faction": FactionDb.BANDITS, "who": tom.who(), "unit": "raider", "rank": LeaderRank.BOSS, "name": Gangs.BLACK_TOM, "by": "player"}], Dice.new(1))
-	var d := RaidDirector.new(raid, MapDb.get_map("dunmere").presence, Dice.new(3))
-	d.bandits.gangs = gangs
-	d.populate()
-	var hall := d.bands.filter(func(b: Warband) -> bool: return b.objective_kind() == GuardObjective.KIND and b.leader_rank == LeaderRank.BOSS)
-	expect_eq(hall.size(), 1)
-	expect_eq(hall[0].title, tom.boss)
-	expect_eq(hall[0].boss_id, tom.who())
+func when_black_tom_is_dead_then_a_new_lord_holds_the_hall_one_raid_in_two() -> void:
+	var lords := 0
+	for seed_value in 20:
+		var gangs := Gangs.fresh(Dice.new(3))
+		gangs.tom_dead = true
+		var d := RaidDirector.new(_raid(seed_value), MapDb.get_map("dunmere").presence, Dice.new(seed_value))
+		d.bandits.gangs = gangs
+		d.populate()
+		var hall := d.bands.filter(func(b: Warband) -> bool: return b.in_hall)
+		expect(hall.size() <= 1, "one lord at most")
+		if hall.is_empty():
+			continue
+		lords += 1
+		var lord: Warband = hall[0]
+		expect_eq(lord.boss_id, RaidGangs.HALL_LORD)
+		expect(lord.title != Gangs.BLACK_TOM and lord.title != "", lord.title)
+		expect_eq(lord.leader_rank, LeaderRank.BOSS)
+		expect_eq(lord.gang_id, -1, "no band's")
+	expect(lords > 3 and lords < 17, "a new lord in %d raids of 20" % lords)
 
 
 func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:

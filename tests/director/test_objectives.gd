@@ -4,7 +4,7 @@ const NOBODY: Array[Vector2] = [Vector2(69, 69)]
 
 
 func _setup(objective: String, faction := FactionDb.BANDITS) -> Array:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "cellar"})
 	var d := RaidDirector.new(raid, {faction: 1.0}, Dice.new(21))
 	var b := d.make_band(faction)
 	b.set_objective(objective)
@@ -188,16 +188,26 @@ func when_a_gang_goes_through_a_chest_then_it_leaves_what_a_quest_is_about() -> 
 	expect_false(gang.loot.any(func(it: Item) -> bool: return bool(it.def().get("quest", false))))
 
 
-func when_a_party_leaves_then_it_goes_by_a_road_and_not_past_a_threat_it_went_round() -> void:
+func when_a_party_with_no_home_leaves_then_it_goes_by_the_nearest_road_and_never_the_cellar() -> void:
 	var s := _setup(LeaveObjective.KIND)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
-	var roads := d.arrivals.roads_in().map(func(e: Dictionary) -> Vector2: return e.pos)
-	var first := d.nearest_way_out(b.pos, b)
-	expect(first in roads, "a road")
-	b.shunned = first
-	var second := d.nearest_way_out(b.pos, b)
-	expect(second in roads and second != first, "another road, away from what it went round")
+	b.home = Vector2.INF
+	var roads: Array = d.arrivals.roads_in().map(func(e: Dictionary) -> Vector2: return e.pos)
+	var cellar: Vector2 = MapDb.exit_def("dunmere", "cellar").pos
+	for at: Vector2 in roads:
+		b.pos = at + Vector2(1, 1)
+		expect_eq(d.way_home(b), at)
+		expect(d.way_home(b) != cellar)
+
+
+func when_a_party_has_a_home_then_it_leaves_by_it() -> void:
+	var s := _setup(LeaveObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	var gate: Vector2 = MapDb.hold_in(d.raid.map, "outpost").gate
+	b.home = gate
+	expect_eq(d.way_home(b), gate)
 
 
 func when_a_gang_goes_through_the_smithys_toolbox_then_it_leaves_osrics_tongs_but_takes_any_other_pair() -> void:
