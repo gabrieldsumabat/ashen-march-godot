@@ -604,6 +604,9 @@ rule each became:
 | A hut set askew to the grid was entered only by a squeeze | `squeezes` | Its `faces`: a small building is set square to the compass |
 | A herb patch of the old village lay in the castle's ditch | `searchable` | Moved in `tools/lay_out_world.py` (`moved`) |
 | The windmill's zone was centred in its mound | `places` | A zone's middle is ground a man can stand on |
+| Men stood at the outpost's bridge, which crossed its ditch 22 degrees off north: the walk grid is square, and its edges caught them | `bridges` (new) | The road's points in `tools/lay_out_world.py`: a road meets a ditch running north, south, east or west |
+| Parties stood for minutes in huts set askew (the hermit's cell, the kiln's shed) | none: a plan's rule | A small building's `faces` is due north, south, east or west of it |
+| Two new buildings stood within a stride of each other in three yards; a kennel stood in a ride | `VillagePlan.crowded`, `in_the_road` (the tests hold Dunmere to them) | Their places in `tools/lay_out_world.py` |
 
 Rules a map's works keep as it is laid out (`VillagePlan`, with no check needed):
 
@@ -617,6 +620,17 @@ Rules a map's works keep as it is laid out (`VillagePlan`, with no check needed)
 - **The ground men walk is the plan's `bounds`** (`edges` in its file). The grid is square; what
   of it lies beyond the bounds is forest on the tile grid, shut on the walk grid, and walled off.
 - **Nobody walks his rounds through a hold, the castle or the abbey** (a zone's `patrol: false`).
+
+Three faults the wider map showed were in the game, not the map, and were put right there:
+
+- **A door opens away from whoever throws it open** (`DoorSwing.use(away)`, `Door.use(from)`).
+  Doors were hung to open inward, onto the men inside: a party that had looted a house stood
+  against its own door for the rest of the raid.
+- **A party that cannot find its way home gets there unseen** (`LeaveObjective.LOST_AFTER`): four
+  goals given up running with no player within 60 m. With one way home, a party standing lost was
+  never followed by another.
+- **A sound does not come round to a place walled off** (`Hearing.heard_from`): a way round that
+  never arrives is no way round, and the sound comes through the wall.
 
 Rules kept as a map is built, for every map, with no check needed:
 

@@ -151,3 +151,25 @@ func when_dunmere_is_laid_out_then_its_plan_keeps_the_rules_a_plan_can_be_held_t
 		stood.append({"id": "%s in %s" % [c.kind, c.building], "pos": c.pos})
 	broken.append_array(MapRules.searchable(nav, ground, stood, plan.buildings))
 	expect(broken.is_empty(), "\n".join(broken.map(func(f: Dictionary) -> String: return "%s at %s: %s" % [f.rule, str(f.at), f.text])))
+
+
+func _crossed_by(road: Array) -> VillagePlan:
+	var plan := VillagePlan.new()
+	plan._read({"id": "test", "half": 40.0, "buildings": [], "roads": [{"width": 2.0, "points": road}],
+		"ditches": [{"width": 3.0, "points": [[-30, 10], [30, 10]]}]}, VillagePlan._json(VillagePlan.PIECES))
+	return plan
+
+
+func when_a_road_crosses_a_ditch_square_to_the_compass_then_its_bridge_breaks_no_rule() -> void:
+	expect(MapRules.bridges(_crossed_by([[0, -20], [0, 30]])).is_empty())
+
+
+func when_a_road_crosses_a_ditch_askew_then_its_bridge_is_a_fault() -> void:
+	var broken := MapRules.bridges(_crossed_by([[-8, -20], [6, 30]]))
+	expect_eq(broken.size(), 1)
+	expect_eq(broken[0].rule, "bridges")
+	expect_near(broken[0].at.y, 10.0, 0.01, "at the crossing")
+
+
+func when_dunmere_is_laid_out_then_every_bridge_is_square_to_the_compass() -> void:
+	expect(MapRules.bridges(MapDb.village("dunmere")).is_empty())

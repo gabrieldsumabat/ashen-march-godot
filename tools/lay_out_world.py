@@ -112,7 +112,7 @@ def roads():
     road("roads", "the south road end", 3.0, [(2, 88), (4.5, 102)])
     road("roads", "the quarry track", 2.2, [(-56, -88), (-65, -89), (-78, -96), (-87, -103)])
     road("roads", "the kiln path", 1.6, [(-78, -96), (-75, -110), (-68.5, -121)])
-    road("roads", "the outpost track", 1.8, [(-110, 9.7), (-109.7, 20.6), (-104.5, 33.2), (-104.5, 49.5)])
+    road("roads", "the outpost track", 1.8, [(-110, 9.7), (-109.7, 19), (-104.5, 26.5), (-104.5, 49.5)])   # square to the ditch where it crosses
     road("roads", "the lodge ride", 1.6, [(-110, 9.7), (-112, -12), (-111, -30), (-104, -39.5)])
     road("roads", "the burners' ride", 1.4, [(-104, -39.5), (-112, -52), (-122, -65.5)])
     road("roads", "the combe track", 1.8, [(116, -21), (112.5, -30.6), (106, -43.6), (106, -50)])
@@ -137,7 +137,7 @@ def castle():
     for x, y in (lower[5], lower[2], (39.2, -74.0), (52.8, -74.9)):
         prop(s, "round_tower", (x, y))
     road(s, "the castle road", 3.4, [(6, -58), (5.3, -62.5), (24.6, -62.3), (40, -62), (46, -64.5), (46, -74.5), (46, -85), (42, -96), (41, -101.8), (41, -110.7), (41, -118)])
-    road(s, "the postern path", 1.6, [(4.5, -130), (10, -127), (21.5, -125.3), (25.5, -124.5)])
+    road(s, "the postern path", 1.6, [(4.5, -130), (9, -125.3), (21.5, -125.3), (25.5, -125.3)])   # square to the ditch where it crosses
     building(s, "gatehouse", "castle_gate", "gatehouse", (46, -74.5), (46, -64), astride=True)
     building(s, "gatehouse", "castle_inner_gate", "gatehouse", (41, -110.7), (41, -100), astride=True)
     building(s, "keep", "castle_keep", "keep", (51, -126.5), (41, -126.5))
@@ -273,8 +273,8 @@ def rock_woods():
 def forest_camp():
     s = "forest_camp"
     x, y = 105.9, -65.6
-    building(s, "hovel", "forest_hut", "hold", (97.9, -71.6), (x, y))
-    building(s, "burnt_hovel", "forest_ruin", "hold", (113.9, -71.6), (x, y))
+    building(s, "hovel", "forest_hut", "hold", (97.9, -71.6), (107, -71.6))
+    building(s, "burnt_hovel", "forest_ruin", "hold", (113.9, -71.6), (105, -71.6))
     building(s, "hovel", "forest_store", "hold", (112, -56), (112, -46))
     zone(s, "The Forest Camp", (x, y), 15, glade=12, patrol=False)
     fire(s, "fire", (x - 2, y + 4))
@@ -421,8 +421,8 @@ def lodge():
 
 def burners():
     s = "burners"
-    building(s, "hovel", "burners_hut", "burners", (-126, -74), (-118, -70))
-    building(s, "burnt_hovel", "burners_ruin", "burners", (-133, -65), (-124, -67))
+    building(s, "hovel", "burners_hut", "burners", (-126, -74), (-116, -74))
+    building(s, "burnt_hovel", "burners_ruin", "burners", (-133, -65), (-123, -65))
     zone(s, "The Charcoal Burners' Huts", (-127, -71), 12, glade=12)
     prop(s, "clamp", (-117, -79), 0)
     prop(s, "clamp", (-136.5, -76.5), 40)
@@ -436,7 +436,7 @@ def burners():
 
 def hermit():
     s = "hermit"
-    building(s, "hovel", "hermit_cell", "hermit", (-58.4, -105.7), (-49, -101.5))
+    building(s, "hovel", "hermit_cell", "hermit", (-58.4, -105.7), (-48, -105.7))
     zone(s, "The Hermit's Cell", (-55, -104), 9, glade=8)
     prop(s, "cross", (-48.2, -100.2), 20)
     inside(s, "medchest", "hermit_cell", (0.8, -0.7))
@@ -461,7 +461,7 @@ def sheepfold():
 
 def lime_kiln():
     s = "lime_kiln"
-    building(s, "hovel", "kiln_shed", "kiln", (-62, -127), (-70, -119))
+    building(s, "hovel", "kiln_shed", "kiln", (-62, -127), (-72, -127))
     zone(s, "The Lime Kiln", (-66.5, -127), 9, glade=9)
     prop(s, "kiln", (-71.5, -130), 250)
     inside(s, "toolbox", "kiln_shed", (0.8, -0.7))

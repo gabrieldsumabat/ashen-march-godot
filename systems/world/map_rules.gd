@@ -11,6 +11,8 @@ extends RefCounted
 ##   places      every place the game sends anyone (the ways in and out, the boss, a captive, a
 ##               guard's post, a patrol's turning point, where the roads meet) is open ground
 ##   platforms   no floor is a step up that a walker cannot climb (a dais, a raised threshold)
+##   bridges     every bridge runs square to the compass: the walk grid is square, and a bridge
+##               set askew to it has edges men catch on and stand at
 ## Each rule answers with what breaks it: {"rule", "at": where, "text": what is wrong, in words}.
 ## check() runs them all; RaidScene's --rules runs it on a map stood up, and prints them.
 
@@ -22,6 +24,7 @@ const STEP_HIGH := 0.6         # ...and above this it is a table, not a floor
 const PLATFORM_ACROSS := 5     # a floor is this many cells square, flat (a bench is not)
 const FLAT := 0.02             # heights within this are one floor, m
 const WELL_INSIDE := 0.75      # a building is entered once a man is this far inside its walls, m
+const SQUARE := 0.996          # the cosine of the most a bridge may be turned from the compass (5 degrees)
 
 
 ## Everything a map breaks. plan: the village; places: [{"what", "at"}] every place anyone is sent
@@ -36,6 +39,7 @@ static func check(nav: NavGrid, plan: VillagePlan, places: Array, containers: Ar
 		out.append_array(rooms(nav, ground, b))
 		out.append_array(squeezes(nav, ground, easy, b))
 		out.append_array(platforms(nav, heights, b))
+	out.append_array(bridges(plan))
 	out.append_array(searchable(nav, ground, containers, plan.buildings))
 	out.append_array(places_open(nav, ground, places))
 	return out
@@ -156,6 +160,16 @@ static func places_open(nav: NavGrid, ground: PackedByteArray, places: Array) ->
 	for p: Dictionary in places:
 		if not near_ground(nav, ground, p.at, PLACE_REACH):
 			out.append(_broken("places", p.at, "%s is not on ground a man can walk to" % str(p.what)))
+	return out
+
+
+## Bridges that cross askew to the compass (by more than SQUARE allows).
+static func bridges(plan: VillagePlan) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for bridge in plan.bridges():
+		var along: Vector2 = bridge.along
+		if maxf(absf(along.x), absf(along.y)) < SQUARE:
+			out.append(_broken("bridges", bridge.at, "the bridge at (%.0f, %.0f) crosses askew: the road should meet the water or the ditch running north, south, east or west" % [bridge.at.x, bridge.at.y]))
 	return out
 
 

@@ -46,6 +46,7 @@ var shunned := Vector2.INF   # where a threat stood that it went round on its wa
 var loot: Array[Item] = []
 var stuck_for := 0.0         # seconds it has made no headway toward where it is going (RaidDirector.STUCK_AFTER)
 var headway_from := Vector2.INF   # where it stood when it last made headway
+var gave_up := 0             # goals it has given up one after another for want of headway (RaidDirector._watch_headway)
 var wait := 0.0
 var work := 0.0
 var target_container := ""

@@ -151,12 +151,15 @@ func _watch_headway(b: Warband) -> void:
 		b.headway_from = b.pos
 		return
 	if b.headway_from == Vector2.INF or b.pos.distance_to(b.headway_from) >= HEADWAY:
+		if b.headway_from != Vector2.INF:
+			b.gave_up = 0
 		b.stuck_for = 0.0
 		b.headway_from = b.pos
 		return
 	b.stuck_for += STEP
 	if b.stuck_for >= STUCK_AFTER:
 		record.note(raid.elapsed, "errand", "%s are stuck on their way and turn to something else" % RaidLog.name_of(b), b.id, b.pos)
+		b.gave_up += 1
 		b.give_up_goal()
 
 

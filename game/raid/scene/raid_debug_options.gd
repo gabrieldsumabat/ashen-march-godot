@@ -14,6 +14,9 @@ extends RefCounted
 ##   you, every man who stands stuck prints where and against what (STUCK), and every five seconds
 ##   the count of it all is printed (TALLY, MINDS). --navmap=x,z prints the walk grid round a place.
 ##   --rules checks the map against the rules every map must keep (MapRules) and leaves.
+##   --there-and-back=S: S seconds in you are set down a dozen paces from where you came up, and two
+##   seconds later back on it, and each second prints how far the cellar is from taking you (CELLAR):
+##   for checking that it takes you out only once you have stepped away from it.
 
 const TRACE_EVERY := 5
 const SMITE_EVERY := 4
@@ -27,6 +30,7 @@ const TRACE_NEAR := 30.0           # metres: men this near you are printed in fu
 const FLANK_NOTE := " (on your flank)"
 const OPEN_BODY_BESIDE := Vector2(1.5, 0.0)
 const OPEN_BODY_SEED := 3
+const STEPPED_AWAY := 12.0         # metres --there-and-back sets you down from where you came up
 const HURT_ARM := 25.0
 const HURT_CHEST := 30.0
 const NAV_RADIUS := 48             # cells each way round the place --navmap prints
@@ -48,6 +52,8 @@ var swing := false
 var watch := false
 var watch_leader := false
 var hunt := 0.0
+var there_and_back := -1.0
+var _there_step := 0      # --there-and-back: 0 not gone yet, 1 away, 2 back
 var _hunt_reached := {}   # Raider -> seconds he took to come to you
 var _frame_ms := 0.0      # --trace: the time from each physics frame to the next, summed (run headless, that is all a frame costs)
 var _frames := 0
@@ -76,6 +82,7 @@ func read() -> void:
 	watch = Args.has("--watch")
 	watch_leader = Args.has("--watch-leader")
 	hunt = Args.number("--hunt", 0.0)
+	there_and_back = Args.number("--there-and-back", -1.0)
 
 
 ## What the options ask for once the raid stands.
@@ -98,6 +105,17 @@ func apply() -> void:
 		scene.searching.open_window(null)
 	elif open != "" and scene.raid.open_container(open, 0, scene.camp.loadout.carrier_view(scene.camp.coin)).ok:
 		scene.searching.search(scene.raid.container(open))
+
+
+func _there_and_back(second: int) -> void:
+	var came_up: Vector2 = MapDb.start_def(scene.raid.map_id, scene.raid.start_id).pos
+	if _there_step == 0 and scene.raid.elapsed >= there_and_back:
+		_there_step = 1
+		scene.player.global_position = scene.ground(came_up.x + STEPPED_AWAY, came_up.y) + RaidBuilder.PLAYER_LIFT
+	elif _there_step == 1 and scene.raid.elapsed >= there_and_back + 2.0:
+		_there_step = 2
+		scene.player.global_position = scene.ground(came_up.x, came_up.y) + RaidBuilder.PLAYER_LIFT
+	print("CELLAR t=%d: you are %.1f m from it, %d%% of the way to slipping out, ending '%s'" % [second, scene.player.map_pos().distance_to(came_up), roundi(scene.way_out.progress() * 100.0), scene.ending])
 
 
 func _nearest_captive() -> String:
@@ -133,6 +151,8 @@ func each_second() -> void:
 	if hunt > 0.0:
 		_hunt()
 	var second := int(scene.raid.elapsed)
+	if there_and_back >= 0.0:
+		_there_and_back(second)
 	if trace and second % TRACE_EVERY == 0:
 		_print_trace()
 	if smite and second % SMITE_EVERY == 0:

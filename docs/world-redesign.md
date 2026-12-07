@@ -335,6 +335,16 @@ below: Proposed**, made so the build could be played, for the user to confirm or
 - **The final mission is a placeholder.** Setting out shows a line saying so and ends the campaign
   as before.
 
+### Found while playing it headless, and put right
+
+- A 28-minute raid run headless with nobody at the keyboard showed parties standing for minutes
+  against the doors of houses they had looted, at a bridge set askew to the compass, and in huts
+  set askew. Doors now open away from whoever opens them; every bridge and every small new
+  building is square to the compass (the bridge rule is checked: `MapRules.bridges`); and a party
+  that still cannot find its way home gets there unseen once no player is within 60 m.
+- The Duke could not afford any party when his one patrol died early (a third of what he may
+  field was less than his cheapest party). He can always send his cheapest now.
+
 ### Not done
 
 - The party systems (the user's later pass), the abbey's quest chain, the cart's deeper pass.
