@@ -435,11 +435,36 @@ and built on the same branch.
 > "We may need to up the dukes numbers, I still want him to be sending out patrols to guard the
 > loot initially so its not so uncontested by the player."
 
-- **Decided, built.** He may field 16 from the start (it was 4), and all of it is out when you
-  come up: six or seven parties by his ladder, the first patrol on the castle road and each of
-  the others holding one of the loot places nearest the castle. Each 10-minute tick adds 6 and
-  sends a wave of up to two parties whatever stands. *Proposed:* the figures 16 and 6, and that
-  his parties go against the holds only from the first tick (once he may field 22).
+- **Decided, built.** He may field 16 from the start (it was 4). Each 10-minute tick adds 6 and
+  sends a wave of up to two parties whatever stands. *Proposed:* the figures 16 and 6.
+- What he fields with it was changed later the same day: see "What the Duke's men are for".
+
+### What the Duke's men are for
+
+> "Lets have the Dukes Patrols follow the roads, this should bring them into conflict more often.
+> The Dukes mens goal is to protect the village from looting by having 2-3 guarding units in high
+> value areas and 2-3 patrols on the roads."
+>
+> "I'd want them to fight but the fights should be more purposeful."
+>
+> "Ex The Mayors house and Toll house should have guards there to defend it."
+
+- **Decided, built: guards.** Two or three guard parties (rolled each raid) keep the places worth
+  most, in this order: the mayor's house, the toll house (the West Bar), the church, the tithe
+  barn, the smithy, the mill, the inn. *Proposed:* the order after the first two.
+- **Decided, built: patrols.** Two or three patrols (rolled each raid) follow the roads: at the
+  end of a road a patrol takes up one that meets it there and goes on. *Proposed:* no patrol's
+  road runs into the bandit lord's sight, into a hold (it turns 10 m short of the hold's ground)
+  or to the abbey church.
+- **Decided, built: purposeful fights.** *Proposed, as the meaning of "purposeful":* the two
+  sides fight over the loot.
+  - A patrol that sees a band's party at its looting within 35 m goes to stop it.
+  - A band's party comes for loot the Duke's men guard only if it would take that guard on by
+    its kind's nerve and the odds; otherwise it loots elsewhere, as every party did before.
+  - The Duke no longer sends a party against a hold. In a test raid the one that went lost six
+    men at the gate and killed one.
+- As the tick raises what he may field, a wave's parties avenge a beaten party, go where bandits
+  were last seen, take a guard's place that stands empty, or join the patrols on the roads.
 
 ### Carrying
 

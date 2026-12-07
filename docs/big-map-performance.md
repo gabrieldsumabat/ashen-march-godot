@@ -158,7 +158,7 @@ In order of what each buys for what it costs.
 ## The wider map, 2026-12-07
 
 The world redesign made the map 300 m × 262 m and put more men on it: a leader's guard and a
-gate party at each of four holds, the Duke's garrison, and six or seven of his parties out
+gate party at each of four holds, the Duke's garrison, and four to six of his parties out
 from the start. The user asked for the cap raised to 144 frames a second and reported freezing.
 Measured on the same PC, standing still at the cellar, seed 3.
 
