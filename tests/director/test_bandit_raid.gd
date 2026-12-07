@@ -120,7 +120,7 @@ func when_bandits_come_up_then_they_are_the_bandits_own_men() -> void:
 				expect_eq(str(FactionDb.UNITS[u].get("side", "")), FactionDb.BANDITS, u)
 
 
-func when_a_gangs_party_is_more_than_half_full_then_it_makes_for_a_way_out() -> void:
+func when_a_gangs_partys_sacks_are_nearly_full_then_it_makes_for_a_way_out() -> void:
 	var d := _raid()
 	var b: Warband = d.bands.filter(func(x: Warband) -> bool: return x.objective_kind() == LootObjective.KIND)[0]
 	while b.fill() <= LootObjective.EXTRACT_AT:

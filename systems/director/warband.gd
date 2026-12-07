@@ -47,6 +47,7 @@ var looted_for := 0.0         # seconds it has been at its looting (LootObjectiv
 var prey := -1                # a party it has chosen to fall on (RaidGangs.weigh, FeudObjective), or -1
 var shunned := Vector2.INF   # where a threat stood that it went round on its way home (RaidGangs._steer_clear)
 var loot: Array[Item] = []
+var fell_with := 0.0         # silver's worth of its haul that lies on its dead (fallen_share; GangBank.wiped_out)
 var stuck_for := 0.0         # seconds it has made no headway toward where it is going (RaidDirector.STUCK_AFTER)
 var headway_from := Vector2.INF   # where it stood when it last made headway
 var gave_up := 0             # goals it has given up one after another for want of headway (RaidDirector._watch_headway)
@@ -195,10 +196,34 @@ func carry_cells() -> int:
 
 ## How full its sacks are, 0 to 1 (more than full counts as full).
 func fill() -> float:
+	return clampf(float(_cells(loot)) / maxf(1.0, float(carry_cells())), 0.0, 1.0)
+
+
+## What the man who has just fallen carried of its haul, taken out of it for his body: his share of
+## its cells by what his kind carries (FactionDb "carry") among him and those still standing, as
+## nearly as whole items come to it, and all that is left if he was the last. So every man of a
+## laden party has some of it on him, and no one body has to hold the lot.
+func fallen_share(index: int) -> Array[Item]:
+	var his := float(FactionDb.carry_of(units[index]))
+	var most := float(_cells(loot)) * (1.0 if alive_count() == 0 else his / (his + float(carry_cells())))
+	var share: Array[Item] = []
 	var cells := 0
-	for it in loot:
+	for it: Item in loot.duplicate():
+		var size := it.width() * it.height()
+		if alive_count() > 0 and float(cells + size) > ceilf(most):
+			continue
+		share.append(it)
+		cells += size
+		fell_with += it.value()
+		loot.erase(it)
+	return share
+
+
+static func _cells(items: Array[Item]) -> int:
+	var cells := 0
+	for it in items:
 		cells += it.width() * it.height()
-	return clampf(float(cells) / maxf(1.0, float(carry_cells())), 0.0, 1.0)
+	return cells
 
 
 ## It goes round a party (or you) at `threat` on its way, by a point off to the side, for a while,

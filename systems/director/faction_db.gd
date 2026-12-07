@@ -14,7 +14,9 @@ extends RefCounted
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 ##   side:  the one faction that fields him, if he is that side's own (the bandits', the Order's, the Sultan's men's)
 ##   carry: cells of loot he carries off (his pockets, and the sack or satchel his kind brings; the
-##          bandits' doubled with your own bags, 2026-12-06, so a party still out-carries you)
+##          bandits' doubled with your own bags, 2026-12-06, and again but for the thrall, who has
+##          a third more, 2026-12-07: "the pouch size for the bandits should be increased ... to
+##          allow them to meaningfully carry looted items and fight over a long period")
 ##   leads: he is a leader by what he is (a bandit lieutenant or boss, a knight, a royal mamluk): his own kit and rank
 ##   fights:   whom he goes at in a fight between parties (FoeChoice intent): team (a foe a fellow is
 ##             on), pair (a foe one of his fellows is on,
@@ -34,12 +36,12 @@ const UNITS := {
 	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.6, "loot": "pockets_rich", "built": true},
 	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
 	# the bandits' own men (2026-12-02), from the poorest to the boss
-	"bandit_levy": {"name": "Levy", "side": "bandits", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true, "carry": 8},
-	"bandit_thrall": {"name": "Thrall", "side": "bandits", "pool": "fodder", "strength": 1.2, "view": 32.0, "skill": 0.3, "loot": "pockets_poor", "built": true, "carry": 24},
-	"bandit_marauder": {"name": "Marauder", "side": "bandits", "pool": "fodder", "strength": 1.6, "view": 32.0, "skill": 0.35, "loot": "pockets", "built": true, "carry": 16},
-	"bandit_raider": {"name": "Raider", "side": "bandits", "pool": "elite", "strength": 2.6, "view": 35.0, "skill": 0.45, "loot": "pockets", "built": true, "carry": 16},
-	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 12, "leads": true, "role": "second"},
-	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 12, "leads": true, "centre": true},
+	"bandit_levy": {"name": "Levy", "side": "bandits", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true, "carry": 16},
+	"bandit_thrall": {"name": "Thrall", "side": "bandits", "pool": "fodder", "strength": 1.2, "view": 32.0, "skill": 0.3, "loot": "pockets_poor", "built": true, "carry": 32},
+	"bandit_marauder": {"name": "Marauder", "side": "bandits", "pool": "fodder", "strength": 1.6, "view": 32.0, "skill": 0.35, "loot": "pockets", "built": true, "carry": 24},
+	"bandit_raider": {"name": "Raider", "side": "bandits", "pool": "elite", "strength": 2.6, "view": 35.0, "skill": 0.45, "loot": "pockets", "built": true, "carry": 24},
+	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 16, "leads": true, "role": "second"},
+	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 16, "leads": true, "centre": true},
 	# the Order of the White Hart's own men (2026-12-02): a knight in the middle, a man-at-arms either
 	# side of him on the guard, a halberdier striking over them
 	"order_man_at_arms": {"name": "Man-at-Arms", "side": "order", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true, "carry": 6,
@@ -117,19 +119,28 @@ const CHURCH_SIDES := [THE_ORDER, MAMLUKS]
 ## own men since (the user, 2026-12-02). A test may turn it off to see a raid without them.
 static var church_war := true
 
-## What a looting band takes, by what it came for, and the kinds of place it goes through for it,
-## first where it is surest to be (LootTables.PLACES: where the village kept such things).
+## What a looting band takes, by what it came for, and the kinds of place that keep it
+## (LootTables.PLACES: where the village kept such things), first where it is surest to be. A gang's
+## party goes through the nearest of them, whichever kind it is (LootObjective); anyone else through
+## the first kind, then the next. Set to what Dunmere holds (tools/loot_by_place.gd, 2026-12-07).
 const WANTS := {
-	"food": {"label": "food", "seeking": "food", "categories": ["food"], "places": ["house", "undercroft", "mill", "barn", "hall", "camp", "green"]},
-	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "shield", "head", "body", "legs", "mat", "tool"], "places": ["smithy", "camp", "strongroom"]},
-	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"], "places": ["church", "strongroom", "hall"]},
-	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"], "places": ["camp", "church", "house"]},
+	"food": {"label": "food", "seeking": "food", "categories": ["food"],
+		"places": ["farm", "mill", "barn", "inn", "undercroft", "abbey", "house", "sheepfold", "lodge", "hall", "camp", "green"]},
+	"iron": {"label": "iron", "seeking": "arms and iron", "categories": ["weapon", "shield", "head", "body", "legs", "mat", "tool"],
+		"places": ["smithy", "camp", "strongroom", "kiln", "burners", "lodge", "wagons"]},
+	"silver": {"label": "silver", "seeking": "anything worth silver", "categories": ["valuable"], "places": ["church", "strongroom", "hall", "abbey", "toll", "inn"]},
+	"physic": {"label": "physic", "seeking": "medicine", "categories": ["med"], "places": ["abbey", "hermit", "camp", "church", "house"]},
 	# the bandit gangs' agendas (GangStyles "wants")
 	"anything": {"label": "anything", "seeking": "anything they can carry", "categories": ["food", "weapon", "shield", "head", "body", "legs", "mat", "tool", "valuable", "med", "pack", "belt"],
-		"places": ["house", "camp", "smithy", "hall", "mill", "barn", "church", "green"]},
-	"provisions": {"label": "provisions", "seeking": "food and anything worth silver", "categories": ["food", "valuable"], "places": ["house", "hall", "mill", "barn", "church"]},
-	"kit": {"label": "kit", "seeking": "arms, armour and medicine", "categories": ["weapon", "shield", "head", "body", "legs", "med"], "places": ["smithy", "camp", "church", "house"]},
-	"forage": {"label": "forage", "seeking": "food and stores", "categories": ["food", "mat"], "places": ["barn", "mill", "house", "smithy", "green"]},
+		"places": ["house", "camp", "smithy", "hall", "mill", "barn", "church", "green", "abbey", "inn", "toll", "farm", "strongroom", "undercroft", "lodge", "burners",
+			"hermit", "sheepfold", "kiln", "wagons"]},
+	"provisions": {"label": "provisions", "seeking": "food and anything worth silver", "categories": ["food", "valuable"],
+		"places": ["hall", "inn", "abbey", "farm", "mill", "church", "strongroom", "undercroft", "toll", "house", "barn"]},
+	"kit": {"label": "kit", "seeking": "arms, armour and medicine", "categories": ["weapon", "shield", "head", "body", "legs", "med"],
+		"places": ["smithy", "abbey", "hermit", "strongroom", "lodge", "camp"]},
+	"forage": {"label": "forage", "seeking": "food and stores", "categories": ["food", "mat"],
+		"places": ["barn", "farm", "mill", "undercroft", "burners", "kiln", "sheepfold", "wagons", "lodge", "green"]},
+	"pickings": {"label": "pickings", "seeking": "silver and medicine", "categories": ["valuable", "med"], "places": ["church", "abbey", "hall", "strongroom", "hermit", "toll", "inn"]},
 	# the Order, having beaten the Sultan's men, takes what is the church's and goes (RaidChurch)
 	"church": {"label": "the church's goods", "seeking": "the church's goods", "categories": ["valuable", "med"], "places": ["church"], "only": true},
 }

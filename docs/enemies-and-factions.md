@@ -131,11 +131,22 @@ nor the Duke's men, by its noise to a party (`RaidDirector.noise_near`) or by it
 other church side (`LootObjective.its_to_take`); and blows between sides that will not quarrel pass
 through (`Raider.spares`).
 
-**Looting:** every gang takes anything it can carry (the user, 2026-12-04; before, each had its own
-agenda: silver, provisions, kit, forage, and the brutes' silver was nearly all in the church and the
-strongroom, out of their reach). The Butcher has half again the breath and gets it back twice as fast,
-so his heavies come (`GangLeaders` "breath", "breath_back"). A party's sacks hold its men's cells (`FactionDb.UNITS` "carry": a thrall's sack the
-most); once they are more than half full it makes for a way out (`LootObjective.EXTRACT_AT`).
+**Looting:** each kind of party comes for its own goods (`GangStyles` "wants", `FactionDb.WANTS`;
+the user, 2026-12-07: "retune the bandits for what they loot for specific types of items again"),
+as in the table below. From 2026-12-04 till then every gang took anything it could carry; before
+that each had an agenda, and the brutes' silver was nearly all in the church and the strongroom,
+out of their reach. A band buys parties of every kind in turn (`RaidGangs._kind_to_buy`), so what
+is carried off stays as mixed as the kinds in the field. The Butcher has half again the breath and
+gets it back twice as fast, so his heavies come (`GangLeaders` "breath", "breath_back").
+
+A party's sacks hold its men's cells (`FactionDb.UNITS` "carry": a levy 16, a marauder or a raider
+24, a thrall 32, a lieutenant or a boss 16; half that, the thrall 24, until 2026-12-07). It makes
+for home once they are four fifths full (`LootObjective.EXTRACT_AT`; half full till then), once it
+carries what it cost its gang (`GangBank.CASH_OUT`), or after eight minutes' looting with anything
+at all (`STAY_MOST`; three till then). A man who falls has his share of the haul on him, by the
+size of his sack, and the last man all that is left (`Warband.fallen_share`); a body's grid is made
+as deep as it needs to hold it (`RaidContainer.hold`, 12 rows at most). Until 2026-12-07 the last
+man's body had the whole haul and what did not fit in its 20 cells was lost.
 
 **Nerve** (`BanditNerve`): meeting another party or you, a gang's party weighs its men's ranks
 against theirs, its gang's way (`GangStyles` "nerve"), what it has to lose (fuller sacks want better
@@ -157,12 +168,12 @@ enough, runs round them for a way out. A party already in the fight fights.
 
 | Gang | Men | Fights | Loots |
 |---|---|---|---|
-| Brutes | 2 marauders and raiders, axes, heavy blows (the user: 1–2 until 2026-12-04, too few to carry a haul; 2–3 until 2026-12-05) | a tight line | anything (all gangs, 2026-12-04) |
-| Knifemen | 2–4 levies, cheap blades, no armour | stalk: round to your back, then arms and legs; run when evenly matched | anything |
-| Deserters | levies, marauders, raiders, ranks 5 at most | a tight line covering each other | food and valuables |
-| Rabble | levies with clubs | a mob, each at the nearest man | anything |
-| Crows | thralls and marauders | keep to the dark; drawn by a fight or a light after dusk; fall on what is left | arms, armour, medicine |
-| Fenmen | always three marauders with polearms | close together at the length of their weapons | food and stores |
+| Brutes | 2 marauders and raiders, axes, heavy blows (the user: 1–2 until 2026-12-04, too few to carry a haul; 2–3 until 2026-12-05) | a tight line | arms and iron (`iron`): the smithy, the strongroom, the kiln, the burners' huts, the lodge, the wagons |
+| Knifemen | 2–4 levies, cheap blades, no armour | stalk: round to your back, then arms and legs; run when evenly matched | anything worth silver (`silver`): the church, the strongroom, the mayor's hall, the abbey, the toll house, the inn |
+| Deserters | levies, marauders, raiders, ranks 5 at most | a tight line covering each other | arms, armour and medicine (`kit`): the smithy, the abbey, the hermit's cell, the strongroom, the lodge |
+| Rabble | levies with clubs | a mob, each at the nearest man | food (`food`): the farm, the mill, the barns, the inn and its undercroft, the abbey, the houses |
+| Crows | thralls and marauders | keep to the dark; drawn by a fight or a light after dusk; fall on what is left | silver and medicine (`pickings`): the church, the abbey, the mayor's hall, the strongroom, the hermit's cell, the toll house, the inn |
+| Fenmen | always three marauders with polearms | close together at the length of their weapons | food and stores (`forage`): the barns, the farm, the mill, the undercroft, the burners' huts, the kiln, the sheepfold, the wagons |
 
 **In a fight between parties** every man is given his foe afresh twice a second (`FoeChoice`):
 whoever is at his throat, whoever his fellows are not on yet, by his party's way (the rabble the
@@ -265,7 +276,10 @@ left and the boss at one; upkeep a night.
 out: 13 of 13 wiped out within two to four minutes, about 8 by the Duke's men and 5 by other gangs,
 some still looting with hauls worth 230–555. So (the user):
 - **a party cashes out** once what it carries is worth `CASH_OUT` (0.3) of what it cost, once its
-  sacks are half full, or after `STAY_MOST` (180 s) looting with anything at all (LootObjective.done);
+  sacks are half full, or after `STAY_MOST` (180 s) looting with anything at all (LootObjective.done).
+  **Since 2026-12-07:** what it cost in full, four fifths full, or 480 s, with twice the sacks
+  ("Looting" above; the user: "meaningfully carry looted items and fight over a long period rather
+  than just staying near their bases");
 - **a gang buys its kit at half its worth** (`KIT_SHARE`: stolen or fenced); a man's price is his
   rank's and half his kit's;
 - **every gang pays 30% less for its men, the brutes half** (`GangBank.BASE_DISCOUNT`, GangStyles
@@ -293,9 +307,14 @@ some still looting with hauls worth 230–555. So (the user):
   too late;
 - it chooses places to loot no nearer than 20 m to ground the Duke's men hold.
 - it goes through the houses nearest it, one after the next, taking what it came for wherever it
-  turns up, rather than making across the village for the place its goods are surest to be;
+  turns up, rather than making across the village for the place its goods are surest to be.
+  **Since 2026-12-07** the houses it goes through first are those of the kinds that keep what it
+  came for (`FactionDb.places_for`), still the nearest first whichever kind it is; with those done,
+  any house. It passes over a container a party of its own gang after the same goods left nothing
+  in (`RaidGangs.picked_clean`), so each party a band sends looks further from its hold;
 - it searches only indoors (`LootObjective.HOUSES`: houses, the smithy, the hall, barns, the mill,
-  the undercroft), never the woods, the green or the camps, and leaves quest items for you (anything
+  the undercroft, the places round the village and, since 2026-12-07, the village church, which
+  the Duke's men guard; never the abbey's), never the woods, the green or the camps, and leaves quest items for you (anything
   marked a quest item, and what the map puts out for a quest: Osric's tongs in the smithy's toolbox);
 - it leaves by a road, as it came, never by the ferry, a tunnel or the mill race, and a road the
   Duke's men hold or one past a party it went round counts as three times as far, so it goes by

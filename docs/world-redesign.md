@@ -500,6 +500,33 @@ and built on the same branch.
   as it was. What this does and does not do to the banks is in
   [enemies-and-factions.md](enemies-and-factions.md), "Out to get rich".
 
+### Bigger sacks, longer forays, each kind its own goods
+
+> "I think the pouch size for the bandits should be increased as well to allow them to
+> meaningfully carry looted items and fight over a long period rather than just staying near their
+> bases. We should retune the bandits for what they loot for specific types of items again."
+
+Measured first (a full raid, seed 3, nobody interfering): the four bands sent 22 parties, five or
+six each, one at a time; a party was out 3.0 minutes on average and went 50 m from its gate.
+
+- **Decided, built: bigger sacks.** *Proposed, the numbers:* a levy 16 cells, a marauder or a
+  raider 24, a thrall 32, a lieutenant or a boss 16 (8, 16, 24 and 12 before).
+- **Decided, built: longer forays.** *Proposed, the numbers:* a party goes home four fifths full
+  (half), after eight minutes' looting (three), or carrying what it cost its gang (three tenths
+  of it).
+- **Decided, built: each kind its own goods.** *Proposed, which:* brutes arms and iron, knifemen
+  silver, deserters arms, armour and medicine, rabble food, crows silver and medicine, fenmen food
+  and stores ([enemies-and-factions.md](enemies-and-factions.md), "The gangs' ways").
+- *Proposed:* a party goes first through the nearest houses of the kinds that keep its goods, then
+  any house; it passes over what its own gang has picked clean; the village church is a house a
+  gang may search (the Duke's men guard it); a man who falls has his share of the haul on his own
+  body, whose grid is made as deep as it needs.
+- With nobody fought, ten days leave the banks where they were (about 14,000 to 23,500;
+  `tools/economy_days.gd`), with three parties a band a raid in place of five. What the map
+  holds by place and kind: `tools/loot_by_place.gd`.
+- **Not measured yet:** the same full raid with these rules (it was still running when this was
+  written), and nobody has played it.
+
 ### Not done in the second pass
 
 - The user has not seen the hill or the quarry. Both are a first laying-out.

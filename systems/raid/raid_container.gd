@@ -18,6 +18,7 @@ const LABELS := {
 ## Searched by hand: no lid to lift, you go through his clothes or the sack (it sounds of cloth and
 ## leather, not a hinge).
 const BY_HAND := ["body", "courier", "remains", "sack", "herbpatch"]
+const DEEPEST := 12            # rows its grid is made at most, to hold what must go in it (hold)
 
 var id: String
 var kind: String
@@ -52,6 +53,17 @@ static func make(container_id: String, container_kind: String, at: Vector2, lock
 	c.grid = ItemGrid.new(size.x, size.y)
 	c.lock_key = lock
 	return c
+
+
+## Puts everything in it, its grid made a row deeper at a time until it all fits (DEEPEST rows at
+## most): a man who carried a sack of his party's haul has more on him than his pockets held.
+## Returns what still did not fit.
+func hold(items: Array[Item]) -> Array[Item]:
+	var left := LootRoller.fill(grid, items)
+	while not left.is_empty() and grid.height < DEEPEST:
+		grid.height += 1
+		left = LootRoller.fill(grid, left)
+	return left
 
 
 ## Nothing left in it, worn or loose (a belt or pack still on a body counts while it holds anything).

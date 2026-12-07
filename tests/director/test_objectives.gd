@@ -55,7 +55,7 @@ func when_a_player_is_searching_a_container_then_looters_pass_it_by() -> void:
 	expect(b.loot.is_empty())
 
 
-func when_a_bands_sacks_are_more_than_half_full_then_it_leaves_the_map() -> void:
+func when_a_bands_sacks_are_nearly_full_then_it_leaves_the_map() -> void:
 	var s := _setup(LootObjective.KIND)
 	var b: Warband = s[1]
 	while b.fill() <= LootObjective.EXTRACT_AT:
@@ -108,21 +108,92 @@ func when_a_non_gang_band_comes_for_iron_then_it_makes_first_for_the_smithy() ->
 		expect_eq(first.place, "smithy")
 
 
-func when_a_gangs_party_loots_then_it_goes_through_the_houses_nearest_it_whatever_it_came_for() -> void:
+## The nearest container a gang's party may go through that `fits`, in metres from it.
+func _nearest_to(d: RaidDirector, b: Warband, fits: Callable) -> float:
+	var nearest := INF
+	for c: RaidContainer in d.raid.containers.values():
+		if c.kind != "body" and not c.is_locked() and c.place in LootObjective.HOUSES and fits.call(c) and d.bandits.may_go(b, c.pos) and not d.bandits.shies_from(b, c.pos):
+			nearest = minf(nearest, c.pos.distance_to(b.pos))
+	return nearest
+
+
+func when_a_gangs_party_loots_then_it_goes_to_the_nearest_house_that_keeps_what_it_came_for() -> void:
 	var s := _setup(LootObjective.KIND)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "iron"
-	var nearest := INF
-	for c: RaidContainer in d.raid.containers.values():
-		if c.kind != "body" and not c.is_locked() and d.bandits.may_go(b, c.pos) and not d.bandits.shies_from(b, c.pos):
-			nearest = minf(nearest, c.pos.distance_to(b.pos))
+	var keep_it := FactionDb.places_for("iron")
+	var nearest := _nearest_to(d, b, func(c: RaidContainer) -> bool: return c.place in keep_it)
 	_run(d, 2)
 	var first := d.raid.container(b.target_container)
 	expect(first != null, "it chose somewhere")
 	if first:
+		expect_has(keep_it, first.place)
 		var spread := (1.0 + LootObjective.NEAREST_SPREAD) / (1.0 - LootObjective.NEAREST_SPREAD)
 		expect(first.pos.distance_to(b.pos) <= nearest * spread + 0.01, "%.1f m off, the nearest %.1f m" % [first.pos.distance_to(b.pos), nearest])
+
+
+func when_a_gangs_party_has_been_through_every_house_that_keeps_its_goods_then_it_goes_through_any_house() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "iron"
+	var keep_it := FactionDb.places_for("iron")
+	for c: RaidContainer in d.raid.containers.values():
+		if c.place in keep_it:
+			b.searched.append(c.id)
+	_run(d, 2)
+	var next := d.raid.container(b.target_container)
+	expect(next != null, "it chose somewhere")
+	if next:
+		expect_has(LootObjective.HOUSES, next.place)
+		expect_lacks(keep_it, next.place)
+
+
+func when_a_party_leaves_nothing_it_came_for_in_a_container_then_the_next_of_its_gang_passes_it_by() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var first: Warband = s[1]
+	first.want = "food"
+	first.gang_id = 0
+	_run(d, 2)
+	var theirs := d.raid.container(first.target_container)
+	expect(theirs != null, "it chose somewhere")
+	if theirs == null:
+		return
+	d.bandits.note_picked_clean(first, theirs.id)
+	var after := d.make_band(FactionDb.BANDITS)
+	after.gang_id = 0
+	after.want = "food"
+	after.pos = first.pos
+	expect(d.bandits.picked_clean(after, theirs.id), "its own gang has been through it")
+	var rival := d.make_band(FactionDb.BANDITS)
+	rival.gang_id = 1
+	rival.want = "food"
+	expect_false(d.bandits.picked_clean(rival, theirs.id), "another gang knows nothing of it")
+	after.want = "silver"
+	expect_false(d.bandits.picked_clean(after, theirs.id), "and a party after something else looks for itself")
+
+
+func when_a_gangs_party_empties_a_container_of_what_it_came_for_then_its_gang_knows_it_is_picked_clean() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "food"
+	b.gang_id = 0
+	var been: Array[String] = []
+	for i in 120:
+		_run(d, 1)
+		for id: String in b.searched:
+			if not id in been:
+				been.append(id)
+		if been.size() >= 2:
+			break
+	expect(been.size() > 0, "it went through something")
+	for id: String in been:
+		var c := d.raid.container(id)
+		var left := c.grid.items().any(func(it: Item) -> bool: return LootObjective.would_take(b, it))
+		expect_eq(d.bandits.picked_clean(b, id), not left, id)
 
 
 func when_a_band_comes_for_silver_then_it_makes_first_for_the_church_unless_it_is_a_gangs() -> void:
@@ -136,9 +207,12 @@ func when_a_band_comes_for_silver_then_it_makes_first_for_the_church_unless_it_i
 	var g := _setup(LootObjective.KIND)
 	var gang: Warband = g[1]
 	gang.want = "silver"
-	_run(g[0], 2)
-	var theirs := (g[0] as RaidDirector).raid.container(gang.target_container)
-	expect(theirs == null or theirs.place != "church", "the gangs leave the church to the Order and the Sultan's men")
+	var abbeys := MapDb.church_zone_in((g[0] as RaidDirector).raid.map)
+	for i in 240:
+		_run(g[0], 1)
+		var theirs := (g[0] as RaidDirector).raid.container(gang.target_container)
+		if theirs:
+			expect(theirs.pos.distance_to(abbeys.pos) > float(abbeys.radius), "the gangs leave the abbey's church to the Order and the Sultan's men: %s" % theirs.id)
 
 
 func when_the_order_and_the_sultans_men_fight_then_its_noise_draws_no_gang_but_the_other_church_side() -> void:

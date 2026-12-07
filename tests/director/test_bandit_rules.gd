@@ -72,11 +72,31 @@ func when_the_rabble_is_armed_then_it_carries_clubs() -> void:
 		expect_eq(BlowRules.mix_of((kit.weapon as Item).def()).keys(), ["blunt"])
 
 
-func when_any_gang_loots_then_it_takes_anything_it_can_carry() -> void:
+func when_a_gang_loots_then_it_comes_for_its_own_kinds_goods() -> void:
+	var takes := {"brutes": ["nails", "bearded_axe"], "knifemen": ["silver_ring"], "deserters": ["bearded_axe", "bandage"], "rabble": ["bread"],
+		"crows": ["silver_ring", "bandage"], "fenmen": ["bread", "nails"]}
+	var leaves := {"brutes": ["bread", "silver_ring"], "knifemen": ["bread", "nails"], "deserters": ["bread", "silver_ring"], "rabble": ["silver_ring", "nails"],
+		"crows": ["bread", "bearded_axe"], "fenmen": ["silver_ring", "bandage"]}
 	for style_id: String in GangStyles.STYLES:
-		expect_eq(GangStyles.style(style_id).wants, ["anything"], style_id)
-	for id in ["silver_ring", "nails", "bandage", "bread"]:
-		expect(FactionDb.item_wanted("anything", Item.make(id)), id)
+		var wants: Array = GangStyles.style(style_id).wants
+		expect_eq(wants.size(), 1, style_id)
+		for id: String in takes[style_id]:
+			expect(FactionDb.item_wanted(str(wants[0]), Item.make(id)), "%s take %s" % [style_id, id])
+		for id: String in leaves[style_id]:
+			expect_false(FactionDb.item_wanted(str(wants[0]), Item.make(id)), "%s leave %s" % [style_id, id])
+
+
+func when_a_band_comes_for_something_then_the_places_named_for_it_are_places_that_keep_things() -> void:
+	for want: String in FactionDb.WANTS:
+		expect_false(FactionDb.places_for(want).is_empty(), want)
+		for place: String in FactionDb.places_for(want):
+			expect_has(LootTables.PLACES.keys(), place, "%s: %s" % [want, place])
+
+
+func when_a_gang_comes_for_something_then_some_house_it_may_search_keeps_it() -> void:
+	for style_id: String in GangStyles.STYLES:
+		var want := str(GangStyles.style(style_id).wants[0])
+		expect(FactionDb.places_for(want).any(func(place: String) -> bool: return place in LootObjective.HOUSES), style_id)
 
 
 func when_the_odds_are_good_then_a_party_fights() -> void:

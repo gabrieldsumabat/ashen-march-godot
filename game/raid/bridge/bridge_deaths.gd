@@ -42,8 +42,9 @@ func on_died(who: Fighter, band_id: int, index: int) -> void:
 
 
 ## A fallen man's body: his pockets and the dressings he did not use (meds), a boss's purse and
-## keepsakes, a last man's band's haul, and the kit he wore (kit: what he was dressed in; rolled
-## afresh if he never had a body).
+## keepsakes, what he carried of his party's haul (Warband.fallen_share: the last man all that is
+## left of it), and the kit he wore (kit: what he was dressed in; rolled afresh if he never had a
+## body).
 func drop_body(b: Warband, index: int, at3: Vector3, kit := {}, meds: Array = []) -> void:
 	var raid := bridge.raid
 	var dice := bridge.dice
@@ -57,9 +58,7 @@ func drop_body(b: Warband, index: int, at3: Vector3, kit := {}, meds: Array = []
 		for extra in boss.extra:
 			if not raid.spent.has(extra):
 				items.append(Item.found(extra))
-	if b.alive_count() == 0:
-		items.append_array(b.loot)
-		b.loot.clear()
+	items.append_array(b.fallen_share(index))
 	var label := "%s (%s)" % [b.title if index == 0 and b.title != "" else FactionDb.unit_name(unit), Wording.sentence(b.gang_name) if b.gang_name != "" else FactionDb.faction_name(b.faction)]
 	var gear: Dictionary = kit if not kit.is_empty() else UnitKits.roll(unit, dice, UnitKits.overrides(b, unit, -1))
 	var id := raid.add_body(Vector2(at3.x, at3.z), items, label, gear, b.faction)

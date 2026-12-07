@@ -106,3 +106,28 @@ func when_a_quest_item_is_spent_then_its_chest_no_longer_holds_it() -> void:
 	expect_eq(_raid().container("strongroom_coffer").grid.count("company_colours"), 1)
 	var r := RaidSetup.create({"map_id": "dunmere", "seed": 4, "start_id": "south_ford", "spent": {"company_colours": true}})
 	expect_eq(r.container("strongroom_coffer").grid.count("company_colours"), 0)
+
+
+func when_a_body_is_given_more_than_its_grid_holds_then_the_grid_is_made_deeper() -> void:
+	var r := _raid()
+	var carried: Array[Item] = []
+	for i in 30:
+		carried.append(Item.make("silver_ring"))
+	var body := r.container(r.add_body(Vector2.ZERO, carried, "Levy"))
+	expect_eq(body.grid.items().size(), 30, "nothing he carried is lost")
+	expect(body.grid.height > RaidContainer.SIZES.body.y, "%d rows" % body.grid.height)
+
+
+func when_a_body_is_given_no_more_than_a_mans_pockets_hold_then_its_grid_is_as_it_was() -> void:
+	var r := _raid()
+	var pockets: Array[Item] = [Item.make("bread"), Item.make("silver_ring")]
+	expect_eq(r.container(r.add_body(Vector2.ZERO, pockets, "Levy")).grid.height, RaidContainer.SIZES.body.y)
+
+
+func when_a_container_is_given_more_than_it_can_ever_hold_then_what_does_not_fit_comes_back() -> void:
+	var c := RaidContainer.make("t", "body", Vector2.ZERO)
+	var heap: Array[Item] = []
+	for i in c.grid.width * RaidContainer.DEEPEST + 4:
+		heap.append(Item.make("silver_ring"))
+	expect_eq(c.hold(heap).size(), 4)
+	expect_eq(c.grid.height, RaidContainer.DEEPEST)

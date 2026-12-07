@@ -54,6 +54,7 @@ var _broken := {}                 # gang id -> true once its leader has fallen t
 var _at_home := {}                # gang id -> the party its leader keeps the hold's house with
 var _at_gate := {}                # gang id -> the party its lieutenant keeps the hold's gate with
 var _sent := {}                   # kind of party (GangStyles) -> how many the bands have sent out this raid
+var _picked_clean := {}           # "gang:what it came for" -> {container id: true}: what its parties have left nothing of that in, this raid
 
 
 func begin() -> void:
@@ -595,6 +596,21 @@ func shies_from(b: Warband, at: Vector2) -> bool:
 	if guard == null:
 		return false
 	return BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), BanditNerve.strength(guard.alive_units()), b.fill(), guard.engaged, false) != BanditNerve.FIGHT
+
+
+## A gang's party has been through a container and left nothing it came for in it: no party of its
+## gang after the same goes back to it this raid (picked_clean), so the next looks further off.
+func note_picked_clean(b: Warband, container_id: String) -> void:
+	if b.gang_id >= 0:
+		_picked_clean.get_or_add(_agenda(b), {})[container_id] = true
+
+
+func picked_clean(b: Warband, container_id: String) -> bool:
+	return b.gang_id >= 0 and _picked_clean.get(_agenda(b), {}).has(container_id)
+
+
+static func _agenda(b: Warband) -> String:
+	return "%d:%s" % [b.gang_id, b.want]
 
 
 ## A gang's party sent somewhere in the lord's hall or the church (after you, after a rival, to a

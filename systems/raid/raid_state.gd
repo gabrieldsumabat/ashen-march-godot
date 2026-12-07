@@ -192,7 +192,7 @@ func add_body(at: Vector2, items: Array[Item], label: String, gear := {}, side :
 	c.born = elapsed
 	c.gear = gear
 	c.side = side
-	LootRoller.fill(c.grid, items)
+	c.hold(items)
 	containers[body_id] = c
 	return body_id
 

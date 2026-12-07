@@ -6,18 +6,20 @@ extends RefCounted
 ##     by its kits' odds), so better men cost more. A gang gets nothing off it (the user, 2026-12-07:
 ##     "We can keep the bandit income and remove the discount they get on gear"): until then it bought
 ##     its kit at half its worth and its men 30% under their price, the brutes at half
-##   - a party carrying loot worth CASH_OUT of its own cost makes off with it (cashes_out): getting out
-##     with its men alive is what pays
+##   - a party carrying loot worth what it cost (CASH_OUT) makes off with it (cashes_out): getting out
+##     with its men alive is what pays (three tenths of its cost until 2026-12-07, which sent a party
+##     home from the first rich house it came to)
 ##   - a party that gets out by a way out brings its living men's cost back and twice what it looted;
-##     one wiped out brings half what it had looted when its last man fell (never its own kit, and
-##     what anyone strips from the bodies after changes nothing)
+##     one wiped out brings half what it had looted, what lay on its men who fell before the last
+##     with it (Warband.fell_with; never its own kit, and what anyone strips from the bodies after
+##     changes nothing)
 ##   - a gang buys the best party it can afford with a third of its bank, never spending itself down
 ##     to its last two; with two left its lieutenant comes out with the cheapest, with one its boss
 ##   - a new gang starts with START_PARTIES of its cheapest; each night it pays UPKEEP of its bank, never
 ##     below that start; a gang that cannot pay for its cheapest party is broken
 
 const RANK_PRICE := 50.0
-const CASH_OUT := 0.3          # a party carrying this share of its own cost in loot makes off with it
+const CASH_OUT := 1.0          # a party carrying this share of its own cost in loot makes off with it
 const OUT_PAYS := 2.0          # times what a party looted, when it gets out
 const WIPED_PAYS := 0.5        # and when it is wiped out
 const START_PARTIES := 6       # a new gang's bank, in its cheapest parties
@@ -143,9 +145,10 @@ static func got_out(b: Warband) -> float:
 	return back + OUT_PAYS * haul(b)
 
 
-## What a party wiped out brings its gang: half its haul.
+## What a party wiped out brings its gang: half its haul, what fell with its men before the last
+## counted in.
 static func wiped_out(b: Warband) -> float:
-	return WIPED_PAYS * haul(b)
+	return WIPED_PAYS * (haul(b) + b.fell_with)
 
 
 ## A night's upkeep: its bank after it, never below a new gang's.
