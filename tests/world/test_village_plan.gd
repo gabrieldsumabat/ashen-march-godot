@@ -16,29 +16,49 @@ func when_a_building_is_turned_then_its_footprint_turns_with_it() -> void:
 	expect_near(absf(VillagePlan.footprint(turned)[1].x), 2.0, 0.001)
 
 
+## The buildings of the village itself: those of Dunmere's file that stand at no site of the land
+## round it (the castle, the abbey, the holds and the rest carry "site").
+func _the_village(plan: VillagePlan) -> Array[Dictionary]:
+	var sites := {}
+	for b: Dictionary in VillagePlan._json("res://data/villages/dunmere.json").buildings:
+		if b.has("site"):
+			sites[str(b.id)] = true
+	var out: Array[Dictionary] = []
+	for b in plan.buildings:
+		if not sites.has(b.id):
+			out.append(b)
+	return out
+
+
+func when_dunmere_is_read_then_the_village_keeps_its_twenty_five_buildings_among_the_lands_seventy_two() -> void:
+	var plan := VillagePlan.load_plan("dunmere")
+	expect_eq(plan.buildings.size(), 72)
+	expect_eq(_the_village(plan).size(), 25)
+
+
 func when_dunmere_is_laid_out_then_no_two_buildings_crowd_each_other() -> void:
 	var plan := VillagePlan.load_plan("dunmere")
 	for pair: Array in plan.crowded():
-		expect(false, "%s and %s stand in each other" % [plan.buildings[pair[0]].piece, plan.buildings[pair[1]].piece])
+		expect(false, "%s and %s stand in each other" % [plan.buildings[pair[0]].id, plan.buildings[pair[1]].id])
 
 
 func when_dunmere_is_laid_out_then_no_road_runs_into_a_house() -> void:
 	var plan := VillagePlan.load_plan("dunmere")
 	for i: int in plan.in_the_road():
-		expect(false, "%s at %s stands in a road" % [plan.buildings[i].piece, plan.buildings[i].at])
+		expect(false, "%s at %s stands in a road" % [plan.buildings[i].id, plan.buildings[i].at])
 
 
-func when_dunmere_is_laid_out_then_every_building_is_a_short_walk_from_a_road() -> void:
+func when_dunmere_is_laid_out_then_every_building_of_the_village_is_a_short_walk_from_a_road() -> void:
 	var plan := VillagePlan.load_plan("dunmere")
-	for b in plan.buildings:
+	for b in _the_village(plan):
 		expect(plan.to_the_road(b.at) < 22.0, "%s at %s is %.0f m from any road" % [b.piece, b.at, plan.to_the_road(b.at)])
 
 
-func when_dunmere_is_laid_out_then_it_looks_looted_not_razed() -> void:
-	var plan := VillagePlan.load_plan("dunmere")
-	var burnt := plan.buildings.filter(func(b: Dictionary) -> bool: return b.burnt).size()
-	expect(burnt * 3 >= plan.buildings.size(), "a third of it burnt at least")
-	expect(burnt * 3 <= plan.buildings.size() * 2, "and a third of it still standing")
+func when_dunmere_is_laid_out_then_the_village_looks_looted_not_razed() -> void:
+	var village := _the_village(VillagePlan.load_plan("dunmere"))
+	var burnt := village.filter(func(b: Dictionary) -> bool: return b.burnt).size()
+	expect(burnt * 3 >= village.size(), "a third of it burnt at least")
+	expect(burnt * 3 <= village.size() * 2, "and a third of it still standing")
 
 
 func when_trees_are_scattered_then_none_stands_in_a_house_or_a_road() -> void:

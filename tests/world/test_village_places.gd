@@ -12,13 +12,20 @@ func _container(id: String) -> Dictionary:
 
 
 func when_dunmere_is_built_from_its_village_then_it_has_the_villages_places() -> void:
-	expect_eq(map.containers.size(), 101)
-	expect_eq(map.zones.size(), 8)
-	expect_eq(map.buildings.size(), 25)
-	expect_near(float(map.half_size), 90.0, 0.001)
+	expect_eq(map.containers.size(), 265)
+	expect_eq(map.zones.size(), 25)
+	expect_eq(map.buildings.size(), 72)
+	expect_near(float(map.half_size), 150.0, 0.001)
+	expect_eq(map.bounds, Rect2(-150, -150, 300, 252))
 
 
 func when_quest_items_are_placed_then_each_lies_in_its_container() -> void:
+	for id: String in ["rock_shed_crate", "outpost_hall_crate", "abbey_barn_crate", "castle_smithy_toolbox", "abbey_church_chest"]:
+		expect_false(_container(id).is_empty(), id + " is on the map")
+	expect_has(_container("rock_shed_crate").get("extra", []), "cart_axle")
+	expect_has(_container("outpost_hall_crate").get("extra", []), "cart_wheels")
+	expect_has(_container("abbey_barn_crate").get("extra", []), "cart_frame")
+	expect_has(_container("castle_smithy_toolbox").get("extra", []), "cart_fittings")
 	expect_has(_container("strongroom_coffer").get("extra", []), "company_colours")
 	expect_has(_container("undercroft_chest").get("extra", []), "tithe_ledger")
 	expect_has(_container("smithy_toolbox").get("extra", []), "tongs")
