@@ -18,7 +18,8 @@
 
 ## The tutorial (built 2026-12-07)
 
-A separate, controlled scene before a new campaign, which New game offers (ticked) and which can
+The main menu also has it on its own (Tutorial): played from there it begins nothing, touches no
+campaign and ends back at the menu. A separate, controlled scene before a new campaign, which New game offers (ticked) and which can
 be skipped there or from its pause menu. It is the backstory played:
 
 1. **The captain's ring.** Captain Garrick checks your training, one lesson at a time, each with
@@ -30,8 +31,9 @@ be skipped there or from its pause menu. It is the backstory played:
 3. **The warning.** A Company scout comes running: the battle is lost, run.
 4. **The rout.** The Duke's heavy foot (men-at-arms, halberdiers, a captain, a knight) follow him.
    The Company holds them while you fall back down the south track to the way out, which opens
-   only now. Getting out begins the campaign. Falling in the fight begins the fight again, never
-   the ring.
+   only now. Getting out begins the campaign. So does falling, to the scouts or in the rout: "If
+   they fall against the scouts the tutorial should just cut short and move on" (2026-12-07). You
+   are left for dead and crawl away south; nothing is played over.
 
 **Proposed** (the design was silent): the captain's and the sparring man's names; that searching,
 your kit, the map and treating wounds are left to the camp's first quests rather than taught

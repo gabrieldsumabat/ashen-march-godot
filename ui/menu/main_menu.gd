@@ -2,7 +2,7 @@ class_name MainMenu
 extends Control
 ## Where the game opens, before the camp: the name over the cellar's embers, and Continue (when
 ## there is a campaign to go back to), New game (softcore or hardcore, RunMode, by way of the
-## tutorial or straight to the cellar), the Arena (to try
+## tutorial or straight to the cellar), the Arena and the Tutorial on its own (to try
 ## fighting, nothing kept: Game.start_arena), Settings and Quit.
 ## A hardcore run that has fallen is remembered here instead of continued, and the menu tells how
 ## it ended when it has just fallen.
@@ -63,6 +63,8 @@ func _ready() -> void:
 	_button(buttons, "New game", Palette.EMBER, _ask_new_game)
 	var arena := _button(buttons, "Arena", Palette.TEXT_DIM, Game.start_arena)
 	arena.tooltip_text = "Try fighting: call up parties of any side from its console (`), and watch them or join in. Nothing there is kept."
+	var tutorial := _button(buttons, "Tutorial", Palette.TEXT_DIM, Game.play_tutorial)
+	tutorial.tooltip_text = "The day the Duke came: the captain's ring, where every move is shown one at a time, and the fight that lost the town. Played from here it begins nothing and touches no campaign."
 	buttons.add_child(_coop_row())
 	_button(buttons, "Settings", Palette.TEXT_DIM, open_settings)
 	_button(buttons, "Quit", Palette.TEXT_FAINT, _quit)
@@ -82,7 +84,7 @@ func _ready() -> void:
 	if Args.text("--show") == "arena":
 		Game.start_arena.call_deferred()
 	if Args.text("--show") == "tutorial":
-		Game.start_tutorial.call_deferred()
+		Game.play_tutorial.call_deferred()
 	if Args.text("--show") == "new":
 		_ask_new_game()
 

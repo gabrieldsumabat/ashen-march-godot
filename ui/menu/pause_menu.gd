@@ -51,7 +51,8 @@ func _ready() -> void:
 	elif Game.arena:
 		_button(v, "Leave the arena", Palette.TEXT_DIM, Game.leave_arena)
 	elif Game.tutorial:
-		_button(v, "Skip the tutorial", Palette.WARN, Game.end_tutorial)
+		if Game.tutorial_begins:
+			_button(v, "Skip the tutorial", Palette.WARN, Game.end_tutorial)
 		_button(v, "Main menu", Palette.TEXT_DIM, Game.leave_tutorial)
 	else:
 		v.add_child(UiKit.label("To leave the ruins, get out by a green light.", TextSize.SMALL, Palette.TEXT_DIM, true))

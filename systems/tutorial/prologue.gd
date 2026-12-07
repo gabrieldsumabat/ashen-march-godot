@@ -4,7 +4,7 @@ extends RefCounted
 ## of the Grey Company, hired to defend Dunmere. The captain drills you (Drill); the Duke's scouts
 ## come out of the wood and are beaten; a scout of your own comes running to say the battle is
 ## lost; the Duke's heavy foot follow him, and you fall back down the south road and get away, which
-## begins the campaign. Falling in the fight puts you back at its start, never in the ring again.
+## begins the campaign. Falling in the fight cuts the day short and begins the campaign too.
 ## The scene gives the facts each frame (advance); this says what stage the day is at.
 
 const RING := "ring"           # the captain's drill
@@ -12,7 +12,7 @@ const SKIRMISH := "skirmish"   # the Duke's scouts
 const WARNING := "warning"     # the scouts are down: your own scout comes running
 const ROUT := "rout"           # the Duke's heavy foot: get out by the south road
 const AWAY := "away"           # you got out: the campaign begins
-const FELL := "fell"           # you fell: the fight is begun again
+const FELL := "fell"           # you fell in the fight: the day is cut short, and the campaign begins
 
 const HORN_AFTER := 5.0        # seconds after the drill before the scouts' horn
 const WARNING_MOST := 14.0     # seconds at most before the host comes, whether the scout reached you or not
@@ -83,7 +83,7 @@ func advance(dt: float, facts: Dictionary) -> String:
 	return ""
 
 
-## The fight begun again after a fall (or begun at once, for a check): the scouts come, the ring is done.
+## The fight begun at once, for a check: the scouts come, the ring is done.
 func begin_fight() -> void:
 	drill.skip_to("")
 	_turn_to(SKIRMISH)

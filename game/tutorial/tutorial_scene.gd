@@ -4,7 +4,8 @@ extends "res://scenes/lookdev.gd"
 ## camp in a clearing north of Dunmere, on the day the Duke came. What happens is Prologue's (the
 ## ring's lessons are Drill's); this stands it up: you, the captain's ring (TutorialRing), the
 ## Company and the Duke's men (TutorialField), the way out down the south track, and the HUD.
-## Getting out begins the campaign; falling in the fight begins the fight again, not the ring.
+## Getting out begins the campaign, and so does falling in the fight: the tutorial is cut short
+## there and never played over (the user, 2026-12-07).
 ## For captures and checks: --lesson=<id> begins the ring at that lesson; --stage=fight begins at
 ## the scouts; --night=0..1 how far night has fallen (0: dusk); --at=x,z stands you there; --untouched: no blow reaches you;
 ## --trace prints each lesson and each turn of the day (TUTORIAL lines); --bot goes through the
@@ -13,7 +14,7 @@ extends "res://scenes/lookdev.gd"
 const PLACE := "the Grey Company's camp"
 const RING_AT := CLEARING + Vector3(5.0, 0, 0.5)
 const EXIT_AT := CLEARING + Vector3(0, 0, 38.0)
-const FIGHT_START := CLEARING + Vector3(0.5, 0, 5.0)   # where you stand when the fight is begun again
+const FIGHT_START := CLEARING + Vector3(0.5, 0, 5.0)   # where you stand when the scene is begun at the fight (--stage=fight)
 const START_HEIGHT := 0.1
 const WEAPON := "arming_sword"
 const WORN := "gambeson"
@@ -23,9 +24,6 @@ const WORN := "gambeson"
 const NIGHT_FALLEN := 0.0
 const ENDS_AFTER := 3.5        # seconds the last words stand before the scene is left
 const HOLD_THEM_AFTER := 3.0   # seconds after the scout's cry before the captain sends you off
-
-## Set before the scene is loaded again after a fall: the fight is begun at once.
-static var resume_fight := false
 
 var day := Prologue.new()
 var player: Player
@@ -37,7 +35,7 @@ var loading: LoadingScreen
 var started := false
 var _layer: CanvasLayer
 var _pause: PauseMenu
-var _ending := ""          # Prologue.AWAY or FELL once the scene is on its way out
+var _ending := ""          # Prologue.AWAY or FELL once the scene is on its way to the campaign
 var _end_t := 0.0
 var _trace := false
 var _bot: TutorialBot
@@ -64,11 +62,10 @@ func _ready() -> void:
 	var sky := RaidSky.build(self, "clear")
 	_world()
 	world.set_horizon(sky.apply({"from": "dusk", "to": "night", "t": clampf(Args.number("--night", NIGHT_FALLEN), 0.0, 1.0)}))
-	if resume_fight or Args.text("--stage") == "fight":
+	if Args.text("--stage") == "fight":
 		day.begin_fight()
 	elif Args.given("--lesson"):
 		day.drill.skip_to(Args.text("--lesson"))
-	resume_fight = false
 	await loading.step(RaidLoading.MEN, PLACE)
 	_stand_player()
 	_place_way_out()
@@ -177,17 +174,13 @@ func _turned(stage: String) -> void:
 			_ending = stage
 		Prologue.FELL:
 			Sounds.music(self, "sting_dead", RaidEnding.STING_DB)
-			hud.end_with("You fall.", "Stand to again: the scouts are coming out of the wood.", false)
+			hud.end_with("You fall.", "Left for dead among the Company's dead. After dark you crawl away south.", false)
 			_ending = stage
 
 
 func _leave() -> void:
 	started = false
-	if _ending == Prologue.AWAY:
-		Game.end_tutorial()
-		return
-	resume_fight = true
-	get_tree().reload_current_scene()
+	Game.end_tutorial()
 
 
 func _unhandled_input(e: InputEvent) -> void:

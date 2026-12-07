@@ -38,6 +38,7 @@ var arena := false         # in the arena from the main menu (start_arena): noth
 var _set_aside: Campaign = null   # your own campaign while you are in the arena
 var tutorial := false      # in the tutorial before a new campaign (start_tutorial): the campaign begins when it ends
 var _tutorial_mode := RunMode.SOFTCORE   # the run that campaign will be
+var tutorial_begins := false   # the tutorial is the start of a new game; false: played on its own from the main menu
 var _saving_before := true
 
 
@@ -73,13 +74,25 @@ func start_new_game(mode := RunMode.SOFTCORE) -> void:
 ## Nothing is begun or lost until it ends: the campaign you have stays as it is meanwhile.
 func start_tutorial(mode := RunMode.SOFTCORE) -> void:
 	tutorial = true
+	tutorial_begins = true
 	_tutorial_mode = mode
-	TutorialScene.resume_fight = false
 	get_tree().change_scene_to_file(TUTORIAL_SCENE)
 
 
-## The tutorial is over, played through or skipped from its pause menu: the campaign begins.
+## From the main menu: the tutorial on its own, to learn or practise. It begins nothing and
+## touches no campaign: when it ends you are back at the main menu.
+func play_tutorial() -> void:
+	tutorial = true
+	tutorial_begins = false
+	get_tree().change_scene_to_file(TUTORIAL_SCENE)
+
+
+## The tutorial is over, played through, cut short by a fall or skipped from its pause menu: the
+## campaign begins, or, played on its own, you are back at the main menu.
 func end_tutorial() -> void:
+	if not tutorial_begins and tutorial:
+		leave_tutorial()
+		return
 	tutorial = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -89,6 +102,7 @@ func end_tutorial() -> void:
 ## Out of the tutorial to the main menu: no campaign was begun.
 func leave_tutorial() -> void:
 	tutorial = false
+	tutorial_begins = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file(MENU_SCENE)

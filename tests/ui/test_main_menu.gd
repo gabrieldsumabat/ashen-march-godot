@@ -122,3 +122,11 @@ func when_a_way_to_play_is_picked_then_the_tutorial_stays_as_it_was_chosen() -> 
 	var tick := m._overlay.find_children("*", "CheckBox", true, false)[0] as CheckBox
 	expect_false(tick.button_pressed)
 	m.free()
+
+
+func when_the_menu_opens_then_the_tutorial_is_offered_on_its_own_after_the_arena() -> void:
+	for camp in [null, Campaign.new_game(3)]:
+		var m := _menu_with(camp)
+		var names := _buttons(m)
+		expect_eq(names.find("Tutorial"), names.find("Arena") + 1)
+		m.free()

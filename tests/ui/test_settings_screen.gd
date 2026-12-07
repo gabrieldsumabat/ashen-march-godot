@@ -73,12 +73,28 @@ func when_the_pause_menu_opens_in_a_raid_then_it_offers_no_way_out_but_the_exits
 	m.free()
 
 
-func when_the_pause_menu_opens_in_the_tutorial_then_it_can_be_skipped_or_left() -> void:
+func when_the_pause_menu_opens_in_the_tutorial_played_on_its_own_then_it_can_only_be_left() -> void:
 	Game.tutorial = true
 	var m := PauseMenu.new()
 	m.in_raid = true
 	m._ready()
 	Game.tutorial = false
+	var texts: Array[String] = []
+	for b in m.find_children("*", "Button", true, false):
+		texts.append((b as Button).text)
+	expect_lacks(texts, "Skip the tutorial")
+	expect_has(texts, "Main menu")
+	m.free()
+
+
+func when_the_pause_menu_opens_in_the_tutorial_then_it_can_be_skipped_or_left() -> void:
+	Game.tutorial = true
+	Game.tutorial_begins = true
+	var m := PauseMenu.new()
+	m.in_raid = true
+	m._ready()
+	Game.tutorial = false
+	Game.tutorial_begins = false
 	var texts: Array[String] = []
 	for b in m.find_children("*", "Button", true, false):
 		texts.append((b as Button).text)

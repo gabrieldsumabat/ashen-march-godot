@@ -122,7 +122,7 @@ func speak(who: String, line: String) -> void:
 	_speech.visible = true
 
 
-## The words the scene ends on. away: you got out (the screen goes dark); else you fell.
+## The words the scene ends on, as the screen goes dark. away: you got out; else you fell.
 func end_with(words: String, under: String, away: bool) -> void:
 	clear_lesson()
 	_speech.visible = false
@@ -133,7 +133,7 @@ func end_with(words: String, under: String, away: bool) -> void:
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end.add_child(small)
 	_end.visible = true
-	_fade_to = 1.0 if away else 0.7
+	_fade_to = 1.0
 
 
 ## The lesson's words again: a new lesson, or the player has changed their keys.

@@ -84,7 +84,7 @@ func when_you_step_out_of_the_way_out_then_leaving_begins_again() -> void:
 	expect_eq(p.advance(1.0, {"at_exit": true}), "")
 
 
-func when_you_fall_in_the_fight_then_the_day_says_so() -> void:
+func when_you_fall_in_the_fight_then_the_day_is_cut_short() -> void:
 	for facts: Dictionary in [{"scouts": 3, "dead": true}, {"dead": true}]:
 		var p := Prologue.new()
 		p.begin_fight()
@@ -93,12 +93,21 @@ func when_you_fall_in_the_fight_then_the_day_says_so() -> void:
 	expect_eq(routed.advance(0.1, {"dead": true, "at_exit": true}), Prologue.FELL, "even in the way out")
 
 
-func when_the_fight_is_begun_again_then_the_ring_is_not_gone_through_twice() -> void:
+func when_the_fight_is_begun_at_once_then_the_ring_is_done() -> void:
 	var p := Prologue.new()
 	p.begin_fight()
 	expect(p.drill.finished())
 	expect_eq(p.stage, Prologue.SKIRMISH)
 	expect(p.in_fight())
+
+
+func when_you_have_fallen_then_nothing_more_happens() -> void:
+	var p := Prologue.new()
+	p.begin_fight()
+	p.advance(0.1, {"scouts": 3, "dead": true})
+	expect_eq(p.advance(10.0, {"scouts": 0, "dead": true}), "")
+	expect_eq(p.stage, Prologue.FELL)
+	expect_false(p.in_fight())
 
 
 func when_you_are_away_then_nothing_more_happens() -> void:
