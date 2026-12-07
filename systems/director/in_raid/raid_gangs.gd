@@ -416,10 +416,19 @@ func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
 func weigh(b: Warband, other: Warband, dist: float) -> bool:
 	if b.style == "" or b.in_hall or not b.ground.is_empty() or not d.weigh_odds:
 		return true
-	if _mind(b, other, dist):
+	if _mind(b, other, dist) or _came_for_its_charge(b, other):
 		return true
 	_steer_clear(b, other.pos, LootObjective.done(b) or b.fill() >= BanditNerve.FLEES_WITH)
 	return false
+
+
+## Whether a party is on its way to what this party of the Duke's guards: it weighed the guard when
+## it chose the place (shies_from) and has come to take it on, so it does not go round them now
+## (until 2026-12-07 it then rolled as for any of the Duke's men, three times in ten at best, and
+## mostly went round the guard it had come for).
+func _came_for_its_charge(b: Warband, other: Warband) -> bool:
+	var c := d.raid.container(b.target_container)
+	return c != null and guard_at(c.pos) == other and not shies_from(b, c.pos)
 
 
 ## Whether it means to fall on another party `dist` metres off: rolled (fight_chance) and kept for
@@ -467,6 +476,8 @@ func _steer_clear(b: Warband, at: Vector2, off: bool) -> void:
 	if off or b.objective_kind() == LeaveObjective.KIND:
 		b.shunned = at
 		off = true
+	else:
+		LootObjective.turned_back(b, at, d.raid)
 	var way := d.way_home(b) if off else (b.dest if b.has_dest else d.hub())
 	b.go_round(at, way, Warband.HURRY if off else Warband.WALK)
 

@@ -172,7 +172,7 @@ enough, runs round them for a way out. A party already in the fight fights.
 | Knifemen | 2–4 levies, cheap blades, no armour | stalk: round to your back, then arms and legs; run when evenly matched | anything worth silver (`silver`): the church, the strongroom, the mayor's hall, the abbey, the toll house, the inn |
 | Deserters | levies, marauders, raiders, ranks 5 at most | a tight line covering each other | arms, armour and medicine (`kit`): the smithy, the abbey, the hermit's cell, the strongroom, the lodge |
 | Rabble | levies with clubs | a mob, each at the nearest man | food (`food`): the farm, the mill, the barns, the inn and its undercroft, the abbey, the houses |
-| Crows | thralls and marauders | keep to the dark; drawn by a fight or a light after dusk; fall on what is left | silver and medicine (`pickings`): the church, the abbey, the mayor's hall, the strongroom, the hermit's cell, the toll house, the inn |
+| Crows | thralls and marauders | keep to the dark, from house to house; drawn by a fight or a light after dusk; fall on what is left | silver and medicine (`pickings`): the church, the abbey, the mayor's hall, the strongroom, the hermit's cell, the toll house, the inn |
 | Fenmen | always three marauders with polearms | close together at the length of their weapons | food and stores (`forage`): the barns, the farm, the mill, the undercroft, the burners' huts, the kiln, the sheepfold, the wagons |
 
 **In a fight between parties** every man is given his foe afresh twice a second (`FoeChoice`):
@@ -308,10 +308,23 @@ some still looting with hauls worth 230–555. So (the user):
 - it chooses places to loot no nearer than 20 m to ground the Duke's men hold.
 - it goes through the houses nearest it, one after the next, taking what it came for wherever it
   turns up, rather than making across the village for the place its goods are surest to be.
-  **Since 2026-12-07** the houses it goes through first are those of the kinds that keep what it
-  came for (`FactionDb.places_for`), still the nearest first whichever kind it is; with those done,
-  any house. It passes over a container a party of its own gang after the same goods left nothing
-  in (`RaidGangs.picked_clean`), so each party a band sends looks further from its hold;
+  **Since 2026-12-07** a house of a kind that does not keep what it came for
+  (`FactionDb.places_for`) counts as three times as far (`LootObjective.ELSEWHERE`), so it goes by
+  the places that keep its goods and still through a cottage on its way. It passes over a
+  container a party of its own gang after the same goods left nothing in
+  (`RaidGangs.picked_clean`), so each party a band sends looks further from its hold;
+- **men it will not fight turn it back for good** (2026-12-07): going round a party, or you, it
+  gives up every container within 30 m of them for that foray (`LootObjective.turned_back`) and
+  looks elsewhere. Before, it went round and came back to the same chest for as long as they
+  stood there: one party circled the sheepfold beside the mayor's guard for eleven minutes and was
+  cut down with nothing;
+- **a party that came for what the Duke's guard keeps takes the guard on** (2026-12-07,
+  `RaidGangs._came_for_its_charge`): it weighed the guard when it chose the place
+  (`shies_from`), so it does not roll again as for any of the Duke's men and go round them;
+- **a prowling party goes through houses too** (2026-12-07, `ProwlObjective`): quietly, at a
+  sneak, for what its kind comes for, lying low 25 to 60 s in each before the next; a fight's
+  noise still draws it off. Before, the crows went through no house at all and came home, or
+  died, with nothing unless there were dead to strip;
 - it searches only indoors (`LootObjective.HOUSES`: houses, the smithy, the hall, barns, the mill,
   the undercroft, the places round the village and, since 2026-12-07, the village church, which
   the Duke's men guard; never the abbey's), never the woods, the green or the camps, and leaves quest items for you (anything

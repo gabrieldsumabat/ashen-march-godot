@@ -517,15 +517,45 @@ six each, one at a time; a party was out 3.0 minutes on average and went 50 m fr
 - **Decided, built: each kind its own goods.** *Proposed, which:* brutes arms and iron, knifemen
   silver, deserters arms, armour and medicine, rabble food, crows silver and medicine, fenmen food
   and stores ([enemies-and-factions.md](enemies-and-factions.md), "The gangs' ways").
-- *Proposed:* a party goes first through the nearest houses of the kinds that keep its goods, then
-  any house; it passes over what its own gang has picked clean; the village church is a house a
-  gang may search (the Duke's men guard it); a man who falls has his share of the haul on his own
-  body, whose grid is made as deep as it needs.
+- *Proposed:* a party goes through the nearest houses, one of a kind that does not keep its goods
+  counting as three times as far; it passes over what its own gang has picked clean; the village
+  church is a house a gang may search (the Duke's men guard it); a man who falls has his share of
+  the haul on his own body, whose grid is made as deep as it needs.
 - With nobody fought, ten days leave the banks where they were (about 14,000 to 23,500;
   `tools/economy_days.gd`), with three parties a band a raid in place of five. What the map
   holds by place and kind: `tools/loot_by_place.gd`.
-- **Not measured yet:** the same full raid with these rules (it was still running when this was
-  written), and nobody has played it.
+- **Measured, the same raid with these rules:** 13 parties, out 7.1 minutes and 94 m from their
+  gate on average, three or four in the field 77% of the raid (42% before). But 7 of the 13 were
+  wiped out, five with nothing on them.
+
+> "Yes, look into it" (why some parties loot nothing in a long foray)
+
+- **Found: a party went round the same guard all foray.** Its chest stood 24 m from the Duke's
+  guard at the mayor's house: outside the 20 m it keeps its looting from a guarded place, inside
+  the 20 m at which it sees a party and goes round it. It went round, came back to the same
+  chest, and did so for eleven minutes until a patrol cut it down. **Built:** men it will not
+  fight turn it back for good; it gives up every container within 30 m of them for that foray
+  (`LootObjective.turned_back`). *Proposed: the 30 m.*
+- **Found: a prowling party (the crows' kind) never went through a house.** It went from one
+  hiding place to the next for up to fourteen minutes and had only what it stripped from the dead.
+  **Built, *proposed*:** it goes quietly from house to house for what its kind comes for and lies
+  low 25 to 60 s in each; a fight's noise still draws it off (`ProwlObjective`).
+- **Built, *proposed*:** a party that chose guarded loot because it would take the guard on
+  (`RaidGangs.shies_from`) does take the guard on when it gets there
+  (`_came_for_its_charge`); it used to roll again, three in ten at best, and mostly go round.
+- **Measured after (seeds 3 and 5):** no party is at one container longer than two minutes, the
+  prowlers go through 3 to 20 places, and 17 parties go out in each raid, for 4.9 and 5.5 minutes
+  and 77 m on average. Nine parties got home in each, with hauls of 17 to 824 silver (1,963 and
+  3,311 in all; 1,264 from six parties before the fix). Eight and seven of the 17 were wiped out.
+- **Not put right, found in the same replays:**
+  - the band at the Fortified Outpost lost five parties of six, and four of five, within two
+    minutes of leaving its gate, empty-handed: the gate is 33 m from the toll house's guard and
+    opens on the West Road, which the Duke's patrols and his men come to avenge their dead walk.
+    The simplest cure is for a party to wait at its gate until none of the Duke's men on the move
+    is near; not built, the user has not been asked;
+  - a party of four and a party of the Duke's stood in a fight at the farm, two metres apart,
+    for the last seven and a half minutes of a raid with nobody falling (seed 3, 1,341 s on).
+- Nobody has played any of this.
 
 ### Not done in the second pass
 

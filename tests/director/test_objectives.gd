@@ -117,20 +117,38 @@ func _nearest_to(d: RaidDirector, b: Warband, fits: Callable) -> float:
 	return nearest
 
 
-func when_a_gangs_party_loots_then_it_goes_to_the_nearest_house_that_keeps_what_it_came_for() -> void:
+func when_a_gangs_party_loots_then_a_house_that_does_not_keep_its_goods_counts_as_three_times_as_far() -> void:
 	var s := _setup(LootObjective.KIND)
 	var d: RaidDirector = s[0]
 	var b: Warband = s[1]
 	b.want = "iron"
 	var keep_it := FactionDb.places_for("iron")
-	var nearest := _nearest_to(d, b, func(c: RaidContainer) -> bool: return c.place in keep_it)
+	var nearest := minf(_nearest_to(d, b, func(c: RaidContainer) -> bool: return c.place in keep_it),
+		LootObjective.ELSEWHERE * _nearest_to(d, b, func(c: RaidContainer) -> bool: return not c.place in keep_it))
 	_run(d, 2)
 	var first := d.raid.container(b.target_container)
 	expect(first != null, "it chose somewhere")
 	if first:
-		expect_has(keep_it, first.place)
+		var reckoned := first.pos.distance_to(b.pos) * (1.0 if first.place in keep_it else LootObjective.ELSEWHERE)
 		var spread := (1.0 + LootObjective.NEAREST_SPREAD) / (1.0 - LootObjective.NEAREST_SPREAD)
-		expect(first.pos.distance_to(b.pos) <= nearest * spread + 0.01, "%.1f m off, the nearest %.1f m" % [first.pos.distance_to(b.pos), nearest])
+		expect(reckoned <= nearest * spread + 0.01, "%s, reckoned %.1f m off, the nearest %.1f m" % [first.id, reckoned, nearest])
+
+
+func when_the_houses_that_keep_a_gangs_goods_are_far_off_then_its_party_goes_through_a_house_near_it_first() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "iron"
+	var keep_it := FactionDb.places_for("iron")
+	for c: RaidContainer in d.raid.containers.values():
+		if c.place in keep_it and c.pos.distance_to(b.pos) < 60.0:
+			b.searched.append(c.id)
+	var other := _nearest_to(d, b, func(c: RaidContainer) -> bool: return not c.place in keep_it)
+	_run(d, 2)
+	var next := d.raid.container(b.target_container)
+	expect(next != null, "it chose somewhere")
+	if next:
+		expect_lacks(keep_it, next.place, "%.0f m to a house of another kind" % other)
 
 
 func when_a_gangs_party_has_been_through_every_house_that_keeps_its_goods_then_it_goes_through_any_house() -> void:
@@ -322,3 +340,81 @@ func when_a_party_stands_stuck_on_its_way_then_it_gives_that_goal_up_for_another
 	_run(s[0], int(RaidDirector.STUCK_AFTER) + 2)
 	expect_has(b.searched, first)
 	expect(b.target_container != first, "it turned to another")
+
+
+func when_men_it_will_not_fight_turn_a_party_back_then_it_gives_up_the_containers_near_them() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "food"
+	_run(d, 2)
+	var target := d.raid.container(b.target_container)
+	expect(target != null, "it chose somewhere")
+	if target == null:
+		return
+	LootObjective.turned_back(b, target.pos + Vector2(LootObjective.GIVES_UP - 1.0, 0), d.raid)
+	expect_eq(b.target_container, "", "it gives up the one it was making for")
+	expect_has(b.searched, target.id)
+	_run(d, 2)
+	var next := d.raid.container(b.target_container)
+	expect(next != null and next.pos.distance_to(target.pos + Vector2(LootObjective.GIVES_UP - 1.0, 0)) >= LootObjective.GIVES_UP, "and looks further off")
+
+
+func when_the_men_who_turn_a_party_back_are_far_from_where_it_is_going_then_it_keeps_its_goal() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "food"
+	_run(d, 2)
+	var target := d.raid.container(b.target_container)
+	expect(target != null, "it chose somewhere")
+	if target == null:
+		return
+	LootObjective.turned_back(b, target.pos + Vector2(LootObjective.GIVES_UP + 1.0, 0), d.raid)
+	expect_eq(b.target_container, target.id)
+
+
+func when_a_party_will_not_fight_you_then_it_leaves_the_houses_near_you_alone() -> void:
+	var s := _setup(LootObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "food"
+	_run(d, 2)
+	var target := d.raid.container(b.target_container)
+	expect(target != null, "it chose somewhere")
+	if target == null:
+		return
+	b.style = "knifemen"
+	expect_false(d.bandits.meets(b, target.pos, 99, false), "it is no match for that many")
+	expect_ne(b.target_container, target.id)
+
+
+func when_a_prowling_party_has_nothing_to_draw_it_then_it_goes_through_houses_for_what_it_came_for() -> void:
+	var s := _setup(ProwlObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "food"
+	var took: Array = []
+	for i in 400:
+		_run(d, 1)
+		if b.loot.size() > took.size():
+			took = b.loot.duplicate()
+		if b.objective_kind() != ProwlObjective.KIND:
+			break
+	expect(b.searched.size() > 0, "it went through something")
+	expect(took.size() > 0, "and took something")
+	for it: Item in took:
+		expect_eq(it.category(), "food")
+
+
+func when_a_prowling_party_has_been_through_a_house_then_it_lies_low_there() -> void:
+	var s := _setup(ProwlObjective.KIND)
+	var d: RaidDirector = s[0]
+	var b: Warband = s[1]
+	b.want = "food"
+	for i in 400:
+		_run(d, 1)
+		if not b.searched.is_empty():
+			break
+	expect(b.searched.size() > 0, "it went through something")
+	expect(b.wait >= ProwlObjective.LIE_LOW.x - RaidDirector.STEP, "it waits %.0f s" % b.wait)

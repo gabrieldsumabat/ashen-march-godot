@@ -20,6 +20,10 @@ const HOUSES := ["house", "smithy", "hall", "barn", "mill", "undercroft", "stron
 const TELL_RANGE := 40.0
 const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
 const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
+const ELSEWHERE := 3.0         # to a gang's party a house of a kind that does not keep what it came for counts as this many times as far
+const GIVES_UP := 30.0         # metres from men who turned it back within which it gives every container up (turned_back)
+
+var pace := Warband.WALK       # how it goes from one container to the next (a prowling party's is slower: ProwlObjective)
 
 
 func _init() -> void:
@@ -33,6 +37,13 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		if dir.near_player(band.pos, TELL_RANGE):
 			dir.say("%s have what they came for and make for a way out." % band.called(), "info", band.faction)
 		return
+	if not go_on(band, dir):
+		band.set_objective(LeaveObjective.KIND if band.haul > 0 or not band.loot.is_empty() else "patrol")
+
+
+## Goes on with its round: to the container it has chosen, through it, then, after a while, on to
+## choose the next. False when there is nothing left it may go through.
+func go_on(band: Warband, dir: RaidDirector) -> bool:
 	var target := dir.raid.container(band.target_container)
 	if target and not _worth_it(target, band, dir):
 		band.target_container = ""
@@ -40,25 +51,24 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if target == null:
 		if band.wait > 0.0:
 			band.wait -= RaidDirector.STEP
-			return
+			return true
 		target = _pick(band, dir)
 		if target == null:
-			band.set_objective(LeaveObjective.KIND if band.haul > 0 or not band.loot.is_empty() else "patrol")
-			return
+			return false
 		band.target_container = target.id
 		band.work = 0.0
-		band.send(target.pos, Warband.WALK)
-		return
+		band.send(target.pos, pace)
+		return true
 	if not band.has_dest:   # a fight or a detour took it off its way: it sets out again
-		band.send(target.pos, Warband.WALK)
-		return
+		band.send(target.pos, pace)
+		return true
 	if not band.arrived():
-		return
+		return true
 	if band.work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
 		dir.say("%s are going through %s, looking for %s." % [band.called(), target.described(), FactionDb.seeking(band.want)], "info", band.faction)
 	band.work += RaidDirector.STEP
 	if band.work < WORK_TIME:
-		return
+		return true
 	var kept: Array = dir.raid.map.get("extras", {}).get(target.id, [])
 	var taken := take_wanted(target, band, kept)
 	band.searched.append(target.id)
@@ -70,6 +80,20 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		band.haul += 1
 		target.rifled = true
 	band.wait = dir.dice.range_f(NEXT_AFTER_FIND.x, NEXT_AFTER_FIND.y) if taken > 0 else dir.dice.range_f(NEXT_AFTER_NOTHING.x, NEXT_AFTER_NOTHING.y)
+	return true
+
+
+## Men it will not fight have turned it back, at `threat` (RaidGangs._steer_clear): it gives up
+## every container within GIVES_UP of them for this foray, the one it was making for among them,
+## and looks elsewhere. Until 2026-12-07 it went round them and back to the same chest for as long
+## as they stood there: a party circled the sheepfold beside the mayor's guard for eleven minutes
+## and was cut down with nothing.
+static func turned_back(band: Warband, threat: Vector2, raid: RaidState) -> void:
+	for c: RaidContainer in raid.containers.values():
+		if c.pos.distance_to(threat) < GIVES_UP and not c.id in band.searched:
+			band.searched.append(c.id)
+	if band.target_container in band.searched:
+		band.target_container = ""
 
 
 ## Moves up to TAKE_PER_VISIT wanted items from the container into the band's loot.
@@ -104,21 +128,21 @@ static func its_to_take(c: RaidContainer, band: Warband) -> bool:
 	return c.side == "" or FactionDb.will_quarrel(band.faction, c.side)
 
 
-## Where to go next. A gang's party goes through the houses (HOUSES: indoors, never the woods) of
-## the kinds that keep what it came for (FactionDb.places_for: a party after iron the smithy, the
-## kiln and the burners' huts, not every cottage on its way), the nearest first whichever kind it
-## is (the user, 2026-12-04: no beeline across the village to the place its goods are surest to
-## be), one after the next; with those done, any house, taking what it came for wherever it turns
-## up. It passes over what a party of its own gang has left nothing in (RaidGangs.picked_clean), so
-## each party a band sends looks further from its hold than the last. Anyone else makes for the
+## Where to go next. A gang's party goes through the houses (HOUSES: indoors, never the woods), the
+## nearest first, one after the next, taking what it came for wherever it turns up (the user,
+## 2026-12-04: no beeline across the village to the place its goods are surest to be); a house of
+## a kind that does not keep what it came for (FactionDb.places_for: a party after iron wants the
+## smithy, the kiln and the burners' huts, not every cottage) counts as ELSEWHERE times as far, so
+## it goes by the places that keep its goods and still through a cottage on its way. It passes
+## over what a party of its own gang has left nothing in (RaidGangs.picked_clean), so each party a
+## band sends looks further from its hold than the last. Anyone else makes for the
 ## nearest container not yet searched in the kind of place its goods are surest to be (iron at the
 ## smithy, then the camps), then the next kind; once those are done, anywhere that still holds what
 ## it came for.
 func _pick(band: Warband, dir: RaidDirector) -> RaidContainer:
 	if band.faction == FactionDb.BANDITS:
 		var keep_it := FactionDb.places_for(band.want)
-		var there := _nearest(band, dir, func(c: RaidContainer) -> bool: return _a_house(c) and c.place in keep_it)
-		return there if there else _nearest(band, dir, _a_house)
+		return _nearest(band, dir, _a_house, func(c: RaidContainer) -> float: return 1.0 if c.place in keep_it else ELSEWHERE)
 	for place: String in FactionDb.places_for(band.want):
 		var there := _nearest(band, dir, func(c: RaidContainer) -> bool: return c.place == place)
 		if there:
@@ -132,13 +156,14 @@ static func _a_house(c: RaidContainer) -> bool:
 	return c.kind != "body" and c.place in HOUSES
 
 
-func _nearest(band: Warband, dir: RaidDirector, fits: Callable) -> RaidContainer:
+## The nearest container that fits and that it may go to; as_far: how many times as far one counts.
+func _nearest(band: Warband, dir: RaidDirector, fits: Callable, as_far := Callable()) -> RaidContainer:
 	var best: RaidContainer = null
 	var best_d := INF
 	for c: RaidContainer in dir.raid.containers.values():
 		if not _worth_it(c, band, dir) or not fits.call(c) or not dir.bandits.may_go(band, c.pos) or (band.faction == FactionDb.BANDITS and dir.bandits.shies_from(band, c.pos)):
 			continue
-		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(1.0 - NEAREST_SPREAD, 1.0 + NEAREST_SPREAD)
+		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(1.0 - NEAREST_SPREAD, 1.0 + NEAREST_SPREAD) * (float(as_far.call(c)) if as_far.is_valid() else 1.0)
 		if d < best_d:
 			best_d = d
 			best = c

@@ -234,3 +234,35 @@ func when_a_party_that_would_take_the_guard_on_has_full_sacks_then_it_leaves_the
 		party.loot.append(Item.make("grain"))
 	expect(party.fill() > 0.5, "its sacks are full: %.2f" % party.fill())
 	expect(d.bandits.shies_from(party, at), "with much to lose it wants better odds")
+
+
+## A party of five raiders on its way to a container, and the Duke's party that guards it.
+func _come_for_guarded_loot(d: RaidDirector, units: Array, style: String, guard_units: Array) -> Array[Warband]:
+	var charge: RaidContainer = d.raid.containers.values().filter(func(c: RaidContainer) -> bool: return c.place == "barn")[0]
+	var guard := Warband.of(FactionDb.HOST, guard_units)
+	guard.holds = "tithe_barn"
+	guard.pos = charge.pos
+	d.add(guard)
+	var b := Warband.of(FactionDb.BANDITS, units)
+	b.style = style
+	b.gang_id = 0
+	b.pos = charge.pos + Vector2(15, 0)
+	b.set_objective(LootObjective.KIND)
+	b.target_container = charge.id
+	d.add(b)
+	return [b, guard]
+
+
+func when_a_party_has_come_for_what_the_dukes_guard_keeps_then_it_takes_the_guard_on() -> void:
+	var d := _raid()
+	var met := _come_for_guarded_loot(d, ["bandit_raider", "bandit_raider", "bandit_raider", "bandit_raider", "bandit_raider"], "brutes", ["host_levy"])
+	expect_false(d.bandits.shies_from(met[0], met[1].pos), "it is more than a match for the guard")
+	expect(d.bandits.weigh(met[0], met[1], 15.0))
+
+
+func when_a_party_is_no_match_for_the_guard_of_what_it_was_making_for_then_it_goes_round_and_gives_it_up() -> void:
+	var d := _raid()
+	var met := _come_for_guarded_loot(d, ["bandit_levy"], "knifemen", ["host_footman", "host_footman", "host_footman", "host_footman"])
+	expect(d.bandits.shies_from(met[0], met[1].pos))
+	expect_false(d.bandits.weigh(met[0], met[1], 15.0))
+	expect_eq(met[0].target_container, "", "it looks elsewhere")
