@@ -229,11 +229,43 @@ def block(name, centre, size, turn=None, bevel=0.2):
 
 # ------------------------------------------------------------------ weights, UVs, materials
 
-def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", mid_blend=0.0, side="all"):
+SPLIT_FADE = 0.1    # metres above a slit over which the legs' hand-over narrows to nothing
+SLIT_HALF = 0.0015  # how far each edge of a slit stands from the middle
+
+
+def slit_rings(rings, below, count=48):
+    """Slits a skirt's rings (ring_at's: count directions, none of them on the middle) down the
+    middle, front and back, below a height: the two points either side of the middle are brought
+    to it, so the column of faces between them closes to nothing there (slit removes it) and each
+    half's edge hangs at the middle."""
+    for ring in rings:
+        if ring[0].z >= below:
+            continue
+        for a, b in ((count // 4 - 1, count // 4), (3 * count // 4 - 1, 3 * count // 4)):
+            y = (ring[a].y + ring[b].y) / 2.0
+            for i in (a, b):
+                ring[i].x = SLIT_HALF if ring[i].x > 0.0 else -SLIT_HALF
+                ring[i].y = y
+
+
+def slit(obj):
+    """Takes out of a surface lofted through slit_rings the faces closed to nothing down the middle:
+    what is left is open there, an edge either side."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    gone = [f for f in bm.faces if all(abs(v.co.x) <= SLIT_HALF * 1.01 for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", mid_blend=0.0, side="all", split_below=0.0):
     """Skins a made surface by the body's skin nearest each of its points (the six nearest, the
     nearer the more). Below hang_below a share 'hang' of each point's weight goes to hang_bone, so
     cloth hangs from the hips more than it clings to a leg. mid_blend: metres either side of the
-    middle over which the left leg's pull hands over to the right's."""
+    middle over which the left leg's pull hands over to the right's. split_below: the surface is
+    slit down its middle below this height (slit): there each half follows its own leg alone, and
+    the hand-over narrows to nothing over SPLIT_FADE above it, so nothing shears where the slit ends."""
     names, table = weight_table(body)
     co = [v.co.copy() for v in body.data.vertices]
     trees = {}
@@ -258,8 +290,11 @@ def weights_from_body(obj, body, hang=0.0, hang_below=0.0, hang_bone="pelvis", m
     groups = {}
     hang_index = names.index(hang_bone)
     for v in obj.data.vertices:
-        if mid_blend > 0.0 and v.co.z < hang_below and abs(v.co.x) < mid_blend:
-            t = (v.co.x / mid_blend + 1.0) / 2.0
+        mid = mid_blend * min(1.0, max(0.0, (v.co.z - split_below) / SPLIT_FADE)) if split_below > 0.0 else mid_blend
+        if split_below > 0.0 and v.co.z < hang_below and abs(v.co.x) >= mid:
+            w = nearest(trees["left" if v.co.x > 0.0 else "right"], v.co)
+        elif mid > 0.0 and v.co.z < hang_below and abs(v.co.x) < mid:
+            t = (v.co.x / mid + 1.0) / 2.0
             t = t * t * (3 - 2 * t)
             w = nearest(trees["right"], v.co) * (1 - t) + nearest(trees["left"], v.co) * t
         else:

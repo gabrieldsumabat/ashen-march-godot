@@ -31,6 +31,11 @@ THROAT = 1.52        # where a hood widens into its mantle
 CHEST_BONE = "spine_03"
 STIFF_HANG = 0.15   # the share for a skirt of plates
 HANG = 0.04        # the share of a skirt's weight that hangs from the hips; the rest follows the legs
+## A hauberk is slit front and back from the fork down, as one was for riding. One piece, each half
+## of its skirt dragged by its own leg and the two meeting across a hand's width at the middle, its
+## hem stood in a jagged step between the legs in every stance (the user, 2026-12-07); a wider
+## meeting let the forward thigh through it.
+SLIT_BELOW = 0.77
 AHEAD, HIS_RIGHT, BEHIND, HIS_LEFT = 36, 24, 12, 0   # directions round the trunk, of 48 (cloth.envelope)
 MUD = (0.16, 0.12, 0.08)
 
@@ -142,12 +147,17 @@ class Smith:
         cloth.dress(part, material)
         return part
 
-    def loft(self, name, rows, stuff, closed=True, hangs=False, straight=False, side="all", stiff=False):
+    def loft(self, name, rows, stuff, closed=True, hangs=False, straight=False, side="all", stiff=False, slit_below=0.0):
         """hangs: a skirt, hung from the hips. stiff: one of plates, which does not fold sharply down
-        the middle when one leg goes forward: the legs' pull is handed over across its whole front."""
+        the middle when one leg goes forward: the legs' pull is handed over across its whole front.
+        slit_below: slit down the middle front and back below this height, each half following its
+        own leg (rows: already through cloth.slit_rings)."""
         material, metres = self.stuff(stuff)
         part = cloth.loft(name, rows, closed=closed, straight=straight)
-        if hangs and stiff:
+        if hangs and slit_below > 0.0:
+            cloth.slit(part)
+            cloth.weights_from_body(part, self.man, hang=HANG, hang_below=0.93, mid_blend=0.035, split_below=slit_below)
+        elif hangs and stiff:
             cloth.weights_from_body(part, self.man, hang=STIFF_HANG, hang_below=0.93, mid_blend=0.1)
         elif hangs:
             cloth.weights_from_body(part, self.man, hang=HANG, hang_below=0.93, mid_blend=0.035)
@@ -157,11 +167,14 @@ class Smith:
         cloth.dress(part, material)
         return part
 
-    def skirt(self, name, top, bottom, ease, stuff, folds=0.0, count=48, stiff=False):
-        """A skirt hung from the trunk's outline. ease: metres off it at a height; folds: how deep."""
+    def skirt(self, name, top, bottom, ease, stuff, folds=0.0, count=48, stiff=False, slit_below=0.0):
+        """A skirt hung from the trunk's outline. ease: metres off it at a height; folds: how deep.
+        slit_below: slit front and back below this height, as a hauberk is for riding."""
         rows = [self.out.ring(z, lambda a, z=z: ease(z) + folds * _fold(a, z), count=count)
                 for z in _steps(top, bottom, 0.03)]
-        made = self.loft(name, rows, stuff, hangs=True, stiff=stiff)
+        if slit_below > 0.0:
+            cloth.slit_rings(rows, slit_below, count)
+        made = self.loft(name, rows, stuff, hangs=True, stiff=stiff, slit_below=slit_below)
         cloth.thicken(made, 0.004)   # a hem is an edge with cloth behind it
         cloth.dress(made, self.stuff(stuff)[0])
         return made
@@ -295,7 +308,7 @@ class Smith:
             return 0.012 if along < 0.2 else 0.014 + 0.022 * min(1.0, (along - 0.2) / 0.26)
 
         shirt = self.shell("mail_shirt", lambda region, c: region in ("torso", "upper_arms") or (region == "neck" and c.z < TABARD_TOP), stand_off, "mail", smooth=3, drape=0.012)
-        return [shirt, self.skirt("mail_skirt", 1.1, 0.62, _mail_ease, "mail")]
+        return [shirt, self.skirt("mail_skirt", 1.1, 0.62, _mail_ease, "mail", slit_below=SLIT_BELOW)]
 
     def tabard(self, linen, off=0.021):
         """Cloth laid on mail: above the belt the mail's own shape a little further out, over the
@@ -308,8 +321,10 @@ class Smith:
         cloth.flat_uv(upper)
         rows = [self.out.ring(z, lambda a, z=z: _tabard_stand_off(z) + off - 0.021 + 0.034 * _fold(a, z), count=96)
                 for z in _steps(1.075, 0.5, 0.025)]
+        cloth.slit_rings(rows, SLIT_BELOW, 96)   # slit as the mail under it is, each half over its own leg
         lower = cloth.loft("tabard_skirt", rows, closed=True)
-        cloth.weights_from_body(lower, self.man, hang=HANG, hang_below=0.93, mid_blend=0.035)
+        cloth.slit(lower)
+        cloth.weights_from_body(lower, self.man, hang=HANG, hang_below=0.93, mid_blend=0.035, split_below=SLIT_BELOW)
         for part in (upper, lower):
             cloth.thicken(part, 0.005)
             cloth.panel_uv(part, 0.34, -0.34, 0.5, TABARD_TOP)
@@ -530,8 +545,9 @@ def _fold(a, z):
 
 
 def _mail_ease(z):
-    """How far a mail skirt stands off the body at a height: close at the waist, flaring over the thighs."""
-    return 0.013 if z > 1.0 else 0.016 + 0.045 * (1.0 - z)
+    """How far a mail skirt stands off the body at a height: close at the waist, flaring over the thighs,
+    far enough off them that hose worn under it stays under it when a leg comes forward."""
+    return 0.013 if z > 1.0 else 0.016 + 0.11 * (1.0 - z)
 
 
 def _tabard_stand_off(z):
