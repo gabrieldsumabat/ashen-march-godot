@@ -1,19 +1,19 @@
 class_name Burden
 extends RefCounted
 ## What you carry weighs on you, as the browser version had it (raid.js, the load factor): the
-## first 50 kg is nothing to you (the user, 2026-12-06: bigger bags and longer raids; the men you
-## meet keep the 10 kg they always had, MAN_FREE_KG, so a knight is still slower than a levy and a
-## man in mail is still run down), past it you go slower, down to six tenths of your pace in full plate with a
+## first 25 kg is nothing to you (the user, 2026-12-07: bigger bags and longer raids, but 50 kg was
+## too much to carry for nothing; the men you meet keep the 10 kg they always had, MAN_FREE_KG, so a
+## knight is still slower than a levy and a man in mail is still run down), past it you go slower, down to six tenths of your pace in full plate with a
 ## full pack, and running costs more breath (your breath comes back as fast whatever you carry: the
 ## user, 2026-12-02, "it should only slowdown movespeed"). And weight has momentum: the
 ## more you carry, the longer you take to get going, to stop and to turn.
 
-const FREE_KG := 50.0          # this much is nothing to you (10 until 2026-12-06)
+const FREE_KG := 25.0          # this much is nothing to you (10 until 2026-12-06, 50 for a day after)
 const MAN_FREE_KG := 10.0      # and this much to a man up there, whose load is his kit
 const KG_PER_PACE := 45.0      # past FREE_KG, each this many kg takes all your pace...
 const SLOWEST := 0.6           # ...but never below this
 const BODY_KG := 75.0          # you, before what you carry
-const NIMBLE_KG := 40.0        # momentum tells past this: as far under FREE_KG as it always was
+const NIMBLE_KG := 15.0        # momentum tells past this: as far under FREE_KG as it always was
 const ACCEL := 10.0            # m/s² getting going, carrying nothing
 const DECEL := 13.0            # m/s² stopping or turning, carrying nothing
 

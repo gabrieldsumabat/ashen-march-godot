@@ -6,15 +6,15 @@ func when_you_carry_a_light_load_then_your_pace_is_your_own() -> void:
 	expect_false(Burden.burdened(6.0))
 
 
-func when_you_carry_fifty_kilos_then_your_pace_is_still_your_own() -> void:
-	expect_near(Burden.pace(50.0), 1.0, 0.001)
-	expect_false(Burden.burdened(50.0))
+func when_you_carry_twenty_five_kilos_then_your_pace_is_still_your_own() -> void:
+	expect_near(Burden.pace(25.0), 1.0, 0.001)
+	expect_false(Burden.burdened(25.0))
 
 
-func when_you_carry_ten_kilos_past_fifty_then_you_go_a_good_deal_slower() -> void:
-	var p := Burden.pace(60.0)
+func when_you_carry_ten_kilos_past_twenty_five_then_you_go_a_good_deal_slower() -> void:
+	var p := Burden.pace(35.0)
 	expect(p > 0.7 and p < 0.85, "%.2f" % p)
-	expect(Burden.burdened(60.0))
+	expect(Burden.burdened(35.0))
 
 
 func when_you_carry_a_hundred_kilos_then_you_go_no_slower_than_six_tenths() -> void:
@@ -24,7 +24,7 @@ func when_you_carry_a_hundred_kilos_then_you_go_no_slower_than_six_tenths() -> v
 func when_you_carry_a_heavy_load_then_you_are_slower_to_get_going_and_to_stop() -> void:
 	expect(Burden.accel(70.0) < Burden.accel(0.0))
 	expect(Burden.decel(70.0) < Burden.decel(0.0))
-	expect_near(Burden.accel(Burden.NIMBLE_KG), Burden.accel(0.0), 0.001, "a load under 40 kg has no momentum to speak of")
+	expect_near(Burden.accel(Burden.NIMBLE_KG), Burden.accel(0.0), 0.001, "a load under 15 kg has no momentum to speak of")
 
 
 func when_you_carry_nothing_then_you_reach_a_walk_in_about_a_third_of_a_second() -> void:
@@ -52,11 +52,11 @@ func when_a_man_flees_at_your_load_then_you_are_a_touch_faster_and_catch_him() -
 
 
 func when_you_are_loaded_past_what_is_nothing_and_he_is_light_then_he_gets_away() -> void:
-	expect(Burden.top_speed(Player.RUN, 1.0, 4.0) > Player.RUN * Burden.pace(68.0))
+	expect(Burden.top_speed(Player.RUN, 1.0, 4.0) > Player.RUN * Burden.pace(45.0))
 
 
 func when_you_are_in_mail_with_an_empty_pack_then_a_light_man_does_not_get_away() -> void:
-	expect(Burden.top_speed(Player.RUN, 1.0, 4.0) < Player.RUN * Burden.pace(28.0))
+	expect(Burden.top_speed(Player.RUN, 1.0, 4.0) < Player.RUN * Burden.pace(22.0))
 
 
 func when_he_is_in_mail_and_you_are_light_then_you_run_him_down() -> void:
