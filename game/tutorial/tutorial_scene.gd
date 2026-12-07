@@ -24,6 +24,9 @@ const WORN := "gambeson"
 const NIGHT_FALLEN := 0.0
 const ENDS_AFTER := 3.5        # seconds the last words stand before the scene is left
 const HOLD_THEM_AFTER := 3.0   # seconds after the scout's cry before the captain sends you off
+const WIND := 0.35             # a clear evening's
+const FIRE_CLOSE := RaidSoundscape.FIRE_CLOSE
+const FIRE_SPAN := RaidSoundscape.FIRE_SPAN
 
 var day := Prologue.new()
 var player: Player
@@ -79,6 +82,7 @@ func _ready() -> void:
 	_layer.add_child(hud)
 	hud.setup(self)
 	Fighter.blow_heard = ring.on_blow
+	_open_air()
 	if Args.has("--bot"):
 		_bot = TutorialBot.new(self)
 	Raider.release()
@@ -89,6 +93,30 @@ func _ready() -> void:
 		_turned(Prologue.SKIRMISH)
 	else:
 		ring.begin_lesson()
+
+
+## What the camp sounds like: open air, the fire where it burns, the wind, and the fight's drone
+## once the Duke's men are on the field. The echo the last place left (the main menu's is a
+## cellar's: the user, 2026-12-07, "super echoy") and the map it muffled sounds by are put away.
+func _open_air() -> void:
+	Sounds.setup()
+	Sounds.layout = world.layout
+	Sounds.listener = player
+	Sounds.set_roofed(0.0)
+	var ambience := Ambience.new()
+	ambience.state_of = _sound_here
+	for f in world.flames:
+		ambience.fire_spots.append(f[0])
+	add_child(ambience)
+
+
+func _sound_here() -> Dictionary:
+	var here := player.map_pos()
+	var fire_d := INF
+	for f in world.flames:
+		fire_d = minf(fire_d, here.distance_to(Vector2(f[0].x, f[0].z)))
+	return {"shelter": 0.0, "fire": clampf(1.0 - (fire_d - FIRE_CLOSE) / FIRE_SPAN, 0.0, 1.0), "wind": WIND,
+		"tension": 1.0 if day.in_fight() else 0.0, "dusk": NIGHT_FALLEN}
 
 
 func _stand_player() -> void:
