@@ -9,7 +9,7 @@ extends "res://scenes/lookdev.gd"
 ## For captures and checks: --lesson=<id> begins the ring at that lesson; --stage=fight begins at
 ## the scouts; --night=0..1 how far night has fallen (0: dusk); --at=x,z stands you there; --untouched: no blow reaches you;
 ## --trace prints each lesson and each turn of the day (TUTORIAL lines); --bot goes through the
-## ring on its own (TutorialBot).
+## ring on its own (TutorialBot); --perf prints what it costs the machine (TutorialPerf).
 
 const PLACE := "the Grey Company's camp"
 const RING_AT := CLEARING + Vector3(5.0, 0, 0.5)
@@ -25,6 +25,7 @@ const NIGHT_FALLEN := 0.0
 const ENDS_AFTER := 3.5        # seconds the last words stand before the scene is left
 const HOLD_THEM_AFTER := 3.0   # seconds after the scout's cry before the captain sends you off
 const TRACE_FOES_AFTER := 4.0   # seconds after a turn of the day that --trace prints who each Company man is on
+const SHADOWS_WITHIN := 26.0   # metres from the fire within which the wood casts shadows
 const WIND := 0.35             # a clear evening's
 const FIRE_CLOSE := RaidSoundscape.FIRE_CLOSE
 const FIRE_SPAN := RaidSoundscape.FIRE_SPAN
@@ -43,6 +44,7 @@ var _ending := ""          # Prologue.AWAY or FELL once the scene is on its way 
 var _end_t := 0.0
 var _trace := false
 var _bot: TutorialBot
+var _perf: TutorialPerf
 
 
 func _ready() -> void:
@@ -84,6 +86,8 @@ func _ready() -> void:
 	hud.setup(self)
 	Fighter.blow_heard = ring.on_blow
 	_open_air()
+	if Args.has("--perf"):
+		_perf = TutorialPerf.new(self)
 	if Args.has("--bot"):
 		_bot = TutorialBot.new(self)
 	Raider.release()
@@ -120,6 +124,21 @@ func _sound_here() -> Dictionary:
 		"tension": 1.0 if day.in_fight() else 0.0, "dusk": NIGHT_FALLEN}
 
 
+## The camp's clearing and its wood. Only what grows near the clearing casts a shadow: every tree,
+## fern and tuft of the wood drawn again into the sun's shadows cost two frames in three (47 frames
+## a second against 135, measured 2026-12-07), and at dusk no shadow is seen that far into it.
+func _world(wooded := true) -> void:
+	var middle := Vector2(CLEARING.x, CLEARING.z)
+	var layout := ClearingGrid.build(SIDE, TILE, middle, BARE, TREES_FROM, wooded, rng)
+	world = TileWorld.build(self, layout, {"buildings": [], "containers": []}, rng)
+	var within := SHADOWS_WITHIN
+	for node in find_children("*", "MultiMeshInstance3D", true, false):
+		var plants := node as MultiMeshInstance3D
+		var at := plants.global_transform * plants.get_aabb().get_center()
+		if Vector2(at.x, at.z).distance_to(middle) > within:
+			plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _stand_player() -> void:
 	player = Player.new()
 	player.arena_controls = false
@@ -144,6 +163,11 @@ func _place_way_out() -> void:
 	add_child(way_out)
 	way_out.build({"id": "south_road", "name": Prologue.EXIT_NAME})
 	way_out.global_position = ground(EXIT_AT.x, EXIT_AT.z)
+
+
+func _process(dt: float) -> void:
+	if _perf and started:
+		_perf.each_frame(dt)
 
 
 func _physics_process(dt: float) -> void:
