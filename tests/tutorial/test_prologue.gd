@@ -151,6 +151,4 @@ func when_the_story_is_paged_then_every_page_has_a_title_a_few_words_and_somethi
 	for page in Prologue.PAGES:
 		expect(str(page.title) != "", "a title")
 		expect(str(page.text).length() <= 260, "%s is a few words, not a wall: %d" % [page.title, str(page.text).length()])
-		expect(page.has("picture") or page.get("colours", false), "%s has a picture" % page.title)
-		if page.has("picture"):
-			expect(FileAccess.file_exists(StoryPages.PICTURES % page.picture), "%s is there" % page.picture)
+		expect(StoryPictures.has(str(page.get("picture", ""))), "%s has a picture the scribe can draw" % page.title)

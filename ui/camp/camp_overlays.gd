@@ -51,6 +51,7 @@ func show_intro() -> void:
 	var v := _open(Prologue.STORY_TITLE, Palette.EMBER)
 	var pages := StoryPages.new(Prologue.PAGES)
 	pages.finished.connect(_close)
+	pages.turn(Args.whole("--intro-page", 0))   # a capture of a page further on
 	v.add_child(pages)
 	screen.camp.see_intro()
 	Game.save()
