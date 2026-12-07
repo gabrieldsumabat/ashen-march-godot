@@ -27,7 +27,9 @@ and set out when the journey's three needs are met.
   timber and stone buildings, whole and burnt, with true walls and doors that open; loot is rolled
   fresh each raid, better the nearer the castle gate. The alehouse cellar in the middle of the
   village is the only way in and out. The light fails from dusk to night over the raid's 30
-  minutes. Hunger and thirst drain.
+  minutes. Hunger and thirst drain. Since the second pass (2026-12-07) the land has levels
+  (`Relief`): the castle stands on a hill inside its ditch, and Rock Woods is a quarry cut into
+  the ground with its leader in the cave at the bottom.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
   Anselm by ransom; Sergeant Brand by killing Black Tom), each a person with a voice, greetings
   and a way of passing on news, who tells their quests in conversation. The story quests are a
@@ -162,8 +164,14 @@ The pieces added on 2026-12-01 still await the user's review (listed in
 - **The world redesign (built 2026-12-07, branch `world-redesign`) is a first pass.** The new
   places, the holds' and the Duke's numbers, the loot rule and the bag sizes were built from
   [docs/world-redesign.md](docs/world-redesign.md) without the user at the keyboard; every choice
-  made where the design was silent is listed there under "As built", marked Proposed. The ground
-  is flat (no castle hill), the final mission is a placeholder, and co-op was not tried on it.
+  made where the design was silent is listed there under "As built", marked Proposed. The final
+  mission is a placeholder, and co-op was not tried on it. The user's second pass the same day
+  (levels, who stands where in a hold, the Duke's ladder and numbers, 25 kg, the freezes) is
+  under "The second pass" there; its hill and quarry have not been seen by the user.
+- **A raid's frame rate is held down by the men, not the graphics card**
+  ([docs/big-map-performance.md](docs/big-map-performance.md), "The wider map, 2026-12-07"):
+  about 120 to 130 frames a second at the cellar with 39 men standing, 144 with few near. A
+  walking man near you is still the dearest thing in the game.
 - **Enemy pathing and combat AI (overhauled 2026-12-01, not yet played by the user).** Men find
   their way over a walk grid drawn from the real walls, furniture, fences and trunks (`NavGrid`,
   `Route`), notice when they are stuck and step clear (`StuckWatch`), and space themselves and

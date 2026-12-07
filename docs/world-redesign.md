@@ -91,7 +91,7 @@ leader himself at its last.
   town, and a quest boss.
 - **Decided:** once you kill him the first time, he is gone for good.
 - **Decided:** after that, each new raid has an even chance (50%) of a new bandit boss, a random one,
-  holding the hall for you to challenge.
+  holding the hall for you to challenge. **Superseded 2026-12-07:** see "The second pass".
 - **Proposed:** the new boss and his guard are drawn like Black Tom's: a boss of the bandits' kinds
   with a few men in the hall, his own name each time, and the hall's strongroom as his prize.
 
@@ -177,8 +177,9 @@ leader himself at its last.
 > to help encourage longer raids." (the user)
 
 - **Decided:** much bigger bags, and more weight carried before you slow.
-- **Decided (2026-12-06): 50 kg** carried before your load slows you (`Burden.FREE_KG`, 10 kg
-  today). The Packhorse talent and the Might stat keep adding on top.
+- **Decided (2026-12-07): 25 kg** carried before your load slows you (`Burden.FREE_KG`; 10 kg
+  before the redesign, 50 kg for a day: "We can drop the player back to 25kg"). The Packhorse
+  talent and the Might stat keep adding on top.
 - **Decided (2026-12-06): every raid is 30 minutes** (Dunmere's is 18 today).
 - **Proposed: bags about doubled in room:**
 
@@ -190,7 +191,7 @@ leader himself at its last.
   | Pack Frame | 6×6 (36) | 8×9 (72) |
   | Belts | 3×1 to 5×2 | one row more each |
 
-- **Proposed:** past 50 kg you slow as now: each 45 kg more takes your pace (`KG_PER_PACE`), down to
+- **Proposed:** past 25 kg you slow as now: each 45 kg more takes your pace (`KG_PER_PACE`), down to
   the slowest. A fight still feels every kilo (`FIGHT_KG`).
 - **Proposed:** bandit parties' sacks (`FactionDb` "carry") grow by the same share, so they can still
   out-carry you as a group, and their "sacks half full, go home" rule still means something.
@@ -224,7 +225,7 @@ leader himself at its last.
 | `HostBudget`, `RaidHost` | patrols from the castle gate; pressure rising on the tick and with noise |
 | `LootTables`, `LootRoller` | quality by distance from the castle, the holds left out |
 | `ChurchWar` | the fight moved to the abbey |
-| `ItemDb`, `Burden`, `Campaign` | bigger bags, 50 kg before slowing, a bigger stash |
+| `ItemDb`, `Burden`, `Campaign` | bigger bags, 25 kg before slowing, a bigger stash |
 | `MapDb` "minutes" | 30 for every raid |
 | the story | the cart's parts become quest items behind the map's places; the cart no longer opens new maps; a final mission once it is built |
 | `RaidSetup`, the Reeve's Hall | Black Tom until he dies, then a random boss half the time |
@@ -323,9 +324,8 @@ below: Proposed**, made so the build could be played, for the user to confirm or
 ### Carrying
 
 - Belts hold one row more. Bandit men carry twice the cells. The stash is 10 × 44 (was 10 × 24).
-- What you wear counts in the 50 kg, so armour alone no longer slows you, and the same is true of
-  the men you fight. Getting going and stopping feel a load from 40 kg (it was from nothing, with
-  10 kg free).
+- What you wear counts in the free load (25 kg since 2026-12-07, 50 kg as first built). Getting
+  going and stopping feel a load from 15 kg (it was from nothing, with 10 kg free).
 
 ### The cart
 
@@ -352,3 +352,117 @@ below: Proposed**, made so the build could be played, for the user to confirm or
 - Co-op was not tried on the new map.
 - `docs/big-map-performance.md` (branch `claude/big-map-perf-1da12d`) is not merged. A raid opens
   with about 45 men standing and holds real time at 30 fps on the user's PC; later waves add to it.
+
+## The second pass (2026-12-07)
+
+The user played the first build and gave seven directions. Each is Decided in the user's words
+and built on the same branch.
+
+### Levels
+
+> "I want to add levels, the castle should be on a hill with a ditch around it. The quarry should
+> be in the ground with the boss in the underground area. This adds better themes."
+
+- **Decided, built.** The land is no longer flat: a village's plan names hills, pits and ramps
+  (`relief`, `Relief`; how it works is in [systems.md](systems.md), "The land has levels").
+- **Aldric's Hold** stands on a hill 6 m high. Its level top holds the whole castle and the ring
+  ditch round it; the sides fall to the ground over 12 m (about 37° at the steepest, so they can
+  be walked, and lead only to the ditch). The castle road climbs it to the drawbridge, the
+  postern path to its own, and both are cut level across the slope. *Proposed, for the user to
+  judge:* the height (6 m), and that the ditch is cut into the hilltop rather than dug at the
+  hill's foot.
+- **Rock Woods** is a bowl cut 4 m into the ground, about 40 m across, rock faces standing on its
+  floor all round and rising 4 m above the land outside. One ramp comes down into it from the
+  east. The shed with the cart's axle and the hut are on its floor; the cave is cut into its north
+  face, its roof level with the ground above, and the band's leader sits in it. The sides are
+  cliffs: nobody walks them, you can drop in from the rim.
+- Sight and hearing are still worked out flat.
+
+### The holds: who stands where
+
+> "The Lieutenant should be guarding the gate to the bandit base and the Bandit boss should be
+> inside the main house of the bandit base. All the rest of their parties are going to go out
+> into the world."
+
+- **Decided, built.** The leader and his guard are inside the hold's main house and fight
+  whoever comes into it (8 m about its middle), and nobody outside. The first lieutenant and the
+  band's cheapest party keep the gate, and fight whoever comes into the hold. Every party bought
+  goes out.
+- The main houses: the cave at Rock Woods; the hall inside the stockade at the Fortified Outpost;
+  a longhouse at the Forest Camp and at the Refugee Camp, each put where a hut stood (*Proposed:*
+  the two longhouses are the piece the game already had).
+- A lieutenant no longer leads a party out when the band runs short. A band with no lieutenant
+  left has its men keep the gate without one, and finds a lieutenant overnight.
+- A map's rule holds every leader's place to be inside a building (`MapRules.indoors`).
+
+### What the bands buy, and the Duke's ladder
+
+> "I like the randomness, but I'd want it to stay balanced in party types if it can afford to do
+> so for bandits. For the Duke it should keep a hierarchy of parties. Ex at least 2 lower parties
+> before it can buy the next level."
+
+- **Decided, built: the bands.** Of the kinds of party its bank can pay for, a band buys the one
+  the four bands together have sent fewest of this raid; between kinds sent as few, any. *Proposed:*
+  the balance is kept across all four bands, not within each, so the map as a whole holds a mix.
+- **Decided, built: the Duke.** His parties stand on rungs: patrol; guarding and hunting; combat;
+  linemen; captain's squad; lance. He buys a party of a rung only while two parties of the rung
+  below stand in the field. *Proposed:* "stand in the field" means alive and out of the castle
+  now (the garrison does not count), and two of a rung open the next rung for any number of
+  parties, not one each.
+
+### A band whose leader dies
+
+> "If the Bandit boss is forced to come out and dies that bandit group is destroyed and a new one
+> rises in its place. For now it'll just start at the default amount and we can revisit the
+> bandit flow later."
+
+- **Decided, built.** The band is broken for the rest of that raid, as before. After it a new
+  band holds the place at once, with a new gang's bank; no hold stands empty for a night or two.
+  The same happens to a band that can no longer pay for a party, and to a leader killed in his
+  house without being forced out.
+
+### Black Tom
+
+> "Black Tom is no longer one of the four bands and is specifically just a boss for quests and
+> later other boss candidates will take the place in that hall."
+
+- **Decided, built.** Whoever keeps the Reeve's Hall is the first of `HallBosses.CANDIDATES` not
+  yet killed. Black Tom is the only one for now, so once he is dead the hall stands empty. The
+  random boss that followed him half the time is gone. The gangs keep no record of him.
+
+### The Duke's numbers
+
+> "We may need to up the dukes numbers, I still want him to be sending out patrols to guard the
+> loot initially so its not so uncontested by the player."
+
+- **Decided, built.** He may field 16 from the start (it was 4), and all of it is out when you
+  come up: six or seven parties by his ladder, the first patrol on the castle road and each of
+  the others holding one of the loot places nearest the castle. Each 10-minute tick adds 6 and
+  sends a wave of up to two parties whatever stands. *Proposed:* the figures 16 and 6, and that
+  his parties go against the holds only from the first tick (once he may field 22).
+
+### Carrying
+
+> "We can drop the player back to 25kg."
+
+- **Decided, built.** 25 kg before your load slows you. The bags, the stash and the bandits'
+  sacks stay as the first build made them.
+
+### 144 frames a second, and the freezing
+
+> "Lets increase the FPS to 144hz at max and check for lag, I noticed some freezing."
+
+- **Built.** The game's own cap was 144 already (`Options.MOST_FPS`); the copy left running for
+  the user had been started at 30. It is no longer started that way.
+- The freezing was real and had three causes, all put right; the frame rate at the cellar went
+  from 52 to about 120 to 130. What was found, measured and done is in
+  [big-map-performance.md](big-map-performance.md), "The wider map, 2026-12-07".
+- `claude/big-map-perf-1da12d` is merged into this branch (parties have bodies only near a
+  player or a fight).
+
+### Not done in the second pass
+
+- The user has not seen the hill or the quarry. Both are a first laying-out.
+- Nobody was fought on a slope or in the quarry by a person; the headless raids show parties
+  walking in and out of both, and the map's rules hold every place there to be reachable.
+- Co-op is still untried on this map.

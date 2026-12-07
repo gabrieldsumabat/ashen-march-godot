@@ -556,6 +556,15 @@ forged village. Men no longer steer over the tile grid:
   all the men together. `Route` keeps one man's way: straight while nothing is in the way
   (looked at four times a second), else corner to corner, found afresh every second and a half
   or when the place he is going to moves.
+- **What a man costs, and who is spared it** (2026-12-07;
+  [big-map-performance.md](big-map-performance.md)). Nearly all a man costs is being moved and
+  posed, so: a party has bodies only within 100 m of a player or by a party it could fight
+  (`BodyRange`); a man standing still is not moved at all (`Raider._at_rest`); a man further
+  than 42 m from every player and not fighting is moved and posed 20 times a second, with no
+  hit zones in the physics world (`FarMen`, `RaiderFar`); every man holds still for the one
+  physics frame after anyone is given a body (`Raider.hold_a_frame`); and no man is set down on
+  another (`StandingRoom`). A party standing at its post takes its places about the post, and a
+  man's slot is always somewhere that can be walked straight to (`BridgeOrders._slot`).
 - **Everyone uses it**: a party's leader walking to the director's order, the men keeping
   formation behind him (a slot inside a wall is the open ground beside it), a man going to look
   or searching, and every part in a fight. A part's footwork (a distance kept, a step back, a
