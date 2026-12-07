@@ -24,6 +24,9 @@ static func build(plan: VillagePlan) -> TileLayout:
 	for road in plan.roads:
 		_along(layout, road.points, float(road.width) / 2.0, TileLayout.DIRT)
 	_streams(plan, layout)
+	for length in plan.wall_lengths():   # before the buildings: a wall's thickness gives way to the floor of a building it runs up to
+		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * float(length.long) / 2.0
+		_along(layout, PackedVector2Array([length.at - way, length.at + way]), maxf(float(VillagePlan.WALLS[length.of].reach), layout.tile * 0.71), WALL_TILES[length.of])
 	var roofed := {}
 	for b in plan.buildings:
 		_building(layout, b, roofed)
@@ -32,9 +35,6 @@ static func build(plan: VillagePlan) -> TileLayout:
 	for length in plan.fence_lengths():
 		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * VillagePlan.FENCE_LENGTH / 2.0
 		_along(layout, PackedVector2Array([length.at - way, length.at + way]), layout.tile * 0.71, TileLayout.LOW_WALL)   # wide enough that no tile of the line is missed
-	for length in plan.wall_lengths():
-		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * float(length.long) / 2.0
-		_along(layout, PackedVector2Array([length.at - way, length.at + way]), maxf(float(VillagePlan.WALLS[length.of].reach), layout.tile * 0.71), WALL_TILES[length.of])
 	for thing in plan.props():
 		if PROP_REACH.has(thing.piece):
 			_disc(layout, thing.at, PROP_REACH[thing.piece], TileLayout.LOW_WALL)
@@ -102,7 +102,7 @@ static func _fields(plan: VillagePlan, layout: TileLayout) -> void:
 ## which is bridged: the deck of a bridge is boards to walk on.
 static func _streams(plan: VillagePlan, layout: TileLayout) -> void:
 	for stream: Dictionary in plan.streams:
-		_along(layout, stream.points, float(stream.width) / 2.0 + 0.6, TileLayout.DEEP)
+		_along(layout, stream.points, float(stream.width) / 2.0 + 0.6, TileLayout.DITCH if stream.dry else TileLayout.DEEP)
 	for bridge in plan.bridges():
 		var along: Vector2 = bridge.along
 		var reach := float(bridge.long) / 2.0

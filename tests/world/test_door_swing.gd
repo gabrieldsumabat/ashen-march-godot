@@ -36,3 +36,20 @@ func when_a_door_is_used_on_its_way_then_it_turns_back_from_where_it_is() -> voi
 	var part_way := door.turn
 	door.use()
 	expect(door.step(0.05) > part_way, "it is coming back")
+
+
+func when_a_shut_door_is_thrown_open_then_it_swings_the_way_it_is_pushed() -> void:
+	var door := DoorSwing.new(deg_to_rad(-95.0))
+	door.use(1.0)
+	expect_near(door.opens, deg_to_rad(95.0), 0.001, "pushed to the left, though hung to open right")
+	door.use()
+	door.use(-1.0)
+	expect_near(door.opens, deg_to_rad(-95.0), 0.001)
+
+
+func when_an_open_door_is_shut_then_it_keeps_the_side_it_opened_to() -> void:
+	var door := DoorSwing.new(deg_to_rad(-95.0))
+	door.use(1.0)
+	door.use(-1.0)
+	expect_false(door.open)
+	expect_near(door.opens, deg_to_rad(95.0), 0.001)

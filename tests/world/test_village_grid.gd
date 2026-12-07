@@ -74,7 +74,9 @@ func when_a_stream_is_drawn_then_it_cannot_be_crossed_but_by_a_bridge() -> void:
 func when_a_dry_ditch_is_dug_then_it_is_crossed_only_by_its_drawbridge() -> void:
 	var small := _small({"ditches": [{"width": 3.0, "points": [[-40, 20], [40, 20]]}]})
 	var layout := VillageGrid.build(small)
-	expect_eq(layout.kind_at(Vector2(-20, 20)), TileLayout.DEEP, "too deep and steep to climb")
+	expect_eq(layout.kind_at(Vector2(-20, 20)), TileLayout.DITCH, "too deep and steep to climb")
+	expect(layout.solid(layout.to_tile(Vector2(-20, 20))))
+	expect(layout.sees(Vector2(-20, 14), Vector2(-20, 26)), "a ditch hides nothing")
 	expect_eq(small.bridges().size(), 1)
 	var bridge: Dictionary = small.bridges()[0]
 	expect_eq(bridge.piece, "drawbridge")

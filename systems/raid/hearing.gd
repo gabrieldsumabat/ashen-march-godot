@@ -4,8 +4,8 @@ extends RefCounted
 ##   open    nothing between you: it comes from where it is
 ##   round   a wall between you: it comes round by the way a man would walk, and you hear it from
 ##           the gap it comes through (a doorway, the end of a wall), as loud as that way is long
-##   wall    the way round is much longer than the straight line: it comes through the wall,
-##           muffled, from where it is
+##   wall    the way round is much longer than the straight line, or there is none (a ward walled
+##           off, the far side of a ditch): it comes through the wall, muffled, from where it is
 ## And how far behind you it is, which a sound's dullness tells you (front from back is what two
 ## ears alone cannot).
 
@@ -25,7 +25,8 @@ static func heard_from(layout: TileLayout, ear: Vector2, source: Vector2) -> Dic
 	for w in route:
 		length += p.distance_to(w)
 		p = w
-	if route.size() < 2 or length > straight * ROUND_LONGER:
+	var arrives := not route.is_empty() and (route[-1] as Vector2).distance_to(layout.nearest_walkable(source)) <= layout.tile
+	if route.size() < 2 or not arrives or length > straight * ROUND_LONGER:
 		return {"at": source, "distance": straight, "through": "wall"}
 	var gap: Vector2 = route[0]
 	return {"at": ear + (gap - ear).normalized() * length, "distance": length, "through": "round", "gap": gap}

@@ -51,8 +51,6 @@ func _kit_column() -> Control:
 		_changed())
 	col.add_child(unload)
 	col.add_child(_grid_block("Secure pouch: kept if you fall", camp.loadout.pouch, Palette.GOLD))
-	if camp.loadout.wears_heavy():
-		col.add_child(UiKit.label("Heavy armour: the Mill Race is closed to you.", TextSize.SMALL, Palette.WARN))
 	keep_scroll(scroll, scrolled, "kit")
 	return scroll
 

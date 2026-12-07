@@ -147,7 +147,7 @@ def castle():
     building(s, "stables", "castle_stables", "stables", (25.5, -92.5), (35, -92.5))
     building(s, "smithy", "castle_smithy", "smithy", (56, -96.5), (46, -96.5))
     building(s, "store", "castle_granary", "castle", (55.5, -86.5), (46, -86.5))
-    building(s, "longhouse", "castle_lodgings", "castle", (36, -80.5), (36, -90))
+    building(s, "longhouse", "castle_lodgings", "castle", (34.5, -81.5), (34.5, -91))
     zone(s, "Aldric's Hold", (42.6, -106), 40, glade=44, patrol=False)
     prop(s, "well", (37.5, -120.5), 30)
     prop(s, "cart", (49.5, -90), 200)
@@ -203,9 +203,9 @@ def abbey():
     building(s, "store", "abbey_stores", "abbey", (90, 22.5), (97, 22.5))
     building(s, "barn", "abbey_barn", "barn", (78.5, 31), (88, 31))
     building(s, "stone_house", "abbey_infirmary", "infirmary", (103.6, 37), (103.6, 30))
-    zone("abbey_church", "The Abbey Church", (105, -0.5), 13, glade=14, patrol=False)
+    zone("abbey_church", "The Abbey Church", (105, 10.5), 12, patrol=False)   # the cloister before its doors: where its holders stand and the fight is fought
     zone(s, "St Osyth's Abbey", (103.5, 18), 37, glade=40, patrol=False)
-    prop(s, "well", (105.5, 14.5), 10)
+    prop(s, "well", (97.5, 17.5), 10)
     prop(s, "cross", (127, 2), 0)
     for k in range(6):
         prop(s, "grave", (127 + 2.2 * (k % 3), 8 + 3.2 * (k // 3)), 90 + (k * 7) % 11 - 5)
@@ -351,7 +351,7 @@ def mayor():
     s = "mayor"
     wall(s, "yard", [(-30, -80), (-4, -80), (-4, -54), (-30, -54)], closed=True)
     road(s, "the mayor's lane", 2.0, [(5, -66.5), (-4, -65), (-13, -64.5)])
-    building(s, "hall", "mayor_house", "hall", (-17, -73), (-17, -54))
+    building(s, "hall", "mayor_house", "hall", (-17, -73.7), (-17, -54))
     building(s, "stables", "mayor_stables", "stables", (-26, -61.6), (-17, -61.6))
     building(s, "hovel", "mayor_lodge", "cottage", (-9, -59.2), (-17, -59.2))
     zone(s, "The Mayor's House", (-17, -67), 17, glade=19)
@@ -373,7 +373,7 @@ def inn():
     wall(s, "yard", [(-106, -33.4), (-82, -33.4), (-82, -7.4), (-106, -7.4)], closed=True)
     road(s, "the inn yard lane", 2.0, [(-78, 8.8), (-78, -4), (-78.5, -11.5), (-84, -12.5), (-90, -13)])
     building(s, "hall", "inn_house", "inn", (-94, -2.4), (-94, 10))
-    building(s, "longhouse", "inn_rooms", "inn", (-102, -20.4), (-92, -20.4))
+    building(s, "longhouse", "inn_rooms", "inn", (-102, -19), (-92, -19))
     building(s, "stables", "inn_stables", "stables", (-92, -29.4), (-92, -20))
     building(s, "hovel", "inn_brewhouse", "inn", (-85.5, -20), (-93, -20))
     zone(s, "The West Road Inn", (-94, -17), 18, glade=20)
@@ -408,15 +408,15 @@ def west_bar():
 def lodge():
     s = "lodge"
     building(s, "longhouse", "lodge_house", "lodge", (-97, -48), (-97, -38))
-    building(s, "kennels", "lodge_kennels", "kennels", (-109, -47), (-104, -40))
-    zone(s, "The Forester's Lodge", (-101, -45), 12, glade=12)
+    building(s, "kennels", "lodge_kennels", "kennels", (-86.5, -47), (-86.5, -38))
+    zone(s, "The Forester's Lodge", (-95, -45.5), 13, glade=14)
     inside(s, "rack", "lodge_house", (0.3, -0.8))
     inside(s, "chest", "lodge_house", (0.86, 0.78))
     inside(s, "barrel", "lodge_house", (-0.86, -0.7))
     inside(s, "sack", "lodge_house", (-0.86, 0.78))
     inside(s, "crate", "lodge_kennels", (-0.6, -0.6))
-    outside(s, "woodpile", (-90, -44.5))
-    outside(s, "remains", (-103, -52.5))
+    outside(s, "woodpile", (-101.5, -43.5))
+    outside(s, "remains", (-91, -53.5))
 
 
 def burners():

@@ -21,7 +21,7 @@ func rebuild() -> void:
 	badge.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(badge)
 	_stat("sun", "Day %d" % camp.day, Palette.TEXT)
-	_stat("coin", "%d silver" % camp.coin, Palette.GOLD, "Silver comes from selling to the traders. It pays Brother Anselm's tending, ransoms, the ferry, and the basic goods each trader sells.")
+	_stat("coin", "%d silver" % camp.coin, Palette.GOLD, "Silver comes from selling to the traders. It pays Brother Anselm's tending, ransoms, and the basic goods each trader sells.")
 	_stat("hand", "%d mouths" % camp.mouths(), Palette.TEXT, "Everyone in the cellar, you too, eats a portion from the larder each night.")
 	var days := camp.days_of_food()
 	_stat("bowl", "%d portions · %.1f days" % [int(camp.larder), days], Palette.meter(days / 4.0), _larder_tip(days))

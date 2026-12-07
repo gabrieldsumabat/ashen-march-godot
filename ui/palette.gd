@@ -61,7 +61,7 @@ const MAP_INK := Color("#2e2416")
 const MAP_YOU := Color("#f2e9d0")
 ## Tile kind -> its colour on the map.
 const MAP_TILES := [Color("#b3a274"), Color("#c7b68a"), Color("#a88c5e"), Color("#a39c8e"), Color("#3a3128"), Color("#4a3524"), Color("#6f7a4c"), Color("#8fa8ae"),
-	Color("#909a62"), Color("#5f7f8c"), Color("#6a5f50"), Color("#9a8a62"), Color("#b0a898"), Color("#7a2a1c"), Color("#a8a060"), Color("#77736a")]
+	Color("#909a62"), Color("#5f7f8c"), Color("#6a5f50"), Color("#9a8a62"), Color("#b0a898"), Color("#7a2a1c"), Color("#a8a060"), Color("#77736a"), Color("#7d6a48")]
 
 ## What the camp's small pictures (CampPictures) are made of.
 const MATERIAL_WOOD := Color(0.42, 0.28, 0.16)

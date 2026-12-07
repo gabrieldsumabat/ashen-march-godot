@@ -16,9 +16,9 @@ func _init(owner_world: TileWorld) -> void:
 	world = owner_world
 
 
-## A village's walls stop a man themselves; its deep water still needs something to.
+## A village's walls stop a man themselves; its deep water and its ditches still need something to.
 func collide_deep_water() -> void:
-	_collide_runs(func(t: Vector2i) -> bool: return world.layout.kind(t) == TileLayout.DEEP)
+	_collide_runs(func(t: Vector2i) -> bool: return world.layout.kind(t) in [TileLayout.DEEP, TileLayout.DITCH])
 
 
 ## Walls, deep water and the forest keep you out, as they keep out everyone who walks the map.

@@ -24,13 +24,14 @@ const COBBLE := 12
 const DOOR := 13
 const REED := 14
 const ROCK := 15
+const DITCH := 16          # a dry ditch: nobody crosses it but by a bridge, and it hides and hushes nothing
 
 ## Locks live on containers here, so a door tile is a doorway.
-const SOLID := [false, false, false, false, true, true, true, false, false, true, true, false, false, false, false, true]
-const OPAQUE := [false, false, false, false, true, true, true, false, true, false, false, false, false, false, true, true]
+const SOLID := [false, false, false, false, true, true, true, false, false, true, true, false, false, false, false, true, true]
+const OPAQUE := [false, false, false, false, true, true, true, false, true, false, false, false, false, false, true, true, false]
 ## What stops a sound: walls and rock. Trees, bushes and reeds hide a man but hardly hush him.
-const HUSHES := [false, false, false, false, true, true, false, false, false, false, false, false, false, false, false, true]
-const SPEED := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.6, 0.9, 1.0, 1.0, 0.72, 1.0, 1.0, 0.8, 1.0]
+const HUSHES := [false, false, false, false, true, true, false, false, false, false, false, false, false, false, false, true, false]
+const SPEED := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.6, 0.9, 1.0, 1.0, 0.72, 1.0, 1.0, 0.8, 1.0, 1.0]
 
 var map_id := ""
 var tile := TILE           # this grid's own tile, metres

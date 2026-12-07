@@ -10,7 +10,7 @@ const DEFAULT_LAYER := 1
 const WALL_LAYER_SOURCES := [TileLayout.WOOD, TileLayout.STONE, TileLayout.COBBLE]   # a wall takes the floor beside it
 const LAYERS := {TileLayout.GRASS: 0, TileLayout.DIRT: 1, TileLayout.WOOD: 5, TileLayout.STONE: 4, TileLayout.TREE: 6,
 	TileLayout.WATER: 7, TileLayout.BUSH: 0, TileLayout.DEEP: 7, TileLayout.LOW_WALL: 0, TileLayout.MUD: 2,
-	TileLayout.COBBLE: 3, TileLayout.DOOR: 4, TileLayout.REED: 2, TileLayout.ROCK: 1}
+	TileLayout.COBBLE: 3, TileLayout.DOOR: 4, TileLayout.REED: 2, TileLayout.ROCK: 1, TileLayout.DITCH: 2}
 const SHADE_PLAIN := Color(0.5, 0.5, 0.5)
 const SHADE_TREE := Color(0.35, 0.34, 0.32)
 const SHADE_WATER := Color(0.43, 0.45, 0.43)
@@ -74,7 +74,7 @@ func _shade_of(k: int) -> Color:
 			return SHADE_TREE
 		TileLayout.WATER:
 			return SHADE_WATER
-		TileLayout.DEEP:
+		TileLayout.DEEP, TileLayout.DITCH:
 			return SHADE_DEEP
 		TileLayout.STONE_WALL, TileLayout.TIMBER_WALL, TileLayout.DOOR:
 			return SHADE_WALL

@@ -43,7 +43,7 @@ func raiders_open_doors() -> void:
 			if is_instance_valid(r) and not (r as Raider).dead:
 				var door := scene.world.dress.shut_door_by((r as Raider).global_position + RAIDER_CHEST, RAIDER_DOOR_REACH)
 				if door:
-					door.use()
+					door.use((r as Raider).global_position)
 
 
 func update_target() -> void:
@@ -100,7 +100,7 @@ func interact() -> void:
 	var target := scene.target
 	var sync := scene.sync
 	if target.kind == "door":
-		(target.door as Door).use()
+		(target.door as Door).use(scene.player.global_position)
 		Sounds.flat(scene, "lock", DOOR_SOUND_DB)
 		return
 	if sync and not sync.host:

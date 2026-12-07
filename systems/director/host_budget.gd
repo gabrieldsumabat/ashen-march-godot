@@ -6,7 +6,8 @@ extends RefCounted
 ## on the castle road) and only grows: on the raid's ten-minute tick and with every fight his men
 ## hear (RaidHost), and every party of his that is beaten adds half its cost to it (BEATEN_SHARE), so
 ## the longer things go on and the more he loses, the more he sends and the stronger. Once what he has standing falls below half of it, he sends a fresh
-## wave up to it, no party in it costing more than a third of it, each by a way in of its own.
+## wave up to it, no party in it costing more than a third of it (or than his cheapest, while a third
+## of it would buy nobody), out of the castle gate.
 
 const START := 4.0
 const SEND_BELOW := 0.5        # of the most: below this standing, a fresh wave
@@ -35,6 +36,13 @@ func dearest() -> float:
 	return most * LARGEST_SHARE
 
 
+static func _cheapest(templates: Array) -> float:
+	var least := INF
+	for t: Dictionary in templates:
+		least = minf(least, cost_of(t))
+	return least if least < INF else 0.0
+
+
 ## A party of his was beaten: he can field that much more.
 func beaten(cost: float) -> void:
 	most += cost * BEATEN_SHARE
@@ -57,7 +65,7 @@ func wants_more(standing: float) -> bool:
 func wave(templates: Array, standing: float, dice: Dice, first := "", parties := -1) -> Array:
 	var out := []
 	var left := most - standing
-	var cap := dearest()
+	var cap := maxf(dearest(), _cheapest(templates))   # while he may field little, a third of it would buy nobody
 	if first != "":
 		for t: Dictionary in templates:
 			if t.id == first and cost_of(t) <= minf(left, cap):

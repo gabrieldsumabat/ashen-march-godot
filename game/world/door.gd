@@ -7,6 +7,8 @@ var swing: DoorSwing
 var shut_turn := 0.0   # the turn it was hung at, shut
 var block: AnimatableBody3D
 
+const TRY_TURN := 0.5   # radians a leaf is tried each way to see which takes it from whoever opens it
+
 
 ## Makes a hung part of a forged piece a door: reads its swing from its name and gives it a
 ## block the size of its leaf.
@@ -31,9 +33,23 @@ func hang() -> void:
 	set_process(false)
 
 
-func use() -> void:
-	swing.use()
+## from: where whoever uses it stands; a shut door opens away from him. Vector3.INF: nobody in
+## particular, and it opens the way it was hung.
+func use(from := Vector3.INF) -> void:
+	swing.use(_away_from(from) if from != Vector3.INF else 0.0)
 	set_process(true)
+
+
+## The way the leaf turns to swing away from a place: tried a little each way, the turn that takes
+## the leaf further from it.
+func _away_from(place: Vector3) -> float:
+	var stands := rotation.y
+	rotation.y = shut_turn + TRY_TURN
+	var left := middle().distance_squared_to(place)
+	rotation.y = shut_turn - TRY_TURN
+	var right := middle().distance_squared_to(place)
+	rotation.y = stands
+	return 1.0 if left > right else -1.0
 
 
 ## Found open or shut, without the swinging.

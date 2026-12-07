@@ -49,7 +49,7 @@ var used := {}                 # captains' names, never twice
 
 const RISING := {
 	"armed": "The Host has begun asking after a deserter of the Grey Company. Its men up there go armed for trouble.",
-	"watched": "Riders at the ford asking after a deserter in a grey cloak. The Host is watching the ways out.",
+	"watched": "Riders on the west road asking after a deserter in a grey cloak. The Host is watching for you.",
 	"hunted": "Hounds in the Host's camp, and a party with them that goes out after one man: you.",
 	"captains": "The Duke has sent a captain after you by name.",
 }
