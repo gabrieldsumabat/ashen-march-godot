@@ -13,8 +13,17 @@ func when_a_party_is_beaten_then_the_duke_may_field_half_its_cost_more() -> void
 
 func when_less_than_half_stands_then_he_wants_a_fresh_wave() -> void:
 	var b := HostBudget.new()
-	expect_false(b.wants_more(6.0), "half still stands")
-	expect(b.wants_more(5.9))
+	expect_near(b.most, 4.0, 0.001, "he starts small")
+	expect_false(b.wants_more(2.0), "half still stands")
+	expect(b.wants_more(1.9))
+
+
+func when_the_pressure_rises_then_he_may_field_that_much_more() -> void:
+	var b := HostBudget.new()
+	b.grow(RaidHost.TICK_GROWS)
+	expect_near(b.most, HostBudget.START + 6.0, 0.001)
+	b.grow(RaidHost.FIGHT_GROWS)
+	expect_near(b.most, HostBudget.START + 7.0, 0.001)
 
 
 func when_a_wave_is_sent_then_no_party_costs_more_than_a_third_and_it_fills_no_more_than_the_most() -> void:

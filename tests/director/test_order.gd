@@ -2,23 +2,21 @@ extends TestCase
 
 
 func _director(seed_value := 3) -> RaidDirector:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 9, "start_id": "south_ford", "minutes": 18.0})
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "day": 9, "start_id": "cellar", "minutes": 18.0})
 	var d := RaidDirector.new(raid, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 1.0}, Dice.new(seed_value))
 	d.populate()
 	return d
 
 
 func _church(d: RaidDirector) -> Dictionary:
-	for z in d.raid.map.zones:
-		if z.id == "church":
-			return z
-	return {}
+	return MapDb.church_zone_in(d.raid.map)
 
 
-func when_the_order_comes_then_every_party_holds_a_post_by_the_church() -> void:
+func when_the_order_comes_then_every_party_holds_a_post_by_the_abbey_church() -> void:
 	FactionDb.church_war = true
 	var d := _director()
 	var church := _church(d)
+	expect_eq(church.id, "abbey_church")
 	var order := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.THE_ORDER)
 	expect(not order.is_empty())
 	for b in order:

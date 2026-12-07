@@ -25,7 +25,7 @@ func when_you_kill_a_faction_on_a_map_then_it_weakens_there() -> void:
 	var w := _world()
 	w.on_raid(_kills(5, FactionDb.BANDITS), 0)
 	expect(w.strength("dunmere", FactionDb.BANDITS) < 0.7)
-	expect_near(w.strength("abbey", FactionDb.BANDITS), 0.25, 0.0001, "other maps are untouched")
+	expect_near(w.strength("dunmere", FactionDb.HOST), 0.55, 0.0001, "the other factions there are untouched")
 
 
 func when_days_pass_then_a_thinned_faction_recovers() -> void:

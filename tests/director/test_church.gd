@@ -7,13 +7,12 @@ func _name(map_id: String) -> String:
 	return map_id
 
 
-func when_both_sides_are_on_a_map_with_a_church_then_they_fight_over_it() -> void:
+func when_the_campaign_begins_then_nobody_fights_over_the_abbey_church_yet() -> void:
 	FactionDb.church_war = true
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
-	expect_ne(w.church_holder("abbey"), "", "the abbey is fought over from the start")
-	expect_eq(w.church_holder("dunmere"), "", "Dunmere has no Order yet")
-	expect_eq(w.church_holder("hold"), "", "the hold has no church")
+	expect_eq(w.church_holder("dunmere"), "", "the church sides come on their day")
+	expect_eq(MapDb.church_zone("dunmere").id, "abbey_church", "and what they fight over is the abbey church")
 
 
 func when_the_order_reaches_dunmere_then_the_sultans_men_come_with_it() -> void:
@@ -51,13 +50,13 @@ func when_many_campaigns_run_then_each_side_holds_the_church_about_half_the_days
 	var seeds := 30
 	for s in seeds:
 		var c := ChurchWar.new()
-		c.contest("abbey")
-		var first := c.holder("abbey")
+		c.contest("dunmere")
+		var first := c.holder("dunmere")
 		var changed := false
 		for day in 20:
 			c.advance_day(Dice.new(hash([s, day])), _name)
-			held[c.holder("abbey")] += 1
-			changed = changed or c.holder("abbey") != first
+			held[c.holder("dunmere")] += 1
+			changed = changed or c.holder("dunmere") != first
 		if changed:
 			turned += 1
 	var share := float(held.order) / float(held.order + held.mamluks)
@@ -68,11 +67,12 @@ func when_many_campaigns_run_then_each_side_holds_the_church_about_half_the_days
 func when_the_casket_goes_to_the_sultans_men_then_they_leave_the_march() -> void:
 	var w := CampaignDirector.new()
 	w.setup(Dice.new(1))
+	FactionDb.church_war = true
 	w.church.casket_with = FactionDb.MAMLUKS
-	for day in range(2, 12):
+	for day in range(2, int(MapDb.get_map("dunmere").church_sides_from) + 6):
 		w.advance_day(day, Dice.new(day))
-	expect_eq(w.strength("abbey", FactionDb.MAMLUKS), 0.0)
-	expect_eq(w.church_holder("abbey"), "", "nobody left to fight over it")
+	expect_eq(w.strength("dunmere", FactionDb.MAMLUKS), 0.0)
+	expect_eq(w.church_holder("dunmere"), "", "nobody left to fight over it")
 
 
 func when_the_casket_goes_back_to_the_order_then_the_sultans_men_win_more_often() -> void:
@@ -80,11 +80,11 @@ func when_the_casket_goes_back_to_the_order_then_the_sultans_men_win_more_often(
 	for with in ["", FactionDb.THE_ORDER]:
 		for s in 200:
 			var c := ChurchWar.new()
-			c.contest("abbey")
-			c.power.abbey = 0.0
+			c.contest("dunmere")
+			c.power.dunmere = 0.0
 			c.casket_with = with
 			c.advance_day(Dice.new(s), _name)
-			if c.holder("abbey") == FactionDb.MAMLUKS:
+			if c.holder("dunmere") == FactionDb.MAMLUKS:
 				wins[with] += 1
 	expect(wins.order > wins[""], "%d against %d" % [wins.order, wins[""]])
 
@@ -103,7 +103,7 @@ func when_the_war_is_saved_then_it_loads_the_same() -> void:
 # ------------------------------------------------------------------ in the raid
 
 func _raid(holder := FactionDb.THE_ORDER) -> RaidDirector:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "cellar"})
 	var d := RaidDirector.new(raid, {FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 0.3, FactionDb.MAMLUKS: 0.3}, Dice.new(21))
 	d.church.holder = holder
 	d.populate()
