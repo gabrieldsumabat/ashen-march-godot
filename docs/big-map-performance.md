@@ -174,6 +174,19 @@ Measured on the same PC, standing still at the cellar, seed 3.
 | Two men thrown thousands of metres off the map | A way found from (-7591, -1367), 70 ms each time | A party setting out was set down on the very spot the gate's keepers stood on; the physics prised the two apart | `StandingRoom.near`: no man is set down within 0.75 m of another |
 | A guard pressed against his house's back door for the whole raid | 501 `STUCK` lines at one place | A man's slot was worked out about his leader as he turned, and could be the far side of a wall | `BridgeOrders._slot`: a slot is somewhere that can be walked straight to; a party standing at its post takes its places about the post |
 
+Found later the same day, in full raids with the Duke's patrols on the roads (three times the
+fighting), by timing each step of the frame (`RaidPerf.lap`; `PERF LONG` now names the steps):
+
+| What | How it showed | What it was | What was done |
+|---|---|---|---|
+| About 130 ms every time a party set out or a wave left the castle | "parties arriving, heralded 131.8 ms" | The herald's horn or shout carries 220 m, and `Hearing` found the way it came round the walls: a search across the whole tile grid | `Hearing.ROUND_WITHIN`: a sound from further than 45 m is not followed round the walls. It comes "over" the roofs from where it is, dulled as one come round a corner |
+| 100 to 165 ms the first time a man in a kit nobody had worn came into reach, and at the first horn | "bodies given, the longest 165 ms" | Every worn piece, weapon shape and sound was read from the disk on first use | `WarmUp.everything()` reads them all while the raid is built, once (1.5 s more loading the first time) |
+| 40 ms now and then | "the director 38.7 ms" | Several parties with no bodies each finding a long way in the same step | `RaidDirector.WAYS_A_STEP`: one way a step for all of them together |
+
+After these, fifteen minutes of a raid headless had three frames over 33 ms, the longest 39 ms
+(before: 28 in a raid, the longest 272 ms). What is left of them is a party being given its
+bodies, 10 to 15 ms for three or four men.
+
 ### What it costs now
 
 Headless, `--fixed-fps 30`, the cellar, seed 3. Times are ms per physics frame.

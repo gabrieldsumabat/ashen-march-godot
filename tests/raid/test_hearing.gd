@@ -60,6 +60,22 @@ func when_the_way_round_is_far_longer_than_the_wall_is_thick_then_it_comes_throu
 			return
 
 
+func when_a_sound_is_far_off_with_walls_between_then_it_comes_over_the_roofs_from_where_it_is() -> void:
+	var ear: Vector2 = MapDb.start_def("dunmere", "cellar").pos
+	var horn: Vector2 = MapDb.get_map("dunmere").castle.ward_pos
+	expect(ear.distance_to(horn) > Hearing.ROUND_WITHIN and layout.hushed(ear, horn), "the castle's ward is far from the cellar, with walls between")
+	var h := Hearing.heard_from(layout, ear, horn)
+	expect_eq(h.through, "over")
+	expect_eq(h.at, horn)
+	expect_near(float(h.distance), ear.distance_to(horn), 0.001)
+
+
+func when_a_sound_is_far_off_with_nothing_between_then_it_is_heard_in_the_open() -> void:
+	var ear := layout.tile_centre(Vector2i(60, 100))
+	var source := ear + Vector2(0.5, 0)
+	expect_eq(Hearing.heard_from(layout, ear, source).through, "open")
+
+
 func when_a_sound_is_straight_ahead_then_it_is_not_behind_you() -> void:
 	expect_near(Hearing.behind(Vector2(0, -1), Vector2(0, -5)), 0.0, 0.001)
 	expect_near(Hearing.behind(Vector2(0, -1), Vector2(5, 0)), 0.0, 0.001, "to the side")

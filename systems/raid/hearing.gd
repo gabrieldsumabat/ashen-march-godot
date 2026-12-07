@@ -6,11 +6,16 @@ extends RefCounted
 ##           the gap it comes through (a doorway, the end of a wall), as loud as that way is long
 ##   wall    the way round is much longer than the straight line, or there is none (a ward walled
 ##           off, the far side of a ditch): it comes through the wall, muffled, from where it is
+##   over    it is too far off to follow round the walls (ROUND_WITHIN): it comes over the roofs
+##           from where it is, dulled as a sound come round a corner is. Finding the way a horn
+##           takes across the whole map stopped the game for an eighth of a second each time a
+##           party set out (2026-12-07), and from that far the gap it came by told you nothing
 ## And how far behind you it is, which a sound's dullness tells you (front from back is what two
 ## ears alone cannot).
 
 const ROUND_LONGER := 2.2      # a way round longer than this many times the straight line: through the wall instead
 const NEAR := 3.0              # this close it is simply heard
+const ROUND_WITHIN := 45.0     # metres: a sound from further off is not followed round the walls
 
 
 ## {"at": Vector2 where it seems to come from, "distance": metres it has come, "through", and for
@@ -19,6 +24,8 @@ static func heard_from(layout: TileLayout, ear: Vector2, source: Vector2) -> Dic
 	var straight := ear.distance_to(source)
 	if straight < NEAR or not layout.hushed(ear, source):
 		return {"at": source, "distance": straight, "through": "open"}
+	if straight > ROUND_WITHIN:
+		return {"at": source, "distance": straight, "through": "over"}
 	var route := layout.path(ear, source)
 	var length := 0.0
 	var p := ear

@@ -203,17 +203,22 @@ func _frame(dt: float) -> void:
 	for p in live_players():
 		eyes.append(p.global_position)
 	Raider.eyes = eyes
+	scene.perf.lap("between frames (the men, the physics, the drawing)")
 	alarms.blow_horns(dt)
+	scene.perf.lap("horns")
 	_fallen_t += dt
 	if _fallen_t >= FALLEN_EVERY:
 		_fallen_t = 0.0
 		alarms.find_the_fallen()
+		scene.perf.lap("finding the fallen")
 	_brawl_t += dt
 	if _brawl_t >= BRAWL_EVERY:
 		_brawl_t = 0.0
 		brawls.step()
+		scene.perf.lap("brawls")
 	deaths.forget_freed()
 	chatter.step(dt)
+	scene.perf.lap("the dead forgotten, chatter")
 	Raider.dusk = raid.darkness()
 	Raider.raid_time = raid.elapsed
 	_roles_t += dt
@@ -224,9 +229,11 @@ func _frame(dt: float) -> void:
 			if bool(p.get("torch_out")):
 				director.hear(Vector2(p.global_position.x, p.global_position.z), "light")   # the crows see a light carried in the dark
 		mind_the_range()
+		scene.perf.lap("who has bodies")
 		fights.sworn_help()
 		if players.size() > 1:
 			fights.mind_the_nearest()
+		scene.perf.lap("sworn help")
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
 		if list.is_empty():
@@ -258,6 +265,7 @@ func _frame(dt: float) -> void:
 			if deal:
 				orders.tend_party(b, list)
 		orders.report(b, list)
+	scene.perf.lap("the parties' orders, fights and dead")
 
 
 ## A brawl it won is over: its men let go of the fight (unless you are at their throats) and it

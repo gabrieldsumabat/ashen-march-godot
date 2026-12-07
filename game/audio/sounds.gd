@@ -140,7 +140,7 @@ static func at(parent: Node, name: String, pos: Vector3, volume_db := 0.0, reach
 		if h.is_empty():
 			return
 		match h.through:
-			"round":
+			"round", "over":
 				place = Vector3(h.at.x, pos.y, h.at.y)
 				cutoff = ROUND_HZ
 				db += ROUND_DB

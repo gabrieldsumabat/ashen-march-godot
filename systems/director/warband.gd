@@ -122,15 +122,16 @@ func send(to: Vector2, pace: float) -> void:
 
 ## The director walks a party with no bodies for step seconds toward where it is going: along the
 ## walk grid if there is one (round houses and walls, as its men would go), else straight. now: the
-## raid clock, seconds.
-func walk_alone(nav: NavGrid, step: float, now: float) -> void:
+## raid clock, seconds. may_find: asked before a way is found over the grid (the director lets only
+## so many be found in one of its steps); none given, it always may.
+func walk_alone(nav: NavGrid, step: float, now: float, may_find := Callable()) -> void:
 	if nav == null:
 		pos = pos.move_toward(dest, speed * step)
 		return
 	route.stagger = ALONE_FINDS_EVERY
 	var left := speed * step
 	for i in ALONE_CORNERS:
-		var to := route.next(nav, pos, dest, now)
+		var to := route.next(nav, pos, dest, now, may_find)
 		var far := pos.distance_to(to)
 		if far < 0.001:
 			return

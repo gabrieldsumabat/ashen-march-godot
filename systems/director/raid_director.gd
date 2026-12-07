@@ -14,6 +14,7 @@ extends RefCounted
 ## and reads their orders (dest, speed, roles). Parties without bodies are moved here.
 
 const STEP := 1.0
+const WAYS_A_STEP := 1            # ways found over the walk grid in one step, for all the parties with no bodies together: a long one takes 5 to 13 ms, and five in a step was a frame of 40
 const STUCK_AFTER := 12.0   # seconds a party may stand without headway toward its goal before it gives the goal up
 const HEADWAY := 1.5        # metres it must cover for that to count as headway
 const FAR_FROM_PLAYERS := 40.0
@@ -29,6 +30,7 @@ var party_size := 1
 var spawnable: Array = []
 var bands: Array[Warband] = []
 var players: Array[Vector2] = []
+var _ways_found := 0             # ways found over the walk grid in this step (WAYS_A_STEP)
 var nav: NavGrid = null          # the walk grid once the scene has drawn it: a party with no bodies keeps to it (Warband.walk_alone)
 var events: Array[Dictionary] = []
 var noises: Array[Dictionary] = []   # {"at", "what", "t"}: fights and lights heard or seen (hear)
@@ -114,7 +116,15 @@ func tick(dt: float, player_positions: Array[Vector2]) -> void:
 		step()
 
 
+## Whether a party with no bodies may find its way over the walk grid in this step (WAYS_A_STEP):
+## one that may not goes on by the way it has, and finds its own in a later step.
+func _may_find_a_way() -> bool:
+	_ways_found += 1
+	return _ways_found <= WAYS_A_STEP
+
+
 func step() -> void:
+	_ways_found = 0
 	for i in range(noises.size() - 1, -1, -1):
 		if raid.elapsed - float(noises[i].t) > NOISE_FRESH:
 			noises.remove_at(i)
@@ -137,7 +147,7 @@ func step() -> void:
 			b.objective.step(b, self)
 			bandits.keep_out_of_the_hall(b)
 		if not b.bodily and b.has_dest and not b.engaged:
-			b.walk_alone(nav, STEP, raid.elapsed)
+			b.walk_alone(nav, STEP, raid.elapsed, _may_find_a_way)
 		_watch_headway(b)
 	for p in parts:
 		p.after_moves()

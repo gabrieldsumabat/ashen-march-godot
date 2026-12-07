@@ -9,6 +9,8 @@ extends RefCounted
 ##           mean, and the longest: a frame that long is a freeze you see)
 ##   ways    ways found over the walk grid (NavGrid.path), the ms each took on average and the longest
 ##   bodies  parties given their bodies (WarbandBridge.spawn) and the longest that took, ms
+## A frame longer than LONG_FRAME is told on its own (PERF LONG), with the steps of it that took
+## longest: the raid's frame and the bridge's mark each of theirs as it ends (lap).
 ##   minds   every man's own frame (Raider._physics_process: senses, ways, fighting)
 ##   dir     the director's tick; bridge: WarbandBridge's frame (brawls, orders, reports)
 ##   rest    frame less minds, dir and bridge: the physics step, animation and skeletons, drawing
@@ -34,6 +36,8 @@ var spawns := 0           # parties given bodies since the last sample
 var spawn_worst_us := 0   # and the longest that took
 var longest := 0.0        # the longest frame of the whole run, ms
 var long_frames := 0      # frames of the run longer than LONG_FRAME
+var _lap_at := 0          # when the step being timed began
+var _laps := {}           # step -> microseconds of this frame
 var _mind_then := 0       # FightTrace.mind_us, the director's and the bridge's time as they stood a frame ago
 var _dir_then := 0
 var _bridge_then := 0
@@ -66,10 +70,30 @@ func each_frame() -> void:
 			print("PERF LONG t=%.1f a frame of %.0f ms: minds %.1f, director %.1f, bridge %.1f (ways this second %d, the longest %.1f ms; bodies given %d, the longest %.1f ms)" % [scene.raid.elapsed, ms,
 				(FightTrace.mind_us - _mind_then) / US_PER_MS, (dir_us - _dir_then) / US_PER_MS, (bridge_us - _bridge_then) / US_PER_MS,
 				Raider.nav.found if Raider.nav else 0, (Raider.nav.found_worst_us if Raider.nav else 0) / US_PER_MS, spawns, spawn_worst_us / US_PER_MS])
+			print("PERF LONG   of it: " + _longest_laps())
 	_began = now
+	_laps.clear()
+	_lap_at = now
 	_mind_then = FightTrace.mind_us
 	_dir_then = dir_us
 	_bridge_then = bridge_us
+
+
+## A step of the frame has ended: the time since the last one ended is its own.
+func lap(step: String) -> void:
+	if not on:
+		return
+	var now := Time.get_ticks_usec()
+	_laps[step] = int(_laps.get(step, 0)) + now - _lap_at
+	_lap_at = now
+
+
+## The steps of this frame that took longest, in words.
+func _longest_laps() -> String:
+	var steps := _laps.keys()
+	steps.sort_custom(func(a: String, b: String) -> bool: return int(_laps[a]) > int(_laps[b]))
+	var told: Array = steps.slice(0, 4).map(func(step: String) -> String: return "%s %.1f ms" % [step, int(_laps[step]) / US_PER_MS])
+	return ", ".join(told) if not told.is_empty() else "nothing timed"
 
 
 func each_second() -> void:

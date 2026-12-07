@@ -79,6 +79,7 @@ func _ready() -> void:
 	finale = RaidEnding.new(self)
 	log_file = RaidLogFile.new(self)
 	perf = RaidPerf.new(self)
+	WarmUp.everything()
 	vitals_part = RaidVitals.new(self)
 	builder.build_sky()
 	debug.read()
@@ -175,18 +176,21 @@ func _physics_process(dt: float) -> void:
 	if ending != "":
 		finale.step(dt)
 		return
+	if perf.on:
+		perf.lap("between frames (the men, the physics, the drawing)")
+		perf.each_frame()
 	advance_world(dt)
 	debug.each_frame(dt)
-	if perf.on:
-		perf.each_frame()
 	vitals_part.tick(dt)
 	kit.update_use(dt)
+	perf.lap("vitals and kit")
 	_second += dt
 	if _second >= EACH_SECOND:
 		_second -= EACH_SECOND
 		_each_second()
 	interaction.update_target()
 	way_out.update_extraction(dt)
+	perf.lap("what you look at, the way out")
 	if player.dead:
 		finish("died")
 	elif raid.is_over():
@@ -200,6 +204,7 @@ func _physics_process(dt: float) -> void:
 func advance_world(dt: float) -> void:
 	raid.advance(dt)
 	interaction.raiders_open_doors()
+	perf.lap("the clock, doors opened")
 	if director == null:
 		return
 	var spots: Array[Vector2] = [player.map_pos()]
@@ -208,6 +213,7 @@ func advance_world(dt: float) -> void:
 	var began := Time.get_ticks_usec()
 	director.tick(dt, spots)
 	perf.dir_us += Time.get_ticks_usec() - began
+	perf.lap("the director")
 	for e in director.drain_events():   # what the parties are doing is not told: only what a man says
 		if e.has("line"):
 			hud.speak(str(e.who), str(e.line), str(e.faction))
@@ -215,9 +221,11 @@ func advance_world(dt: float) -> void:
 				Net.to_guests("say", {"who": str(e.who), "line": str(e.line), "faction": str(e.faction)})
 		if debug.trace:
 			print("SAY t=%.0f %s" % [raid.elapsed, e.text])
+	perf.lap("what is said")
 	for b in director.drain_new_bands():
 		bridge.arrive(b)
 		soundscape.herald(b)
+	perf.lap("parties arriving, heralded")
 
 
 func finish(outcome: String) -> void:
@@ -236,15 +244,20 @@ func _each_second() -> void:
 	if sandbox:
 		sandbox.each_second()
 	vitals_part.tell()
+	perf.lap("vitals told")
 	if Raider.nav and world.dress:
 		world.dress.true_doors(Raider.nav)
+	perf.lap("doors on the walk grid")
 	debug.each_second()
 	log_file.each_second()
+	perf.lap("the raid's log")
 	if perf.on:
 		perf.each_second()
 	builder.apply_sky()
+	perf.lap("the sky")
 	way_out.refresh()
 	searching.refresh_props()
+	perf.lap("the way out, things to search")
 	var here := MapDb.zone_at(raid.map_id, player.map_pos())
 	if here != zone:
 		zone = here
