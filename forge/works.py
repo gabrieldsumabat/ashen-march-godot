@@ -262,13 +262,14 @@ def cellar_hatch(b):
 
 def drawbridge(b):
     """The bridge over a ditch, along x from its middle: a deck of heavy planks on two beams,
-    level with the ground, a kerb down each side."""
+    level with the ground, a low kerb down each side (nothing on it stands 0.1 m proud: a man
+    comes onto it from the side as easily as from its end)."""
     long, wide = 8.0, 3.2
     for n in range(int(long / 0.4)):
         b.box("planks", (0.38, wide, 0.08), (-long / 2.0 + 0.2 + n * 0.4, 0.0, 0.0), grain=1, rough=0.4)
     for y in (-wide / 2.0 + 0.4, wide / 2.0 - 0.4):
         b.box("timber", (long, 0.26, 0.3), (0.0, y, -0.19), grain=0)
-        b.box("timber", (long, 0.14, 0.09), (0.0, y * 1.2, 0.07), grain=0)
+        b.box("timber", (long, 0.14, 0.04), (0.0, y * 1.2, 0.06), grain=0)   # a kerb low enough to step over: 0.1 m stops a walker
     for x in (-long / 2.0 + 0.3, long / 2.0 - 0.3):
         for y in (-wide / 2.0 + 0.3, wide / 2.0 - 0.3):
             b.box("timber", (0.24, 0.24, 2.6), (x * 0.55, y, -1.3), grain=2)
