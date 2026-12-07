@@ -24,7 +24,7 @@ const ICON := {
 	"salt_pork": "ham-shank", "venison": "steak", "grain": "wheat", "honey": "honey-jar", "waterskin": "waterskin", "ale": "beer-stein",
 	"timber": "planks", "nails": "nails", "iron_ingot": "metal-bar", "cloth": "rolled-cloth", "rope": "rope-coil",
 	"herbs": "herbs-bundle", "leather": "animal-hide", "pitch": "cauldron", "charcoal": "coal-pile", "tallow": "candles",
-	"flint": "flint-spark", "wheel": "cartwheel", "whetstone": "stone-block", "hammer": "claw-hammer", "saw": "hand-saw",
+	"flint": "flint-spark", "wheel": "cartwheel", "cart_wheels": "cartwheel", "cart_frame": "planks", "cart_axle": "metal-bar", "cart_fittings": "nails", "whetstone": "stone-block", "hammer": "claw-hammer", "saw": "hand-saw",
 	"tongs": "pincers", "needle": "sewing-needle",
 	"coin": "two-coins", "tally": "tally-mark-5", "silver_ring": "ring", "rosary": "prayer-beads", "comb": "comb", "amber": "gems",
 	"candlestick": "candle-holder", "goblet": "wine-glass", "spice": "powder-bag", "saffron": "vanilla-flower", "silk": "sewing-string",

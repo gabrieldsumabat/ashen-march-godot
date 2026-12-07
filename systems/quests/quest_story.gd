@@ -107,22 +107,22 @@ const STORIES := {
 	# ---------------------------------------------------------------- Act III: the way out
 	"o_frame": {
 		"offer": [["plain", "You'll want a cart, soldier. Folk can't carry the old ones south."],
-			["stern", "Timber and nails for the frame. Build it, and the fen road opens to you. The abbey."],
-			["plain", "Deeper in, better pickings. More iron."]],
-		"nudge": [["plain", "The frame. Under Build."]],
-		"done": [["glad", "It's a frame. Ugly. It'll hold."], ["plain", "Wheels next. Wheels want iron."]],
+			["stern", "No cart left whole in Dunmere. There's a frame in the abbey's barn, knocked down. Bring it."],
+			["plain", "Four parts, all told. None of them lying in the road."]],
+		"nudge": [["plain", "The frame. The abbey's barn. Then under Build."]],
+		"done": [["glad", "It's a frame. Ugly. It'll hold."], ["plain", "Axle next. Then wheels."]],
 	},
 	"o_wheels": {
-		"offer": [["plain", "A cart wants iron-shod wheels."],
-			["stern", "Four blooms of iron and I'll shoe one for you. The abbey's undercroft has iron. The Hold's armoury has more."]],
-		"nudge": [["plain", "Four blooms."]],
-		"done": [["glad", "One wheel. Find me another, and the iron to fix them on, and she'll roll."]],
+		"offer": [["plain", "A frame wants an axle. The quarrymen kept a spare in their sheds, up at Rock Woods."],
+			["stern", "And wheels. The band in the Outpost took a pair off a wagon. They'll not hand them over."]],
+		"nudge": [["plain", "Axle from Rock Woods. Wheels from the Outpost."]],
+		"done": [["glad", "She stands on her own wheels."], ["plain", "Ironwork last. Only the castle smithy has it. I'm sorry for that."]],
 	},
 	"y_route": {
 		"offer": [["sly", "So you mean to go south, captain. With a cart, a crowd of villagers and a monk."],
 			["plain", "You'll need the drovers' roads. The Host's pickets don't know half of them."],
-			["sly", "The Host's courier in the east camp carries a map. He won't hand it over, I expect."]],
-		"nudge": [["sly", "The courier, captain. East camp. He's the one who looks important."]],
+			["sly", "The Host's courier never reached the castle. He lies on the south road, and his map with him."]],
+		"nudge": [["sly", "The courier, captain. The south road. He's the one who isn't moving."]],
 		"done": [["glad", "There it is. Every drove road from here to the coast."], ["plain", "That's your way south. Now go and feed them for it."]],
 	},
 	"a_ledger": {

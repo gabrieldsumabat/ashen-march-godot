@@ -25,6 +25,7 @@ const TINTS := {
 	"amber": "#c8862a", "candlestick": "#8a8f94", "goblet": "#c9c9c0", "spice": "#7a3b20", "saffron": "#c8641e",
 	"silk": "#7b2f4a", "reliquary": "#b89a3e", "psalter": "#2a3f5a", "chalice": "#c8a83a", "gold_cross": "#c8a83a",
 	"silver_dish": "#c9c9c0", "tapestry": "#5a2a3a", "dispatch": "#d8cfae", "writ": "#d8cfae",
+	"cart_frame": "#8a6238", "cart_axle": "#6e5a40", "cart_wheels": "#6a4a2c", "cart_fittings": "#80868c",
 }
 
 static var _photos := {}   # item id -> its photograph, or null

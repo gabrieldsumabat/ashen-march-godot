@@ -29,20 +29,22 @@ func when_a_work_has_all_it_needs_then_it_can_be_built_now() -> void:
 	expect("work:shelves" in _kinds(CampAgenda.ready_now(c)))
 
 
-func when_the_cart_frame_is_one_nail_short_then_it_is_nearly_ready_and_says_what() -> void:
-	var c := _camp()
-	c.stash.add(Item.make("timber", 4))
-	c.stash.add(Item.make("timber", 4))
-	c.stash.add(Item.make("nails", 5))
-	var frame: Array = CampAgenda.nearly(c).filter(func(e: Dictionary) -> bool: return e.kind == "cart")
+func when_the_carts_frame_is_not_home_then_it_is_nearly_ready_and_says_what() -> void:
+	var frame: Array = CampAgenda.nearly(_camp()).filter(func(e: Dictionary) -> bool: return e.kind == "cart")
 	expect_eq(frame.size(), 1, "one nearly-ready cart frame")
-	expect_eq(frame[0].missing, {"nails": 1}, "what the cart frame still lacks")
+	expect_eq(frame[0].missing, {"cart_frame": 1}, "what the cart frame still lacks")
 
 
-func when_the_cart_needs_timber_then_timber_is_on_the_list_with_the_cart_named() -> void:
-	var timber: Array = CampAgenda.to_bring_back(_camp()).filter(func(e: Dictionary) -> bool: return e.get("item", "") == "timber" and not e.found)
-	expect_eq(timber.size(), 1, "timber for the cart is on the list once")
-	expect("the cart's frame" in timber[0]["for"], str(timber[0]["for"]))
+func when_the_carts_frame_is_home_then_building_it_is_ready_now() -> void:
+	var c := _camp()
+	c.stash.add(Item.make("cart_frame"))
+	expect("cart:0" in _kinds(CampAgenda.ready_now(c)))
+
+
+func when_the_cart_needs_its_frame_then_the_frame_is_on_the_list_with_the_cart_named() -> void:
+	var frame: Array = CampAgenda.to_bring_back(_camp()).filter(func(e: Dictionary) -> bool: return e.get("item", "") == "cart_frame")
+	expect_eq(frame.size(), 1, "the frame for the cart is on the list once")
+	expect("the cart's frame" in frame[0]["for"], str(frame[0]["for"]))
 
 
 func when_a_quest_wants_kills_then_it_is_an_errand_up_there() -> void:

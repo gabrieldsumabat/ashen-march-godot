@@ -1,7 +1,7 @@
 class_name BuildTab
 extends VBoxContainer
-## What you build at the camp from what you bring back. First the cart, stage by stage, each saying
-## the deeper place it opens (MapDb "opens_with_cart"). Then the cellar's works, each with its picture, what its next level does, and
+## What you build at the camp from what you bring back. First the cart, part by part, the next
+## saying where it lies (Journey.CART_STAGES "from"). Then the cellar's works, each with its picture, what its next level does, and
 ## the materials it needs as pictures (how many handed over of how many: green when all are in,
 ## amber when the stash has some to give, red when not). Hand materials over as you find them; the
 ## level is built once all are in. Each work is also a trader's level of trade, and its next level
@@ -117,7 +117,7 @@ func _recipe(r: Dictionary) -> Control:
 	return row
 
 
-## The cart's stages: those built, the next with what it needs and its button, and what each opens.
+## The cart's parts: those built in, and the next with where it lies, what it needs and its button.
 func _cart() -> Control:
 	var p := UiKit.panel(Palette.PANEL_HI, Palette.BORDER)
 	var v := UiKit.vbox(UiSpace.CLOSE)
@@ -134,6 +134,7 @@ func _cart() -> Control:
 	if stage.is_empty():
 		v.add_child(UiKit.label("The cart is built.", TextSize.COMPACT, Palette.GOOD))
 		return p
+	v.add_child(UiKit.label("Its %s is in %s. Bring it home and it can be built in." % [str(stage.name).to_lower(), stage.from], TextSize.FINE, Palette.TEXT_DIM, true))
 	var build := UiKit.hbox(UiSpace.ROOMY)
 	var needs := NeedsView.of_needs(stage.need, camp.stash.count)
 	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL

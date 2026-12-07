@@ -26,6 +26,7 @@ static func begin(camp: Campaign, map_id: String, start_id: String, seed_value: 
 		opts.minutes = float(options.minutes)
 	if holder == "" or not camp.casket_loose():
 		opts.spent["gilded_casket"] = true   # the casket lies in the church only while they fight over it
+	opts.spent.merge(camp.journey.parts_in_hand(camp))   # a part of the cart you have is not to be found again
 	var out := RaidLaunch.new()
 	out.raid = RaidSetup.create(opts)
 	var d := RaidDirector.new(out.raid, camp.world.presence_for_raid(map_id, camp.day), Dice.new(seed_value).fork("director"),

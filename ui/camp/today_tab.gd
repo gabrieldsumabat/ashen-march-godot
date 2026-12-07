@@ -47,7 +47,7 @@ func _road() -> Control:
 		grid.add_child(_need(need[0], need[1], need[2]))
 	v.add_child(grid)
 	if camp.journey.can_depart(camp):
-		var go := UiKit.button("Set out for safer lands", Palette.GOOD, TextSize.HEADING)
+		var go := UiKit.button("The last mission (not made yet): set out", Palette.GOOD, TextSize.HEADING)
 		go.pressed.connect(_depart)
 		v.add_child(go)
 	return v
@@ -74,6 +74,7 @@ func _depart() -> void:
 		return
 	Game.save()
 	screen.overlays.show_report("You set out on day %d" % camp.day, [
+		"PLACEHOLDER: the last mission is not made yet. With the cart built, the larder full and the route known, a final mission will be played here before anyone leaves Dunmere. Until it is made, setting out ends the campaign.",
 		"%d souls walk out of Dunmere behind a cart you built from its ruins." % camp.mouths(),
 		"%d raids. %d times you came back on your own feet, %d times you were carried. %d of the Duke's men and the hill folk will not follow you." % [camp.stats.raids, camp.stats.extracted, camp.stats.died, camp.stats.kills],
 		"The drovers' road runs south, past the pickets, toward safer lands.",
