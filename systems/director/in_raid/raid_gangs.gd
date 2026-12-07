@@ -577,13 +577,24 @@ func may_go(b: Warband, at: Vector2) -> bool:
 	return true
 
 
-## Whether a place is within HOST_SHY of a party of the Duke's that holds ground there: a gang's
-## party loots elsewhere (LootObjective; the user, 2026-12-04: the Duke's men are not worth the risk).
-func held_by_the_host(at: Vector2) -> bool:
+## The party of the Duke's that guards a place (it holds ground within HOST_SHY of it), or null.
+func guard_at(at: Vector2) -> Warband:
 	for o in d.bands:
-		if o.faction == "host" and o.holds != "" and not o.is_gone() and o.pos.distance_to(at) < HOST_SHY:
-			return true
-	return false
+		if o.faction == FactionDb.HOST and o.holds != "" and not o.is_gone() and o.pos.distance_to(at) < HOST_SHY:
+			return o
+	return null
+
+
+## Whether a gang's party keeps its looting from a place the Duke's men guard: it does unless it
+## would take the guard on (BanditNerve.decide: its kind's nerve, the odds, what it carries). A
+## party that would comes for what they guard, and that is what the two fight over (the user,
+## 2026-12-07: "I'd want them to fight but the fights should be more purposeful"); one that would
+## not loots elsewhere, as every party did (2026-12-04).
+func shies_from(b: Warband, at: Vector2) -> bool:
+	var guard := guard_at(at)
+	if guard == null:
+		return false
+	return BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), BanditNerve.strength(guard.alive_units()), b.fill(), guard.engaged, false) != BanditNerve.FIGHT
 
 
 ## A gang's party sent somewhere in the lord's hall or the church (after you, after a rival, to a

@@ -52,7 +52,7 @@ const MAPS := {
 			{"id": "refugee_camp", "name": "the Refugee Camp", "income": 200},
 		],
 		"castle": {"zone": "castle", "gate": "castle_gate", "ward": "castle_ward", "garrison": ["garrison_gate", "garrison_inner", "garrison_keep"]},
-		"host_holds": ["sheepfold", "mayor", "green", "smithy", "church", "wagons", "hermit", "mill"],
+		"host_holds": ["mayor", "west_bar", "church", "tithe_barn", "smithy", "mill", "inn"],   # the places worth most, which the Duke's guards keep, the first first
 		"zone_places": {"reeve_hall": "hall", "tithe_barn": "barn", "castle": "castle", "abbey": "abbey", "abbey_church": "church",
 			"rock_woods": "hold", "forest_camp": "hold", "outpost": "hold", "refugee_camp": "hold", "mayor": "hall", "inn": "inn",
 			"west_bar": "toll", "lodge": "lodge", "burners": "burners", "hermit": "hermit", "sheepfold": "sheepfold", "lime_kiln": "kiln",

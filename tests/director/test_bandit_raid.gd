@@ -185,3 +185,52 @@ func when_a_party_goes_round_then_it_takes_up_its_errand_after() -> void:
 	for i in int(Detour.TIME) + 1:
 		d.step()
 	expect_false(b.is_going_round())
+
+
+## A party of the Duke's keeping a place, of these men.
+func _guard(d: RaidDirector, units: Array, at: Vector2) -> Warband:
+	var b := Warband.of(FactionDb.HOST, units)
+	b.adopt("hold_place")
+	b.holds = "mill"
+	b.post = at
+	b.pos = at
+	d.add(b)
+	return b
+
+
+func _looters(d: RaidDirector, kind: String, units: Array) -> Warband:
+	var b := Warband.of(FactionDb.BANDITS, units)
+	b.style = kind
+	b.gang_id = d.bandits.gangs.list[0].id
+	b.band_no = b.gang_id
+	d.add(b)
+	return b
+
+
+func when_the_dukes_men_guard_a_place_and_a_party_is_no_match_for_them_then_it_loots_elsewhere() -> void:
+	var d := _raid()
+	var at := Vector2(60, 60)
+	_guard(d, ["host_sergeant", "host_footman", "host_levy", "host_levy"], at)
+	var weak := _looters(d, "knifemen", ["bandit_levy", "bandit_levy"])
+	expect(d.bandits.shies_from(weak, at + Vector2(3, 0)))
+	expect_false(d.bandits.shies_from(weak, at + Vector2(RaidGangs.HOST_SHY + 5.0, 0)), "what nobody guards it does not shy from")
+
+
+func when_the_dukes_men_guard_a_place_and_a_party_is_more_than_a_match_for_them_then_it_comes_for_what_they_guard() -> void:
+	var d := _raid()
+	var at := Vector2(60, 60)
+	_guard(d, ["host_levy", "host_levy"], at)
+	var strong := _looters(d, "brutes", ["bandit_raider", "bandit_raider", "bandit_marauder", "bandit_marauder"])
+	expect_false(d.bandits.shies_from(strong, at + Vector2(3, 0)))
+
+
+func when_a_party_that_would_take_the_guard_on_has_full_sacks_then_it_leaves_them_be() -> void:
+	var d := _raid()
+	var at := Vector2(60, 60)
+	_guard(d, ["host_footman", "host_levy"], at)
+	var party := _looters(d, "deserters", ["bandit_raider", "bandit_marauder"])
+	expect_false(d.bandits.shies_from(party, at), "with nothing to lose it takes them on")
+	for i in 40:
+		party.loot.append(Item.make("grain"))
+	expect(party.fill() > 0.5, "its sacks are full: %.2f" % party.fill())
+	expect(d.bandits.shies_from(party, at), "with much to lose it wants better odds")

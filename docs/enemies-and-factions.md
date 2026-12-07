@@ -360,14 +360,27 @@ Lord slipped away hurt at 1:05; the Fen Warden outlasted them all.
 >   2; combat 3; linemen 4; captain's squad 5; lance 6. He buys a party of a rung only while two
 >   parties of the rung below stand in the field (the garrison is not counted; the parties of a
 >   wave count for those after them).
-> - **The opening** (`RaidHost.open`): he may field 16 from the start, and all of it is out when
->   you come up: six or seven parties by the ladder, the first patrol on the castle road and each
->   of the rest holding one of the loot places nearest the castle (`host_holds`: the sheepfold,
->   the mayor's house, the smithy, the church, the wagons, the hermit's cell, the mill; the green
->   too once nobody keeps the Reeve's Hall).
+> - **What he keeps out** (`RaidHost.open`; the user, later the same day: "The Dukes mens goal is
+>   to protect the village from looting by having 2-3 guarding units in high value areas and 2-3
+>   patrols on the roads"; "Ex The Mayors house and Toll house should have guards there to defend
+>   it"). He may field 16 from the start. Two or three patrols walk the roads and two or three
+>   guard parties keep the places worth most, how many of each rolled each raid (`PATROLS`,
+>   `GUARDS`). The guarded places are the map's `host_holds`, in its order: the mayor's house, the
+>   toll house (the West Bar), the church, the tithe barn, the smithy, the mill, the inn.
+> - **A patrol follows the roads** (`RoadNet`, `RaidHost.take_the_next_road`): at the end of the
+>   road it walks it takes up a road that meets it there, the one fewest of his patrols walk, and
+>   goes on; where no road meets it, it waits a moment and turns back. No patrol's road runs into
+>   the bandit lord's sight, within 10 m of a hold's ground, or to the abbey church, so a patrol on
+>   the quarry track turns at the lip of Rock Woods, where that band's parties come and go.
+> - **The fights are over the loot** ("I'd want them to fight but the fights should be more
+>   purposeful"). A patrol that sees a band's party at its looting within 35 m goes to stop it
+>   (`_stop_the_looting`). A band's party keeps its looting from a place the Duke's men guard
+>   unless it would take the guard on by its kind's nerve and the odds (`RaidGangs.shies_from`);
+>   one that would comes for what they guard. Nobody of his is sent against a hold any more: the
+>   one party a raid that went was cut down at the gate.
 > - **The tick sends a wave** whatever stands: at 10 and 20 minutes he may field 6 more, and
->   sends up to two parties toward it. Every third party with no other errand goes against a
->   bandits' hold only once he may field 22 (after the first tick), and goes to its leader's door.
+>   sends up to two parties toward it. A party of a wave avenges a beaten party, or goes where
+>   bandits were last seen, or takes a guard's place that stands empty, or walks the roads.
 
 **Who fights whom** (the user, 2026-12-03): the Order and the Sultan's men fight each other and
 nobody else; neither the Host nor the bandits fall on them, nor they on them (`FactionDb.will_quarrel`,

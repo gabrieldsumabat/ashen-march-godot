@@ -115,7 +115,7 @@ func when_a_gangs_party_loots_then_it_goes_through_the_houses_nearest_it_whateve
 	b.want = "iron"
 	var nearest := INF
 	for c: RaidContainer in d.raid.containers.values():
-		if c.kind != "body" and not c.is_locked() and d.bandits.may_go(b, c.pos) and not d.bandits.held_by_the_host(c.pos):
+		if c.kind != "body" and not c.is_locked() and d.bandits.may_go(b, c.pos) and not d.bandits.shies_from(b, c.pos):
 			nearest = minf(nearest, c.pos.distance_to(b.pos))
 	_run(d, 2)
 	var first := d.raid.container(b.target_container)

@@ -1,7 +1,9 @@
 class_name RoadPatrolObjective
 extends Objective
-## Walks one road of the village up and back (Warband.road), stopping a while at each end. Called to a
-## horn, it hurries there, searches round it a while (search_left), then takes up its road again.
+## Follows the roads (Warband.road): along the one it is on to its end, then on along a road that
+## meets it there (RaidHost.take_the_next_road); where none does it stops a while and turns back.
+## Called to a horn or to looters, it hurries there, searches round a while (search_left), then
+## takes up its road again.
 
 const KIND := "road_patrol"
 const END_WAIT := Vector2(6.0, 14.0)   # seconds it stops at either end of its road
@@ -31,8 +33,10 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		band.has_dest = false
 		var next := band.road_at + band.road_step
 		if next < 0 or next >= band.road.size():
-			band.road_step = -band.road_step
-			band.wait = dir.dice.range_f(END_WAIT.x, END_WAIT.y)
-			return
-		band.road_at = next
+			if not dir.host.take_the_next_road(band):
+				band.road_step = -band.road_step
+				band.wait = dir.dice.range_f(END_WAIT.x, END_WAIT.y)
+				return
+		else:
+			band.road_at = next
 	band.send(band.road[band.road_at], Warband.WALK)

@@ -2,8 +2,8 @@ class_name HostBudget
 extends RefCounted
 ## What the Duke can field in a raid: the pressure he puts on the land round his castle (the user,
 ## 2026-12-03 and 2026-12-06). Each of his parties costs what its template says (FactionDb "cost");
-## "most" is the most he may have out at once. It starts fresh each raid (START: enough for his
-## patrols to hold the loot nearest his castle) and only grows: on the raid's ten-minute tick and
+## "most" is the most he may have out at once. It starts fresh each raid (START: enough for three
+## patrols on the roads and three guard parties) and only grows: on the raid's ten-minute tick and
 ## with every fight his men hear (RaidHost), and every party of his that is beaten adds half its
 ## cost to it (BEATEN_SHARE), so the longer things go on and the more he loses, the more he sends
 ## and the stronger. Once what he has standing falls below half of it, or the tick has raised it, he
@@ -13,7 +13,7 @@ extends RefCounted
 ## (FactionDb "level": patrols lowest, a knight's lance highest), and he buys a party of a rung only
 ## while RUNG_NEEDS parties of the rung below it stand in the field.
 
-const START := 16.0            # 4 until 2026-12-07: the user wants his patrols on the loot from the start
+const START := 16.0            # 4 until 2026-12-07: the user wants his patrols and guards out from the start
 const RUNG_NEEDS := 2          # parties of the rung below that must stand before he buys one of a rung
 const SEND_BELOW := 0.5        # of the most: below this standing, a fresh wave
 const LARGEST_SHARE := 1.0 / 3.0   # of the most: the dearest party a wave may hold
