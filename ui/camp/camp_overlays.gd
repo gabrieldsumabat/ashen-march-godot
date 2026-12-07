@@ -5,6 +5,7 @@ extends RefCounted
 ## One at a time; closing it redraws the camp and lets a trader just come home introduce themself.
 
 const WIDTH := 720.0
+const STORY_WIDTH := 1090.0   # the first day's story: its windows are big
 
 var screen: CampScreen
 var _overlay: Control
@@ -48,7 +49,7 @@ func show_report(title: String, lines: Array, col: Color) -> void:
 
 
 func show_intro() -> void:
-	var v := _open(Prologue.STORY_TITLE, Palette.EMBER)
+	var v := _open(Prologue.STORY_TITLE, Palette.EMBER, STORY_WIDTH)
 	var pages := StoryPages.new(Prologue.PAGES)
 	pages.finished.connect(_close)
 	pages.turn(Args.whole("--intro-page", 0))   # a capture of a page further on
@@ -57,10 +58,10 @@ func show_intro() -> void:
 	Game.save()
 
 
-func _open(title: String, title_col: Color) -> VBoxContainer:
+func _open(title: String, title_col: Color, width := WIDTH) -> VBoxContainer:
 	if _overlay:
 		_overlay.queue_free()
-	var modal := UiKit.Modal.new(Palette.DIM_MODAL, title_col, WIDTH)
+	var modal := UiKit.Modal.new(Palette.DIM_MODAL, title_col, width)
 	_overlay = modal
 	screen.add_child(modal)
 	var v := UiKit.vbox(UiSpace.GAP)

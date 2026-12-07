@@ -10,7 +10,7 @@
 > **Retold 2026-12-07:** "You are a mercenary hired to fight against an invading army. The Duke
 > has invaded with a large host ... you are a mercenary hired to defend the town. The mercenary
 > group was wiped out and your only goal is to escape further south back to your homeland and
-> escape the dukes men." The words shown to the player are `Prologue.PAGES`, a page at a time with a picture each (`StoryPages`), drawn on parchment by `StoryPictures` (the user, 2026-12-07: "much more Thematic ... on a parchment telling the story visually").
+> escape the dukes men." The words shown to the player are `Prologue.PAGES`, a page at a time with a picture each (`StoryPages`), each a window of stained glass drawn by `StoryPictures` (the user, 2026-12-07: first "on a parchment telling the story visually", then "make it out of stained glass and way higher def").
 
 - **You:** a mercenary of the Grey Company, hired to defend Dunmere against the Duke. The Company
   was wiped out north of the town; you got away south and went to ground in Dunmere. Your homeland

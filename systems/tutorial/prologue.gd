@@ -44,8 +44,8 @@ const GOALS := {
 }
 
 ## The situation, shown a page at a time when a campaign begins, whether the tutorial was played
-## or not (StoryPages): each a title, a picture drawn on parchment (StoryPictures, by its kind) and
-## a few words; the last picture is what the game's colours mean.
+## or not (StoryPages): each a title, a window of stained glass (StoryPictures, by its kind) and
+## a few words; the last window is what the game's colours mean.
 const STORY_TITLE := "The Grey Company is gone"
 const PAGES: Array[Dictionary] = [
 	{"title": "A hired sword", "picture": "hired",

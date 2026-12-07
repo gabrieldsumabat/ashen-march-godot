@@ -1,14 +1,14 @@
 class_name StoryPages
 extends VBoxContainer
-## The story told a page at a time, each a picture drawn on parchment (StoryPictures) with a few
+## The story told a page at a time, each a window of stained glass (StoryPictures) with a few
 ## words under it, turned left and right (the buttons, or the arrow keys; Enter goes on): the first
 ## day's intro in the camp (Prologue.PAGES), in place of a wall of text. The last page's button
 ## ends it (finished).
 
 signal finished
 
-const PICTURE_SIZE := Vector2(688, 387)
-const TEXT_HIGH := 96.0        # room for the longest page's words, so the buttons never move
+const PICTURE_SIZE := Vector2(1056, 594)
+const TEXT_HIGH := 54.0        # room for the longest page's words, so the buttons never move
 const TURN_SIZE := Vector2(150, 44)
 
 var pages: Array = []
