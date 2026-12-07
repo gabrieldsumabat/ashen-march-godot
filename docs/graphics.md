@@ -31,7 +31,8 @@ file that already exists: it holds `assets/people/*.glb` open.
 | `forge/people.py` | the traders' own bodies, hair and beards; `beard_man` | `... forge/people.py -- assets/people [who,...]` |
 | `forge/wardrobe.py` | every worn piece (40) | `... forge/wardrobe.py -- assets/people [piece,...]` |
 | `forge/arms.py` | 18 weapons, 4 shields into `assets/gear` | `... forge/arms.py -- assets/gear [name,...]` |
-| `forge/house.py` | 30 buildings (15 kinds, each also burnt) | `... forge/house.py -- assets/world` |
+| `forge/house.py` | 33 buildings (15 kinds, each also burnt; the keep, the abbey church and the cave whole only) | `... forge/house.py -- assets/world [name,...]` |
+| `forge/works.py` | the works round a village (2026-12-07): curtain wall, wall towers, palisade, yard and precinct walls, quarry face and spoil (each wall in whole, half and quarter lengths), drawbridge, kiln, clamp, windmill, lean-to, cellar hatch | `... forge/works.py -- assets/world [name,...]` |
 | `forge/tree.py`, `props.py`, `goods.py` | trees (and lighter far ones), fences and carts, containers and camp props | `... forge/goods.py -- assets/world [name,...]` |
 | `tools/forge_moves.gd` | every move, into `assets/anims/forged_lib.res` | `godot --headless --script res://tools/forge_moves.gd` |
 

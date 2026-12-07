@@ -21,6 +21,9 @@ The tension is Tarkov's: the longer you stay, the more you find and the more you
 
 ## Maps
 
+- **Decided (2026-12-06): one map.** Dunmere and the land round it is the only ground in the game;
+  the abbey and the castle are places on it. See [world-redesign.md](world-redesign.md). What
+  follows is the earlier thinking.
 - **Static, hand-shaped maps (decided, from the browser version).** They don't need procedural
   generation.
 - **Three tiers (decided):** beginner, intermediate and expert, with harder enemies and better
@@ -33,6 +36,8 @@ The tension is Tarkov's: the longer you stay, the more you find and the more you
 
 ## Extraction
 
+- **Decided (2026-12-06): one way out.** The alehouse cellar in the middle of the village, always
+  open, every raid. The exits below are gone. See [world-redesign.md](world-redesign.md).
 - **Decided (from the browser version):** "only the boss and one of the other random ones should
   be open and accessible", with ways round the boss. That gives two open exits per raid.
 - **Proposed:** exits with conditions:

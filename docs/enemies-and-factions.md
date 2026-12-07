@@ -92,6 +92,11 @@ The Ash cultists are still proposed.
 
 ## The bandits' raid (decided and built 2026-12-02)
 
+> **Changed 2026-12-07 by the world redesign** ([world-redesign.md](world-redesign.md)): parties
+> no longer come in by the ways into the map. Each band keeps a hold, its leader at home in it, and
+> its parties set out from the hold and walk home to it. Black Tom is apart from the four bands.
+> What follows describes the party rules, which stand, and the old arrivals, which do not.
+
 > "Each faction can spawn parties into the raid that have their own goals to collect and extract
 > with. This is what is competing with the player for resources."
 
@@ -154,6 +159,12 @@ whoever is at his throat, whoever his fellows are not on yet, by his party's way
 nearest man, the knifemen a turned back).
 
 ## The gangs' economy (decided and built 2026-12-03)
+
+> **Changed 2026-12-07 by the world redesign** ([world-redesign.md](world-redesign.md)): each hold
+> pays its band an income at 0, 10 and 20 minutes of a raid (400, 300, 500, 200); a party is of a
+> kind picked at random from those the bank can pay for; half the bank lies in the hold's hoard,
+> and what you take from it the bank loses; a leader's death breaks the band and empties its hold
+> for a day or two. The prices, the cash-out rule and what a party brings home stand as below.
 
 > "Their goal should be to maximize increasing their value so each time they extract successfully
 > they can 'level' up their party." (the user)
@@ -314,6 +325,12 @@ Butcher fell at 1:57; the Sergeant's men fell before him; King of the Ditch fell
 Lord slipped away hurt at 1:05; the Fen Warden outlasted them all.
 
 ## The Duke's Host in a raid (decided and built 2026-12-03)
+
+> **Changed 2026-12-07 by the world redesign** ([world-redesign.md](world-redesign.md)): the Host
+> holds Aldric's Hold. Its garrison never leaves the castle; a raid opens with one patrol on the
+> castle road; what it may field starts at 4 and rises by 6 on each 10-minute tick and by 1 for a
+> fight its men hear; its waves come out of the castle gate, not in by the roads, and some go out
+> against the bandits' holds. Horns, hunting, holding places and falling back stand as below.
 
 **Who fights whom** (the user, 2026-12-03): the Order and the Sultan's men fight each other and
 nobody else; neither the Host nor the bandits fall on them, nor they on them (`FactionDb.will_quarrel`,

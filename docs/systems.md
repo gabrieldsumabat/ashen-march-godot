@@ -59,7 +59,9 @@ or may not press now (greyed, with why not); `QuestDb.is_rolled` for a saved rol
 
 ## 1. Raid System: `systems/raid/`
 
-The map is static; the loot is dynamic. Dunmere is a village laid out off any grid
+There is one map (the user, 2026-12-06; [world-redesign.md](world-redesign.md)): Dunmere and the
+land round it, 300 × 252 m, with the Duke's castle, the abbey, four bandit holds and eleven loot
+places round the village. The map is static; the loot is dynamic. Dunmere is a village laid out off any grid
 (`data/villages/dunmere.json`, read by `VillagePlan` in `systems/world/`; since 2026-11-30): its
 forged walls are what stops a walker, and a half-metre grid is drawn from it (`VillageGrid`) only
 for paths, sight and sound.
@@ -67,8 +69,8 @@ for paths, sight and sound.
 | File | What it does |
 |---|---|
 | `tile_layout.gd` | A grid of tiles (grass, dirt, floors, walls, trees, water...) drawn from a village or the arena's clearing: world and tile positions, what is solid or opaque, sight lines, and routes round walls and trees (Godot's A* grid, straightened) |
-| `map_db.gd` | The maps. A built map names its village and adds what the village can't say: exits and their rules, locked rooms, quest items, captives, the boss, the day the church's two sides come (`church_sides_from`). Lookups for zones, the church, captives and the built maps |
-| `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, opens one road, places the traders still held (only traders are ever captive), picks the weather and the day's event |
+| `map_db.gd` | The map. Its entry names its village and adds what the village can't say: the cellar (the one way in and out), where the roads leave the map (`roads_in`), the bandits' holds and their incomes (`holds`), the Duke's castle (`castle`), locked rooms, quest items, captives, the boss, the zone the church's two sides fight over (`church_zone`) and the day they come. Lookups for zones, the church, a hold, captives |
+| `raid_setup.gd` | Builds a raid from a map and a seed: rolls every container's loot, better the nearer the castle gate it stands (`LootQuality`), places the traders still held (only traders are ever captive), picks the weather and the day's event |
 | `raid_state.gd` | The raid in progress: the clock, dusk and the sky's turn (`sky()`), exit states, containers (one searcher at a time, locks and keys), bodies, captives, and each member's ledger |
 | `senses.gd`, `hearing.gd` | What a man notices of you, and where you hear a sound come from |
 | `stuck_watch.gd` | Notices a man who means to walk and is going nowhere, and says which way he steps to get clear |
@@ -100,8 +102,17 @@ parties go through the places that keep what they came for, surest first (`Facti
 "places"), and the news says where they are making for. The camp's "To bring back" list and the
 item tooltips say where to look (`LootTables.found_at`).
 
-**Exit rules:** the boss road is always open; one other road is rolled open each raid (never the
-one you came in by); a toll, a key, dusk or wearing no heavy armour opens the rest.
+**The way out** (the user, 2026-12-06): the alehouse cellar, in the middle of the village, is where
+you come up and the only way back down. It is always open (exit rule `cellar`), no party holds
+it, comes or goes by it, or follows you into it, and it takes you out only once you have stepped
+away from it (`RaidExits`). `RaidState` still knows the old rules (a road rolled open, a toll, a
+key, dusk, no heavy armour); no map uses them.
+
+**Loot is better nearer the castle** (`systems/items/loot_quality.gd`): one number from each
+container's distance to the castle gate, 1 within 80 m falling evenly to 0 at 200 m. A container's
+table stays; the number makes its better rows likelier, opens the richer rows of the old harder
+maps, and leans how many things are drawn (`LootRoller.roll`'s `quality`). A bandits' hold is left
+out: what it holds is its own.
 
 **Keys turn once** (decided 2026-11-26): a key stays in the first lock it opens, and with it every
 lock of that key on the map opens for the rest of the raid (a room of chests, the undercroft and
@@ -125,7 +136,7 @@ edge), `props.gd` (each container and prop as its forged piece, `PropPieces`), `
 `raid_sky.gd` (the sky, sun and air through the raid), and the shaders.
 `container_prop.gd`, `exit_marker.gd` and `captive_prop.gd` are the glowing markers.
 
-**Next steps:** St Osyth's Abbey and Aldric's Hold, laid out as forged villages; dropping items on the ground; weight slowing you down; locked doors that swing.
+**Next steps:** the user's review of the new places, one piece at a time; terrain heights (the castle's hill, the outpost's knoll); dropping items on the ground; locked doors that swing.
 
 ## 2. Quest and Trader System: `systems/quests/`
 
@@ -391,7 +402,8 @@ raise their torch with the q button"):
   with a torch when its dark so they can see. When its bright they dont need it"): it is lit when night
   has fallen 35% of the way (`TorchBearers.DARK_ENOUGH`, about a third of the way through a raid). His left arm is brought up after his move has posed him, so he fights with it in his hand. The
   torch casts shadows for an eye within 30 m of it and goes out when he dies.
-- **Your torch** (Q, `Player.toggle_torch`): out, it is held up on your left whenever that hand is free (only the  torch is drawn, standing up from the bottom of the screen to the middle of its height; the arm is not):
+- **Your torch** (Q, `Player.toggle_torch`): out, it is held up on your left whenever that hand is free (only the
+  torch is drawn, standing up from the bottom of the screen to the middle of its height; the arm is not):
   beside a one-handed weapon it stays up whatever you do, shield or no shield, until a blow lands on you and
   knocks it down ("The player torch should only drop once the player is hit, guard and parry or attack should
   not drop the torch with a 1h weapon. This includes blocking with a shield"); with a two-handed weapon it is
@@ -578,6 +590,33 @@ where, and leaves with 1 if any is. Dunmere breaks none.
 | `searchable` | Everything that can be searched can be come up to within 1.6 m, from its own side of the wall | The chapel's chest and desk on its altar step, and its altar across the way up to the step; the mill's sack | The container's `spot` in the json |
 | `places` | Every way in and out, the boss's place, each captive, guard post, patrol turning point and where the roads meet has open ground within 1 m | Nothing | The village's `places` and `posts` |
 | `platforms` | No floor is raised a step of 0.1 to 0.6 m that no walker climbs | The chapel's altar step, 0.16 m: now 0.08 m (`forge/house.py` `ALTAR_STEP`) | The forge |
+
+**The wider map against the rules** (2026-12-07). Grown to the whole of
+[world-redesign.md](world-redesign.md), 72 buildings and 265 things to search, Dunmere broke nine
+on its first standing and breaks none now. `places` also holds where the roads leave the map, each
+hold's leader's place and way in, the castle's gate, ward and garrison posts. What broke, and the
+rule each became:
+
+| What broke | Rule | Where it was put right |
+|---|---|---|
+| The castle chapel's door faced the ward wall a stride off | `ways_in` | Its `faces` in `tools/lay_out_world.py` |
+| The abbey church's altar and its first bench closed the way up the nave | `rooms`, `searchable` | `forge/house.py` `_church`: a long church keeps room to walk round its altar |
+| A hut set askew to the grid was entered only by a squeeze | `squeezes` | Its `faces`: a small building is set square to the compass |
+| A herb patch of the old village lay in the castle's ditch | `searchable` | Moved in `tools/lay_out_world.py` (`moved`) |
+| The windmill's zone was centred in its mound | `places` | A zone's middle is ground a man can stand on |
+
+Rules a map's works keep as it is laid out (`VillagePlan`, with no check needed):
+
+- **A wall is a line** (`walls`: a castle's curtain, a stockade, a yard's or precinct's wall, a
+  quarry's face, spoil). Its forged lengths are laid end to end in the longest pieces that fit
+  (`WALLS`, `wall_lengths`), and it is broken wherever a road crosses it or a building stands in
+  it: a gate is a road through a wall, with a gatehouse astride it or without.
+- **A ditch is a stream with no water** (`ditches`). Nobody enters it; every road that crosses it
+  is carried over by a bridge (`bridges`).
+- **No tree stands in a yard, a ward or a camp** (a zone's `glade`), by a wall or by a ditch.
+- **The ground men walk is the plan's `bounds`** (`edges` in its file). The grid is square; what
+  of it lies beyond the bounds is forest on the tile grid, shut on the walk grid, and walled off.
+- **Nobody walks his rounds through a hold, the castle or the abbey** (a zone's `patrol: false`).
 
 Rules kept as a map is built, for every map, with no check needed:
 

@@ -232,3 +232,113 @@ leader himself at its last.
 ## Open, all in one place
 
 1. The cart parts, to be looked at again in the user's deeper pass.
+
+## As built (2026-12-07, branch `world-redesign`)
+
+Everything above marked Decided or Proposed is in the game, built as written. This section says
+where each part lives and what was chosen where the design was silent. **Status of every choice
+below: Proposed**, made so the build could be played, for the user to confirm or change.
+
+### Where it lives
+
+| Part | Code and data |
+|---|---|
+| The map's layout | `data/villages/dunmere.json`, laid by `tools/lay_out_world.py` from the draft's positions (everything it lays carries `"site"`; run it again after changing it) |
+| New forged pieces | `forge/works.py` (curtain wall, wall towers, palisade, yard and precinct walls, quarry face, spoil, kiln, clamp, windmill, lean-to, drawbridge, cellar hatch) and `forge/house.py` (`Keep`, `AbbeyChurch`, `Cave`) |
+| Walls, ditches, bounds | `VillagePlan` (`walls`, `wall_lengths`, dry `streams`, `bounds`, zone `glade` and `patrol`), `VillageGrid`, `VillageDress`, `WorldStreams`, `WorldSolids.bounds` |
+| The one map, the cellar | `MapDb` (`holds`, `castle`, `roads_in`, `church_zone`, exit rule `cellar`), `VillagePlaces`, `RaidExits` |
+| The holds | `Gangs` (`HOLDS`, `at_hold`, `empty`, `tom_dead`), `Gang.hold`, `RaidGangs` (leader at home, income, hoard, `send_out`), `Warband.home` and `Warband.ground`, `LeaveObjective` |
+| The Duke | `RaidHost` (garrison, the tick, fights heard, waves from the castle, errands), `HostBudget` |
+| Loot by distance | `LootQuality`, `LootRoller.roll` (`quality`), `RaidSetup`, new `LootTables.PLACES` |
+| The abbey's war | `MapDb.church_zone_in`, `RaidChurch`, `RaidArrivals.church_way_in` |
+| Carrying | `ItemDb` (bags and belts), `Burden`, `FactionDb` "carry", `Campaign.STASH_H` |
+| The cart | `Journey.CART_STAGES`, `parts_in_hand`, `RaidLaunch`, the four `cart_*` items, Osric's two quests |
+
+### The map
+
+- The grid is a 300 m square; the ground you can walk is 300 × 252 m (x −150 to 150, y −150 to
+  102). The draft's north edge at −160 was further than the castle needs. South of 102 is forest.
+- **The ground is flat.** The game has no terrain heights, so there is no hill under the castle and
+  no knoll under the outpost. The quarry's face and the cave are forged rock standing on the flat.
+- **Aldric's Hold** stands 5 m east of where the draft's rule put it, so its ditch clears the old
+  road. Its walls follow the draft's plan at 0.8; its towers and buildings are full size, so they
+  are placed by hand inside the wards. The postern is in the north-west wall, reached from the old
+  road north by a bridge over the ditch. The keep has a door at ground level (no forebuilding).
+- **Ditches** (the castle's outer and cross ditches, the outpost's) are dry channels nobody can
+  enter; a road crosses one by a bridge. The map on M still draws them in the water's blue.
+- **St Osyth's Abbey**: no fishponds (there is no water on the map); herb beds instead. The Order
+  and the Sultan's men fight in the cloister before the church doors.
+- **Rock Woods**: the cave is a forged building of rock set into the quarry face. Spoil banks close
+  the yard, with one way in from the east.
+- **The West Road Inn** stands 6 m west of the draft (it ran into the undercroft); the lodge ride
+  goes round it; the **West Bar** moved west along the road to make room for it.
+- **The Refugee Camp** uses the burnt boathouse as its store.
+- **Taken out of the old village:** the river and its bridge, the open fields, the two soldiers'
+  camps, and the eight old ways out. A few old stores were moved out from under the new walls.
+- **The cellar** is a hatch in the yard behind the burnt alehouse. You come up there. It takes you
+  out only once you have stepped away from it, so you cannot leave by standing still.
+
+### The bandits
+
+- A band's leader sits in his hold with a guard and fights only whoever comes into it.
+- Each party a band buys is of a kind picked at random from those its bank can pay for. A
+  lieutenant's party is of the band's own kind.
+- With one party's worth left, the leader comes out himself with his guard and nothing is bought.
+- **The hoard** holds half the bank as silver when the raid begins. What you take comes off the
+  bank at once. Bandit parties never loot a hold.
+- **Killing a leader** breaks the band for the rest of the raid (its men run) and empties the hold
+  for one or two nights, whoever killed him. There is no lieutenant to take over any more.
+- **Income** is paid at 0, 10 and 20 minutes of the raid.
+- **Black Tom** is no longer one of the four bands. When he is dead, half the raids find a new
+  boss in the hall: a random kind, a random name, a few men, and no memory from raid to raid.
+- Bandit parties keep out of the castle, the abbey's cloister, the Reeve's Hall and each other's
+  holds.
+- An old save's gangs take the holds in order; Black Tom's old gang is dropped.
+
+### The Duke
+
+- **Pressure:** he may field 4 at first (one patrol on the castle road). Each 10-minute tick adds
+  6, each fight his men hear adds 1 (at most once a minute), and a beaten party adds half its cost
+  as before. A wave is at most two parties and comes out of the lower ward.
+- **The garrison** is three parties: a sergeant's squad at the gatehouse, three men-at-arms at the
+  inner gate, a captain's squad at the keep door. They cost him nothing, never leave, and fight
+  only inside the castle.
+- **Errands, in order:** avenge a beaten party; go to where bandits were heard in the last three
+  minutes; once he may field 10, every third party goes to a hold (nearest the castle first) and
+  searches it for two minutes; otherwise hold a loot place near the castle, or walk a road.
+- He does not post men on the alehouse.
+
+### Loot
+
+- Quality leans a table rather than replacing it: rows worth 40 silver or more are up to twice as
+  likely at the castle and half as likely at 200 m; empty and near-worthless rows the other way.
+  Counts lean the same way.
+- With one tier-1 map left, the richer rows had nowhere to appear. Quality 0.5 opens tier-2 rows
+  and the rich band opens tier-3 rows (a great helm, plate greaves).
+- The rule covers every container that is not in a hold, out of doors too. It does not cover what
+  the dead carry.
+- Each new place has goods of its own from items the game already had (venison at the lodge,
+  charcoal at the burners', wool as cloth at the sheepfold).
+
+### Carrying
+
+- Belts hold one row more. Bandit men carry twice the cells. The stash is 10 × 44 (was 10 × 24).
+- What you wear counts in the 50 kg, so armour alone no longer slows you, and the same is true of
+  the men you fight. Getting going and stopping feel a load from 40 kg (it was from nothing, with
+  10 kg free).
+
+### The cart
+
+- Four stages in a fixed order: frame, axle, wheels, ironwork. Each needs its one part. A part is
+  found once: it is not there again while you hold it or once it is built in.
+- Osric's two cart quests are reworded for the parts. Ysolde's courier now lies on the south road.
+- **The final mission is a placeholder.** Setting out shows a line saying so and ends the campaign
+  as before.
+
+### Not done
+
+- The party systems (the user's later pass), the abbey's quest chain, the cart's deeper pass.
+- The user has not reviewed any of the new pieces. They are a first pass, made to be walked round.
+- Co-op was not tried on the new map.
+- `docs/big-map-performance.md` (branch `claude/big-map-perf-1da12d`) is not merged. A raid opens
+  with about 45 men standing and holds real time at 30 fps on the user's PC; later waves add to it.

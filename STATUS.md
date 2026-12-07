@@ -11,19 +11,23 @@ villagers alive until there is enough to lead them south to safer lands.
 
 ## Where it stands
 
-**A playable demo of the whole loop.** The game opens on a main menu (Continue, New game, Quit), then the camp. Kit up, choose where to come
-in, go up into Dunmere, search, fight, free Osric the smith, get out by an open exit (or fall and lose
+**A playable demo of the whole loop.** The game opens on a main menu (Continue, New game, Quit), then the camp. Kit up,
+go up out of the alehouse cellar into Dunmere, search, fight, free Osric the smith, get back down the cellar (or fall and lose
 your gear), and the night passes. Trade, claim quests, store food, build the cart,
 and set out when the journey's three needs are met.
 
 ### The five systems (see docs/systems.md)
 
-- **Raid:** Dunmere is a medieval street village laid out off any grid (25 buildings, 101
-  containers, 8 zones, 8 exits): forged timber and stone buildings, whole and burnt, with true
-  walls and doors that open, forged trees, fences, props and loot containers, a stream crossed
-  by bridges; its loot is rolled fresh each raid. Exits open by rule: the boss road always, one rolled road, and a
-  toll, a key, dusk or wearing no heavy armour for the rest. The light fails from day to dusk to
-  night over the raid's 18 minutes. Hunger and thirst drain.
+- **Raid:** one map (the world redesign, built 2026-12-07 on branch `world-redesign`, not yet played
+  by the user; [docs/world-redesign.md](docs/world-redesign.md), "As built"): Dunmere and the land
+  round it, 300 × 252 m, laid out off any grid (72 buildings, 265 containers, 25 zones). The
+  street village of 25 buildings stands as it was; round it are Aldric's Hold (the Duke's castle:
+  curtain walls, towers, two wards, ditches, a keep), St Osyth's Abbey, four bandit holds (Rock
+  Woods, the Forest Camp, the Fortified Outpost, the Refugee Camp) and eleven loot places. Forged
+  timber and stone buildings, whole and burnt, with true walls and doors that open; loot is rolled
+  fresh each raid, better the nearer the castle gate. The alehouse cellar in the middle of the
+  village is the only way in and out. The light fails from dusk to night over the raid's 30
+  minutes. Hunger and thirst drain.
 - **Quests and traders:** five fixed traders (Maud; Ysolde on day 3; Osric by rescue; Brother
   Anselm by ransom; Sergeant Brand by killing Black Tom), each a person with a voice, greetings
   and a way of passing on news, who tells their quests in conversation. The story quests are a
@@ -155,6 +159,11 @@ The pieces added on 2026-12-01 still await the user's review (listed in
 
 ## Known issues
 
+- **The world redesign (built 2026-12-07, branch `world-redesign`) is a first pass.** The new
+  places, the holds' and the Duke's numbers, the loot rule and the bag sizes were built from
+  [docs/world-redesign.md](docs/world-redesign.md) without the user at the keyboard; every choice
+  made where the design was silent is listed there under "As built", marked Proposed. The ground
+  is flat (no castle hill), the final mission is a placeholder, and co-op was not tried on it.
 - **Enemy pathing and combat AI (overhauled 2026-12-01, not yet played by the user).** Men find
   their way over a walk grid drawn from the real walls, furniture, fences and trunks (`NavGrid`,
   `Route`), notice when they are stuck and step clear (`StuckWatch`), and space themselves and

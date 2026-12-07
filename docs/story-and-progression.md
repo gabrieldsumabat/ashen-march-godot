@@ -33,6 +33,11 @@ Each trader is a person, with a way of talking like Vermintide's innkeeper or Ta
 
 ## The path (decided 2026-11-27)
 
+> **Changed 2026-12-07** ([world-redesign.md](world-redesign.md)): the cart no longer opens new
+> maps. It is built from four parts, each a quest item you break into a place of the one map to
+> get (the abbey's barn, Rock Woods, the Fortified Outpost, the castle smithy). Once it is built
+> a final mission is played; that mission is a placeholder for now.
+
 The story quests are a guided path that teaches the game and leads to the escape, in three acts:
 the cellar (get out alive, fill the larder, fight, free Osric, trade), getting strong (build,
 ransom Anselm, physic, Black Tom, talents, keys) and the way out (the cart's frame and wheels,
