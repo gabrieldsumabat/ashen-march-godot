@@ -36,15 +36,17 @@ func when_wounds_are_saved_then_they_load_back() -> void:
 	expect_near(float(again.wounds.belly), 0.4, 0.001)
 
 
-func when_a_save_from_before_the_gangs_had_black_tom_dead_then_his_lieutenant_leads_and_hates_you() -> void:
+func when_a_save_from_before_the_gangs_had_black_tom_dead_then_he_stays_dead_and_every_hold_has_a_band() -> void:
 	var c := _camp()
 	c.flags.bosses["black_tom"] = true
 	var d := c.to_dict()
 	(d.world as Dictionary).erase("gangs")
 	var loaded := Campaign.from_dict(JSON.parse_string(JSON.stringify(d)))
-	var hall := loaded.world.gangs.hall_holder()
-	expect(hall.boss != Gangs.BLACK_TOM, hall.boss)
-	expect(hall.has_grudge("player"))
+	expect(loaded.world.gangs.tom_dead)
+	for hold: String in Gangs.HOLDS:
+		var g := loaded.world.gangs.at_hold(hold)
+		expect(g != null, hold)
+		expect(g.boss != Gangs.BLACK_TOM, g.boss)
 
 
 func when_every_weapon_was_given_then_a_reloaded_campaign_does_not_give_it_again() -> void:

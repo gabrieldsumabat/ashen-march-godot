@@ -45,11 +45,13 @@ func when_a_kind_burns_then_it_says_where_its_flame_is() -> void:
 func when_the_edge_forest_is_grown_then_no_tree_stands_inside_the_map() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var trees := EdgeForest.grow(90.0, 26.0, Vector3(0.45, 0.4, 0.15), rng)
+	var bounds := Rect2(-90.0, -90.0, 180.0, 150.0)
+	var trees := EdgeForest.grow(bounds, 26.0, Vector3(0.45, 0.4, 0.15), rng)
 	expect(trees.size() > 500, "a forest, not a hedge: %d" % trees.size())
 	for tree in trees:
 		var at: Vector2 = tree.at
-		expect(absf(at.x) > 90.0 or absf(at.y) > 90.0, "a tree at %s" % str(at))
+		expect_false(bounds.has_point(at), "a tree at %s" % str(at))
+		expect(bounds.grow(26.0).has_point(at), "a tree beyond the band at %s" % str(at))
 		expect(FileAccess.file_exists("res://assets/world/%s.gltf" % tree.piece), "no forged %s" % tree.piece)
 
 
@@ -58,8 +60,8 @@ func when_the_edge_forest_is_grown_twice_from_the_same_dice_then_it_is_the_same_
 	first.seed = 11
 	var second := RandomNumberGenerator.new()
 	second.seed = 11
-	var a := EdgeForest.grow(60.0, 20.0, Vector3(1, 1, 1), first)
-	var b := EdgeForest.grow(60.0, 20.0, Vector3(1, 1, 1), second)
+	var a := EdgeForest.grow(Rect2(-60.0, -60.0, 120.0, 120.0), 20.0, Vector3(1, 1, 1), first)
+	var b := EdgeForest.grow(Rect2(-60.0, -60.0, 120.0, 120.0), 20.0, Vector3(1, 1, 1), second)
 	expect_eq(a.size(), b.size())
 	expect_eq(str(a[7]), str(b[7]))
 
@@ -67,5 +69,5 @@ func when_the_edge_forest_is_grown_twice_from_the_same_dice_then_it_is_the_same_
 func when_only_firs_are_asked_for_then_only_firs_grow() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for tree in EdgeForest.grow(40.0, 10.0, Vector3(1, 0, 0), rng):
+	for tree in EdgeForest.grow(Rect2(-40.0, -40.0, 80.0, 80.0), 10.0, Vector3(1, 0, 0), rng):
 		expect(EdgeForest.FIRS.has(tree.piece), str(tree.piece))

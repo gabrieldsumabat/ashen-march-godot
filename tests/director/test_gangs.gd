@@ -5,10 +5,6 @@ func _gangs(seed_value := 3) -> Gangs:
 	return Gangs.fresh(Dice.new(seed_value))
 
 
-func _tom(g: Gangs) -> Gang:
-	return g.hall_holder()
-
-
 func _other(g: Gangs, not_this: Gang) -> Gang:
 	for x in g.list:
 		if x != not_this:
@@ -20,15 +16,23 @@ func _death(gang: Gang, rank: String, name: String, by: String) -> Dictionary:
 	return {"kind": "death", "faction": FactionDb.BANDITS, "who": gang.who(), "unit": "raider", "rank": rank, "name": name, "by": by}
 
 
-func when_the_hills_are_set_up_then_four_gangs_of_different_styles_and_black_tom_holds_the_hall() -> void:
+func _tom_dies() -> Dictionary:
+	return {"kind": "death", "faction": FactionDb.BANDITS, "who": "", "unit": "bandit_boss", "rank": LeaderRank.BOSS, "name": Gangs.BLACK_TOM, "by": "player"}
+
+
+func when_the_hills_are_set_up_then_each_hold_has_a_band_of_its_own_style_and_black_tom_is_none_of_them() -> void:
 	var g := _gangs()
-	expect_eq(g.list.size(), Gangs.COUNT)
+	expect_eq(g.list.size(), Gangs.HOLDS.size())
 	var styles := {}
-	for x in g.list:
+	for hold: String in Gangs.HOLDS:
+		var x := g.at_hold(hold)
+		expect(x != null, hold)
 		styles[x.style] = true
 		expect(x.boss != "" and not x.lieutenants.is_empty(), x.name)
-	expect_eq(styles.size(), Gangs.COUNT, "each gang fights its own way")
-	expect_eq(_tom(g).boss, Gangs.BLACK_TOM)
+		expect(x.boss != Gangs.BLACK_TOM, hold)
+	expect_eq(styles.size(), Gangs.HOLDS.size(), "each band fights its own way")
+	expect_false(g.tom_dead)
+	expect(g.empty.is_empty())
 
 
 func when_a_party_gets_off_the_map_then_its_gang_grows() -> void:
@@ -41,90 +45,124 @@ func when_a_party_gets_off_the_map_then_its_gang_grows() -> void:
 	expect_eq(gang.renown, before + 3, "more with a haul")
 
 
-func when_you_kill_a_boss_then_his_lieutenant_leads_and_wants_your_blood() -> void:
-	var g := _gangs()
-	var tom := _tom(g)
-	var heir := tom.lieutenants[0]
-	var lines := g.apply([_death(tom, LeaderRank.BOSS, Gangs.BLACK_TOM, "player")], Dice.new(1))
-	expect_eq(tom.boss, heir)
-	expect(tom.has_grudge("player"))
-	expect(" ".join(lines).contains("wants your blood"), str(lines))
-
-
-func when_another_gang_kills_a_boss_then_the_new_boss_swears_to_pay_them_back() -> void:
-	var g := _gangs()
-	var tom := _tom(g)
-	var rival := _other(g, tom)
-	g.apply([_death(tom, LeaderRank.BOSS, Gangs.BLACK_TOM, rival.who())], Dice.new(1))
-	expect(tom.has_grudge(rival.who()))
-	expect_false(tom.has_grudge("player"))
-
-
-func when_the_host_kills_a_boss_then_nobody_is_owed_a_grudge() -> void:
-	var g := _gangs()
-	var tom := _tom(g)
-	g.apply([_death(tom, LeaderRank.BOSS, Gangs.BLACK_TOM, FactionDb.HOST)], Dice.new(1))
-	expect(tom.grudges.is_empty())
-
-
-func when_a_boss_with_no_lieutenant_falls_to_another_gang_then_his_gang_is_swallowed() -> void:
-	var g := _gangs()
-	var tom := _tom(g)
-	var rival := _other(g, tom)
-	tom.lieutenants.clear()
-	var renown := rival.renown
-	var lines := g.apply([_death(tom, LeaderRank.BOSS, Gangs.BLACK_TOM, rival.who())], Dice.new(1))
-	expect_false(tom in g.list)
-	expect(rival.renown > renown, "the swallower grows")
-	expect(rival.holds_hall, "and takes the hall")
-	expect(" ".join(lines).contains("swallowed"), str(lines))
-
-
-func when_you_break_a_gang_then_it_scatters_and_a_new_one_comes_down_overnight() -> void:
+func when_you_kill_a_bands_leader_then_the_band_is_broken_and_its_hold_stands_empty_a_night_or_two() -> void:
 	var g := _gangs()
 	var gang := g.list[2]
-	gang.lieutenants.clear()
+	var hold := gang.hold
+	var lines := g.apply([_death(gang, LeaderRank.BOSS, gang.boss, "player")], Dice.new(1))
+	expect_false(gang in g.list)
+	expect(g.at_hold(hold) == null, "nobody at " + hold)
+	var nights := int(g.empty[hold])
+	expect(nights >= Gangs.EMPTY_DAYS.x and nights <= Gangs.EMPTY_DAYS.y, str(nights))
+	expect(" ".join(lines).contains("you did it"), str(lines))
+
+
+func when_a_hold_has_stood_empty_its_nights_then_a_new_band_moves_in() -> void:
+	var g := _gangs()
+	var gang := g.list[2]
+	var hold := gang.hold
 	g.apply([_death(gang, LeaderRank.BOSS, gang.boss, "player")], Dice.new(1))
-	expect_eq(g.list.size(), Gangs.COUNT - 1)
-	var news := g.advance_day(Dice.new(2))
-	expect_eq(g.list.size(), Gangs.COUNT)
-	expect(" ".join(news).contains("new gang"), str(news))
+	var nights := int(g.empty[hold])
+	for n in nights:
+		g.advance_day(Dice.new(10 + n))
+		expect(g.at_hold(hold) == null, "still empty after night %d" % (n + 1))
+	var news := g.advance_day(Dice.new(20))
+	var newcomer := g.at_hold(hold)
+	expect(newcomer != null and newcomer != gang)
+	expect_false(g.empty.has(hold))
+	expect_eq(g.list.size(), Gangs.HOLDS.size())
+	expect(" ".join(news).contains("A new band has moved into"), str(news))
 
 
-func when_two_gangs_hold_a_grudge_then_some_night_they_fight_and_a_boss_falls() -> void:
+func when_another_band_kills_a_leader_then_it_grows() -> void:
+	var g := _gangs()
+	var gang := g.list[0]
+	var rival := _other(g, gang)
+	var renown := rival.renown
+	g.apply([_death(gang, LeaderRank.BOSS, gang.boss, rival.who())], Dice.new(1))
+	expect_false(gang in g.list)
+	expect(rival.renown > renown, "the band that did it grows")
+
+
+func when_a_band_is_broken_then_nobody_keeps_a_grudge_against_it() -> void:
+	var g := _gangs()
+	var gang := g.list[0]
+	var rival := _other(g, gang)
+	rival.grudges.append(gang.who())
+	g.apply([_death(gang, LeaderRank.BOSS, gang.boss, FactionDb.HOST)], Dice.new(1))
+	expect_false(rival.has_grudge(gang.who()))
+
+
+func when_black_tom_is_killed_then_he_is_dead_for_good_and_no_band_is_touched() -> void:
+	var g := _gangs()
+	var lines := g.apply([_tom_dies()], Dice.new(1))
+	expect(g.tom_dead)
+	expect_eq(g.list.size(), Gangs.HOLDS.size())
+	expect(" ".join(lines).contains("Black Tom is dead"), str(lines))
+	expect(g.apply([_tom_dies()], Dice.new(1)).is_empty(), "told once")
+
+
+func when_a_save_says_black_tom_has_fallen_then_he_is_dead_and_nobody_else_is() -> void:
+	var g := _gangs()
+	g.fallen("Someone Else")
+	expect_false(g.tom_dead)
+	g.fallen(Gangs.BLACK_TOM)
+	expect(g.tom_dead)
+	expect_eq(g.list.size(), Gangs.HOLDS.size())
+
+
+func when_two_gangs_hold_a_grudge_then_some_night_they_fight_and_a_band_is_broken() -> void:
 	var g := _gangs()
 	var a := g.list[1]
 	var b := g.list[2]
 	a.grudges.append(b.who())
-	var bosses := [a.boss, b.boss]
 	for night in 30:
 		g.advance_day(Dice.new(night))
-		if a.boss != bosses[0] or b.boss != bosses[1] or not (a in g.list and b in g.list):
+		if not (a in g.list and b in g.list):
 			return
 	expect(false, "no clash in thirty nights")
 
 
-func when_a_lieutenant_is_killed_then_he_is_gone() -> void:
+func when_a_lieutenant_is_killed_by_another_band_then_he_is_gone_and_his_band_wants_them_paid_back() -> void:
 	var g := _gangs()
-	var tom := _tom(g)
-	var lt := tom.lieutenants[0]
-	g.apply([_death(tom, LeaderRank.LIEUTENANT, lt, "player")], Dice.new(1))
-	expect_false(tom.lieutenants.has(lt))
-	expect_eq(tom.boss, Gangs.BLACK_TOM)
+	var gang := g.list[0]
+	var rival := _other(g, gang)
+	var lt := gang.lieutenants[0]
+	var boss := gang.boss
+	g.apply([_death(gang, LeaderRank.LIEUTENANT, lt, rival.who())], Dice.new(1))
+	expect_false(gang.lieutenants.has(lt))
+	expect_eq(gang.boss, boss)
+	expect(gang in g.list)
+	expect(gang.has_grudge(rival.who()))
 
 
 func when_the_gangs_are_saved_and_loaded_then_they_come_back_the_same() -> void:
 	var g := _gangs()
 	g.list[1].grudges.append("player")
+	g.apply([_death(g.list[2], LeaderRank.BOSS, g.list[2].boss, "player"), _tom_dies()], Dice.new(1))
 	var copy := Gangs.new()
 	copy.load_from(JSON.parse_string(JSON.stringify(g.to_dict())), Dice.new(9))
 	expect_eq(JSON.stringify(copy.to_dict(), "", true), JSON.stringify(g.to_dict(), "", true))
+	expect(copy.tom_dead)
+	expect_eq(copy.empty.size(), 1)
 
 
 func when_an_old_save_has_no_gangs_then_it_gets_a_fresh_set() -> void:
 	var copy := Gangs.new()
 	copy.load_from({}, Dice.new(9))
-	expect_eq(copy.list.size(), Gangs.COUNT)
+	expect_eq(copy.list.size(), Gangs.HOLDS.size())
+
+
+func when_a_save_from_before_the_holds_is_loaded_then_black_toms_gang_goes_and_the_rest_take_the_holds() -> void:
+	var copy := Gangs.new()
+	copy.load_from({"list": [
+		{"id": 1, "name": "Tom's Lot", "boss": Gangs.BLACK_TOM, "style": "rabble"},
+		{"id": 2, "name": "The Reeves", "boss": "Hugh Fenn", "style": "brutes"},
+		{"id": 3, "name": "The Knives", "boss": "Wat Long", "style": "knifemen"},
+	]}, Dice.new(9))
+	expect_eq(copy.list.size(), 2)
+	expect_eq(copy.list[0].hold, Gangs.HOLDS[0])
+	expect_eq(copy.list[1].hold, Gangs.HOLDS[1])
 
 
 func when_a_gang_grows_then_its_parties_are_bigger_and_its_boss_tougher() -> void:
@@ -175,6 +213,7 @@ func when_a_gang_save_has_a_junk_value_then_the_rest_still_loads() -> void:
 	gangs.load_from({"list": [{"id": 4, "name": "The Reeves", "lieutenants": 5, "grudges": "x", "renown": [1]}], "next": "x", "used": 5}, Dice.new(9))
 	expect_eq(gangs.list.size(), 1, "the gang loaded")
 	expect_eq(gangs.list[0].name, "The Reeves", "its name")
+	expect_eq(gangs.list[0].hold, Gangs.HOLDS[0], "a band without a hold takes the first free one")
 	expect_eq(gangs.next_id, 5, "the next id follows the gang's")
 	gangs.load_from({"list": 5}, Dice.new(9))
 	expect(not gangs.list.is_empty(), "a junk list is as an old save: fresh gangs")
