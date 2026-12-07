@@ -155,3 +155,16 @@ func when_a_blow_goes_over_the_wire_then_the_part_it_crossed_goes_with_it() -> v
 	expect(res.ok)
 	expect_eq(res.payload.part, "left_arm")
 	expect(res.payload.cleave, "and whether it is going on through him")
+
+
+func when_a_host_says_a_raid_is_coming_then_the_message_carries_its_map() -> void:
+	var d := PartyWire.decode(PartyWire.encode("loading", {"map": "dunmere"}))
+	expect(d.ok, str(d.get("error", "")))
+	expect_eq(d.payload.map, "dunmere")
+
+
+func when_a_guest_says_it_has_built_the_raid_or_the_host_that_it_begins_then_the_message_needs_no_fields() -> void:
+	for kind: String in ["loaded", "go"]:
+		var d := PartyWire.decode(PartyWire.encode(kind, {}))
+		expect(d.ok, "%s: %s" % [kind, str(d.get("error", ""))])
+		expect_eq(d.kind, kind)

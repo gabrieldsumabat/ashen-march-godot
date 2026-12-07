@@ -35,6 +35,16 @@ written (`game/net/`, `systems/party/`); what it left out is listed below.
    place, label, searched, empty, locked), the roads rolled open and the captives. The guest builds
    the same map from it; what a container holds stays on the host until it is opened. A guest who
    joins mid-raid gets the same, with the men already standing, and comes in at the host's way in.
+   **The raid begins for everyone at once** (2026-12-07; `PartyReady`, `RaidScene._wait_for_the_party`).
+   The moment the host chooses to go up it sends `loading` (the map): every guest's loading screen
+   comes up with the host's, and the guest reads what a raid reads from the disk while the host
+   builds its own. When a guest has built the raid it says `loaded`; the host's screen names who
+   is still making ready, and when nobody is it sends `go` and begins. The two began 0.23 s apart
+   in a test on one machine. The host waits 60 s at most for a guest and a guest 90 s for the
+   word, then each begins anyway; a guest who joins a raid already begun gets `go` as soon as it
+   says `loaded`. Nothing in the raid moves, and the host tells nothing of it, until it begins.
+   A machine building a raid answers the network as it goes (`LongWork.breathe`): one that did
+   not made the host's messages to it back off, and the word to begin reached it 14 s late.
 2. **Players** (each way, 20 a second, unreliable): position, facing, look, velocity, crouching,
    guard, the swing (phase, cut, heavy), dead; their weapon, shield and armour when they change.
    Other players are the forged man in their own kit with a sash in their colour, walking and

@@ -8,7 +8,7 @@ extends RefCounted
 ## "floats", "items", "grid"), a Dictionary (an object with those fields, all required) or an
 ## Array holding one type (a list of them).
 
-const PROTOCOL := 3
+const PROTOCOL := 4
 const MAX_TEXT := 1000000
 const MAX_ITEMS := 200
 const MAX_LIST := 512
@@ -46,6 +46,10 @@ const KINDS := {
 	"refused": {"why": "text"},
 	"roster": {"members": [{"id": "int", "name": "name", "host": "bool", "up": "bool"}]},
 	"gone": {"member": "int"},
+	# a raid being built: the host says one is coming, a guest that it has built it, the host that it begins
+	"loading": {"map": "id"},
+	"loaded": {},
+	"go": {},
 	# a raid, from the host
 	"raid": {"member": "int", "map": "id", "start": "id", "seed": "seed", "day": "int", "duration": "float",
 		"elapsed": "float", "road": "id", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "held": [HELD], "men": [MAN],

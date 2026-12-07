@@ -12,6 +12,7 @@ const HERALD_REACH := RaidSoundscape.HERALD_REACH
 const EACH_SECOND := 1.0
 const ARENA_MINUTES := 600.0   # the arena's clock: long enough never to matter
 const DEATH_BY_NIGHT := "Night has fallen on you in the ruins. Nobody finds their way out in this."
+const PARTY_ASKED_EVERY := 0.25   # seconds between looks at whether the rest of the party has built the raid
 
 var raid: RaidState
 var director: RaidDirector
@@ -27,6 +28,8 @@ var sandbox: RaidSandbox      # the arena (--arena): an empty map, parties calle
 var console: ArenaConsole
 var sync: RaidSync         # co-op (Net on): the raid kept in step with the other machines
 var waiting := false       # the host is out and their party is not: the raid runs on until it is
+var started := false       # the raid has begun: until it is built, and in a party until everyone has built it, nothing in it moves (_build, _begin)
+var loading: LoadingScreen # what you look at until then
 var me := 0                # your party member id (0 alone or hosting)
 var vitals := Vitals.new()
 var vitals_part: RaidVitals
@@ -57,6 +60,14 @@ var _second := 0.0
 
 
 func _ready() -> void:
+	_build()
+
+
+## Builds the raid behind the loading screen, a step at a time so the screen can say what is being
+## done (RaidLoading): everything a raid reads from the disk is read; the world is raised; the walk
+## grid is drawn from it; only then are you and everyone else stood in it. In a party the raid then
+## waits until every machine has built it (_wait_for_the_party). Nothing moves until it begins.
+func _build() -> void:
 	var began := Time.get_ticks_msec()
 	Game.ensure_campaign()
 	camp = Game.campaign
@@ -79,24 +90,37 @@ func _ready() -> void:
 	finale = RaidEnding.new(self)
 	log_file = RaidLogFile.new(self)
 	perf = RaidPerf.new(self)
-	WarmUp.everything()
 	vitals_part = RaidVitals.new(self)
+	Raider.hold_all()
+	var place := str(raid.map.name)
+	loading = Game.loading_for(place)
+	await loading.step(RaidLoading.SOUNDS, place)
+	WarmUp.sounds()
+	await loading.step(RaidLoading.ARMS, place)
+	WarmUp.arms()
+	await loading.step(RaidLoading.CLOTHES, place)
+	WarmUp.clothes()
+	await loading.step(RaidLoading.WORLD, place)
 	builder.build_sky()
 	debug.read()
 	Raider.nav = null   # the last raid's walk grid: this one draws its own (RaidBuilder.true_the_grid)
 	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
-	if world.dress:
-		builder.true_the_grid.call_deferred()
 	builder.find_quest_targets()
 	searching.place_containers()
 	way_out.place()
 	captives.place()
+	await loading.step(RaidLoading.GRID, place)
+	if world.dress:
+		await builder.true_the_grid()
+	await loading.step(RaidLoading.MEN, place)
 	builder.spawn_player()
+	_hold_the_player(true)
 	if director:
 		bridge = WarbandBridge.new()
 		add_child(bridge)
 		bridge.setup(self, director, raid, player)
 		bridge.body_dropped.connect(searching.on_body_dropped)
+		bridge.set_physics_process(false)
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
 	hud = RaidHud.new()
@@ -108,14 +132,52 @@ func _ready() -> void:
 	loot.used.connect(kit.on_item_used)
 	if director and director.sandbox:
 		_open_arena()
-	_opening_lines()
-	soundscape.start()
 	builder.apply_sky()
 	debug.apply()
 	if Net.is_on():
 		sync = RaidSync.attach(self)
+		await loading.step(RaidLoading.PARTY, place)
+		await _wait_for_the_party()
 	if perf.on:
 		print("PERF LOAD %d ms to build the raid" % (Time.get_ticks_msec() - began))
+	_begin()
+
+
+## In a party the raid begins for everyone at once (PartyReady): the host waits until every guest
+## has said it has built the raid, then gives the word; a guest says so and waits for the word.
+func _wait_for_the_party() -> void:
+	var waited := 0.0
+	if sync.host:
+		while is_inside_tree() and not PartyReady.host_may_begin(Net.guests(), sync.loaded, waited):
+			loading.waiting_for(PartyReady.still_loading(Net.guests(), sync.loaded).map(func(member: int) -> String: return Net.name_of(member)))
+			await get_tree().create_timer(PARTY_ASKED_EVERY).timeout
+			waited += PARTY_ASKED_EVERY
+		Net.to_guests("go", {})
+		return
+	Net.to_host("loaded", {})
+	while is_inside_tree() and not PartyReady.guest_may_begin(sync.go, Net.guesting(), waited):
+		loading.waiting_for([Net.name_of(0)])
+		await get_tree().create_timer(PARTY_ASKED_EVERY).timeout
+		waited += PARTY_ASKED_EVERY
+
+
+## The raid begins: you and everyone in it are let go, the loading screen lifts.
+func _begin() -> void:
+	started = true
+	Raider.release()
+	_hold_the_player(false)
+	if bridge:
+		bridge.set_physics_process(true)
+	_opening_lines()
+	soundscape.start()
+	loading.lift()
+	Game.loading = null
+
+
+## You stand still and cannot act while the raid is built round you (held), and are let go when it begins.
+func _hold_the_player(held: bool) -> void:
+	player.set_physics_process(not held)
+	player.set_process_unhandled_input(not held)
 
 
 ## The arena: its console on the ` key, and the parties --spawn=a,b asks for (two: one against the other).
@@ -173,6 +235,8 @@ func _opening_lines() -> void:
 # ------------------------------------------------------------------ the raid running
 
 func _physics_process(dt: float) -> void:
+	if not started:
+		return
 	if ending != "":
 		finale.step(dt)
 		return
@@ -273,6 +337,8 @@ func _each_second() -> void:
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(e: InputEvent) -> void:
+	if not started:
+		return
 	if console and e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_QUOTELEFT:
 		console.toggle()
 		get_viewport().set_input_as_handled()
@@ -351,6 +417,10 @@ func opened_by_host(container_id: String, used_key: String) -> void:
 
 
 func _exit_tree() -> void:
+	Raider.release()
+	if is_instance_valid(loading) and Game.loading == loading:
+		loading.lift()
+		Game.loading = null
 	if log_file:
 		log_file.finish()
 	if perf and perf.on:

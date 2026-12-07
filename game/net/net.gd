@@ -63,6 +63,7 @@ func host(port := PORT, player_name := "") -> String:
 		_peer = null
 		return "Could not listen on port %d: is another copy already hosting there?" % port
 	multiplayer.multiplayer_peer = _peer
+	LongWork.between = _answer_the_wire
 	role = "host"
 	my_name = PartyWire.clean_name(player_name if player_name != "" else "Host")
 	lobby = CoopLobby.new(my_name)
@@ -82,6 +83,7 @@ func join(address: String, port := PORT, player_name := "") -> String:
 		_peer = null
 		return "Could not reach %s:%d." % [address, port]
 	multiplayer.multiplayer_peer = _peer
+	LongWork.between = _answer_the_wire
 	role = "guest"
 	my_name = PartyWire.clean_name(player_name if player_name != "" else "Guest")
 	me = -1
@@ -95,6 +97,7 @@ func leave() -> void:
 	if _peer:
 		_peer.close()
 	_peer = null
+	LongWork.between = Callable()
 	multiplayer.multiplayer_peer = null
 	role = ""
 	lobby = null
@@ -102,6 +105,13 @@ func leave() -> void:
 	me = 0
 	Game.party = Party.solo("You")
 	changed.emit()
+
+
+## The wire is seen to in the middle of long work (LongWork: a raid being built), so the other
+## machines' messages are answered and theirs to this one do not back off.
+func _answer_the_wire() -> void:
+	if _peer and multiplayer.has_multiplayer_peer():
+		multiplayer.poll()
 
 
 ## To a guest (from the host) or to the host (from a guest: member is ignored).
@@ -203,6 +213,8 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 			for m in roster:
 				_names[int(m.id)] = str(m.name)
 			changed.emit()
+		"loading":
+			Game.expect_raid(str(p.map))
 		"raid":
 			_backlog.clear()
 			if not Game.join_raid(p):

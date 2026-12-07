@@ -22,6 +22,8 @@ var host := false
 var men := {}            # net id -> Raider: the host's men (on the host the real ones, on a guest puppets)
 var avatars := {}        # party member -> Raider: the other players' bodies
 var looks := {}          # party member -> PartyWire.LOOK, the last each sent
+var loaded := {}         # host: party member -> true once it has said it has built the raid (PartyReady)
+var go := false          # guest: the host has said the raid begins
 var players: SyncPlayers
 var host_men: SyncMen
 var blows: SyncBlows
@@ -110,6 +112,8 @@ func _exit_tree() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if not scene.started:
+		return   # nothing moves until the raid begins, so nothing is told: a machine still building it answers nothing, and what was sent it meanwhile only held up the word to begin
 	_player_t += dt
 	if _player_t >= PLAYER_EVERY:
 		_player_t = 0.0
@@ -192,6 +196,14 @@ func _on_kill_made(member: int, kill: Dictionary) -> void:
 
 func _on_message(member: int, kind: String, p: Dictionary) -> void:
 	match kind:
+		"loaded":
+			if host:
+				loaded[member] = true
+				if scene.started:   # one who dropped in after the raid began: it begins for him as soon as he has built it
+					Net.send(member, "go", {})
+		"go":
+			if not host:
+				go = true
 		"pl":
 			if host:
 				players.last_heard[member] = scene.player.now()

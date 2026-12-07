@@ -47,6 +47,7 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	w.containers = WorldContainers.new(w)
 	w.horizon = WorldHorizon.new(w)
 	WorldGround.new(w).lay()
+	LongWork.breathe()
 	if village:
 		w.dress = VillageDress.build(scene, village, true, true)
 		w.dress.ground_bodies = [w.floor_body.get_rid()]
@@ -57,7 +58,9 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 		w.solids.collide_solid_tiles()
 	w._props()
 	w.containers.stand()
+	LongWork.breathe()
 	w._grow_plants()
+	LongWork.breathe()
 	w.horizon.raise()
 	w.solids.bounds()
 	w._fires()

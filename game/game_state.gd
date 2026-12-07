@@ -11,6 +11,7 @@ const NAMED_SAVE := "user://ashen_march_%s.json"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
+const EXPECTS_FOR := 60.0   # seconds a guest's loading screen waits for the raid its host said was coming
 ## The units the 3D raid can give bodies to.
 const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "bandit_levy", "bandit_thrall", "bandit_marauder", "bandit_raider", "bandit_lieutenant", "bandit_boss",
 	"order_man_at_arms", "order_halberdier", "order_knight", "halqa", "royal_mamluk",
@@ -27,6 +28,7 @@ var raid_seed := 0
 var raid_minutes := -1.0
 var fixed_seed := -1
 var summary := {}          # what the camp shows after a raid: {"outcome", "lines", "morning"}
+var loading: LoadingScreen # the screen over a raid being built (loading_for), or null
 var saving := true         # --no-save: captures and checks never touch the real save
 var save_path := SAVE_PATH
 var guest_men: Array = []  # a guest going up: the host's men already standing (PartyWire.MAN)
@@ -135,13 +137,46 @@ func load_save() -> bool:
 ## Going up from the camp. The campaign is saved as in the ruins first, so closing the game
 ## mid-raid is known when it is next loaded (RunMode).
 func begin_raid(map_id: String, start_id: String) -> void:
-	if campaign.is_over():
+	if campaign.is_over() or is_instance_valid(loading):
 		return
+	var screen := loading_for(str(MapDb.MAPS[map_id].name))
+	if Net.hosting():
+		Net.to_guests("loading", {"map": map_id})   # their screens come up with yours, and they read what a raid reads while you build it
+	await screen.step(RaidLoading.SOUNDS, str(MapDb.MAPS[map_id].name))
 	raid_seed = fixed_seed if fixed_seed >= 0 else hash([campaign.day, map_id, Time.get_ticks_usec()])
 	launch(map_id, start_id)
 	campaign.going_up()
 	save()
 	get_tree().change_scene_to_file(RAID_SCENE)
+
+
+## The loading screen for a raid on a place, put up if it is not up already: it stands over the
+## camp, the change of scene and the raid's building until the raid begins (RaidScene).
+func loading_for(place: String) -> LoadingScreen:
+	if not is_instance_valid(loading):
+		loading = LoadingScreen.new(place)
+		add_child(loading)
+	return loading
+
+
+## A guest is told its host is going up (Net "loading"): its loading screen comes up now, and what
+## a raid reads from the disk is read while the host builds its own. If the raid never comes
+## (EXPECTS_FOR), the screen lifts again.
+func expect_raid(map_id: String) -> void:
+	if not MapDb.MAPS.has(map_id) or raid != null or is_instance_valid(loading):
+		return
+	var place := str(MapDb.MAPS[map_id].name)
+	var screen := loading_for(place)
+	await screen.step(RaidLoading.SOUNDS, place)
+	WarmUp.sounds()
+	await screen.step(RaidLoading.ARMS, place)
+	WarmUp.arms()
+	await screen.step(RaidLoading.CLOTHES, place)
+	WarmUp.clothes()
+	await get_tree().create_timer(EXPECTS_FOR).timeout
+	if raid == null and loading == screen and is_instance_valid(screen):
+		screen.lift()
+		loading = null
 
 
 ## Rolls the raid and its director (RaidLaunch) without leaving the scene: the raid scene run on its

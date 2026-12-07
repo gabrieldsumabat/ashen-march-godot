@@ -485,6 +485,21 @@ and built on the same branch.
 - `claude/big-map-perf-1da12d` is merged into this branch (parties have bodies only near a
   player or a fight).
 
+### A loading screen, and the bandits' prices
+
+> "Lets add a load screen into the game when going into raid so we can preload all of the
+> resources required and sync the networked players. This should reduce loading in game. We can
+> keep the bandit income and remove the discount they get on gear."
+
+- **Decided, built: the loading screen.** See [systems.md](systems.md), "The loading screen", and
+  for a party [coop.md](coop.md), "Going up". *Proposed:* a host waits 60 s at most for a guest
+  that is still building, then begins without it; the guest comes in when it is ready.
+- **Decided, built: no discount.** A band pays a man's rank price and all his kit is worth.
+  *Proposed, as the meaning of "the discount they get on gear":* both of the two discounts went,
+  the kit at half its worth and the 30% off every man (the brutes' half). The holds' income is
+  as it was. What this does and does not do to the banks is in
+  [enemies-and-factions.md](enemies-and-factions.md), "Out to get rich".
+
 ### Not done in the second pass
 
 - The user has not seen the hill or the quarry. Both are a first laying-out.

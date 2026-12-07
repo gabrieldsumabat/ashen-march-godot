@@ -44,6 +44,7 @@ const ORDER_THERE := 0.6       # metres from his order's place, he is there
 const NOTICE_BEHIND := -0.2    # in the arena he notices someone this far round behind him...
 const NOTICE_CLOSE := 0.35     # ...or anywhere within this share of his notice range
 const FLOOR_SNAP := 0.1        # metres a step down that he is kept to the ground over (the engine's own)
+const HELD_FOR_GOOD := 1 << 60 # a physics frame that never comes: until release (hold_all)
 const AT_REST := 0.01          # m/s: slower than this on the ground, he is standing, and his body is not moved at all
 const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still set against the world; then it lies where it is
 
@@ -740,6 +741,16 @@ func _physics_process(dt: float) -> void:
 ## (measured 2026-12-07; why the engine does it is not known). A sixtieth of a second standing
 ## still is not seen.
 static func hold_a_frame() -> void:
+	held_through = maxi(held_through, Engine.get_physics_frames() + 1)
+
+
+## Every man holds still until release: a raid is being built round them, and has not begun (RaidScene).
+static func hold_all() -> void:
+	held_through = HELD_FOR_GOOD
+
+
+## The raid begins: every man is let go, after the frame the physics world takes them in by.
+static func release() -> void:
 	held_through = Engine.get_physics_frames() + 1
 
 

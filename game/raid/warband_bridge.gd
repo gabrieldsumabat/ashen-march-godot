@@ -226,7 +226,7 @@ func _frame(dt: float) -> void:
 	if deal:
 		_roles_t = 0.0
 		for p in live_players():
-			if bool(p.get("torch_out")):
+			if p.get("torch_out") == true:   # another player's body here has no torch of its own to tell of
 				director.hear(Vector2(p.global_position.x, p.global_position.z), "light")   # the crows see a light carried in the dark
 		mind_the_range()
 		scene.perf.lap("who has bodies")

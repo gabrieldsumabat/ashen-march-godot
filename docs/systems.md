@@ -826,6 +826,16 @@ host following a guest's view while waiting; the director's parties that arrive 
 
 ## 5. Player UI System: `ui/`
 
+**The loading screen** (`LoadingScreen`, `RaidLoading`; the user, 2026-12-07: "add a load screen
+into the game when going into raid so we can preload all of the resources required and sync the
+networked players"). From the moment you choose to go up until the raid begins you look at the
+place's name, a bar and what is being done. The raid is built behind it a step at a time
+(`RaidScene._build`): every sound, weapon shape and worn piece is read from the disk (`WarmUp`),
+the world is raised, the walk grid is drawn from it, and only then are you and everyone else stood
+in it; in a party it then waits for the others ([coop.md](coop.md)). Nothing moves until it begins
+(`RaidScene.started`, `Raider.hold_all`). The three seconds the walk grid takes used to fall just
+after you had come up; they are behind the screen now. Building Dunmere takes about 11 s in all.
+
 Colour drives interaction (see `palette.gd`):
 
 | Colour | Means |
