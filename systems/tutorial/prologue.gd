@@ -43,12 +43,21 @@ const GOALS := {
 	ROUT: "Fall back south down the track and get out by the green light.",
 }
 
-## The situation in words, shown when a campaign begins, whether the tutorial was played or not.
+## The situation, shown a page at a time when a campaign begins, whether the tutorial was played
+## or not (StoryPages): each a title, a picture (assets/story/<picture>.png) and a few words; the
+## last, in place of a picture, what the game's colours mean ("colours").
 const STORY_TITLE := "The Grey Company is gone"
-const STORY: Array[String] = [
-	"You are a mercenary. Dunmere hired the Grey Company to stand between the town and the Duke, and the Duke came with a host no company could have stopped.",
-	"The Company was wiped out on the field north of the town. You got away south with what you stood in, and went to ground in Dunmere, under the alehouse, where Maud and a handful of villagers were hiding in the cellar.",
-	"The Duke's men hold the land now, and they are asking after a soldier in a grey cloak. Your homeland lies further south. All you want is to reach it: gather what the road needs, slip the Duke's men, and go.",
+const PAGES: Array[Dictionary] = [
+	{"title": "A hired sword", "picture": "ring",
+		"text": "You are a mercenary of the Grey Company. Dunmere's silver hired the Company to stand between the town and the Duke."},
+	{"title": "The Duke came", "picture": "host",
+		"text": "He came with a host no company could have stopped. The Grey Company was wiped out on the field north of the town."},
+	{"title": "The cellar", "picture": "cellar",
+		"text": "You got away south and went to ground under Dunmere's alehouse, where Maud and a handful of villagers are hiding. The cellar is your way up into the ruins and your way back: its light burns green."},
+	{"title": "The road south", "picture": "ruins",
+		"text": "The Duke's men hold the land, and they are asking after a soldier in a grey cloak. Your homeland lies further south. Bring back food, timber and iron for a cart, and physic for your wounds; when there is enough for the road, you go."},
+	{"title": "Reading the colours", "colours": true,
+		"text": "Whatever you might do is written in a colour, here and in the ruins, and the colour tells you whether you can."},
 ]
 
 var stage := RING

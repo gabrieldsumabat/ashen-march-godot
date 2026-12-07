@@ -9,7 +9,8 @@ extends "res://scenes/lookdev.gd"
 ## For captures and checks: --lesson=<id> begins the ring at that lesson; --stage=fight begins at
 ## the scouts; --night=0..1 how far night has fallen (0: dusk); --at=x,z stands you there; --untouched: no blow reaches you;
 ## --trace prints each lesson and each turn of the day (TUTORIAL lines); --bot goes through the
-## ring on its own (TutorialBot); --perf prints what it costs the machine (TutorialPerf).
+## ring on its own (TutorialBot); --perf prints what it costs the machine (TutorialPerf);
+## --no-hud for a picture of the place.
 
 const PLACE := "the Grey Company's camp"
 const RING_AT := CLEARING + Vector3(5.0, 0, 0.5)
@@ -84,6 +85,7 @@ func _ready() -> void:
 	hud = TutorialHud.new()
 	_layer.add_child(hud)
 	hud.setup(self)
+	hud.visible = not Args.has("--no-hud")
 	Fighter.blow_heard = ring.on_blow
 	_open_air()
 	if Args.has("--perf"):

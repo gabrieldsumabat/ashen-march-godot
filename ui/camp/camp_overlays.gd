@@ -1,14 +1,10 @@
 class_name CampOverlays
 extends RefCounted
-## What stands over the camp, dimmed: how the raid went, a morning's report, the first day's story.
+## What stands over the camp, dimmed: how the raid went, a morning's report, the first day's story
+## (StoryPages: a page at a time, each with its picture).
 ## One at a time; closing it redraws the camp and lets a trader just come home introduce themself.
 
 const WIDTH := 720.0
-## What follows the story (Prologue.STORY) on the first day: what to do, and how to read the colours.
-const HOW_TO_BEGIN: Array[String] = [
-	"Go up into the ruins. Bring back food for the larder, timber and iron for a cart, and keep what physic you find to bind your own wounds. Maud's people are going the same way you are: when there is enough to feed everyone on a long road, you take it south together.",
-	"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it.",
-]
 
 var screen: CampScreen
 var _overlay: Control
@@ -53,11 +49,11 @@ func show_report(title: String, lines: Array, col: Color) -> void:
 
 func show_intro() -> void:
 	var v := _open(Prologue.STORY_TITLE, Palette.EMBER)
-	for line: String in Prologue.STORY + HOW_TO_BEGIN:
-		v.add_child(UiKit.label(line, TextSize.BODY, Palette.TEXT, true))
+	var pages := StoryPages.new(Prologue.PAGES)
+	pages.finished.connect(_close)
+	v.add_child(pages)
 	screen.camp.see_intro()
 	Game.save()
-	_close_button(v, "Begin")
 
 
 func _open(title: String, title_col: Color) -> VBoxContainer:
@@ -74,12 +70,15 @@ func _open(title: String, title_col: Color) -> VBoxContainer:
 
 func _close_button(v: VBoxContainer, text := "Carry on") -> void:
 	var b := UiKit.button(text, Palette.EMBER, TextSize.LEAD)
-	b.pressed.connect(func() -> void:
-		_overlay.queue_free()
-		_overlay = null
-		screen.refresh()
-		screen.talks.introduce())
+	b.pressed.connect(_close)
 	v.add_child(b)
+
+
+func _close() -> void:
+	_overlay.queue_free()
+	_overlay = null
+	screen.refresh()
+	screen.talks.introduce()
 
 
 func _fact(icon: String, text: String, col: Color) -> Control:

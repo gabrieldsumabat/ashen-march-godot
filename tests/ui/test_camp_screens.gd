@@ -145,3 +145,21 @@ func when_you_are_whole_then_the_tend_button_says_so_and_is_greyed() -> void:
 	expect_eq(b.text, "You are whole")
 	s.free()
 	Game.campaign = saved
+
+
+func when_the_story_is_turned_page_by_page_then_it_ends_only_after_the_last() -> void:
+	var pages := StoryPages.new(Prologue.PAGES)
+	var ended := [false]
+	pages.finished.connect(func() -> void: ended[0] = true)
+	expect(pages._back.disabled, "nothing before the first page")
+	pages.turn(-1)
+	expect_eq(pages.page, 0)
+	for i in Prologue.PAGES.size() - 1:
+		expect_eq(pages._next.text, "Next  ▶")
+		pages.turn(1)
+	expect(pages.on_last())
+	expect_eq(pages._next.text, "Begin")
+	expect_false(ended[0], "the last page is still to read")
+	pages.turn(1)
+	expect(ended[0])
+	pages.free()

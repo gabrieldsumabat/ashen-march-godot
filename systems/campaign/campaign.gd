@@ -2,7 +2,7 @@ class_name Campaign
 extends RefCounted
 ## The whole campaign between raids: you, the survivors in the cellar, the stash, the larder,
 ## the traders and quests, the factions, and the journey you are building toward.
-## Story (decided 2026-11-26, retold 2026-12-07: Prologue.STORY): you were a mercenary of the Grey
+## Story (decided 2026-11-26, retold 2026-12-07: Prologue.PAGES): you were a mercenary of the Grey
 ## Company, hired to defend Dunmere against the Duke. The Company was wiped out and you went to
 ## ground in the town's ruins. Now you forage with the survivors in the cellar, until there is
 ## enough for the long road south to your homeland, out of the Duke's reach.

@@ -93,6 +93,7 @@ func read() -> void:
 ## What the options ask for once the raid stands.
 func apply() -> void:
 	scene.hud.show_map = show_map
+	scene.hud.visible = not Args.has("--no-hud")   # a picture of the place, nothing over it
 	if Args.given("--above"):
 		_look_from_above(Args.number("--above"))
 	if Args.given("--navmap"):

@@ -139,6 +139,18 @@ func when_a_stage_of_the_fight_is_reached_then_it_has_a_goal_to_show() -> void:
 
 
 func when_the_story_is_told_then_it_says_who_you_are_what_was_lost_and_where_you_are_going() -> void:
-	var told := " ".join(Prologue.STORY)
+	var told := ""
+	for page in Prologue.PAGES:
+		told += str(page.text) + " "
 	for word: String in ["mercenary", "Dunmere", "Duke", "wiped out", "south", "homeland"]:
 		expect(told.contains(word), word)
+
+
+func when_the_story_is_paged_then_every_page_has_a_title_a_few_words_and_something_to_look_at() -> void:
+	expect(Prologue.PAGES.size() >= 3, "pages to turn, not one wall of text")
+	for page in Prologue.PAGES:
+		expect(str(page.title) != "", "a title")
+		expect(str(page.text).length() <= 260, "%s is a few words, not a wall: %d" % [page.title, str(page.text).length()])
+		expect(page.has("picture") or page.get("colours", false), "%s has a picture" % page.title)
+		if page.has("picture"):
+			expect(FileAccess.file_exists(StoryPages.PICTURES % page.picture), "%s is there" % page.picture)
