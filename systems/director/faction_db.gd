@@ -13,7 +13,8 @@ extends RefCounted
 ## Units map onto the 3D roster in RaiderRoster.TYPES; "built" says whether a body exists yet.
 ##   view:  metres he sees a standing man by day (Senses); skill: how quick he is to swing again
 ##   side:  the one faction that fields him, if he is that side's own (the bandits', the Order's, the Sultan's men's)
-##   carry: cells of loot he carries off (his pockets, and the sack or satchel his kind brings)
+##   carry: cells of loot he carries off (his pockets, and the sack or satchel his kind brings; the
+##          bandits' doubled with your own bags, 2026-12-06, so a party still out-carries you)
 ##   leads: he is a leader by what he is (a bandit lieutenant or boss, a knight, a royal mamluk): his own kit and rank
 ##   fights:   whom he goes at in a fight between parties (FoeChoice intent): team (a foe a fellow is
 ##             on), pair (a foe one of his fellows is on,
@@ -33,12 +34,12 @@ const UNITS := {
 	"halberdier": {"name": "Halberdier", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.6, "loot": "pockets_rich", "built": true},
 	"knight": {"name": "Knight", "pool": "elite", "strength": 7.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true},
 	# the bandits' own men (2026-12-02), from the poorest to the boss
-	"bandit_levy": {"name": "Levy", "side": "bandits", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true, "carry": 4},
-	"bandit_thrall": {"name": "Thrall", "side": "bandits", "pool": "fodder", "strength": 1.2, "view": 32.0, "skill": 0.3, "loot": "pockets_poor", "built": true, "carry": 12},
-	"bandit_marauder": {"name": "Marauder", "side": "bandits", "pool": "fodder", "strength": 1.6, "view": 32.0, "skill": 0.35, "loot": "pockets", "built": true, "carry": 8},
-	"bandit_raider": {"name": "Raider", "side": "bandits", "pool": "elite", "strength": 2.6, "view": 35.0, "skill": 0.45, "loot": "pockets", "built": true, "carry": 8},
-	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true, "role": "second"},
-	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 6, "leads": true, "centre": true},
+	"bandit_levy": {"name": "Levy", "side": "bandits", "pool": "fodder", "strength": 1.0, "view": 30.0, "skill": 0.25, "loot": "pockets_poor", "built": true, "carry": 8},
+	"bandit_thrall": {"name": "Thrall", "side": "bandits", "pool": "fodder", "strength": 1.2, "view": 32.0, "skill": 0.3, "loot": "pockets_poor", "built": true, "carry": 24},
+	"bandit_marauder": {"name": "Marauder", "side": "bandits", "pool": "fodder", "strength": 1.6, "view": 32.0, "skill": 0.35, "loot": "pockets", "built": true, "carry": 16},
+	"bandit_raider": {"name": "Raider", "side": "bandits", "pool": "elite", "strength": 2.6, "view": 35.0, "skill": 0.45, "loot": "pockets", "built": true, "carry": 16},
+	"bandit_lieutenant": {"name": "Lieutenant", "side": "bandits", "pool": "elite", "strength": 4.0, "view": 37.0, "skill": 0.55, "loot": "pockets_rich", "built": true, "carry": 12, "leads": true, "role": "second"},
+	"bandit_boss": {"name": "Boss", "side": "bandits", "pool": "elite", "strength": 6.0, "view": 38.0, "skill": 0.7, "loot": "pockets_rich", "built": true, "carry": 12, "leads": true, "centre": true},
 	# the Order of the White Hart's own men (2026-12-02): a knight in the middle, a man-at-arms either
 	# side of him on the guard, a halberdier striking over them
 	"order_man_at_arms": {"name": "Man-at-Arms", "side": "order", "pool": "elite", "strength": 3.5, "view": 36.0, "skill": 0.6, "loot": "pockets", "built": true, "carry": 6,

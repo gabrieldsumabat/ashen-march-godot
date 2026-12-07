@@ -1,15 +1,19 @@
 class_name Burden
 extends RefCounted
-## What you carry weighs on you, as the browser version had it (raid.js, the load factor): a light
-## load is nothing, past it you go slower, down to six tenths of your pace in full plate with a
+## What you carry weighs on you, as the browser version had it (raid.js, the load factor): the
+## first 50 kg is nothing to you (the user, 2026-12-06: bigger bags and longer raids; the men you
+## meet keep the 10 kg they always had, MAN_FREE_KG, so a knight is still slower than a levy and a
+## man in mail is still run down), past it you go slower, down to six tenths of your pace in full plate with a
 ## full pack, and running costs more breath (your breath comes back as fast whatever you carry: the
 ## user, 2026-12-02, "it should only slowdown movespeed"). And weight has momentum: the
 ## more you carry, the longer you take to get going, to stop and to turn.
 
-const FREE_KG := 10.0          # this much is nothing
+const FREE_KG := 50.0          # this much is nothing to you (10 until 2026-12-06)
+const MAN_FREE_KG := 10.0      # and this much to a man up there, whose load is his kit
 const KG_PER_PACE := 45.0      # past FREE_KG, each this many kg takes all your pace...
 const SLOWEST := 0.6           # ...but never below this
 const BODY_KG := 75.0          # you, before what you carry
+const NIMBLE_KG := 40.0        # momentum tells past this: as far under FREE_KG as it always was
 const ACCEL := 10.0            # m/s² getting going, carrying nothing
 const DECEL := 13.0            # m/s² stopping or turning, carrying nothing
 
@@ -18,19 +22,20 @@ const FIGHT_BRISK := 1.05      # the nimblest man's footwork, as a share of your
 const FIGHT_KG := 60.0         # in a fight every kilo tells: this many would stop him (never below SLOWEST)
 
 
-## Your pace as a share of your unburdened pace.
-static func pace(kg: float) -> float:
-	return clampf(1.0 - maxf(0.0, kg - FREE_KG) / KG_PER_PACE, SLOWEST, 1.0)
+## Your pace as a share of your unburdened pace. free: the load that is nothing (yours; a man's up
+## there is MAN_FREE_KG).
+static func pace(kg: float, free := FREE_KG) -> float:
+	return clampf(1.0 - maxf(0.0, kg - free) / KG_PER_PACE, SLOWEST, 1.0)
 
 
 ## How quickly you get going (m/s²).
 static func accel(kg: float) -> float:
-	return ACCEL * BODY_KG / (BODY_KG + maxf(0.0, kg))
+	return ACCEL * BODY_KG / (BODY_KG + maxf(0.0, kg - NIMBLE_KG))
 
 
 ## How quickly you stop or turn (m/s²).
 static func decel(kg: float) -> float:
-	return DECEL * BODY_KG / (BODY_KG + maxf(0.0, kg))
+	return DECEL * BODY_KG / (BODY_KG + maxf(0.0, kg - NIMBLE_KG))
 
 
 ## Running's breath, as a multiple of running unburdened.
@@ -44,15 +49,16 @@ static func burdened(kg: float) -> bool:
 
 
 # ------------------------------------------------------------------ the chase
-# A man up there runs as you do, under the same load rule, a touch slower at his fastest: light,
-# you run down a man who flees; in mail you cannot, and a light one gets away from you. His kind's
+# A man up there runs as you do, a touch slower at his fastest, and his kit weighs on him from
+# MAN_FREE_KG: you run down a man in mail, and a light one gets away from you once you are loaded
+# past what is nothing to you. His kind's
 # pace makes him nimble in a fight (Raider footwork), never fleeter than you.
 
 
 ## A man's fastest, m/s. player_run: your run unburdened (Player.RUN); kind_pace: his kind's and his
 ## own pace; kg: what he wears and carries.
 static func top_speed(player_run: float, kind_pace: float, kg: float) -> float:
-	return player_run * NPC_RUN_SHARE * minf(kind_pace, 1.0) * pace(kg)
+	return player_run * NPC_RUN_SHARE * minf(kind_pace, 1.0) * pace(kg, MAN_FREE_KG)
 
 
 ## A man's footwork in a fight, m/s: about your walk, a little brisker for a nimble kind, and slower

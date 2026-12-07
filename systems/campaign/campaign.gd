@@ -7,7 +7,7 @@ extends RefCounted
 ## there is enough to survive a long journey to safer lands.
 
 const STASH_W := 10
-const STASH_H := 24
+const STASH_H := 44   # 24 until the bags grew (the user, 2026-12-06): the bigger hauls need somewhere to go
 const PORTIONS_PER_MOUTH := 1.0
 const STARTING_SURVIVORS := 4   # besides Maud
 const STARTING_COIN := 150
