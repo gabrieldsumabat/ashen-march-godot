@@ -70,8 +70,11 @@ static func _containers(plan: VillagePlan, entry: Dictionary, zones: Array) -> A
 	var locks: Dictionary = entry.get("locks", {})
 	var extras: Dictionary = entry.get("extras", {})
 	var zone_places: Dictionary = entry.get("zone_places", {})
+	var building_places: Dictionary = entry.get("building_places", {})
 	for c in plan.containers():
 		var at := _place(plan, c, zones, zone_places)
+		if building_places.has(at.id):
+			at.kind = building_places[at.id]
 		var place := str(at.id)
 		var id := "%s_%s" % [place, c.kind]
 		var n := 2

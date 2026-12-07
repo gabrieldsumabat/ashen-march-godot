@@ -7,7 +7,8 @@ extends RefCounted
 ## out on. Its entry here adds what the village cannot say: the way in and out, locked places,
 ## quest items, the traders held captive there (only traders are ever held), the boss, the bandits'
 ## holds, the Duke's castle, and what kind of place each zone is ("zone_places", for what its
-## containers hold: LootTables.PLACES). What the containers hold is rolled fresh for every raid.
+## containers hold: LootTables.PLACES; "building_places" for a building that is not the kind of
+## place its kind says). What the containers hold is rolled fresh for every raid.
 ## Positions are metres on the ground plane: x east, y south (the 3D world's z).
 ##
 ## Exit rules:
@@ -56,6 +57,7 @@ const MAPS := {
 			"rock_woods": "hold", "forest_camp": "hold", "outpost": "hold", "refugee_camp": "hold", "mayor": "hall", "inn": "inn",
 			"west_bar": "toll", "lodge": "lodge", "burners": "burners", "hermit": "hermit", "sheepfold": "sheepfold", "lime_kiln": "kiln",
 			"windmill": "mill", "farm": "farm", "wagons": "wagons", "alehouse": "house", "church": "church", "smithy": "smithy", "mill": "mill"},
+		"building_places": {"boathouse": "hold"},   # the old boathouse is the Refugee Camp's store now
 		"locks": {"strongroom": "reeve_key", "undercroft": "undercroft_key"},
 		"extras": {"strongroom_coffer": ["company_colours"], "abbey_church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"],
 			"smithy_toolbox": ["tongs"], "wild_courier": ["route_map"], "rock_shed_crate": ["cart_axle"], "outpost_hall_crate": ["cart_wheels"],

@@ -91,7 +91,7 @@ and set out when the journey's three needs are met.
 
 ### Tests
 
-About 1,100 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system;
+About 1,460 headless tests (`sh tools/test.sh`), named `when_x_then_y`, cover every logic system;
 one compiles every script in the project.
 
 ### The code

@@ -63,3 +63,13 @@ func when_osric_is_placed_then_he_is_held_in_the_smithy() -> void:
 
 func when_black_tom_is_placed_then_he_holds_the_reeves_hall() -> void:
 	expect_eq(MapDb.zone_at("dunmere", map.boss.pos), "reeve_hall")
+
+
+func when_a_store_stands_in_a_hold_then_it_is_the_holds_own_and_no_party_loots_it() -> void:
+	var map := MapDb.get_map("dunmere")
+	for hold: Dictionary in map.holds:
+		var zone := MapDb.zone_in(map, str(hold.id))
+		for c: Dictionary in map.containers:
+			if (c.pos as Vector2).distance_to(zone.pos) <= float(zone.radius):
+				expect_eq(str(c.place), LootQuality.HOLD, "%s at %s" % [c.id, hold.name])
+				expect_false(str(c.place) in LootObjective.HOUSES)
