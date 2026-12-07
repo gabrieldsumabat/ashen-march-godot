@@ -7,7 +7,7 @@ extends RefCounted
 
 const FRAME_EVERY := 2.0        # seconds between the frames of where everyone stands
 const LULL := 10.0              # seconds out of blows before a party's fight counts as over
-const ERRANDS := {"guard": "hold a post", "road_patrol": "walk a road", "avenge": "hunt whoever beat one of the Duke's parties",
+const ERRANDS := {"guard": "hold a post", "road_patrol": "walk a road",
 	"patrol": "patrol", "loot": "loot", "prowl": "prowl", "strip": "strip the dead", "leave": "leave", "assault": "take the church",
 	"gate": "hold a way out", "hunt": "hunt you", "feud": "go after a rival gang"}
 
@@ -120,7 +120,7 @@ static func _errand(b: Warband) -> String:
 	var obj := b.objective_kind()
 	if obj == GuardObjective.KIND and b.holds != "":
 		return "hold the %s" % b.holds.replace("_", " ")
-	return str(ERRANDS.get(obj, obj.replace("_", " ") if obj != "" else "nothing")) + (" from %s" % str(Vector2i(b.hunt_point)) if obj == AvengeObjective.KIND else "")
+	return str(ERRANDS.get(obj, obj.replace("_", " ") if obj != "" else "nothing"))
 
 
 static func _xy(p: Vector2) -> Array:

@@ -476,6 +476,8 @@ can afford one) goes to where whoever beat it, you or a gang, was last known, se
 about, and then walks the road nearest it as a patrol (`AvengeObjective`); any other holds a place
 nobody of it holds, or walks a road.
 
+**Since 2026-12-07 nobody of his avenges or hunts** (the user: "The Dukes men should be patrolling the road or guarding. The avengers should walk to the lost guard spot and reguard it"): the first party of a wave takes up the place of a guard that was cut down, the rest guard an empty place or walk the roads, and no patrol walks a track into a hold ([world-redesign.md](world-redesign.md), "The Duke's men patrol or guard, and nothing else"). What is said of avenging above and below is how it was.
+
 **A party on its way out** that wins a fight keeps going rather than stopping to strip the dead.
 
 **In a fight** each party keeps close about its best man, in no line (`StrategyBook.CLOSE`,

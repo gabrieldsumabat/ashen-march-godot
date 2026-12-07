@@ -194,16 +194,42 @@ func when_looters_are_too_far_to_be_seen_then_no_patrol_leaves_its_road() -> voi
 		expect_near(b.search_left, 0.0, 0.001)
 
 
-func when_a_wave_comes_and_a_guards_place_stands_empty_then_a_party_that_is_no_patrol_takes_it() -> void:
+func when_a_guard_is_cut_down_then_the_first_of_the_next_wave_walks_to_its_place_and_guards_it_again() -> void:
 	var d := _director(31)
 	var kept := _out(d).filter(func(b: Warband) -> bool: return b.holds != "")
-	var gone: Warband = kept[0]
+	var gone: Warband = kept[-1]
 	_wipe_out(d, gone)
-	d.host._to_avenge.clear()
-	var b := d.host._party("combat")
+	var b := d.host._party(RaidHost.HUNTING)
 	d.host._give_an_errand(b)
 	expect_eq(b.objective_kind(), GuardObjective.KIND)
-	expect_eq(b.holds, gone.holds, "the place that stood empty")
+	expect_eq(b.holds, gone.holds, "the lost guard's place, not the first on the list")
+	expect_eq(b.post, MapDb.zone_in(d.raid.map, gone.holds).pos as Vector2)
+
+
+func when_a_patrol_is_cut_down_then_whoever_comes_after_walks_the_roads_and_hunts_nobody() -> void:
+	var d := _director(31)
+	_wipe_out(d, _patrols(d)[0])
+	var b := d.host._party(RaidHost.HUNTING)
+	d.host._give_an_errand(b)
+	expect_eq(b.objective_kind(), RoadPatrolObjective.KIND)
+
+
+func when_a_wave_comes_then_a_patrol_party_never_takes_a_guards_place() -> void:
+	var d := _director(31)
+	_wipe_out(d, _out(d).filter(func(b: Warband) -> bool: return b.holds != "")[0])
+	var b := d.host._party(RaidHost.ROAD_PATROL)
+	d.host._give_an_errand(b)
+	expect_eq(b.objective_kind(), RoadPatrolObjective.KIND)
+
+
+func when_the_roads_are_read_then_no_patrol_walks_a_track_that_leads_into_a_hold() -> void:
+	var d := _director(31)
+	for road: Array in d.host.roads():
+		for hold: Dictionary in d.raid.map.holds:
+			var middle: Vector2 = MapDb.zone_in(d.raid.map, str(hold.id)).get("pos", hold.pos)
+			for p: Vector2 in road:
+				expect(p.distance_to(middle) > float(hold.radius) + RaidHost.ROAD_SHY, "a road of his runs to %s" % hold.name)
+	expect(d.host.roads().size() < (d.raid.map.anchors.roads as Array).size(), "the holds' own tracks are left out")
 
 
 func when_a_wave_comes_and_every_guards_place_is_kept_then_its_parties_walk_the_roads_and_none_goes_against_a_hold() -> void:
@@ -213,9 +239,7 @@ func when_a_wave_comes_and_every_guards_place_is_kept_then_its_parties_walk_the_
 		var b := d.host._party("combat" if i % 2 == 0 else "patrol")
 		d.host._give_an_errand(b)
 		d.add(b)
-		expect_has([RoadPatrolObjective.KIND, GuardObjective.KIND], b.objective_kind())
-		for hold: Dictionary in d.raid.map.holds:
-			expect(b.hunt_point.distance_to(hold.pos) > 1.0 or b.objective_kind() != AvengeObjective.KIND, "sent against %s" % hold.name)
+		expect_has([RoadPatrolObjective.KIND, GuardObjective.KIND], b.objective_kind(), "his men patrol the roads or guard")
 	expect_eq(d.host.guards(), d.host.guards_wanted, "no more guards than he keeps")
 
 
@@ -270,7 +294,8 @@ func when_the_host_loses_its_patrol_and_may_field_more_then_a_wave_comes_out_of_
 		expect_eq(b.home, d.host.castle().ward_pos as Vector2, "it is the castle's")
 		expect(b.pos.distance_to(d.host.castle().ward_pos) < 10.0, "it comes out of the castle")
 	expect(d.host.standing() <= d.host.budget.most + 0.001, "never more than it may field")
-	expect_eq(fresh[0].objective_kind(), AvengeObjective.KIND, "the first goes after whoever beat it")
+	for b in fresh:
+		expect_has([RoadPatrolObjective.KIND, GuardObjective.KIND], b.objective_kind(), "nobody is sent to hunt")
 
 
 func when_a_host_party_sounds_its_horn_then_only_the_nearest_patrol_comes() -> void:
@@ -288,17 +313,6 @@ func when_a_host_party_sounds_its_horn_then_only_the_nearest_patrol_comes() -> v
 	for b in walkers.slice(1):
 		expect_near(b.search_left, 0.0, 0.001, "the rest keep to their roads")
 	expect_eq(guard.objective_kind(), GuardObjective.KIND, "a guard stays at its place")
-
-
-func when_an_avenging_party_has_searched_then_it_walks_a_road() -> void:
-	var d := _director(4)
-	var b: Warband = _patrols(d)[0]
-	b.adopt("avenge")
-	b.hunt_point = b.pos
-	for i in int(AvengeObjective.SEARCH_TIME) + 2:
-		b.objective.step(b, d)
-	expect_eq(b.objective_kind(), RoadPatrolObjective.KIND)
-	expect(b.road.size() >= 2, "a road to walk")
 
 
 func when_the_dukes_men_meet_the_order_or_the_sultans_then_they_let_each_other_be() -> void:
@@ -451,15 +465,6 @@ func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:
 	gang.set_objective(LeaveObjective.KIND)
 	d.after_fight(gang, gang.pos, 0.0)
 	expect_eq(gang.objective_kind(), LeaveObjective.KIND)
-
-
-func when_an_avenging_party_comes_near_the_place_then_it_starts_its_search_there() -> void:
-	var d := _director(4)
-	var b: Warband = _hosts(d)[0]
-	b.adopt("avenge")
-	b.hunt_point = b.pos + Vector2(AvengeObjective.SEARCH_FROM - 1.0, 0.0)
-	b.objective.step(b, d)
-	expect(b.search_left > 0.0, "near enough: it searches, not stands trying to reach the very spot")
 
 
 func when_a_gangs_party_is_sent_into_the_lords_hall_then_it_stops_outside_it() -> void:

@@ -49,7 +49,6 @@ const STRATEGIES := {
 	# the Duke's Host's (the user, 2026-12-03): each party keeps close about its leader, not in a line
 	"hold_place": {"objective": "guard", "tactic": "close", "label": "holding a place"},
 	"walk_road": {"objective": "road_patrol", "tactic": "close", "label": "walking the road"},
-	"avenge": {"objective": "avenge", "tactic": "close", "label": "out for blood"},
 }
 
 ## attackers: how many may swing at once (a savage party one more). crowd: how near you may come

@@ -170,10 +170,11 @@ The pieces added on 2026-12-01 still await the user's review (listed in
   under "The second pass" there; its hill and quarry have not been seen by the user.
 - **The bands' longer forays (2026-12-07) leave two things open**
   ([docs/world-redesign.md](docs/world-redesign.md), "Bigger sacks, longer forays, each kind its
-  own goods"): the band at the Fortified Outpost loses most of its parties within two minutes of
-  leaving its gate, to the Duke's men on the West Road; and one fight at the farm stood still for
-  seven and a half minutes with nobody falling. Neither is put right, and nobody has played the
-  bigger sacks or the new agendas.
+  own goods", "The Duke's men patrol or guard, and nothing else"): the band at the Fortified
+  Outpost still loses three or four parties of five, its gate 25 m from a junction the Duke's patrols pass
+  and 33 m from the toll house's guard; and one fight at the farm house's door stood still for
+  seven and a half minutes with nobody falling, which could not be made to happen again. Nobody
+  has played the bigger sacks, the new agendas or the Duke's men without their hunting.
 - **A raid's frame rate is held down by the men, not the graphics card**
   ([docs/big-map-performance.md](docs/big-map-performance.md), "The wider map, 2026-12-07"):
   about 120 to 130 frames a second at the cellar with 39 men standing, 144 with few near. A

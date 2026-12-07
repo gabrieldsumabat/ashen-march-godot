@@ -101,7 +101,5 @@ func true_the_grid() -> void:
 	Raider.hold_a_frame()   # the world has just been settled under them
 	if scene.debug.trace or scene.perf.on:
 		print(NAV_REPORT % [Time.get_ticks_msec() - began, Raider.nav.shut.count(1), Raider.nav.shut.size(), moved_men])
-	if Args.given("--navmap"):
-		scene.debug.print_nav(Args.vec2("--navmap"))
 	if Args.has("--rules"):
 		scene.debug.check_rules()

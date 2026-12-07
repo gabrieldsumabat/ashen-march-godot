@@ -79,7 +79,7 @@ func wants_more(standing: float) -> bool:
 ## afford, no dearer than a third of the most and of a rung open to him (rung_open: the parties of
 ## the wave itself count as standing for those after them), the dearer the likelier (so the more he
 ## has lost, the stronger his parties). first: a template to send first if he can afford it and its
-## rung is open (a hunting party to avenge a beaten one), "" for none. parties: the most it holds,
+## rung is open (a hunting party to take up a lost guard's place), "" for none. parties: the most it holds,
 ## -1 for as many as fit. rungs: rung -> his parties standing on it now.
 func wave(templates: Array, standing: float, dice: Dice, first := "", parties := -1, rungs := {}) -> Array:
 	var out := []

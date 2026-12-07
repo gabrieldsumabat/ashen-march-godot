@@ -95,6 +95,8 @@ func apply() -> void:
 	scene.hud.show_map = show_map
 	if Args.given("--above"):
 		_look_from_above(Args.number("--above"))
+	if Args.given("--navmap"):
+		print_nav(Args.vec2("--navmap"))   # here, not as the grid is drawn: the raid is built before you are put in it
 	if trace:
 		for k in scene.captive_props:
 			var cp: Node3D = scene.captive_props[k]

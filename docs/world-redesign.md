@@ -557,6 +557,37 @@ six each, one at a time; a party was out 3.0 minutes on average and went 50 m fr
     for the last seven and a half minutes of a raid with nobody falling (seed 3, 1,341 s on).
 - Nobody has played any of this.
 
+### The Duke's men patrol or guard, and nothing else
+
+> "Can you investigate whats going on for the frozen fight and why is the fortified outpost dying
+> at its gate? Is it the toll house? The Dukes men should be patrolling the road or guarding. The
+> avengers should walk to the lost guard spot and reguard it." "The better question is why does
+> the Duke keep sending patrols and troops there? Is it just the avenger loop?"
+
+- **Found: not the toll house's guard, and not only the avengers.** Of the outpost band's 32 dead
+  in two raids, road patrols killed 20, avengers 8, guards 4 (the toll house's own guard 1). The
+  Duke's men spent 17 and 42 party-minutes within 45 m of its gate, against 0 to 8 at the other
+  holds' gates: the toll house's guard stands 33 m from it all raid; the outpost's own track
+  joins the West Road at a three-way junction 25 m from the gate, and the patrols walked that
+  track too, to within 10 m of the gate; and every fight there brought a party to hunt where his
+  men fell, or where bandits were last seen, which then took up the nearest road.
+- **Decided, built:** his men guard or walk the roads. The first party of a wave walks to the
+  place of a guard that was cut down and guards it again; nobody hunts where a party fell or
+  where bandits were seen (`RaidHost._give_an_errand`; `AvengeObjective` is gone).
+- **Built, *proposed*:** no patrol walks a track that leads into a hold (`RaidHost.roads`).
+- **Kept, not asked about:** a patrol still comes to a horn of his and to bandits it sees looting
+  within 35 m, then goes back to its road.
+- **Measured (seeds 3 and 5):** his men are only ever guarding, walking a road or falling back.
+  The outpost band's parties are out 4.2 and 3.9 minutes on average (1.4 and 2.9 before) and
+  three of five and four of five are still wiped out (five of six and four of five before): its gate
+  still opens 25 m from a junction his patrols pass and 33 m from the toll house. 17 parties go
+  out in each raid, eight are wiped out, nine get home with 46 to 895 silver.
+- **The frozen fight is not explained.** The two parties stood either side of the farm house's
+  north doorway. The same fight staged there by day and after dark was over in about a minute
+  both times, and no fight lasted over four minutes in the two replays since.
+- `--navmap` printed nothing since the loading screen (it asked for the player before he was
+  put in the raid); it prints once the raid stands.
+
 ### Not done in the second pass
 
 - The user has not seen the hill or the quarry. Both are a first laying-out.
