@@ -12,7 +12,7 @@ own. The logic lives in `systems/` and never touches the scene tree; the Godot s
 | `game/` | The Game autoload (`game_state.gd`), the game clock (`game_clock.gd`, autoload Clock), the settings put into effect (`options.gd`, autoload Options), `args.gd` (the command line), `shapes.gd` (a fighter's collision shapes), `fx.gd`, `controls.gd` (the keys), audio |
 | `game/fighters/` | Fighter, a `Blow` between fighters, `FightTrace` (the fighters' console lines and counts), `Blend` (how fast a body goes from one move to the next); `player/` you (`Player` and its parts: input, swing, blow, movement, pose, feel, learning); `raider/` the enemy (`Raider` and its parts: senses, ways, blows, defence, roles, medic, outfit, puppet, corpse; `RaiderState`, what he is doing); `CharacterModel` builds the skeleton every person stands on, with the forged moves |
 | `game/people/`, `systems/people/`, `systems/items/worn_*.gd` | How people look: `Dresser` (the forged body and what is worn on it, put on and taken off), `WornMesh`, `WornDb` and `WornLook` (which item shows as which forged piece), `ManLook` (a man's own hair and beard), `Faces` and `FaceLife` (the traders' bodies, clothes and living faces), `Portrait`; `moves/` the forged moves (`MoveBook`, `PoseRig`) |
-| `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
+| `game/world/`, `systems/world/` | The forged world: `VillagePlan`, `VillageGrid`, `VillagePlaces` (a village off the grid and the map the rest of the game reads from it), `Relief` (the lie of the land: hills, pits, ramps), `NavGrid` and `Route` (where a man can stand, and his way from corner to corner), `MapRules` (the rules any map must keep for men to get about it; `tools/check_map.sh`), `PropPieces`, `EdgeForest`, `ClearingGrid`, `DoorSwing`; `ForgedPiece`, `VillageDress`, `Door` stand it up |
 | `forge/` | The Blender scripts that make everything seen, run beforehand: `body.py`, `people.py`, `wardrobe.py`, `arms.py`, `house.py`, `tree.py`, `props.py`, `goods.py` |
 | `game/gear/` | Weapons and shields: the movesets (`weapons.gd`) and the models |
 | `game/view/`, `systems/view/` | What you see of yourself: `ViewModel` (weapon, shield, arms, drawn through a lens of their own), and the holds, grips and moves it is worked out from; `WindUp`, how a held attack is drawn; `Stroke`, how a blow falls, follows through and is brought back |
@@ -221,7 +221,11 @@ killer if it was you or another gang; a gang that kills another's lieutenant is 
 gang left with no boss and no lieutenant is swallowed by the gang that broke it (which grows and
 takes the hall if it held it), or scatters if you broke it; a missing gang is replaced overnight.
 Gangs with a grudge seek each other out on the map (`FeudObjective`) and may fight it out in the
-hills overnight. A gang that wants your blood is savage and sends parties looking for you. The
+hills overnight. A gang that wants your blood is savage and sends parties looking for you.
+(Since 2026-12-07 a band keeps a hold, not the hall: its leader in the hold's main house, its
+first lieutenant at the gate, nobody succeeding a leader who dies; a new band takes the hold at
+once. Whoever keeps the Reeve's Hall is a boss of the quests, `HallBosses`. See
+[enemies-and-factions.md](enemies-and-factions.md).) The
 raid's director keeps a chronicle of who killed whom and which parties got away
 (`RaidDirector.chronicle`), which the campaign reads after the raid; what happens is told in the
 report. A beaten party's leader usually escapes an off-map fight; nobody storms the hall but a
@@ -590,6 +594,8 @@ where, and leaves with 1 if any is. Dunmere breaks none.
 | `searchable` | Everything that can be searched can be come up to within 1.6 m, from its own side of the wall | The chapel's chest and desk on its altar step, and its altar across the way up to the step; the mill's sack | The container's `spot` in the json |
 | `places` | Every way in and out, the boss's place, each captive, guard post, patrol turning point and where the roads meet has open ground within 1 m | Nothing | The village's `places` and `posts` |
 | `platforms` | No floor is raised a step of 0.1 to 0.6 m that no walker climbs | The chapel's altar step, 0.16 m: now 0.08 m (`forge/house.py` `ALTAR_STEP`) | The forge |
+| `level` | Where the land rises and falls (`Relief`), every building, every length of wall and every bridge stands on level ground | Four lengths of the mayor's yard wall, caught by the foot of the castle's hill | The hill's `outline` and `bank` in `tools/lay_out_world.py` |
+| `indoors` | A place that is to be inside a building is inside one (a band's leader sits in the main house of his hold) | Nothing | The hold's `<id>_house` place |
 
 **The wider map against the rules** (2026-12-07). Grown to the whole of
 [world-redesign.md](world-redesign.md), 72 buildings and 265 things to search, Dunmere broke nine
@@ -620,6 +626,25 @@ Rules a map's works keep as it is laid out (`VillagePlan`, with no check needed)
 - **The ground men walk is the plan's `bounds`** (`edges` in its file). The grid is square; what
   of it lies beyond the bounds is forest on the tile grid, shut on the walk grid, and walled off.
 - **Nobody walks his rounds through a hold, the castle or the abbey** (a zone's `patrol: false`).
+- **The land has levels** (`relief` in the file, `Relief`; the user, 2026-12-07: "the castle
+  should be on a hill with a ditch around it. The quarry should be in the ground"). A plan names
+  mounds (level on top, falling to the ground over a bank), pits (level at a depth, their sides
+  a cliff) and ramps (a graded way between the ground at two points). `Relief` keeps them as a
+  lattice of heights a metre apart, 30 m past the map's edge each way. The ground's mesh
+  (`WorldGround._add_land`), the height field men stand on (`_add_height_field`) and
+  `Relief.height_at` all read that one lattice, and each square of it is split corner to corner
+  the way the engine's height field splits it, so what is seen, what is stood on and where things
+  are put agree. What follows from it:
+  - everything is stood at the height of the ground under its middle: buildings, walls, props,
+    trees, plants, ditches, containers, men, you (`RaidScene.ground`);
+  - a building, a wall and a bridge need level ground (`MapRules.level`), so a hill has a level
+    top big enough for all that stands on it. A castle's ditch is cut into its hill's top;
+  - every road is bedded: level across its width at the height of the land under its middle, so a
+    road along a hillside does not lean (`Relief._bed`);
+  - the walk grid is probed at the height of each cell's own ground, the ground itself is never a
+    thing in the way, and a slope steeper than `Relief.STEEP` (a pit's side) is shut
+    (`VillageDress.walk_grid`). On the tile grid a pit's floor is bare earth and its sides rock;
+  - sight and hearing are still worked out flat, on the tile grid.
 
 Three faults the wider map showed were in the game, not the map, and were put right there:
 

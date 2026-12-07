@@ -7,8 +7,8 @@ extends RefCounted
 ## Each pair of ranges is wider to keep bodies than to get them, so a party on the edge does not
 ## come and go.
 
-const GAIN := 130.0        # metres from a player within which a party gets its bodies
-const KEEP_MORE := 30.0    # metres further out it keeps them than it gets them
+const GAIN := 100.0        # metres from a player within which a party gets its bodies (130 until 2026-12-07: on the wider map that was half of everyone, and past 100 m of dusk nobody is seen)
+const KEEP_MORE := 20.0    # metres further out it keeps them than it gets them
 const FOE_GAIN := 30.0     # a party it could fight this near gets bodies before they meet (BanditNerve.NOTICE; Brawls.START_RANGE, twice over in a feud)
 const FOE_KEEP := 40.0
 

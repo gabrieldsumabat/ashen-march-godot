@@ -32,6 +32,9 @@ var spawns := 0           # parties given bodies since the last sample
 var spawn_worst_us := 0   # and the longest that took
 var longest := 0.0        # the longest frame of the whole run, ms
 var long_frames := 0      # frames of the run longer than LONG_FRAME
+var _mind_then := 0       # FightTrace.mind_us, the director's and the bridge's time as they stood a frame ago
+var _dir_then := 0
+var _bridge_then := 0
 var _began := 0
 var _frames: Array[float] = []   # this second's
 var _all: Array[float] = []
@@ -58,9 +61,13 @@ func each_frame() -> void:
 		longest = maxf(longest, ms)
 		if ms > LONG_FRAME:
 			long_frames += 1
-			print("PERF LONG t=%.1f a frame of %.0f ms (ways %d, the longest %.1f ms; bodies given %d, the longest %.1f ms)" % [scene.raid.elapsed, ms,
+			print("PERF LONG t=%.1f a frame of %.0f ms: minds %.1f, director %.1f, bridge %.1f (ways this second %d, the longest %.1f ms; bodies given %d, the longest %.1f ms)" % [scene.raid.elapsed, ms,
+				(FightTrace.mind_us - _mind_then) / US_PER_MS, (dir_us - _dir_then) / US_PER_MS, (bridge_us - _bridge_then) / US_PER_MS,
 				Raider.nav.found if Raider.nav else 0, (Raider.nav.found_worst_us if Raider.nav else 0) / US_PER_MS, spawns, spawn_worst_us / US_PER_MS])
 	_began = now
+	_mind_then = FightTrace.mind_us
+	_dir_then = dir_us
+	_bridge_then = bridge_us
 
 
 func each_second() -> void:
@@ -97,6 +104,8 @@ func _reset_counters() -> void:
 	_mind_from = FightTrace.mind_us
 	dir_us = 0
 	bridge_us = 0
+	_dir_then = 0
+	_bridge_then = 0
 	spawns = 0
 	spawn_worst_us = 0
 	if Raider.nav:

@@ -146,6 +146,7 @@ func spawn(b: Warband) -> void:
 		return
 	var began := Time.get_ticks_usec()
 	_stand_up(b)
+	Raider.hold_a_frame()
 	scene.perf.spawns += 1
 	scene.perf.spawn_worst_us = maxi(scene.perf.spawn_worst_us, Time.get_ticks_usec() - began)
 
@@ -157,12 +158,13 @@ func _stand_up(b: Warband) -> void:
 	var roles := b.roles()
 	var was: Dictionary = kept.get(b.id, {})
 	kept.erase(b.id)
+	var taken := _where_men_stand()
 	for i in b.units.size():
 		if not b.alive[i]:
 			list.append(null)
 			continue
-		var at: Vector2 = b.pos + FormationSlots.party_offset(i)
-		at = RaiderWays.open_near(at)   # nobody starts inside a wall
+		var at := StandingRoom.near(b.pos + FormationSlots.party_offset(i), taken, RaiderWays.open_near)   # nobody starts inside a wall, or on another man
+		taken.append(at)
 		var r := Muster.man(b, i, dice)
 		if was.has(i):
 			r.kit = was[i].kit   # before he stands up: his clothes are made from it
@@ -349,6 +351,15 @@ func killer_of(f: Fighter) -> String:
 func faction_of(f: Fighter) -> String:
 	var b := director.band(band_of(f))
 	return b.faction if b else ""
+
+
+## Where everyone alive stands now, on the map.
+func _where_men_stand() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for f in get_tree().get_nodes_in_group("fighters"):
+		if f is Fighter and not (f as Fighter).dead:
+			out.append(Vector2((f as Fighter).global_position.x, (f as Fighter).global_position.z))
+	return out
 
 
 ## A man put away comes back as he went: his wounds and what he carries to dress them.

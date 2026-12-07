@@ -75,12 +75,13 @@ func frame(t: float, list: Array[Warband], men: Dictionary, players: Array[Vecto
 	frames.append({"t": snappedf(t, 0.1), "players": players.map(func(p: Vector2) -> Array: return _xy(p)), "bands": out})
 
 
-## All of it, and the map it happened on, as plain data for JSON.
+## All of it, and the map it happened on, as plain data for JSON: a copy of its own, which the
+## log's later writing does not change (it may be written out on another thread, RaidLogFile).
 func to_data(map: Dictionary, plan: VillagePlan, outcome: String) -> Dictionary:
 	var named := {}
 	for id in bands:
-		named[str(id)] = bands[id]
-	return {"map": map_of(map, plan), "outcome": outcome, "events": events, "bands": named, "frames": frames}
+		named[str(id)] = (bands[id] as Dictionary).duplicate(true)
+	return {"map": map_of(map, plan), "outcome": outcome, "events": events.duplicate(), "bands": named, "frames": frames.duplicate()}
 
 
 ## The map, drawn plainly: its edge, buildings, roads, streams, fields, places and ways in and out.

@@ -2,7 +2,9 @@ class_name RaidLogFile
 extends RefCounted
 ## Writes the raid's log (RaidLog) out as a page that plays it back on the map: every raid, to
 ## user://raid_logs/ (the newest also as latest.html), every half minute while it runs and once
-## more when it ends. Each frame takes where the men's bodies stand.
+## more when it ends. Each frame takes where the men's bodies stand. While the raid runs the page
+## is put together and written on another thread: it grows with the raid, and written where the
+## game runs it was a freeze every half minute, longer each time (2026-12-07).
 
 const FOLDER := "user://raid_logs"
 const VIEWER := "res://data/raid_log/viewer.html"
@@ -12,6 +14,7 @@ const KEEP := 20
 
 var scene: RaidScene
 var path := ""
+var _writing := -1   # the task writing the page on another thread (WorkerThreadPool), or -1
 
 
 func _init(owner_scene: RaidScene) -> void:
@@ -51,14 +54,34 @@ func write(outcome: String) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	var data := director.record.to_data(scene.raid.map, MapDb.village(scene.raid.map_id), outcome)
+	var paths: Array = [path] if Args.given("--log-name") else [path, FOLDER + "/latest.html"]
+	if outcome == "running":
+		if _writing >= 0 and not WorkerThreadPool.is_task_completed(_writing):
+			return   # the last page is still being written: this one is left out
+		finish()
+		_writing = WorkerThreadPool.add_task(_store.bind(viewer, data, paths))
+		return
+	finish()
+	_store(viewer, data, paths)
+	print("RAID LOG ", ProjectSettings.globalize_path(path))
+	_keep_the_newest()
+
+
+## Waits for a page being written on another thread, if one is.
+func finish() -> void:
+	if _writing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_writing)
+		_writing = -1
+
+
+## The page put together and written to its files. data is the log's own copy (RaidLog.to_data),
+## so this may run on another thread while the raid goes on.
+static func _store(viewer: String, data: Dictionary, paths: Array) -> void:
 	var page := viewer.replace(SLOT, JSON.stringify(data))
-	for p in ([path] if Args.given("--log-name") else [path, FOLDER + "/latest.html"]):
+	for p: String in paths:
 		var f := FileAccess.open(p, FileAccess.WRITE)
 		if f:
 			f.store_string(page)
-	if outcome != "running":
-		print("RAID LOG ", ProjectSettings.globalize_path(path))
-		_keep_the_newest()
 
 
 func _keep_the_newest() -> void:

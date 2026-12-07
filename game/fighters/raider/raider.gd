@@ -43,6 +43,8 @@ const SWING_ACCEL := 14.0      # m/s² at least a blow's step-through gathers, w
 const ORDER_THERE := 0.6       # metres from his order's place, he is there
 const NOTICE_BEHIND := -0.2    # in the arena he notices someone this far round behind him...
 const NOTICE_CLOSE := 0.35     # ...or anywhere within this share of his notice range
+const AT_REST := 0.01          # m/s: slower than this on the ground, he is standing, and his body is not moved at all
+const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still set against the world; then it lies where it is
 
 ## Only a few swing at a man at once; the rest circle and wait their turn (horde etiquette).
 static var tokens: Array = []
@@ -55,6 +57,8 @@ static var layout: TileLayout = null
 static var nav: NavGrid = null
 ## And the lie of its land (Relief): flat where there is none.
 static var land := Relief.new()
+## The physics frame through which every man holds still (hold_a_frame): -1, none.
+static var held_through := -1
 static var dusk := 0.0
 static var night := 1.0        # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
 static var raid_time := 999.0
@@ -716,9 +720,21 @@ func _lie(dt: float) -> void:
 # ------------------------------------------------------------------ one frame of him
 
 func _physics_process(dt: float) -> void:
+	if Engine.get_physics_frames() <= held_through:
+		return
 	var began := Time.get_ticks_usec()
 	_live(dt)
 	FightTrace.mind_us += Time.get_ticks_usec() - began
+
+
+## Every man holds still for the physics frame that follows this one. Called when anyone has just
+## been given a body (WarbandBridge) or the world has just been settled (RaidBuilder): until the
+## physics world has taken its next step, every question a man puts to it (a move, a ray) costs a
+## thousand times what it should, and a party's coming froze the game for half a second
+## (measured 2026-12-07; why the engine does it is not known). A sixtieth of a second standing
+## still is not seen.
+static func hold_a_frame() -> void:
+	held_through = Engine.get_physics_frames() + 1
 
 
 ## One frame of him: a puppet is moved from the wire; a man of his own mind notices, thinks,
@@ -732,7 +748,8 @@ func _live(dt: float) -> void:
 	state_t += dt
 	if dead:
 		velocity = Vector3.ZERO
-		move_and_slide()
+		if state_t < DEAD_SETTLES:   # a body that has lain a moment is moved no more: to move it is to move all that hangs on it, every frame, for nothing
+			move_and_slide()
 		return
 	if FieldKit.may_dress(engaged) and state != RaiderState.FLEE and medic.dress_wounds(dt):
 		return
@@ -838,12 +855,21 @@ func walk(v: Vector3, dt: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	_lean_into(before, flat, dt)
-	velocity.y = -0.5 if is_on_floor() else velocity.y - 20.0 * dt
-	move_and_slide()
+	if not _at_rest(flat):
+		velocity.y = -0.5 if is_on_floor() else velocity.y - 20.0 * dt
+		move_and_slide()
 	if state != RaiderState.ATTACK and not dead:
 		ways.watch_step(dt, Vector3.ZERO if _at_his_footwork() else wish)
 	if state == RaiderState.IDLE and not dead:
 		play_gait()
+
+
+## Whether he is standing on the ground and going nowhere: his body is then not moved at all.
+## Moving a man moves every hit zone, bone and piece of kit hung on him, which is nearly all a man
+## costs each frame (0.33 ms of 0.35, measured 2026-12-07), and most men at any moment are
+## standing at a post.
+func _at_rest(going: Vector3) -> bool:
+	return is_on_floor() and going.length_squared() < AT_REST * AT_REST
 
 
 ## He leans into the movement: forward when setting off or rushing, back when braking, into the

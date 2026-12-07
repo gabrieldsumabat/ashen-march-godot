@@ -338,5 +338,7 @@ func opened_by_host(container_id: String, used_key: String) -> void:
 
 
 func _exit_tree() -> void:
+	if log_file:
+		log_file.finish()
 	if perf and perf.on:
 		perf.summary()

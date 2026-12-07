@@ -96,6 +96,16 @@ The Ash cultists are still proposed.
 > no longer come in by the ways into the map. Each band keeps a hold, its leader at home in it, and
 > its parties set out from the hold and walk home to it. Black Tom is apart from the four bands.
 > What follows describes the party rules, which stand, and the old arrivals, which do not.
+>
+> **Changed again 2026-12-07** (the user: "The Lieutenant should be guarding the gate to the bandit
+> base and the Bandit boss should be inside the main house of the bandit base. All the rest of
+> their parties are going to go out into the world."): the leader and his guard are inside the
+> hold's main house and fight whoever comes into it (`RaidGangs._keep_the_house`, 8 m about its
+> middle); the first lieutenant and the band's cheapest party keep the gate and fight whoever comes
+> into the hold (`_keep_the_gate`); every party bought goes out. At Rock Woods the house is the
+> cave at the bottom of the quarry. Black Tom is "specifically just a boss for quests": whoever
+> keeps the Reeve's Hall is `HallBosses`' next candidate not yet killed (only him, for now), and
+> with none left the hall stands empty. The random boss that followed him is gone.
 
 > "Each faction can spawn parties into the raid that have their own goals to collect and extract
 > with. This is what is competing with the player for resources."
@@ -165,6 +175,17 @@ nearest man, the knifemen a turned back).
 > kind picked at random from those the bank can pay for; half the bank lies in the hold's hoard,
 > and what you take from it the bank loses; a leader's death breaks the band and empties its hold
 > for a day or two. The prices, the cash-out rule and what a party brings home stand as below.
+>
+> **Changed again 2026-12-07** (the user): "I like the randomness, but I'd want it to stay balanced
+> in party types if it can afford to do so": of the kinds its bank can pay for, a band buys the one
+> the bands together have sent fewest of this raid, any of those sent as few
+> (`RaidGangs._kind_to_buy`). No lieutenant leads a party bought any more: he keeps the gate. With
+> one party's worth left the leader is forced out of his house with his guard, as before. "If the
+> Bandit boss is forced to come out and dies that bandit group is destroyed and a new one rises in
+> its place. For now it'll just start at the default amount": the band is broken for the rest of
+> the raid, and after it a new band takes the hold at once with a new gang's bank
+> (`Gangs._replace`, `GangBank.start`). No hold stands empty overnight. A band with no lieutenant
+> finds one overnight.
 
 > "Their goal should be to maximize increasing their value so each time they extract successfully
 > they can 'level' up their party." (the user)
@@ -331,6 +352,22 @@ Lord slipped away hurt at 1:05; the Fen Warden outlasted them all.
 > castle road; what it may field starts at 4 and rises by 6 on each 10-minute tick and by 1 for a
 > fight its men hear; its waves come out of the castle gate, not in by the roads, and some go out
 > against the bandits' holds. Horns, hunting, holding places and falling back stand as below.
+>
+> **Changed again 2026-12-07** (the user: "it should keep a hierarchy of parties. Ex at least 2
+> lower parties before it can buy the next level"; "We may need to up the dukes numbers, I still
+> want him to be sending out patrols to guard the loot initially so its not so uncontested"):
+> - **The ladder** (`HostBudget.rung_open`, `FactionDb` "level"): patrol 1; guarding and hunting
+>   2; combat 3; linemen 4; captain's squad 5; lance 6. He buys a party of a rung only while two
+>   parties of the rung below stand in the field (the garrison is not counted; the parties of a
+>   wave count for those after them).
+> - **The opening** (`RaidHost.open`): he may field 16 from the start, and all of it is out when
+>   you come up: six or seven parties by the ladder, the first patrol on the castle road and each
+>   of the rest holding one of the loot places nearest the castle (`host_holds`: the sheepfold,
+>   the mayor's house, the smithy, the church, the wagons, the hermit's cell, the mill; the green
+>   too once nobody keeps the Reeve's Hall).
+> - **The tick sends a wave** whatever stands: at 10 and 20 minutes he may field 6 more, and
+>   sends up to two parties toward it. Every third party with no other errand goes against a
+>   bandits' hold only once he may field 22 (after the first tick), and goes to its leader's door.
 
 **Who fights whom** (the user, 2026-12-03): the Order and the Sultan's men fight each other and
 nobody else; neither the Host nor the bandits fall on them, nor they on them (`FactionDb.will_quarrel`,

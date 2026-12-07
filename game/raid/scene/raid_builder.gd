@@ -98,6 +98,7 @@ func true_the_grid() -> void:
 	for f in scene.get_tree().get_nodes_in_group("fighters"):
 		if f is Raider and (f as Raider).reseat():
 			moved_men += 1
+	Raider.hold_a_frame()   # the world has just been settled under them
 	if scene.debug.trace or scene.perf.on:
 		print(NAV_REPORT % [Time.get_ticks_msec() - began, Raider.nav.shut.count(1), Raider.nav.shut.size(), moved_men])
 	if Args.given("--navmap"):
