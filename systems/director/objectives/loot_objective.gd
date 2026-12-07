@@ -12,7 +12,8 @@ const TAKE_PER_VISIT := 3
 const EXTRACT_AT := 0.5        # this full, it goes
 const STAY_MOST := 180.0       # seconds it loots before it goes with whatever it has
 const NEAREST_SPREAD := 0.2    # "nearest" is reckoned give or take this share, so two parties do not walk the same round
-const HOUSES := ["house", "smithy", "hall", "barn", "mill", "undercroft", "strongroom"]   # the places a gang searches: indoors (LootTables.PLACES), never the woods, the green or the camps
+const HOUSES := ["house", "smithy", "hall", "barn", "mill", "undercroft", "strongroom", "abbey", "inn", "toll", "lodge", "burners", "hermit", "sheepfold",
+	"kiln", "farm", "wagons"]   # the places a gang searches (LootTables.PLACES): the houses and the places round the village, never the woods, the green, the castle or a hold
 const TELL_RANGE := 40.0
 const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
 const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
