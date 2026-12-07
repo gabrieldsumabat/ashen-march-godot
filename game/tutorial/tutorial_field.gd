@@ -171,6 +171,13 @@ func _run_the_runner() -> void:
 		runner = null
 
 
+## --trace: who each standing man of the Company is on, and what he is doing.
+func print_foes() -> void:
+	for r in standing(company):
+		var foe := r.target.display_name if r.target and is_instance_valid(r.target) else "nobody"
+		print("TUTORIAL %s on %s, %s, %s" % [r.display_name, foe, "engaged" if r.engaged else "standing", r.state])
+
+
 func standing(men: Array[Raider]) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for r: Variant in men:

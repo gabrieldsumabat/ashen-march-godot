@@ -111,8 +111,8 @@ func end() -> void:
 	man.dmg_light = _real_harm.x
 	man.dmg_heavy = _real_harm.y
 	man.grow_body("man")
-	man.set_rank(CombatRank.of(man.kind))
 	_take_part(Drill.REST)
+	man.set_rank(CombatRank.of(man.kind))
 	_make_whole(scene.player)
 
 
@@ -215,6 +215,7 @@ func _take_part(mode: String) -> void:
 	if mode == Drill.REST:
 		man.raise_guard(false)
 		man.disengage()
+		man.retarget(null)   # with you still his man he would be left out of the Company's fight (PartyFight leaves a man on a player alone)
 		return
 	man.target = player
 	man.engage()

@@ -24,6 +24,7 @@ const WORN := "gambeson"
 const NIGHT_FALLEN := 0.0
 const ENDS_AFTER := 3.5        # seconds the last words stand before the scene is left
 const HOLD_THEM_AFTER := 3.0   # seconds after the scout's cry before the captain sends you off
+const TRACE_FOES_AFTER := 4.0   # seconds after a turn of the day that --trace prints who each Company man is on
 const WIND := 0.35             # a clear evening's
 const FIRE_CLOSE := RaidSoundscape.FIRE_CLOSE
 const FIRE_SPAN := RaidSoundscape.FIRE_SPAN
@@ -176,6 +177,7 @@ func at_way_out() -> bool:
 func _turned(stage: String) -> void:
 	if _trace:
 		print("TUTORIAL t=%.0f %s: company %d, scouts %d, host %d" % [Fighter.now(), stage, field.standing(field.company).size(), field.scouts_standing(), field.standing(field.host).size()])
+		get_tree().create_timer(TRACE_FOES_AFTER).timeout.connect(field.print_foes)
 	way_out.set_state("open" if day.exit_open() else "closed")
 	if Prologue.SAID.has(stage):
 		hud.speak(str(Prologue.SAID[stage][0]), str(Prologue.SAID[stage][1]))
