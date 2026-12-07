@@ -175,13 +175,21 @@ func when_a_party_has_looted_a_long_while_then_it_goes_with_whatever_it_has() ->
 	expect(LootObjective.done(b))
 
 
-func when_a_gang_buys_a_man_then_his_kit_costs_it_half_its_worth() -> void:
+func when_a_gang_buys_a_man_then_his_kit_costs_it_what_it_is_worth() -> void:
 	var bare := GangBank.RANK_PRICE * CombatRank.of("bandit_levy")
-	var price := GangBank.man_price("bandit_levy", "deserters")
-	expect(price > bare, "his kit costs something")
-	var full_kit := (price - bare) / GangBank.KIT_SHARE
-	expect(is_equal_approx(price, bare + GangBank.KIT_SHARE * full_kit))
-	expect_eq(GangBank.KIT_SHARE, 0.5)
+	var worn: Dictionary = UnitKits.KITS["bandit_levy"].duplicate()
+	worn.merge(GangStyles.kit_for("deserters", "bandit_levy"), true)
+	var kit := 0.0
+	for slot: String in worn:
+		var total := 0.0
+		var weights := 0.0
+		for choice: Array in worn[slot]:
+			weights += float(choice[1])
+			if str(choice[0]) != "":
+				total += float(ItemDb.def(str(choice[0])).value) * float(choice[1])
+		kit += total / weights
+	expect(kit > 10.0, "his kit is worth something: %.0f" % kit)
+	expect_near(GangBank.man_price("bandit_levy", "deserters"), bare + kit, 0.01, "his rank's price and all his kit is worth, nothing off")
 
 
 func _valuable() -> Item:

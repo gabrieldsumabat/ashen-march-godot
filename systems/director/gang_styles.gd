@@ -18,7 +18,6 @@ extends RefCounted
 ##   wants       what its looting parties come for (FactionDb.WANTS): anything, for every gang (the user, 2026-12-04)
 ##   kits        unit -> slot -> [[item, weight]], over UnitKits.KITS
 ##   mark        what its men wear on their heads in its colour: hood, band, cap or scarf
-##   discount    the share off what its men cost it, past every gang's GangBank.BASE_DISCOUNT: the brutes' half
 ##   daring      how likely its party is to fall on an even party of another gang, or the Duke's, with
 ##               only a small edge in its favour (BanditNerve.fight_chance): brutes often, fenmen hardly ever
 ##
@@ -39,7 +38,7 @@ const RENOWN_PER_MAN := 6      # renown that brings one more man
 const STYLES := {
 	"brutes": {
 		"names": ["the Gallows Lot", "the Hammermen", "the Butcher's Boys"],
-		"colour": "5c3a1e", "daring": 0.3, "discount": 0.5, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [2, 2], "ranks": 0,
+		"colour": "5c3a1e", "daring": 0.3, "mark": "band", "roster": [["bandit_marauder", 2.0], ["bandit_raider", 1.0]], "size": [2, 2], "ranks": 0,
 		"strategy": "loot_line", "spacing": 1.1,
 		"heavy": 0.55, "feint": 0.0, "parry": 0.0, "pace": 0.95, "aggression": Aggression.BOLD, "morale": 0.4, "nerve": 0.8, "wants": ["anything"],
 		"kits": {

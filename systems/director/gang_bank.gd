@@ -2,8 +2,10 @@ class_name GangBank
 extends RefCounted
 ## What a gang's parties cost it and bring it (the user, 2026-12-03; docs/enemies-and-factions.md,
 ## "The gangs' economy"). A gang's bank, in silver, buys its parties; a party lives for one raid.
-##   - a man costs a price for his rank and half the value of the kit his gang arms him with (on average,
-##     by its kits' odds: a gang's kit is stolen or fenced, the user, 2026-12-04), so better men cost more
+##   - a man costs a price for his rank and the value of the kit his gang arms him with (on average,
+##     by its kits' odds), so better men cost more. A gang gets nothing off it (the user, 2026-12-07:
+##     "We can keep the bandit income and remove the discount they get on gear"): until then it bought
+##     its kit at half its worth and its men 30% under their price, the brutes at half
 ##   - a party carrying loot worth CASH_OUT of its own cost makes off with it (cashes_out): getting out
 ##     with its men alive is what pays
 ##   - a party that gets out by a way out brings its living men's cost back and twice what it looted;
@@ -15,8 +17,6 @@ extends RefCounted
 ##     below that start; a gang that cannot pay for its cheapest party is broken
 
 const RANK_PRICE := 50.0
-const KIT_SHARE := 0.5         # a gang buys its kit stolen or fenced: at this share of its worth
-const BASE_DISCOUNT := 0.3     # every gang buys its men this much under their price (the user, 2026-12-05); a style's own discount, if bigger, instead
 const CASH_OUT := 0.3          # a party carrying this share of its own cost in loot makes off with it
 const OUT_PAYS := 2.0          # times what a party looted, when it gets out
 const WIPED_PAYS := 0.5        # and when it is wiped out
@@ -33,10 +33,8 @@ const BOSS := "boss"
 static var _parties := {}   # style -> its parties, cheapest first (parties)
 
 
-## What one man of a gang of this style costs: his rank's price and his kit's worth on average, at
-## the gang's price for it (KIT_SHARE). Every gang pays BASE_DISCOUNT less, a style with a bigger discount
-## (GangStyles "discount": the brutes' half) that much less; full: the price before it.
-static func man_price(unit: String, style_id: String, full := false) -> float:
+## What one man of a gang of this style costs: his rank's price and his kit's worth on average.
+static func man_price(unit: String, style_id: String) -> float:
 	var kit: Dictionary = UnitKits.KITS.get(unit, {}).duplicate()
 	kit.merge(GangStyles.kit_for(style_id, unit), true)
 	var worth := 0.0
@@ -50,8 +48,7 @@ static func man_price(unit: String, style_id: String, full := false) -> float:
 				total += float(ItemDb.def(id).get("value", 0.0)) * float(choice[1])
 		if weights > 0.0:
 			worth += total / weights
-	var price := RANK_PRICE * CombatRank.of(unit) + KIT_SHARE * worth
-	return price if full else price * (1.0 - maxf(BASE_DISCOUNT, float(GangStyles.style(style_id).get("discount", 0.0))))
+	return RANK_PRICE * CombatRank.of(unit) + worth
 
 
 ## What a party of these men costs a gang of this style.
@@ -100,16 +97,9 @@ static func cheapest(style_id: String) -> float:
 	return party_cost(all[0], style_id) if not all.is_empty() else INF
 
 
-## A new gang's bank: START_PARTIES of its cheapest at the full price, so a gang with a discount
-## starts with as much silver as without and its men go further.
+## A new gang's bank: START_PARTIES of its cheapest.
 static func start(style_id: String) -> float:
-	var all := parties(style_id)
-	if all.is_empty():
-		return 0.0
-	var n := 0.0
-	for u in all[0]:
-		n += man_price(str(u), style_id, true)
-	return START_PARTIES * n
+	return START_PARTIES * cheapest(style_id) if not parties(style_id).is_empty() else 0.0
 
 
 ## How many of its cheapest parties a bank still buys.

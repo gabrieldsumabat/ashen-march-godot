@@ -64,8 +64,18 @@ func when_a_gang_is_saved_then_its_bank_comes_back() -> void:
 	expect_near(Gang.from_dict(old).bank, GangBank.start(g.style), 0.01, "a save from before the banks")
 
 
-func when_a_gang_buys_men_then_it_pays_less_the_brutes_half_and_starts_as_rich_as_ever() -> void:
-	expect_near(GangBank.man_price("bandit_marauder", "brutes"), GangBank.man_price("bandit_marauder", "brutes", true) * 0.5, 0.01)
-	expect_near(GangBank.man_price("bandit_marauder", "fenmen"), GangBank.man_price("bandit_marauder", "fenmen", true) * 0.7, 0.01)
-	expect_near(GangBank.man_price("bandit_levy", "rabble"), GangBank.man_price("bandit_levy", "rabble", true) * (1.0 - GangBank.BASE_DISCOUNT), 0.01, "every gang pays less")
-	expect(GangBank.start("brutes") > GangBank.START_PARTIES * GangBank.cheapest("brutes") * 1.9, "its silver buys twice the men")
+func when_two_gangs_buy_the_same_man_in_the_same_kit_then_neither_pays_less_for_him() -> void:
+	var kitless := "bandit_thrall"
+	var prices := {}
+	for kind: String in GangStyles.STYLES:
+		if GangStyles.kit_for(kind, kitless).is_empty():
+			prices[GangBank.man_price(kitless, kind)] = kind
+	expect_eq(prices.size(), 1, "one price for a man armed alike, whatever gang buys him: %s" % str(prices))
+	for kind: String in GangStyles.STYLES:
+		expect_false(GangStyles.style(kind).has("discount"), kind)
+
+
+func when_a_gang_starts_then_its_bank_is_six_of_its_cheapest_parties() -> void:
+	for kind: String in GangStyles.STYLES:
+		expect_near(GangBank.start(kind), GangBank.START_PARTIES * GangBank.cheapest(kind), 0.01, kind)
+		expect_eq(GangBank.parties_left(GangBank.start(kind), kind), GangBank.START_PARTIES, kind)

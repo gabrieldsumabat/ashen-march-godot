@@ -271,6 +271,13 @@ some still looting with hauls worth 230–555. So (the user):
 - **every gang pays 30% less for its men, the brutes half** (`GangBank.BASE_DISCOUNT`, GangStyles
   "discount", the user, 2026-12-05), to help them keep going; a new gang's bank is still six of its cheapest parties at the
   full price, so its silver buys more men. A party getting out brings back the price its men were bought at;
+- **both of those are gone since 2026-12-07** (the user: "We can keep the bandit income and remove
+  the discount they get on gear"): a man costs his rank's price and all his kit is worth, the same
+  for every gang (`GangBank.man_price`), and a new gang's bank is six of its cheapest parties at
+  that price. It makes a party lost cost about twice what it did. It does not by itself stop a
+  bank growing: a party that gets home brings its men's price back whatever that price is, so
+  with nobody fought the banks reach the same 11,000 to 21,000 by the tenth day
+  (`tools/economy_days.gd`);
 - **brutes come two to a party (two or three until 2026-12-05), with a daring of 0.3** (2026-12-04);
 - **gangs fight each other by chance, not rule** (BanditNerve.fight_chance), rolled once when a
   party comes within 20 m (`NOTICE`; 30 m until the user dropped it, so parties do not find each other from far off) of another and kept 15 s (RaidGangs.weigh):
