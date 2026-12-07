@@ -49,15 +49,15 @@ const GOALS := {
 const STORY_TITLE := "The Grey Company is gone"
 const PAGES: Array[Dictionary] = [
 	{"title": "A hired sword", "picture": "hired",
-		"text": "You are a mercenary of the Grey Company. Dunmere's silver hired the Company to stand between the town and the Duke."},
-	{"title": "The Duke came", "picture": "duke",
-		"text": "He came with a host no company could have stopped. The Grey Company was wiped out on the field north of the town."},
-	{"title": "The cellar", "picture": "cellar",
-		"text": "You got away south and went to ground under Dunmere's alehouse, where Maud and a handful of villagers are hiding. The cellar is your way up into the ruins and your way back: its light burns green."},
+		"text": "Dunmere's silver bought the Grey Company, and you with it: a mercenary far from home, paid to stand between the town and the Duke."},
+	{"title": "The Duke's host came", "picture": "duke",
+		"text": "The Duke's host came, more spears than the Company had men. By nightfall the Grey Company was wiped out on the field north of the town, its banner trodden into the mud."},
+	{"title": "The burning", "picture": "cellar",
+		"text": "They looted and burned the town. From the cellar below the alehouse you heard the cries for help, and you hid there among Maud's people until silence fell."},
 	{"title": "The road south", "picture": "road",
-		"text": "The Duke's men hold the land, and they are asking after a soldier in a grey cloak. Your homeland lies further south. Bring back food, timber and iron for a cart, and physic for your wounds; when there is enough for the road, you go."},
-	{"title": "Reading the colours", "picture": "colours",
-		"text": "Whatever you might do is written in a colour, here and in the ruins, and the colour tells you whether you can."},
+		"text": "Now it falls to you to survive. The Duke's men hold every road, and they hunt a soldier in a grey cloak. Your homeland lies south: gather food, and timber and iron for a cart, and when there is enough for the road, go."},
+	{"title": "Read the colours", "picture": "colours",
+		"text": "One thing more before you climb the ladder. Whatever you might do is marked in a colour, and the colour tells you whether you can. The cellar's own light burns green: it is your way back."},
 ]
 
 var stage := RING
