@@ -32,6 +32,7 @@ static func begin(camp: Campaign, map_id: String, start_id: String, seed_value: 
 	var d := RaidDirector.new(out.raid, camp.world.presence_for_raid(map_id, camp.day), Dice.new(seed_value).fork("director"),
 		int(options.get("party", 1)), options.get("units", []))
 	d.bandits.gangs = camp.world.gangs
+	d.bandits.hall_boss = HallBosses.holder(camp.flags.bosses)
 	d.church.holder = holder
 	d.host.notice = camp.world.notice
 	d.host.witness_share = 0.5 if camp.progress.mods().ghost else 1.0

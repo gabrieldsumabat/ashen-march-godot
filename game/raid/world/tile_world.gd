@@ -16,6 +16,8 @@ var map: Dictionary
 var rng: RandomNumberGenerator
 var roofed := {}          # Vector2i -> the wall height of the whole building over it
 var solid: StaticBody3D
+var floor_body: StaticBody3D   # the ground itself, apart from what stands on it
+var land := Relief.new()  # the lie of the land: flat, unless the village's plan has hills and pits
 var flames: Array = []    # [Vector3, size]
 var T := TileLayout.TILE  # the layout's own tile, metres
 var dress: VillageDress   # the forged village, if the map is one
@@ -34,8 +36,12 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	w.T = layout.tile
 	w.solid = StaticBody3D.new()
 	scene.add_child(w.solid)
+	w.floor_body = StaticBody3D.new()
+	scene.add_child(w.floor_body)
 	var village := MapDb.village(str(map.get("village", "")))
 	w.village = village
+	if village:
+		w.land = village.relief
 	w.roofed = layout.data.get("roofed", {})
 	w.solids = WorldSolids.new(w)
 	w.containers = WorldContainers.new(w)
@@ -43,6 +49,7 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	WorldGround.new(w).lay()
 	if village:
 		w.dress = VillageDress.build(scene, village, true, true)
+		w.dress.ground_bodies = [w.floor_body.get_rid()]
 		w.dress.stand_signs(village, w._named_places())
 		w.solids.collide_deep_water()
 		WorldStreams.new(w).lay()
@@ -65,7 +72,7 @@ func set_horizon(col: Color) -> void:
 	horizon.tint(col)
 
 
-## Where a tile's middle is, at a height.
+## Where a tile's middle is, at a height over the flat.
 func tile_at(t: Vector2i, y := 0.0) -> Vector3:
 	var p := layout.tile_centre(t)
 	return Vector3(p.x, y, p.y)
@@ -92,6 +99,7 @@ func _ruins() -> Array:
 
 func _grow_plants() -> void:
 	var plants := Plants.new(scene, layout, rng)
+	plants.land = land
 	plants.forged = village != null
 	var whole: Array = layout.data.get("env", {}).get("whole_trees_within", [])   # [x, z, metres]: beyond it a tile map's trees are the lighter ones
 	if whole.size() == 3:
@@ -106,12 +114,12 @@ func _grow_plants() -> void:
 func _props() -> void:
 	for p in layout.data.get("props", []):
 		var at := layout.to_world(Vector2(float(p.x), float(p.y)))
-		var xf := Transform3D(Basis(Vector3.UP, float(p.rot)), Vector3(at.x, 0, at.y))
+		var xf := Transform3D(Basis(Vector3.UP, float(p.rot)), land.on_the_ground(at))
 		Props.add(scene, str(p.type), xf, rng, flames)
 		solids.block(str(p.type), at)
 	for f in layout.data.get("fires", []):
 		var at := layout.to_world(Vector2(float(f.x), float(f.y)))
-		Props.add(scene, str(f.kind), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(at.x, 0, at.y)), rng, flames)
+		Props.add(scene, str(f.kind), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), land.on_the_ground(at)), rng, flames)
 		solids.block(str(f.kind), at)
 
 

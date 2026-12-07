@@ -173,3 +173,47 @@ func when_a_road_crosses_a_ditch_askew_then_its_bridge_is_a_fault() -> void:
 
 func when_dunmere_is_laid_out_then_every_bridge_is_square_to_the_compass() -> void:
 	expect(MapRules.bridges(MapDb.village("dunmere")).is_empty())
+
+
+## A plan with one hovel at a place, on a hill whose level top is 20 m square about the middle.
+func _on_a_hill(house_at: Array, walls := []) -> VillagePlan:
+	var plan := VillagePlan.new()
+	plan._read({"id": "test", "half": 60.0, "roads": [], "walls": walls,
+		"buildings": [{"piece": "hovel", "id": "hut", "at": house_at, "faces": [house_at[0], house_at[1] + 10]}],
+		"relief": [{"kind": "mound", "outline": [[-10, -10], [10, -10], [10, 10], [-10, 10]], "height": 4.0, "bank": 8.0}]}, VillagePlan._json(VillagePlan.PIECES))
+	return plan
+
+
+func when_a_house_stands_on_the_level_top_of_a_hill_then_it_breaks_no_rule() -> void:
+	expect(MapRules.level(_on_a_hill([0, 0])).is_empty())
+
+
+func when_a_house_stands_on_a_hillside_then_the_ground_falls_under_it() -> void:
+	var broken := MapRules.level(_on_a_hill([13, 0]))
+	expect_eq(broken.size(), 1)
+	expect_eq(broken[0].rule, "level")
+	expect(str(broken[0].text).contains("falls"), str(broken[0].text))
+
+
+func when_a_wall_runs_down_a_hillside_then_its_lengths_are_not_on_level_ground() -> void:
+	var down := [{"of": "yard", "points": [[-6, 30], [6, 30]]}, {"of": "yard", "points": [[30, 0], [11, 0]]}]
+	var broken := MapRules.level(_on_a_hill([0, 0], down))
+	expect_false(broken.is_empty())
+	for fault in broken:
+		expect(absf(fault.at.y) < 1.0, "only the wall down the hill, not the one on the flat: %s" % str(fault.at))
+
+
+func when_a_place_is_to_be_indoors_then_it_is_a_fault_only_when_no_building_is_over_it() -> void:
+	var plan := _on_a_hill([0, 0])
+	expect_eq(plan.building_over(Vector2(0.5, 0.5)), "hut")
+	expect_eq(plan.building_over(Vector2(8, 8)), "")
+	expect(MapRules.indoors(plan, [{"what": "a seat", "at": Vector2(0.5, 0.5), "indoors": true}, {"what": "a post", "at": Vector2(8, 8)}]).is_empty())
+	var broken := MapRules.indoors(plan, [{"what": "a seat", "at": Vector2(8, 8), "indoors": true}])
+	expect_eq(broken.size(), 1)
+	expect_eq(broken[0].rule, "indoors")
+
+
+func when_dunmere_is_laid_out_then_all_that_is_built_stands_level_and_every_leader_has_a_house_to_sit_in() -> void:
+	var plan := MapDb.village("dunmere")
+	var broken := MapRules.level(plan) + MapRules.indoors(plan, MapRules.places_of(MapDb.get_map("dunmere")))
+	expect(broken.is_empty(), "\n".join(broken.map(func(f: Dictionary) -> String: return "%s at %s: %s" % [f.rule, str(f.at), f.text])))

@@ -42,11 +42,11 @@ func when_a_save_from_before_the_gangs_had_black_tom_dead_then_he_stays_dead_and
 	var d := c.to_dict()
 	(d.world as Dictionary).erase("gangs")
 	var loaded := Campaign.from_dict(JSON.parse_string(JSON.stringify(d)))
-	expect(loaded.world.gangs.tom_dead)
+	expect_eq(HallBosses.holder(loaded.flags.bosses), "", "nobody keeps the Reeve's Hall")
 	for hold: String in Gangs.HOLDS:
 		var g := loaded.world.gangs.at_hold(hold)
 		expect(g != null, hold)
-		expect(g.boss != Gangs.BLACK_TOM, g.boss)
+		expect_false(HallBosses.is_named(g.boss), g.boss)
 
 
 func when_every_weapon_was_given_then_a_reloaded_campaign_does_not_give_it_again() -> void:

@@ -14,8 +14,8 @@ var _wants := {}                      # bandit band number -> what it came for
 
 
 ## The parties already on the map when you come up (the user, 2026-12-06): the bandit lord in his
-## hall and each band's leader in his hold (RaidGangs.begin); the Duke's garrison in his castle and a
-## patrol on the castle road (RaidHost.open); and a party of each band setting out from its hold,
+## hall, each band's leader in his house and its lieutenant at its gate (RaidGangs.begin); the Duke's garrison in his castle and his
+## patrols out guarding the loot (RaidHost.open); and a party of each band setting out from its hold,
 ## come to loot (RaidGangs.send_out_the_first). Where the gangs have no part (tests of one faction, a map without
 ## them), the rest are rolled from the factions' presence as before.
 func populate() -> void:

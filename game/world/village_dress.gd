@@ -11,8 +11,10 @@ var doors: Array[Door] = []
 var pieces: Node3D        # everything stood up, under one node
 var _leaves := {}         # Door -> the cells of the walk grid its leaf shuts, standing open
 var _ways: Array = []     # the line walked through every doorway (VillagePlan.ways_through)
+var land := Relief.new()  # the lie of the land it stands on
+var ground_bodies: Array[RID] = []   # the bodies that are the ground itself: no probe takes the slope of a hill for a thing in the way
 
-const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights stops a man, m (a body cannot step over a thing a hand high)
+const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights over the ground stops a man, m (a body cannot step over a thing a hand high)
 const PROBE_BODY := 0.34                 # a man's half-width, m
 const PROBE_EXACT := 0.001               # the probes touch only what they reach: a shape's usual 4 cm of give would make a low step (an altar's, 0.1 m up) a wall
 const PROBE_BLOCK := 2.0                 # the ground is first looked over in squares this wide, m
@@ -24,9 +26,11 @@ const DOOR_ROOM := 0.2                   # and this far either side of its middl
 
 
 ## solid: walls, trunks and props stop whoever walks into them. sunk: buildings are set down
-## into the ground by SUNK (for a walker with no legs to climb a doorstep).
+## into the ground by SUNK (for a walker with no legs to climb a doorstep). Everything stands at
+## the height of the land under its middle (Relief).
 static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> VillageDress:
 	var dress := VillageDress.new()
+	dress.land = plan.relief
 	dress.pieces = Node3D.new()
 	dress.pieces.name = "Village"
 	scene.add_child(dress.pieces)
@@ -34,7 +38,7 @@ static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> 
 	chance.seed = plan.seed
 	for b in plan.buildings:
 		var made := ForgedPiece.make(str(b.piece), solid)
-		made.position = Vector3(b.at.x, -SUNK if sunk else 0.0, b.at.y)
+		made.position = plan.relief.on_the_ground(b.at) - Vector3(0.0, SUNK if sunk else 0.0, 0.0)
 		made.rotation.y = float(b.turn)
 		dress.pieces.add_child(made)
 		for door in ForgedPiece.doors(made):   # a looted village: the burnt houses stand open, and many of the rest
@@ -50,7 +54,7 @@ static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> 
 func stand_signs(plan: VillagePlan, named: Array) -> void:
 	for post: Dictionary in RoadSigns.posts(plan, named):
 		var sign := SignPost.make(post.arms)
-		sign.position = Vector3(post.at.x, 0.0, post.at.y)
+		sign.position = land.on_the_ground(post.at)
 		pieces.add_child(sign)
 
 
@@ -64,7 +68,7 @@ func _set_down(thing: Dictionary, solid: bool) -> void:
 		made = ForgedPiece.scene("res://assets/polyhaven/models/%s/%s.gltf" % [thing.model, thing.model]).instantiate()
 		if solid and not str(thing.model).begins_with("shrub"):
 			ForgedPiece.make_solid(made)
-	made.position = Vector3(thing.at.x, 0, thing.at.y)
+	made.position = land.on_the_ground(thing.at)
 	made.rotation.y = float(thing.turn)
 	made.scale = Vector3.ONE * float(thing.get("scale", 1.0))
 	pieces.add_child(made)
@@ -94,6 +98,7 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 	var box := BoxShape3D.new()
 	box.size = Vector3(layout.tile * 0.7, 1.0, layout.tile * 0.7)
 	probe.shape = box
+	probe.exclude = ground_bodies
 	var changed := 0
 	for b in plan.buildings:
 		var corners := VillagePlan.footprint(b, 0.5)
@@ -110,7 +115,7 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 				if layout.solid(t) or layout.kind(t) == TileLayout.DOOR:
 					continue
 				var middle := layout.tile_centre(t)
-				probe.transform = Transform3D(Basis(), Vector3(middle.x, 0.85, middle.y))
+				probe.transform = Transform3D(Basis(), Vector3(middle.x, 0.85 + land.height_at(middle), middle.y))
 				for hit: Dictionary in space.intersect_shape(probe, 4):
 					if hit.collider is StaticBody3D and pieces.is_ancestor_of(hit.collider):
 						layout.put(t, TileLayout.LOW_WALL)
@@ -124,7 +129,9 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 ## and every doorway is a way through, its door open or shut. In and about a building a cell is
 ## open if a man can brush by anywhere near its middle, so the narrow way between a bench and a
 ## wall (0.8 m in the Reeve's Hall, for a body 0.68 m wide) is never lost between two cells, while
-## a gap no body fits is not taken for a way. Call it once the pieces have been in the scene for a
+## a gap no body fits is not taken for a way. On a hill or in a pit each cell is tried at the height
+## of its own ground, the ground itself is no thing in the way, and a slope too steep to walk
+## (Relief.too_steep: a pit's side) is shut. Call it once the pieces have been in the scene for a
 ## physics frame.
 func walk_grid(plan: VillagePlan) -> NavGrid:
 	var nav := NavGrid.blank(plan.half)
@@ -136,6 +143,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	block.size = Vector3(PROBE_BLOCK + PROBE_BODY * 2.0, tall, PROBE_BLOCK + PROBE_BODY * 2.0)
 	wide.shape = block
 	wide.collision_mask = Fighter.LAYER_WORLD
+	wide.exclude = ground_bodies
 	var narrow := PhysicsShapeQueryParameters3D.new()
 	var body := CylinderShape3D.new()
 	body.radius = PROBE_BODY
@@ -143,6 +151,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	body.margin = PROBE_EXACT
 	narrow.shape = body
 	narrow.collision_mask = Fighter.LAYER_WORLD
+	narrow.exclude = ground_bodies
 	var squeeze := PhysicsShapeQueryParameters3D.new()
 	var turned := CylinderShape3D.new()
 	turned.radius = PROBE_SQUEEZE
@@ -150,6 +159,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	turned.margin = PROBE_EXACT
 	squeeze.shape = turned
 	squeeze.collision_mask = Fighter.LAYER_WORLD
+	squeeze.exclude = ground_bodies
 	var hopeless := PhysicsShapeQueryParameters3D.new()
 	var thin := CylinderShape3D.new()
 	thin.radius = PROBE_HOPELESS
@@ -157,6 +167,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	thin.margin = PROBE_EXACT
 	hopeless.shape = thin
 	hopeless.collision_mask = Fighter.LAYER_WORLD
+	hopeless.exclude = ground_bodies
 	var grounds: Array[PackedVector2Array] = []
 	for b in plan.buildings:
 		grounds.append(VillagePlan.footprint(b, PROBE_INDOORS))
@@ -168,17 +179,23 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 		for bx in range(0, nav.side, per):
 			var corner := nav.middle_of(Vector2i(bx, by)) - Vector2.ONE * nav.cell * 0.5
 			var heart := corner + Vector2.ONE * PROBE_BLOCK / 2.0
-			wide.transform = Transform3D(Basis(), Vector3(heart.x, middle_y, heart.y))
-			if not _stops(space.intersect_shape(wide, 8)):
+			var span := land.span_under(PackedVector2Array([corner, corner + Vector2(PROBE_BLOCK, 0.0), corner + Vector2.ONE * PROBE_BLOCK, corner + Vector2(0.0, PROBE_BLOCK)]))
+			var sloping := span.y - span.x > 0.01
+			block.size.y = tall + span.y - span.x   # on a slope the square is looked over from its lowest ground to its highest
+			wide.transform = Transform3D(Basis(), Vector3(heart.x, middle_y + (span.x + span.y) / 2.0, heart.y))
+			if not sloping and not _stops(space.intersect_shape(wide, 8)):
 				continue
 			var indoors := grounds.any(func(ground: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(heart, ground))
 			for y in range(by, by + per):
 				for x in range(bx, bx + per):
 					var at := nav.middle_of(Vector2i(x, y))
-					var stopped := _stopped_at(space, narrow, at, middle_y)
-					if stopped and indoors and not _stopped_at(space, hopeless, at, middle_y):
+					if sloping and land.too_steep(at):
+						nav.put(Vector2i(x, y), true)
+						continue
+					var stopped := _stopped_at(space, narrow, at, middle_y + land.height_at(at))
+					if stopped and indoors and not _stopped_at(space, hopeless, at, middle_y + land.height_at(at)):
 						for off in nudges:
-							if not _stopped_at(space, squeeze, at + off, middle_y):
+							if not _stopped_at(space, squeeze, at + off, middle_y + land.height_at(at + off)):
 								stopped = false
 								nav.mark_tight(Vector2i(x, y))
 								break
@@ -213,8 +230,8 @@ func true_doors(nav: NavGrid) -> void:
 			nav.draw_line(way[0], way[1], DOOR_ROOM)
 
 
-## How high the floor, or what stands on it, is at each cell of a walk grid in and about every
-## building (cell -> metres), for finding floors raised a step no walker climbs
+## How high the floor, or what stands on it, is over the ground at each cell of a walk grid in and
+## about every building (cell -> metres), for finding floors raised a step no walker climbs
 ## (MapRules.platforms). Where nothing is met below a man's waist, the cell is left out.
 func floor_heights(plan: VillagePlan, nav: NavGrid) -> Dictionary:
 	var space := pieces.get_world_3d().direct_space_state
@@ -233,10 +250,11 @@ func floor_heights(plan: VillagePlan, nav: NavGrid) -> Dictionary:
 				var at := nav.middle_of(Vector2i(x, y))
 				if not Geometry2D.is_point_in_polygon(at, walls):
 					continue
-				var ask := PhysicsRayQueryParameters3D.create(Vector3(at.x, 1.0, at.y), Vector3(at.x, -0.5, at.y), Fighter.LAYER_WORLD)
+				var ground := land.height_at(at)
+				var ask := PhysicsRayQueryParameters3D.create(Vector3(at.x, ground + 1.0, at.y), Vector3(at.x, ground - 0.5, at.y), Fighter.LAYER_WORLD)
 				var hit := space.intersect_ray(ask)
 				if not hit.is_empty():
-					out[Vector2i(x, y)] = float(hit.position.y)
+					out[Vector2i(x, y)] = float(hit.position.y) - ground
 	return out
 
 

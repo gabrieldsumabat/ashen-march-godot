@@ -82,13 +82,13 @@ const FACTIONS := {
 		# what the Duke sends into a raid and what each party costs him (RaidHost, HostBudget; the user,
 		# 2026-12-03); "extra": men each as likely as not to come too. Its leader first.
 		"templates": [
-			{"id": "patrol", "units": ["host_levy", "host_levy"], "extra": ["host_levy"], "cost": 2, "tiers": [1, 3], "weight": 1.0},
-			{"id": "guarding", "units": ["host_footman", "host_levy"], "extra": ["host_levy"], "cost": 3, "tiers": [1, 3], "weight": 1.0},
-			{"id": "hunting", "units": ["host_footman", "host_levy", "host_levy"], "cost": 3, "tiers": [1, 3], "weight": 1.0},
-			{"id": "combat", "units": ["host_sergeant", "host_footman", "host_levy", "host_levy"], "cost": 5, "tiers": [1, 3], "weight": 1.0},
-			{"id": "linemen", "units": ["host_man_at_arms", "host_man_at_arms", "host_man_at_arms"], "cost": 7, "tiers": [1, 3], "weight": 1.0},
-			{"id": "captain_squad", "units": ["host_captain", "host_man_at_arms", "host_man_at_arms", "host_halberdier"], "cost": 12, "tiers": [1, 3], "weight": 1.0},
-			{"id": "lance", "units": ["host_knight", "host_captain", "host_man_at_arms", "host_man_at_arms", "host_halberdier"], "cost": 20, "tiers": [1, 3], "weight": 1.0},
+			{"id": "patrol", "level": 1, "units": ["host_levy", "host_levy"], "extra": ["host_levy"], "cost": 2, "tiers": [1, 3], "weight": 1.0},
+			{"id": "guarding", "level": 2, "units": ["host_footman", "host_levy"], "extra": ["host_levy"], "cost": 3, "tiers": [1, 3], "weight": 1.0},
+			{"id": "hunting", "level": 2, "units": ["host_footman", "host_levy", "host_levy"], "cost": 3, "tiers": [1, 3], "weight": 1.0},
+			{"id": "combat", "level": 3, "units": ["host_sergeant", "host_footman", "host_levy", "host_levy"], "cost": 5, "tiers": [1, 3], "weight": 1.0},
+			{"id": "linemen", "level": 4, "units": ["host_man_at_arms", "host_man_at_arms", "host_man_at_arms"], "cost": 7, "tiers": [1, 3], "weight": 1.0},
+			{"id": "captain_squad", "level": 5, "units": ["host_captain", "host_man_at_arms", "host_man_at_arms", "host_halberdier"], "cost": 12, "tiers": [1, 3], "weight": 1.0},
+			{"id": "lance", "level": 6, "units": ["host_knight", "host_captain", "host_man_at_arms", "host_man_at_arms", "host_halberdier"], "cost": 20, "tiers": [1, 3], "weight": 1.0},
 		]},
 	"bandits": {"name": "Hill Bandits", "called": "the Hill Bandits", "aggression": Aggression.WARY, "infights": true, "wants": ["food", "iron", "silver", "physic"],
 		"blurb": "Here for the same reason you are. They pick the village clean and fight anyone over it.",
@@ -135,7 +135,7 @@ const WANTS := {
 }
 
 const BOSSES := {
-	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "bandit_boss", "guard": ["bandit_raider", "bandit_marauder"],
+	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "bandit_boss", "guard": ["bandit_raider", "bandit_marauder"], "style": "deserters",
 		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"]},
 }
 

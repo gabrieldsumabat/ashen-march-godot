@@ -21,6 +21,7 @@ static func build(plan: VillagePlan) -> TileLayout:
 	layout.bounds = plan.bounds
 	_beyond(plan, layout)
 	_fields(plan, layout)
+	_pits(plan, layout)
 	for road in plan.roads:
 		_along(layout, road.points, float(road.width) / 2.0, TileLayout.DIRT)
 	_streams(plan, layout)
@@ -96,6 +97,27 @@ static func _fields(plan: VillagePlan, layout: TileLayout) -> void:
 				var over := (middle.x - rect.position.x) if field.north else (middle.y - rect.position.y)
 				if rect.has_point(middle) and posmod(floori(over / STRIP), 2) == 0:
 					layout.put(Vector2i(x, y), TileLayout.MUD)
+
+
+## Ground dug out (Relief: a quarry) is bare earth on its floor, and its sides, too steep to walk,
+## are rock: nobody walks them and nobody sees through them.
+static func _pits(plan: VillagePlan, layout: TileLayout) -> void:
+	var land := plan.relief
+	for i in land.pits.size():
+		var low := Vector2(INF, INF)
+		var high := Vector2(-INF, -INF)
+		for corner in land.pits[i]:
+			low = low.min(corner)
+			high = high.max(corner)
+		var from := layout.to_tile(low - Vector2.ONE * (land.pit_banks[i] + 1.0))
+		var to := layout.to_tile(high + Vector2.ONE * (land.pit_banks[i] + 1.0))
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				var middle := layout.tile_centre(Vector2i(x, y))
+				if land.too_steep(middle):
+					layout.put(Vector2i(x, y), TileLayout.ROCK)
+				elif land.in_a_pit(middle):
+					layout.put(Vector2i(x, y), TileLayout.DIRT)
 
 
 ## A stream runs in a channel too deep and steep to cross, but for where a road comes to it,

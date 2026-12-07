@@ -17,6 +17,9 @@ extends RefCounted
 ##   --there-and-back=S: S seconds in you are set down a dozen paces from where you came up, and two
 ##   seconds later back on it, and each second prints how far the cellar is from taking you (CELLAR):
 ##   for checking that it takes you out only once you have stepped away from it.
+##   --above=metres: the raid is looked at from that far over the ground at --at, toward --look=x,z
+##   (or straight down), in a plain noon light with no fog, for capturing the lie of the land: a
+##   hill, a quarry.
 
 const TRACE_EVERY := 5
 const SMITE_EVERY := 4
@@ -36,6 +39,8 @@ const HURT_CHEST := 30.0
 const NAV_RADIUS := 48             # cells each way round the place --navmap prints
 const NAV_SAMPLES := 60            # steps along each stretch of the way, to mark the cells it crosses
 const MS_PER_S := 1000.0
+const ABOVE_FAR := 700.0           # how far the eye over the ground sees (--above)
+const ABOVE_NOON := 1.6            # the energy of the plain light it sees by
 
 var scene: RaidScene
 var at := Vector2.INF
@@ -88,6 +93,8 @@ func read() -> void:
 ## What the options ask for once the raid stands.
 func apply() -> void:
 	scene.hud.show_map = show_map
+	if Args.given("--above"):
+		_look_from_above(Args.number("--above"))
 	if trace:
 		for k in scene.captive_props:
 			var cp: Node3D = scene.captive_props[k]
@@ -105,6 +112,30 @@ func apply() -> void:
 		scene.searching.open_window(null)
 	elif open != "" and scene.raid.open_container(open, 0, scene.camp.loadout.carrier_view(scene.camp.coin)).ok:
 		scene.searching.search(scene.raid.container(open))
+
+
+## An eye that far over the ground where you stand, turned to --look (or straight down), with the
+## fog lifted and a plain light from overhead.
+func _look_from_above(height: float) -> void:
+	var sky := scene.builder.sky
+	sky.env.fog_enabled = false
+	sky.env.volumetric_fog_enabled = false
+	var noon := DirectionalLight3D.new()
+	noon.light_energy = ABOVE_NOON
+	noon.rotation_degrees = Vector3(-60.0, 30.0, 0.0)
+	scene.add_child(noon)
+	var from := scene.player.map_pos()
+	var eye := Camera3D.new()
+	eye.far = ABOVE_FAR
+	scene.add_child(eye)
+	eye.global_position = scene.ground(from.x, from.y) + Vector3.UP * height
+	if Args.given("--look"):
+		var look := Args.vec2("--look")
+		eye.look_at(scene.ground(look.x, look.y))
+	else:
+		eye.rotation_degrees.x = -90.0
+	eye.make_current()
+	scene.hud.visible = false
 
 
 func _there_and_back(second: int) -> void:

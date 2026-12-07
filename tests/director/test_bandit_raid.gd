@@ -46,20 +46,51 @@ func when_the_host_walks_its_rounds_then_it_keeps_clear_of_the_lord() -> void:
 		expect(p.distance_to(lord.pos) >= RaidGangs.LORD_CLEAR)
 
 
-func when_a_raid_begins_then_each_bands_leader_keeps_its_hold_with_his_guard() -> void:
+func when_a_raid_begins_then_each_bands_leader_is_inside_the_main_house_of_its_hold_with_his_guard() -> void:
 	var d := _raid()
 	for g: Gang in d.bandits.gangs.list:
 		var hold := MapDb.hold_in(d.raid.map, g.hold)
-		var at_home := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and not b.ground.is_empty())
+		var at_home := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and b.leader_rank == LeaderRank.BOSS)
 		expect_eq(at_home.size(), 1, g.hold)
 		var b: Warband = at_home[0]
 		expect_eq(b.title, g.boss)
-		expect_eq(b.leader_rank, LeaderRank.BOSS)
 		expect_eq(b.units[0], Gang.BOSS_UNIT)
 		expect(b.units.size() > 1, "with his guard")
-		expect(b.pos.distance_to(hold.pos) < 1.0, "in " + g.hold)
+		expect(b.pos.distance_to(hold.house) < 1.0, "in the house of " + g.hold)
+		expect(MapDb.village("dunmere").building_over(hold.house) != "", "%s: its house is a building" % g.hold)
 		expect_eq(b.home, hold.gate as Vector2)
-		expect_eq(b.ground.pos, MapDb.zone_in(d.raid.map, g.hold).pos)
+		expect_eq(b.ground.pos, hold.house as Vector2, "he fights whoever comes into his house")
+		expect_near(float(b.ground.radius), RaidGangs.HOUSE_GROUND, 0.001, "and nobody outside it")
+
+
+func when_a_raid_begins_then_each_bands_lieutenant_keeps_the_gate_of_its_hold_with_a_few_men() -> void:
+	var d := _raid()
+	for g: Gang in d.bandits.gangs.list:
+		var hold := MapDb.hold_in(d.raid.map, g.hold)
+		var at_gate := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and b.leader_rank == LeaderRank.LIEUTENANT)
+		expect_eq(at_gate.size(), 1, g.hold)
+		var b: Warband = at_gate[0]
+		expect_eq(b.title, g.lieutenants[0])
+		expect_eq(b.units[0], Gang.LIEUTENANT_UNIT)
+		expect_eq(b.units.slice(1), GangBank.parties(g.style)[0], "with the band's cheapest party")
+		expect(b.pos.distance_to(hold.gate) < 1.0, "at the gate of " + g.hold)
+		expect_eq(b.objective_kind(), GuardObjective.KIND)
+		expect_eq(b.ground.pos, MapDb.zone_in(d.raid.map, g.hold).pos, "he fights whoever comes into the hold")
+		expect_near(float(b.ground.radius), float(hold.radius), 0.001)
+
+
+func when_a_band_has_no_lieutenant_then_its_men_keep_the_gate_without_one() -> void:
+	var gangs := Gangs.fresh(Dice.new(3))
+	gangs.list[0].lieutenants.clear()
+	var d := RaidDirector.new(RaidSetup.create({"map_id": "dunmere", "seed": 5}), {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0}, Dice.new(5))
+	d.bandits.gangs = gangs
+	d.populate()
+	var g := gangs.list[0]
+	var gate: Vector2 = MapDb.hold_in(d.raid.map, g.hold).gate
+	var there := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and not b.ground.is_empty() and b.pos.distance_to(gate) < 1.0)
+	expect_eq(there.size(), 1)
+	expect_eq((there[0] as Warband).leader_rank, "")
+	expect_eq((there[0] as Warband).units, GangBank.parties(g.style)[0])
 
 
 func when_a_raid_begins_then_one_party_of_each_band_sets_out_from_its_holds_gate() -> void:

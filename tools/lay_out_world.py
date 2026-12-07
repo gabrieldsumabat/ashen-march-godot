@@ -24,7 +24,7 @@ CASTLE_SCALE = 0.8
 GONE_PLACES = ["south_ford", "charcoal_trail", "mill_road", "old_road", "ferry", "undercroft_tunnel", "drovers_gate", "mill_race"]
 OLD_CAMPS = [(-66, 54), (74, -40)]   # the soldiers' camps of the old village: their tents, fires and stores go
 
-out = {key: [] for key in ("roads", "ditches", "walls", "buildings", "zones", "scatter", "fences", "props", "old_props", "fires", "containers")}
+out = {key: [] for key in ("roads", "ditches", "walls", "buildings", "zones", "scatter", "fences", "props", "old_props", "fires", "containers", "relief")}
 places = {}
 
 
@@ -48,6 +48,21 @@ def wall(site, of, points, closed=False):
 
 def ditch(site, width, points):
     out["ditches"].append({"width": width, "points": [[r(x), r(y)] for x, y in points], "site": site})
+
+
+def mound(site, outline, height, bank):
+    """A hill: level at its height inside the outline, falling to the ground over its bank (Relief)."""
+    out["relief"].append({"kind": "mound", "outline": [[r(x), r(y)] for x, y in outline], "height": height, "bank": bank, "site": site})
+
+
+def pit(site, outline, depth, bank):
+    """Ground dug out: level at its depth inside the outline, its sides a cliff over its bank."""
+    out["relief"].append({"kind": "pit", "outline": [[r(x), r(y)] for x, y in outline], "depth": depth, "bank": bank, "site": site})
+
+
+def ramp(site, points, width, shoulder):
+    """A way between the ground at its first point and at its last, level across its width."""
+    out["relief"].append({"kind": "ramp", "points": [[r(x), r(y)] for x, y in points], "width": width, "shoulder": shoulder, "site": site})
 
 
 def building(site, piece, bid, kind, at, faces, astride=False):
@@ -110,7 +125,7 @@ def roads():
     road("roads", "the heath road", 3.6, [(88, -16), (100, -18), (118, -21.3), (137, -23), (150, -24)])
     road("roads", "the old road north", 3.0, [(4, -88), (-13.9, -104.6), (-15.8, -119.6), (4.5, -130), (8.8, -138), (10, -150)])
     road("roads", "the south road end", 3.0, [(2, 88), (4.5, 102)])
-    road("roads", "the quarry track", 2.2, [(-56, -88), (-65, -89), (-78, -96), (-87, -103)])
+    road("roads", "the quarry track", 2.2, [(-56, -88), (-65, -89), (-78, -96), (-81, -104.5), (-94, -104.5), (-103, -107.5)])   # down the ramp into the quarry
     road("roads", "the kiln path", 1.6, [(-78, -96), (-75, -110), (-68.5, -121)])
     road("roads", "the outpost track", 1.8, [(-110, 9.7), (-109.7, 19), (-104.5, 26.5), (-104.5, 49.5)])   # square to the ditch where it crosses
     road("roads", "the lodge ride", 1.6, [(-110, 9.7), (-112, -12), (-111, -30), (-104, -39.5)])
@@ -131,6 +146,7 @@ def castle():
     wall(s, "curtain", lower, closed=True)
     moat = ring(42.6, -106.75, 35.5, 38.25, 28)
     ditch(s, 5.0, moat + [moat[0]])
+    mound(s, ring(42.6, -106.75, 40.0, 42.75, 48), 6.0, 12.0)   # the hill it stands on: the castle and its ditch are its level top; its foot stops short of the mayor's yard
     ditch(s, 3.2, [(7.2, -105.45), (78.0, -105.45)])
     for corner in (upper[6], upper[1], upper[3], upper[0]):
         prop(s, "curtain_tower", corner)
@@ -243,18 +259,24 @@ def abbey():
 # ---------------------------------------------------------------------- the four holds
 
 def rock_woods():
+    """The quarry: a bowl cut four metres into the ground, rock faces standing round its floor, one
+    ramp down into it from the east, and a cave in its north face where the band's leader sits."""
     s = "rock_woods"
-    face = curve((-128, -118), (-120, -134), (-94, -136), (-84, -118), 8)
-    wall(s, "rock", face + [(-84, -110)])
-    wall(s, "spoil", [(-128, -118), (-127.5, -104), (-124, -95), (-114, -90.5), (-102, -90.5), (-94, -94), (-90.5, -96.5)])
-    building(s, "cave", "rock_cave", "hold", (-106, -131), (-106, -110))
-    building(s, "store", "rock_shed", "hold", (-93.5, -111), (-104, -111))
+    deep = 4.0
+    face = [(-87, -99), (-92, -95), (-102, -93), (-116, -94), (-124, -99), (-127, -108), (-126, -118), (-122, -126), (-114, -130),
+            (-98, -130), (-90, -126), (-86, -118), (-86, -110)]   # clockwise from the south of the way in, so every face looks in
+    wall(s, "rock", face)
+    pit(s, [(-85, -97), (-91, -93), (-102, -91), (-117, -92), (-126, -98), (-129, -108), (-128, -119), (-123.5, -127.5), (-115, -132),
+            (-112, -132), (-112, -139), (-100, -139), (-100, -132), (-97, -132), (-88.5, -127.5), (-84, -118.5), (-84, -110)], deep, 1.0)
+    ramp(s, [(-81, -104.5), (-94, -104.5)], 4.5, 1.0)
+    building(s, "cave", "rock_cave", "hold", (-106, -134), (-106, -120))
+    building(s, "store", "rock_shed", "hold", (-93.5, -113.5), (-104, -113.5))
     building(s, "hovel", "rock_hut", "hold", (-118, -108), (-108, -108))
-    zone(s, "Rock Woods", (-106, -112), 22, glade=25, patrol=False)
-    fire(s, "fire", (-104, -106))
-    for at, turn in (((-120.5, -99.5), 20), ((-110, -96), 75), ((-99, -97), 140)):
+    zone(s, "Rock Woods", (-106, -112), 27, glade=31, patrol=False)
+    fire(s, "fire", (-106, -111))
+    for at, turn in (((-119, -101), 20), ((-109, -99), 75), ((-100, -99.5), 140)):
         prop(s, "rock_09", at, turn, model=True)
-    prop(s, "cart_wreck", (-97, -103), 60)
+    prop(s, "cart_wreck", (-99, -110), 60)
     inside(s, "hoard", "rock_cave", (0.0, -0.75))
     inside(s, "chest", "rock_cave", (-0.8, -0.6))
     inside(s, "sack", "rock_cave", (0.8, -0.6))
@@ -265,23 +287,23 @@ def rock_woods():
     inside(s, "toolbox", "rock_shed", (0.86, -0.5))
     inside(s, "chest", "rock_hut", (0.8, -0.7))
     inside(s, "sack", "rock_hut", (-0.8, -0.7))
-    outside(s, "woodpile", (-111, -103))
-    outside(s, "crate", (-100.5, -108.5))
-    places.update({"rock_woods": [-106, -118], "rock_woods_gate": [-88.5, -104]})
+    outside(s, "woodpile", (-112, -103))
+    outside(s, "crate", (-101, -115))
+    places.update({"rock_woods": [-106, -114], "rock_woods_gate": [-80.5, -104.5], "rock_woods_house": [-106, -134.5]})
 
 
 def forest_camp():
     s = "forest_camp"
     x, y = 105.9, -65.6
-    building(s, "hovel", "forest_hut", "hold", (97.9, -71.6), (107, -71.6))
+    building(s, "longhouse", "forest_hut", "hold", (97.5, -70), (107, -70))   # the band's main house: its leader sits in it
     building(s, "burnt_hovel", "forest_ruin", "hold", (113.9, -71.6), (105, -71.6))
     building(s, "hovel", "forest_store", "hold", (112, -56), (112, -46))
-    zone(s, "The Forest Camp", (x, y), 15, glade=12, patrol=False)
+    zone(s, "The Forest Camp", (x, y), 15, glade=15, patrol=False)
     fire(s, "fire", (x - 2, y + 4))
-    for at, turn in (((99, -61.5), 250), ((105.5, -76), 180), ((115.5, -64), 100)):
+    for at, turn in (((98, -58.5), 250), ((106.5, -77), 180), ((115.5, -64), 100)):
         prop(s, "lean_to", at, turn)
     outside(s, "hoard", (x + 5, y + 2.5))
-    outside(s, "crate", (x - 5, y + 1.5))
+    outside(s, "crate", (x - 2.5, y + 4.5))
     outside(s, "sack", (x + 1.5, y - 5))
     outside(s, "barrel", (x - 3.5, y - 4))
     outside(s, "rack", (x + 7, y - 2.5))
@@ -289,7 +311,7 @@ def forest_camp():
     inside(s, "sack", "forest_hut", (-0.8, -0.7))
     inside(s, "sack", "forest_store", (0.8, -0.7))
     inside(s, "crate", "forest_store", (-0.8, -0.7))
-    places.update({"forest_camp": [x + 1.5, y + 0.5], "forest_camp_gate": [106, -51.5]})
+    places.update({"forest_camp": [x + 1.5, y + 0.5], "forest_camp_gate": [106, -51.5], "forest_camp_house": [97.5, -70]})
 
 
 def outpost():
@@ -319,15 +341,15 @@ def outpost():
     inside(s, "crate", "outpost_hut", (-0.8, -0.7))
     outside(s, "rack", (x + 10.5, y - 10))
     outside(s, "woodpile", (x - 9, y + 10))
-    places.update({"outpost": [x, y - 6.5], "outpost_gate": [x, y - 21]})
+    places.update({"outpost": [x, y - 6.5], "outpost_gate": [x, y - 21], "outpost_house": [x - 8.5, y - 4.5]})
 
 
 def refugee_camp():
     s = "refugee_camp"
     x, y = -45.0, 74.5
-    building(s, "hovel", "refugee_hut", "hold", (-56, 82), (-46, 82))
-    zone(s, "The Refugee Camp", (x, y), 15, glade=14, patrol=False)
-    for at, turn in (((-51.5, 66), 30), ((-54, 75.5), 200), ((-47, 83.5), 120), ((-40, 82), 300)):
+    building(s, "longhouse", "refugee_hut", "hold", (-56.5, 81), (-46, 81))   # the band's main house: its leader sits in it
+    zone(s, "The Refugee Camp", (x, y), 16, glade=17, patrol=False)
+    for at, turn in (((-51.5, 66), 30), ((-56, 71), 200), ((-47, 85.5), 120), ((-40, 82), 300)):
         old_prop(s, "tent", at, turn)
     prop(s, "cart", (-29.5, 66), 100)
     prop(s, "cart", (-30, 77.5), 80)
@@ -342,7 +364,7 @@ def refugee_camp():
     inside(s, "sack", "refugee_hut", (-0.8, -0.7))
     inside(s, "crate", "boathouse", (-0.6, -0.6))
     inside(s, "sack", "boathouse", (0.6, -0.6))
-    places.update({"refugee_camp": [-46.5, 76], "refugee_camp_gate": [-41.5, 63.5]})
+    places.update({"refugee_camp": [-46.5, 76], "refugee_camp_gate": [-41.5, 63.5], "refugee_camp_house": [-56.5, 81]})
 
 
 # ---------------------------------------------------------------------- the loot places

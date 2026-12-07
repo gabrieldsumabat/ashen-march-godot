@@ -60,8 +60,8 @@ func _water() -> StandardMaterial3D:
 	return water
 
 
-## A strip of ground along a line of points, shaped across by [how far to the side, how high]
-## from one edge to the other.
+## A strip of ground along a line of points, shaped across by [how far to the side, how high over
+## the land there] from one edge to the other.
 func _ribbon(points: PackedVector2Array, across: Array, material: Material) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -75,7 +75,7 @@ func _ribbon(points: PackedVector2Array, across: Array, material: Material) -> M
 		var row := []
 		for step: Array in across:
 			var at := points[k] + side * float(step[0])
-			row.append([Vector3(at.x, float(step[1]), at.y), Vector2(float(step[0]), gone)])
+			row.append([Vector3(at.x, float(step[1]) + world.land.height_at(points[k]), at.y), Vector2(float(step[0]), gone)])
 		rows.append(row)
 	for k in rows.size() - 1:
 		for n in across.size() - 1:

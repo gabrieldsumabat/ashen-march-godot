@@ -21,7 +21,7 @@ func when_populated_then_the_boss_holds_his_hall() -> void:
 	expect_eq(boss[0].objective_kind(), GuardObjective.KIND)
 	expect_eq(boss[0].aggression, Aggression.SAVAGE)
 	expect(boss[0].in_hall)
-	expect_eq(boss[0].title, Gangs.BLACK_TOM)
+	expect_eq(boss[0].title, "Black Tom")
 	expect_eq(boss[0].gang_id, -1, "Black Tom is no band's")
 
 
@@ -34,7 +34,7 @@ func when_populated_twice_from_one_seed_then_the_parties_match() -> void:
 func when_a_faction_has_no_presence_then_none_of_its_parties_appear() -> void:
 	var d := _director(4, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 0.0})
 	for b in d.bands:
-		if b.boss_id == "":
+		if b.ground.is_empty():   # the lord in his hall and the bands at home in their holds are there whatever comes in
 			expect_eq(b.faction, FactionDb.HOST)
 
 
@@ -236,25 +236,13 @@ func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its
 	expect_false(FactionDb.are_hostile(same.faction, other.faction, same.band_no, other.band_no))
 
 
-func when_black_tom_is_dead_then_a_new_lord_holds_the_hall_one_raid_in_two() -> void:
-	var lords := 0
-	for seed_value in 20:
-		var gangs := Gangs.fresh(Dice.new(3))
-		gangs.tom_dead = true
+func when_black_tom_is_dead_and_no_boss_is_left_to_take_his_place_then_the_hall_stands_empty() -> void:
+	for seed_value in 6:
 		var d := RaidDirector.new(_raid(seed_value), MapDb.get_map("dunmere").presence, Dice.new(seed_value))
-		d.bandits.gangs = gangs
+		d.bandits.hall_boss = HallBosses.holder({"black_tom": true})
 		d.populate()
-		var hall := d.bands.filter(func(b: Warband) -> bool: return b.in_hall)
-		expect(hall.size() <= 1, "one lord at most")
-		if hall.is_empty():
-			continue
-		lords += 1
-		var lord: Warband = hall[0]
-		expect_eq(lord.boss_id, RaidGangs.HALL_LORD)
-		expect(lord.title != Gangs.BLACK_TOM and lord.title != "", lord.title)
-		expect_eq(lord.leader_rank, LeaderRank.BOSS)
-		expect_eq(lord.gang_id, -1, "no band's")
-	expect(lords > 3 and lords < 17, "a new lord in %d raids of 20" % lords)
+		expect(d.bands.filter(func(b: Warband) -> bool: return b.in_hall).is_empty(), "seed %d" % seed_value)
+		expect_eq(d.bandits.gangs.list.size(), Gangs.HOLDS.size(), "and the four bands are as they were")
 
 
 func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:

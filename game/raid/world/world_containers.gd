@@ -20,7 +20,7 @@ func stand() -> void:
 	for c in world.map.containers:
 		var at: Vector2 = c.pos
 		var held := Node3D.new()
-		held.transform = Transform3D(Basis(Vector3.UP, world.rng.randf() * TAU), Vector3(at.x, 0, at.y))
+		held.transform = Transform3D(Basis(Vector3.UP, world.rng.randf() * TAU), world.land.on_the_ground(at))
 		world.scene.add_child(held)
 		Props.add(held, str(c.kind), Transform3D.IDENTITY, world.rng, world.flames)
 		stood[str(c.get("id", ""))] = {"kind": str(c.kind), "at": at, "held": held, "block": world.solids.block(str(c.kind), at)}
@@ -35,6 +35,7 @@ func settle() -> Dictionary:
 	var form := CylinderShape3D.new()
 	form.height = SETTLE_BAND.y - SETTLE_BAND.x
 	probe.shape = form
+	probe.exclude = [world.floor_body.get_rid()]
 	var moved := {}
 	var taken := []
 	var ways := _doorways()
@@ -45,9 +46,9 @@ func settle() -> Dictionary:
 		taken.append(at)
 		if at == thing.at:
 			continue
-		(thing.held as Node3D).position = Vector3(at.x, 0, at.y)
+		(thing.held as Node3D).position = world.land.on_the_ground(at)
 		if thing.block:
-			(thing.block as CollisionShape3D).position = Vector3(at.x, BLOCK_HEIGHT, at.y)
+			(thing.block as CollisionShape3D).position = world.land.on_the_ground(at) + Vector3.UP * BLOCK_HEIGHT
 		thing.at = at
 		moved[id] = at
 	return moved
@@ -70,7 +71,7 @@ func _is_clear(thing: Dictionary, probe: PhysicsShapeQueryParameters3D, space: P
 			return false
 		if ContainerSpots.in_a_way(place, PropPieces.blocks(str(thing.kind)), ways):
 			return false
-		probe.transform = Transform3D(Basis(), Vector3(place.x, (SETTLE_BAND.x + SETTLE_BAND.y) / 2.0, place.y))
+		probe.transform = Transform3D(Basis(), world.land.on_the_ground(place) + Vector3.UP * (SETTLE_BAND.x + SETTLE_BAND.y) / 2.0)
 		for hit: Dictionary in space.intersect_shape(probe, PROBE_HITS):
 			var body := hit.collider as StaticBody3D
 			if body == null:

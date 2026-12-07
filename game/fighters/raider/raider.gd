@@ -53,6 +53,8 @@ static var max_attackers := 1
 static var layout: TileLayout = null
 ## And where a man can stand in it, for finding his way (NavGrid): null where there are no walls.
 static var nav: NavGrid = null
+## And the lie of its land (Relief): flat where there is none.
+static var land := Relief.new()
 static var dusk := 0.0
 static var night := 1.0        # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
 static var raid_time := 999.0

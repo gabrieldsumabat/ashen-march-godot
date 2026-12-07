@@ -156,10 +156,10 @@ func _roll_own_raid() -> void:
 		Game.director.bandits.replace_after = Vector2(s * 0.75, s * 1.25)
 
 
-## Where a point on the map meets the ground: the browser version's maps are flat, so walls, props
-## and plants all stand at y = 0.
+## Where a point on the map meets the ground: flat, but where the village's plan has a hill or a
+## pit (Relief).
 func ground(x: float, z: float) -> Vector3:
-	return Vector3(x, 0.0, z)
+	return world.land.on_the_ground(Vector2(x, z)) if world else Vector3(x, 0.0, z)
 
 
 ## Nothing is told of the day's weather, of what is going round the camps or of who is held here:

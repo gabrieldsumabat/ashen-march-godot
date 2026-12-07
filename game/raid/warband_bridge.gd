@@ -67,6 +67,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	Raider.max_attackers = 1
 	RaiderBlows.forget_learned()
 	Raider.layout = MapDb.layout(raid.map_id)
+	Raider.land = scene.world.land if scene.world else Relief.new()
 	everywhere = Args.has("--all-bodies")
 	reach = Args.number("--body-range", BodyRange.GAIN)
 	for b in director.bands:
@@ -136,12 +137,21 @@ func _player_spots() -> Array[Vector2]:
 
 func _exit_tree() -> void:
 	Raider.layout = null
+	Raider.land = Relief.new()
 	Raider.nav = null
 
 
 func spawn(b: Warband) -> void:
 	if b.is_gone():
 		return
+	var began := Time.get_ticks_usec()
+	_stand_up(b)
+	scene.perf.spawns += 1
+	scene.perf.spawn_worst_us = maxi(scene.perf.spawn_worst_us, Time.get_ticks_usec() - began)
+
+
+## Every living man of a party is built, dressed and set down where the party is.
+func _stand_up(b: Warband) -> void:
 	b.bodily = true
 	var list := []
 	var roles := b.roles()

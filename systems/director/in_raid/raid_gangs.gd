@@ -1,19 +1,24 @@
 class_name RaidGangs
 extends RaidPart
-## The bandits in a raid (Gangs, GangStyles; the user, 2026-12-06, docs/world-redesign.md):
-##   - each band keeps its hold (MapDb "holds"): its leader sits there with his guard and fights
-##     whoever comes into it. His death breaks the band: no more parties, no more income
+## The bandits in a raid (Gangs, GangStyles; the user, 2026-12-06 and 2026-12-07,
+## docs/world-redesign.md):
+##   - each band keeps its hold (MapDb "holds"): its leader sits in the hold's main house with his
+##     guard and fights whoever comes into it; its lieutenant keeps the gate with a few men, and
+##     fights whoever comes into the hold. Everyone else of the band goes out into the world. The
+##     leader's death breaks the band: no more parties, no more income (and after the raid a new
+##     band rises in its place, Gangs)
 ##   - the hold pays its band an income at the start of the raid and every INCOME_EVERY after
 ##   - the band's hoard, in its hold, is part of its bank: what you take from it, the bank loses
 ##   - each party is bought from its band's bank (GangBank), of a kind picked for it (GangStyles: the
-##     kinds of gang are kinds of party now): the best it can afford while it keeps back its last
-##     two. Down to two, its lieutenant comes out with the cheapest; down to one, the leader comes out
-##     of his hold himself, with his guard. A party that gets home brings its living men's cost and
-##     twice its haul back; one wiped out, half its haul
+##     kinds of gang are kinds of party now): of the kinds it can pay for, the one the bands have
+##     sent fewest of this raid, so the kinds stay in balance (_kind_to_buy); of that kind, the best
+##     it can afford while it keeps back its last two. Down to its last party's worth, the leader is
+##     forced out of his house himself, with his guard. A party that gets home brings its living
+##     men's cost and twice its haul back; one wiped out, half its haul
 ##   - a party sets out from its hold at first; each party gone, come home or wiped out, is followed
 ##     by a fresh one from the same hold in its own time, one at a time (step)
-##   - Black Tom sits in the Reeve's Hall until he is killed; after that a new boss is found there
-##     one raid in two (NEW_LORD), with a name of his own
+##   - whoever keeps the Reeve's Hall (HallBosses: Black Tom, until he is killed) sits there with
+##     his guard. He is a boss of the quests and no band's man
 ##   - a band with a grudge against you is savage and sends some of its parties looking for you
 ##   - parties of bands with a grudge between them seek each other out
 ##   - no party but the lord's own goes into his hall, and none into the castle, the church the
@@ -30,13 +35,13 @@ const WAVE_GRACE := 30.0           # seconds a gang party's coming keeps from th
 const REPLACE_AFTER := Vector2(120.0, 150.0)   # seconds after a party is gone that the one taking its place comes out: two minutes at least (45 to 90 until the user, 2026-12-05)
 const ARRIVAL_GAP := Vector2(20.0, 30.0)     # seconds between one gang party coming out and the next
 const INCOME_EVERY := 600.0        # seconds of a raid between a hold's payments to its band (the user, 2026-12-06: every 10 minutes)
-const NEW_LORD := 0.5              # with Black Tom dead, the chance a raid finds a new boss in the Reeve's Hall
 const HOARD_SHARE := 0.5           # of a band's bank, the share that lies in its hoard as silver when a raid begins
 const HOARD_PURSE := 60            # silver to one purse in a hoard
-const HALL_LORD := "hall_lord"     # the boss id of a new lord of the hall, who is no band's leader
+const HOUSE_GROUND := 8.0          # metres round the middle of a hold's main house that its leader keeps to: the house and its doorstep
+const HALL_STYLE := "deserters"    # how the hall's boss and his guard fight, if FactionDb.BOSSES does not say
 
 var gangs: Gangs = null           # the campaign's gangs; without them (tests, the arena) a fresh set
-var _named := {}                  # bosses and lieutenants on the map this raid
+var hall_boss: String = HallBosses.CANDIDATES[0]   # who keeps the Reeve's Hall this raid (HallBosses.holder); "" for nobody
 var _feuds_told := {}
 var _minds := {}                  # "party:other" -> whether it means to fall on it, and until when (weigh)
 var _owed: Array[Dictionary] = [] # {"at", "gang"}: when the party owed for one gone comes out, and whose (step)
@@ -46,7 +51,9 @@ var replace_after := REPLACE_AFTER   # seconds, least and most (a test run sets 
 var _paid := 0                    # how many times the holds have paid their bands this raid
 var _hoards := {}                 # gang id -> {"id": its hoard's container, "worth": the silver last counted in it}
 var _broken := {}                 # gang id -> true once its leader has fallen this raid
-var _at_home := {}                # gang id -> the party its leader keeps the hold with
+var _at_home := {}                # gang id -> the party its leader keeps the hold's house with
+var _at_gate := {}                # gang id -> the party its lieutenant keeps the hold's gate with
+var _sent := {}                   # kind of party (GangStyles) -> how many the bands have sent out this raid
 
 
 func begin() -> void:
@@ -61,7 +68,8 @@ func begin() -> void:
 		var hold := hold_of(g)
 		if hold.is_empty():
 			continue
-		_keep_the_hold(g, hold)
+		_keep_the_house(g, hold)
+		_keep_the_gate(g, hold)
 		_fill_hoard(g, hold)
 	_pay_the_bands()
 
@@ -69,7 +77,7 @@ func begin() -> void:
 ## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
 func after_moves() -> void:
 	for b in d.bands:
-		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall:
+		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall or not b.ground.is_empty():
 			continue
 		var rival := nearest_rival(b)
 		if rival == null or not _mind(b, rival, b.pos.distance_to(rival.pos)):
@@ -91,7 +99,7 @@ func on_death(b: Warband, index: int, _by_player: bool, _at: Vector2) -> void:
 	var g := gang_of(b)
 	if index == 0 and g != null and b.leader_rank == LeaderRank.BOSS and b.title == g.boss:
 		_band_breaks(g)
-	if d.sandbox or b.alive_count() > 0 or b.in_hall or _at_home.get(b.gang_id) == b:
+	if d.sandbox or b.alive_count() > 0 or b.in_hall or _at_home.get(b.gang_id) == b or _at_gate.get(b.gang_id) == b:
 		return
 	_wiped_out(b)
 
@@ -143,7 +151,7 @@ func gang_of(b: Warband) -> Gang:
 	return gangs.gang(b.gang_id) if gangs and b.gang_id >= 0 else null
 
 
-## A band's hold on this map ({"id", "name", "income", "pos", "gate", "radius"}), or {}.
+## A band's hold on this map ({"id", "name", "income", "pos", "gate", "house", "radius"}), or {}.
 func hold_of(g: Gang) -> Dictionary:
 	return MapDb.hold_in(d.raid.map, g.hold) if g != null else {}
 
@@ -153,9 +161,9 @@ func in_the_field(g: Gang) -> bool:
 	return not hold_of(g).is_empty() and not _broken.has(g.id)
 
 
-## The band's leader and his guard, at home in the hold: they fight whoever comes into it, and
-## nobody outside it.
-func _keep_the_hold(g: Gang, hold: Dictionary) -> void:
+## The band's leader and his guard, inside the main house of the hold (the user, 2026-12-07): they
+## fight whoever comes into the house, and nobody outside it.
+func _keep_the_house(g: Gang, hold: Dictionary) -> void:
 	if not d.can_build(Gang.BOSS_UNIT):
 		return
 	var b := Warband.of(FactionDb.BANDITS, [Gang.BOSS_UNIT] + g.party_units(d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
@@ -163,17 +171,45 @@ func _keep_the_hold(g: Gang, hold: Dictionary) -> void:
 	b.boss_id = g.who()
 	b.title = g.boss
 	b.leader_rank = LeaderRank.BOSS
-	_named[g.boss] = true
+	var house: Vector2 = hold.get("house", hold.pos)
+	_keeps(b, hold, house, {"pos": house, "radius": HOUSE_GROUND}, "hold_place")
+	_at_home[g.id] = b
+
+
+## The band's lieutenant and a few of its men (its cheapest party) at the gate of the hold: they
+## fight whoever comes into the hold, and nobody outside it. A band with no lieutenant left has its
+## men keep the gate without one.
+func _keep_the_gate(g: Gang, hold: Dictionary) -> void:
+	var led := not g.lieutenants.is_empty() and d.can_build(Gang.LIEUTENANT_UNIT)
+	var men: Array = (GangBank.parties(g.style)[0] as Array).filter(func(u: String) -> bool: return d.can_build(u))
+	var units: Array = ([Gang.LIEUTENANT_UNIT] if led else []) + men
+	if units.is_empty():
+		return
+	var b := Warband.of(FactionDb.BANDITS, units)
+	_join(b, g, g.style)
+	if led:
+		b.title = g.lieutenants[0]
+		b.leader_rank = LeaderRank.LIEUTENANT
+	_keeps(b, hold, hold.gate, hold_ground(g, hold), StrategyBook.HOLD_POST)
+	_at_gate[g.id] = b
+
+
+## A party of a band stays at a post in its hold and keeps to the ground about it.
+func _keeps(b: Warband, hold: Dictionary, post: Vector2, ground: Dictionary, strategy: String) -> void:
 	b.aggression = Aggression.SAVAGE
-	b.adopt(StrategyBook.HOLD_POST)
-	b.post = hold.pos
-	b.pos = hold.pos
-	b.ground = {"pos": MapDb.zone_in(d.raid.map, g.hold).get("pos", hold.pos), "radius": float(hold.radius)}
+	b.adopt(strategy)
+	b.post = post
+	b.pos = post
+	b.ground = ground
 	b.home = hold.gate
 	b.home_name = str(hold.name)
 	b.want = "anything"
 	d.add(b)
-	_at_home[g.id] = b
+
+
+## The ground of a band's hold: {"pos", "radius"}.
+func hold_ground(g: Gang, hold: Dictionary) -> Dictionary:
+	return {"pos": MapDb.zone_in(d.raid.map, g.hold).get("pos", hold.pos), "radius": float(hold.radius)}
 
 
 ## The band's hoard, in its hold: HOARD_SHARE of its bank lies in it as silver.
@@ -234,8 +270,8 @@ func make_band() -> Warband:
 
 
 ## A party of a band sets out from its hold, bought from its bank (buy_party); with its last party's
-## worth left, the leader comes out himself with his guard instead. arriving: the raid is under way,
-## so the scene is to give it bodies. Null if the band sends nothing.
+## worth left, the leader is forced out of his house himself, with his guard, instead. arriving: the
+## raid is under way, so the scene is to give it bodies. Null if the band sends nothing.
 func send_out(g: Gang, arriving := false) -> Warband:
 	var hold := hold_of(g)
 	if hold.is_empty() or _broken.has(g.id):
@@ -252,12 +288,11 @@ func send_out(g: Gang, arriving := false) -> Warband:
 	d.add(b)
 	if arriving:
 		d.new_bands.append(b)
-	if b.leader_rank == LeaderRank.LIEUTENANT:
-		d.say("%s are running short. %s comes out of %s to look after what is left." % [Wording.sentence(g.called()), b.title, hold.name], "threat", FactionDb.BANDITS)
 	return b
 
 
-## The band is down to its last: its leader leaves his hold with his guard, to loot as a party does.
+## The band is down to its last: its leader is forced out of his house, and leaves the hold with his
+## guard to loot as a party does. If he dies out there the band is finished (_band_breaks).
 func _leader_comes_out(g: Gang, home: Warband) -> Warband:
 	var s := GangStyles.style(g.style)
 	home.ground = {}
@@ -269,45 +304,37 @@ func _leader_comes_out(g: Gang, home: Warband) -> Warband:
 	return home
 
 
-## The kinds of party a bank can pay for (GangStyles), in no order.
-func _kinds_it_can_buy(bank: float) -> Array:
-	return d.dice.shuffled(GangStyles.STYLES.keys().filter(func(kind: String) -> bool: return GangBank.parties_left(bank, kind) >= 1))
-
-
-## A party bought from a band's bank, of a kind picked from those it can pay for (GangBank.choose):
-## the best it can afford while it keeps back its last two; down to two, its lieutenant comes out
-## with the cheapest of his own kind (each of them once a raid). The kind's way of fighting and what
-## it comes for; savage, and some of its parties out looking for you, if the band holds a grudge
-## against you. Null if the band cannot pay for a party.
-func buy_party(g: Gang) -> Warband:
-	var kinds := _kinds_it_can_buy(g.bank)
+## The kind of party a band buys next (GangStyles): of the kinds its bank can pay for, the one the
+## bands have sent fewest of this raid, so the kinds out in the world stay in balance while there
+## is silver for them (the user, 2026-12-07); between kinds sent as few, any. "" if it can pay for none.
+func _kind_to_buy(bank: float) -> String:
+	var kinds: Array = GangStyles.STYLES.keys().filter(func(kind: String) -> bool: return GangBank.parties_left(bank, kind) >= 1)
 	if kinds.is_empty():
+		return ""
+	var fewest := INF
+	for kind: String in kinds:
+		fewest = minf(fewest, float(_sent.get(kind, 0)))
+	return str(d.dice.pick(kinds.filter(func(kind: String) -> bool: return float(_sent.get(kind, 0)) <= fewest)))
+
+
+## A party bought from a band's bank, of the kind it is to buy next (_kind_to_buy): the best of that
+## kind it can afford while it keeps back its last two (GangBank.choose). The kind's way of fighting
+## and what it comes for; savage, and some of its parties out looking for you, if the band holds a
+## grudge against you. Null if the band cannot pay for a party.
+func buy_party(g: Gang) -> Warband:
+	var kind := _kind_to_buy(g.bank)
+	if kind == "":
 		return null
-	var kind := str(kinds[0])
 	var choice := GangBank.choose(kind, g.bank, d.dice)
-	var lead := ""
-	var leader := ""
-	if choice.lead != GangBank.PARTY and GangBank.parties_left(g.bank, g.style) >= 1:
-		for l in g.lieutenants:
-			if not _named.has(l) and d.can_build(Gang.LIEUTENANT_UNIT):
-				lead = LeaderRank.LIEUTENANT
-				leader = l
-				kind = g.style
-				choice = {"units": GangBank.parties(kind)[0]}
-				break
 	var men: Array = (choice.units as Array).filter(func(u: String) -> bool: return d.can_build(u))
 	if men.is_empty():
 		return null
 	var s := GangStyles.style(kind)
-	var units: Array = ([Gang.LIEUTENANT_UNIT] if lead != "" else []) + men
-	var b := Warband.of(FactionDb.BANDITS, units)
+	var b := Warband.of(FactionDb.BANDITS, men)
 	_join(b, g, kind)
-	b.prices.assign(units.map(func(u: String) -> float: return 0.0 if u == Gang.LIEUTENANT_UNIT else GangBank.man_price(u, kind)))
-	if lead != "":
-		_named[leader] = true
-		b.title = leader
-		b.leader_rank = lead
-	b.aggression = maxi(int(s.aggression), Aggression.BOLD if lead != "" else 0)
+	_sent[kind] = int(_sent.get(kind, 0)) + 1
+	b.prices.assign(men.map(func(u: String) -> float: return GangBank.man_price(u, kind)))
+	b.aggression = int(s.aggression)
 	b.strategy = str(s.strategy)
 	if g.has_grudge("player") and d.dice.chance(GRUDGE_HUNTS):
 		b.strategy = StrategyBook.MANHUNT
@@ -320,7 +347,7 @@ func buy_party(g: Gang) -> Warband:
 	for p in b.prices:
 		cost += p
 	g.bank -= cost
-	_tell_bank(g, "%s pay %.0f for %s of the %s%s" % [Wording.sentence(g.called()), cost, "1 man" if men.size() == 1 else "%d men" % men.size(), kind, ", with %s at their head" % leader if leader != "" else ""], b)
+	_tell_bank(g, "%s pay %.0f for %s of the %s" % [Wording.sentence(g.called()), cost, "1 man" if men.size() == 1 else "%d men" % men.size(), kind], b)
 	return b
 
 
@@ -372,7 +399,7 @@ func _tell_bank(g: Gang, what: String, b: Warband, at := Vector2.INF) -> void:
 ## (false). A party of no gang (the Host, the arena's) always fights. foe_busy: you are fighting
 ## someone else.
 func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
-	if b.style == "" or b.in_hall or not d.weigh_odds:
+	if b.style == "" or b.in_hall or not b.ground.is_empty() or not d.weigh_odds:
 		return true
 	var choice := BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), theirs, b.fill(), foe_busy, b.engaged)
 	if choice == BanditNerve.FIGHT:
@@ -386,7 +413,7 @@ func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
 ## it goes round, or off with what it carries; if it does and that party is a gang's, it goes after
 ## it (FeudObjective). A party of no gang (the Host) always means to.
 func weigh(b: Warband, other: Warband, dist: float) -> bool:
-	if b.style == "" or b.in_hall or not d.weigh_odds:
+	if b.style == "" or b.in_hall or not b.ground.is_empty() or not d.weigh_odds:
 		return true
 	if _mind(b, other, dist):
 		return true
@@ -489,31 +516,21 @@ func feuding(a: Warband, b: Warband) -> bool:
 	return (ga != null and ga.has_grudge(b.who())) or (gb != null and gb.has_grudge(a.who()))
 
 
-## Whoever holds the hall sits there with his guard: Black Tom until he is killed (Gangs.tom_dead);
-## after that, one raid in two (NEW_LORD), a new boss of the bandits' kinds with a few men, under a
-## name of his own, the hall's strongroom his prize.
+## Whoever keeps the hall sits there with his guard (hall_boss: Black Tom until he is killed, then
+## the next of HallBosses, or nobody). He is a boss of the quests: no band's man, with no bank, no
+## parties and no hold.
 func _add_hall_band(at: Vector2) -> void:
-	var b: Warband = null
-	if not gangs.tom_dead:
-		b = _boss_band("black_tom")
-		if b:
-			b.title = Gangs.BLACK_TOM
-			b.style = "deserters"
-	elif d.dice.chance(NEW_LORD) and d.can_build(Gang.BOSS_UNIT):
-		var kind := str(d.dice.pick(GangStyles.STYLES.keys()))
-		b = Warband.of(FactionDb.BANDITS, [Gang.BOSS_UNIT] + GangStyles.roll_units(kind, d.dice).filter(func(u: String) -> bool: return d.can_build(u)))
-		b.title = "%s %s" % [d.dice.pick(GangStyles.FIRST), d.dice.pick(GangStyles.LAST)]
-		b.style = kind
-		b.boss_id = HALL_LORD
+	var b := _boss_band(hall_boss)
 	if b == null:
 		return
+	b.title = str(FactionDb.BOSSES[hall_boss].name)
+	b.style = str(FactionDb.BOSSES[hall_boss].get("style", HALL_STYLE))
 	b.morale = float(GangStyles.style(b.style).morale)
 	b.gang_name = "%s's men" % b.title
 	b.band_no = 0
 	b.leader_rank = LeaderRank.BOSS
 	b.in_hall = true
 	b.ground = hall_ground()
-	_named[b.title] = true
 	b.aggression = Aggression.SAVAGE
 	b.adopt(StrategyBook.HOLD_POST)
 	b.post = at

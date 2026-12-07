@@ -19,6 +19,7 @@ var step := 1              # how many tiles to a 2 m square: the plants are sown
 var forged := false        # the map's own trees are forged and stand already: only the forest beyond the edge is grown
 var near := Vector2.ZERO   # on a tile map, where its trees are seen close
 var near_radius := INF     # and how far from there they are the whole trees: beyond, the lighter ones of the edge forest
+var land := Relief.new()   # the lie of the land: every plant stands at the height of the ground under it
 
 
 func _init(p: Node3D, l: TileLayout, r: RandomNumberGenerator) -> void:
@@ -66,7 +67,7 @@ func _trees(ruins: Array, edge_band: float) -> void:
 		if not places.has(key):
 			var none: Array[Transform3D] = []
 			places[key] = none
-		(places[key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, float(tree.turn)).scaled(Vector3.ONE * float(tree.scale)), Vector3(tree.at.x, 0, tree.at.y)))
+		(places[key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, float(tree.turn)).scaled(Vector3.ONE * float(tree.scale)), land.on_the_ground(tree.at)))
 	for key: Array in places:
 		ForgedPiece.scatter(parent, str(key[0]), places[key], CHUNK, TREE_RANGE, not key[1])
 
@@ -84,7 +85,7 @@ func _bushes() -> void:
 			var s := 0.9 + rng.randf() * 0.5
 			var v := 0.6 + rng.randf() * 0.3
 			var brown := rng.randf() < 0.3
-			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.4), s)), Vector3(p.x, 0, p.y))
+			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.4), s)), land.on_the_ground(p))
 			list.append([xf, Color(v * 1.3, v, v * 0.5) if brown else Color(v, v, v * 0.75)])
 	_scatter(mesh, WorldTex.foliage("bush"), list, CHUNK, true, 0.0)
 
@@ -105,7 +106,7 @@ func _ferns() -> void:
 				var v := 0.42 + rng.randf() * 0.26
 				var name: String = light[rng.randi() % 2]
 				var at := p + Vector2(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.9, 0.9))
-				var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.4), s)), Vector3(at.x, 0, at.y))
+				var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.4), s)), land.on_the_ground(at))
 				lists[name].append([xf, Color(v, v * 1.05, v * 0.78)])
 	for name in lists:
 		if not lists[name].is_empty():
@@ -131,7 +132,7 @@ func _grass() -> void:
 					var at := corner + Vector2(rng.randf() * 2.0, rng.randf() * 2.0)
 					if layout.kind_at(at) != k:
 						continue   # the square is sown from one tile of it: not onto a road or a floor that cuts across
-					clump_lists[light[rng.randi() % 3]].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.5), s)), Vector3(at.x, 0, at.y)), Color(v * 0.82, v, v * 0.6)])
+					clump_lists[light[rng.randi() % 3]].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (0.8 + rng.randf() * 0.5), s)), land.on_the_ground(at)), Color(v * 0.82, v, v * 0.6)])
 				for i in 6:
 					if rng.randf() < 0.22:
 						continue
@@ -142,7 +143,7 @@ func _grass() -> void:
 					if layout.kind_at(at) != k:
 						continue
 					var col := Color(g * 1.35, g * 1.15, g * 0.5) if dry else Color(g * 0.8, g * 1.0, g * 0.32)
-					tufts.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s * (0.6 + rng.randf() * 0.9), s)), Vector3(at.x, 0, at.y)), col * 4.0])
+					tufts.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s * (0.6 + rng.randf() * 0.9), s)), land.on_the_ground(at)), col * 4.0])
 			elif k == TileLayout.MUD or k == TileLayout.DIRT:
 				if rng.randf() < (0.5 if k == TileLayout.MUD else 0.16):
 					var g := 0.09 + rng.randf() * 0.08
@@ -150,7 +151,7 @@ func _grass() -> void:
 					var at := corner + Vector2(rng.randf() * 2.0, rng.randf() * 2.0)
 					if layout.kind_at(at) != k:
 						continue
-					weeds.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s, s)), Vector3(at.x, 0, at.y)), Color(g * 0.95, g * 0.9, g * 0.4) * 4.0])
+					weeds.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s, s, s)), land.on_the_ground(at)), Color(g * 0.95, g * 0.9, g * 0.4) * 4.0])
 	for name in clump_lists:
 		_scatter(clumps[name], WorldTex.foliage("grass_clump"), clump_lists[name], 16.0, false, 28.0)
 	_scatter(_tuft(10, 0.012, 0.44, 0.24), WorldTex.grass(0.24, 50.0), tufts, 16.0, false, 52.0)
@@ -197,7 +198,7 @@ func _stones() -> void:
 		var p := layout.to_world(t)
 		var s := 0.05 + rng.randf() * rng.randf() * 0.28
 		var v := 0.75 + rng.randf() * 0.4
-		list.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s * (1 + rng.randf()), s, s)), Vector3(p.x, -0.05, p.y)), Color(v, v * 0.96, v * 0.9)])
+		list.append([Transform3D(Basis(Vector3.UP, rng.randf() * 6.0).scaled(Vector3(s * (1 + rng.randf()), s, s)), land.on_the_ground(p) - Vector3(0.0, 0.05, 0.0)), Color(v, v * 0.96, v * 0.9)])
 	_scatter(mesh, WorldTex.surface("rock"), list, 24.0, true, 70.0)
 
 

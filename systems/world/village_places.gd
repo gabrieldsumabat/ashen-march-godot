@@ -33,6 +33,7 @@ static func build(plan: VillagePlan, layout: TileLayout, entry: Dictionary) -> D
 	for hold: Dictionary in out.get("holds", []):
 		hold.pos = layout.nearest_walkable(plan.places[hold.id])
 		hold.gate = layout.nearest_walkable(plan.places[str(hold.id) + "_gate"])
+		hold.house = layout.nearest_walkable(plan.places.get(str(hold.id) + "_house", plan.places[hold.id]))
 		hold.radius = float(MapDb.zone_in(out, str(hold.id)).get("radius", 15.0))
 	if out.has("castle"):
 		var castle: Dictionary = out.castle

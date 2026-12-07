@@ -91,17 +91,15 @@ func _churches() -> Control:
 
 
 ## The bands in their holds: each in its colour, with the hold it keeps, its leader and lieutenants,
-## its strength, and its grudges (in red when it is you); a hold that stands empty says so, and who
-## keeps the Reeve's Hall.
+## its strength, and its grudges (in red when it is you); and, apart from them, who keeps the
+## Reeve's Hall (HallBosses: no band's man).
 func _gangs() -> Control:
 	var v := UiKit.vbox(UiSpace.CLOSE)
 	v.add_child(UiKit.heading("The bands", TextSize.SECTION))
-	v.add_child(UiKit.label("Four bands of hill men each keep a hold near Dunmere and send parties out to pick the land over. A hold pays its band through the raid; kill its leader and the band is broken.", TextSize.FINE, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.label("Four bands of hill men each keep a hold near Dunmere: the leader in its house, a lieutenant at its gate, the rest out picking the land over. A hold pays its band through the raid; kill its leader and the band is finished, and another takes the hold.", TextSize.FINE, Palette.TEXT_DIM, true))
 	var gangs := camp.world.gangs
-	v.add_child(UiKit.label("Black Tom is dead. Someone else may be found in the Reeve's Hall." if gangs.tom_dead else "Black Tom keeps the Reeve's Hall.", TextSize.FINE, Palette.GOLD, true))
-	for hold: String in Gangs.HOLDS:
-		if gangs.at_hold(hold) == null:
-			v.add_child(UiKit.label("%s stands empty." % Wording.sentence(Gangs.hold_name(hold)), TextSize.FINE, Palette.TEXT_DIM, true))
+	var in_the_hall := HallBosses.holder(camp.flags.bosses)
+	v.add_child(UiKit.label("The Reeve's Hall stands empty." if in_the_hall == "" else "%s keeps the Reeve's Hall with his own men, and answers to no band." % FactionDb.BOSSES[in_the_hall].name, TextSize.FINE, Palette.GOLD, true))
 	for g in gangs.list:
 		var colour := GangStyles.colour(g.style)
 		var card := UiKit.panel(Palette.PANEL, Palette.BORDER, colour.lightened(0.25))

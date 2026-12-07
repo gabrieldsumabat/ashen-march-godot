@@ -7,6 +7,7 @@ extends RefCounted
 const WAYS_A_FRAME := 2        # ways found over the walk grid in one frame, by all the men together
 const DODGE_PACE := 1.4        # m/s at least, stepping clear of what holds him fast
 const SPOT_TRIES := 8          # places tried round a point for one a man could stand on
+const RESEAT_LIFT := 0.1       # metres over the ground a man is put down when he is moved out of a wall
 
 static var _ways_frame := -1
 static var _ways_found := 0
@@ -131,7 +132,7 @@ func reseat() -> bool:
 	var open := nav.nearest_open(man.map_pos())
 	if not nav.open_at(open):
 		return false
-	man.global_position = Vector3(open.x, man.global_position.y, open.y)
+	man.global_position = Raider.land.on_the_ground(open) + Vector3.UP * RESEAT_LIFT   # the open ground may lie higher or lower than where he was
 	man.velocity = Vector3.ZERO
 	route.forget()
 	return true

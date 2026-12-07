@@ -5,7 +5,10 @@ extends RefCounted
 ## --fixed-fps the frames follow each other as fast as they can be worked, so the time between
 ## physics frames is what the raid costs the machine; run in a window it adds the drawing. Each
 ## second of raid has 60 physics frames and (at --fixed-fps 30) 30 idle ones; ms are per physics frame.
-##   frame   ms from one physics frame to the next, idle frames included (mean, and the worst tenth's mean)
+##   frame   ms from one physics frame to the next, idle frames included (mean, the worst tenth's
+##           mean, and the longest: a frame that long is a freeze you see)
+##   ways    ways found over the walk grid (NavGrid.path), the ms each took on average and the longest
+##   bodies  parties given their bodies (WarbandBridge.spawn) and the longest that took, ms
 ##   minds   every man's own frame (Raider._physics_process: senses, ways, fighting)
 ##   dir     the director's tick; bridge: WarbandBridge's frame (brawls, orders, reports)
 ##   rest    frame less minds, dir and bridge: the physics step, animation and skeletons, drawing
@@ -19,11 +22,16 @@ const SETTLE := 3.0
 const NEAR := 150.0
 const US_PER_MS := 1000.0
 const WORST_SHARE := 0.1
+const LONG_FRAME := 33.0   # ms: a frame this long is a hitch anyone sees
 
 var scene: RaidScene
 var on := false
 var dir_us := 0
 var bridge_us := 0
+var spawns := 0           # parties given bodies since the last sample
+var spawn_worst_us := 0   # and the longest that took
+var longest := 0.0        # the longest frame of the whole run, ms
+var long_frames := 0      # frames of the run longer than LONG_FRAME
 var _began := 0
 var _frames: Array[float] = []   # this second's
 var _all: Array[float] = []
@@ -47,6 +55,11 @@ func each_frame() -> void:
 		var ms := (now - _began) / US_PER_MS
 		_frames.append(ms)
 		_all.append(ms)
+		longest = maxf(longest, ms)
+		if ms > LONG_FRAME:
+			long_frames += 1
+			print("PERF LONG t=%.1f a frame of %.0f ms (ways %d, the longest %.1f ms; bodies given %d, the longest %.1f ms)" % [scene.raid.elapsed, ms,
+				Raider.nav.found if Raider.nav else 0, (Raider.nav.found_worst_us if Raider.nav else 0) / US_PER_MS, spawns, spawn_worst_us / US_PER_MS])
 	_began = now
 
 
@@ -76,7 +89,7 @@ func summary() -> void:
 	var worst := all.slice(int(all.size() * (1.0 - WORST_SHARE)))
 	mean.frame = _mean(all)
 	mean.worst = _mean(worst)
-	print("PERF SUM over %.0f s, %d frames: %s, men peak %d, body-seconds %d" % [scene.raid.elapsed, all.size(), _line(mean), _men_peak, _men_seconds])
+	print("PERF SUM over %.0f s, %d frames: %s, men peak %d, body-seconds %d, longest frame %.0f ms, %d frames over %.0f ms" % [scene.raid.elapsed, all.size(), _line(mean), _men_peak, _men_seconds, longest, long_frames, LONG_FRAME])
 
 
 func _reset_counters() -> void:
@@ -84,6 +97,12 @@ func _reset_counters() -> void:
 	_mind_from = FightTrace.mind_us
 	dir_us = 0
 	bridge_us = 0
+	spawns = 0
+	spawn_worst_us = 0
+	if Raider.nav:
+		Raider.nav.found = 0
+		Raider.nav.found_us = 0
+		Raider.nav.found_worst_us = 0
 
 
 ## This second's figures: frame times since the last sample, and the counts as they stand.
@@ -111,9 +130,16 @@ func _sample() -> Dictionary:
 				if (r as Raider).torch_arm:
 					torches += 1
 	var vp := scene.get_viewport().get_viewport_rid()
+	var nav := Raider.nav
 	var s := {
 		"frame": _mean(fresh),
 		"worst": _mean(sorted.slice(int(sorted.size() * (1.0 - WORST_SHARE)))),
+		"long": float(sorted[-1]) if not sorted.is_empty() else 0.0,
+		"ways": nav.found if nav else 0,
+		"way_ms": (nav.found_us / US_PER_MS / maxf(1.0, nav.found)) if nav else 0.0,
+		"way_worst": (nav.found_worst_us / US_PER_MS) if nav else 0.0,
+		"spawns": spawns,
+		"spawn_worst": spawn_worst_us / US_PER_MS,
 		"minds": (FightTrace.mind_us - _mind_from) / US_PER_MS / n,
 		"dir": dir_us / US_PER_MS / n,
 		"bridge": bridge_us / US_PER_MS / n,
@@ -143,8 +169,8 @@ func _player_spots() -> Array[Vector2]:
 
 
 func _line(s: Dictionary) -> String:
-	return "frame %.2f worst %.2f | minds %.2f dir %.2f bridge %.2f rest %.2f | proc %.2f | men %d near %d torches %d (for a fight %d, a player %d, a foe %d, none %d) | nodes %d active %d | draws %d objects %d cpu %.2f gpu %.2f" % [
-		s.frame, s.worst, s.minds, s.dir, s.bridge, s.frame - s.minds - s.dir - s.bridge, s.proc, s.men, s.near, s.torches,
+	return "frame %.2f worst %.2f longest %.1f | minds %.2f dir %.2f bridge %.2f rest %.2f | ways %d at %.2f longest %.1f | bodies %d longest %.1f | proc %.2f | men %d near %d torches %d (for a fight %d, a player %d, a foe %d, none %d) | nodes %d active %d | draws %d objects %d cpu %.2f gpu %.2f" % [
+		s.frame, s.worst, s.long, s.minds, s.dir, s.bridge, s.frame - s.minds - s.dir - s.bridge, s.ways, s.way_ms, s.way_worst, s.spawns, s.spawn_worst, s.proc, s.men, s.near, s.torches,
 		s.for_fight, s.for_player, s.for_foe, s.for_none,
 		s.nodes, s.bodies3d, s.draws, s.objects, s.cpu, s.gpu]
 

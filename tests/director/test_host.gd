@@ -80,7 +80,7 @@ func _run(d: RaidDirector, seconds: int) -> void:
 		d.raid.advance(1.0)
 
 
-func when_the_raid_opens_then_a_garrison_keeps_the_castle_and_one_patrol_walks_the_castle_road() -> void:
+func when_the_raid_opens_then_a_garrison_keeps_the_castle_and_his_patrols_are_out_guarding_the_loot() -> void:
 	for s in 6:
 		var d := _director(30 + s)
 		var castle: Dictionary = d.host.castle()
@@ -95,19 +95,50 @@ func when_the_raid_opens_then_a_garrison_keeps_the_castle_and_one_patrol_walks_t
 			expect_near(b.cost, 0.0, 0.001, "the garrison costs him nothing of what he may field")
 			expect_eq(b.home, castle.ward_pos as Vector2)
 		var out := _hosts(d).filter(func(b: Warband) -> bool: return b.ground.is_empty())
-		expect_eq(out.size(), 1, "seed %d: one party out of the castle" % s)
-		var patrol: Warband = out[0]
-		expect_eq(patrol.template, "patrol")
-		expect_eq(patrol.objective_kind(), RoadPatrolObjective.KIND)
-		expect(patrol.road.size() >= 2, "a road to walk")
-		expect_eq(patrol.home, castle.ward_pos as Vector2)
+		expect(out.size() >= 5, "seed %d: %d parties out of the castle" % [s, out.size()])
+		var on_roads := out.filter(func(b: Warband) -> bool: return b.objective_kind() == RoadPatrolObjective.KIND)
+		expect_eq(on_roads.size(), 1, "seed %d: one of them walks the castle road" % s)
+		expect_eq((on_roads[0] as Warband).template, "patrol")
+		expect((on_roads[0] as Warband).road.size() >= 2, "a road to walk")
+		var held := {}
+		for b: Warband in out:
+			expect_eq(b.home, castle.ward_pos as Vector2)
+			if b.objective_kind() == RoadPatrolObjective.KIND:
+				continue
+			expect_has(d.raid.map.host_holds, b.holds, "seed %d: it holds a loot place near the castle" % s)
+			expect_false(held.has(b.holds), "seed %d: %s held twice" % [s, b.holds])
+			held[b.holds] = true
+			expect_eq(b.pos, MapDb.zone_in(d.raid.map, b.holds).pos as Vector2, "and is there already when you come up")
+		expect(out.filter(func(b: Warband) -> bool: return b.template == "patrol").size() >= HostBudget.RUNG_NEEDS, "seed %d: patrols first" % s)
 		expect_near(d.host.budget.most, HostBudget.START, 0.001)
-		expect_near(d.host.standing(), patrol.cost, 0.001, "only the patrol stands in the field")
+		expect(d.host.standing() <= HostBudget.START + 0.001 and d.host.standing() > HostBudget.START - 2.0, "seed %d: all his budget buys is out: %.0f" % [s, d.host.standing()])
+
+
+func when_the_raid_opens_then_the_loot_nearest_the_castle_is_guarded_first() -> void:
+	var d := _director(31)
+	var held := _hosts(d).map(func(b: Warband) -> String: return b.holds).filter(func(id: String) -> bool: return id != "" and id != "castle")
+	var free: Array = (d.raid.map.host_holds as Array).filter(func(id: String) -> bool: return d.bandits.clear_of_lord(MapDb.zone_in(d.raid.map, id).pos))
+	expect_eq(held.size() + 1, _hosts(d).filter(func(b: Warband) -> bool: return b.ground.is_empty()).size(), "every party but the road's holds a place")
+	for i in held.size():
+		expect_has(held, free[i], "the %s, nearer the castle, before any further off" % str(free[i]))
+
+
+func when_the_tick_raises_his_pressure_then_a_wave_comes_down_though_nothing_of_his_has_fallen() -> void:
+	var d := _director(33)
+	var before := _hosts(d).size()
+	expect_false(d.host.budget.wants_more(d.host.standing()), "nothing lost: he is not short")
+	d.raid.advance(RaidHost.TICK - 5.0)
+	_run(d, 5 + int(RaidHost.WAVE_AFTER.y) + int(RaidGangs.WAVE_GRACE) + 5)
+	expect(d.host.budget.most >= HostBudget.START + RaidHost.TICK_GROWS - 0.001)
+	expect(_hosts(d).size() > before, "the tick sends a wave: %d parties, then %d" % [before, _hosts(d).size()])
 
 
 func when_the_host_holds_places_then_each_is_its_own_from_the_maps_list_and_never_the_reeves_hall() -> void:
 	var d := _director(40)
 	var held: Array[String] = []
+	for b in _hosts(d):
+		if b.ground.is_empty() and b.holds != "":
+			held.append(b.holds)
 	for i in 12:
 		var b := d.host._party("guarding")
 		if not d.host._hold_a_place(b):

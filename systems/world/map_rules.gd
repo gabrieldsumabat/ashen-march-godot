@@ -13,6 +13,10 @@ extends RefCounted
 ##   platforms   no floor is a step up that a walker cannot climb (a dais, a raised threshold)
 ##   bridges     every bridge runs square to the compass: the walk grid is square, and a bridge
 ##               set askew to it has edges men catch on and stand at
+##   level       where the land rises and falls (Relief), every building, every length of wall and
+##               every bridge stands on level ground: a house on a hillside has a corner in the air
+##   indoors     a place that is to be inside a building (a band's leader sits in his hold's main
+##               house) is inside one
 ## Each rule answers with what breaks it: {"rule", "at": where, "text": what is wrong, in words}.
 ## check() runs them all; RaidScene's --rules runs it on a map stood up, and prints them.
 
@@ -25,10 +29,12 @@ const PLATFORM_ACROSS := 5     # a floor is this many cells square, flat (a benc
 const FLAT := 0.02             # heights within this are one floor, m
 const WELL_INSIDE := 0.75      # a building is entered once a man is this far inside its walls, m
 const SQUARE := 0.996          # the cosine of the most a bridge may be turned from the compass (5 degrees)
+const LEVEL := 0.06            # the ground under a building or a length of wall may fall this much from end to end, m
+const LEVEL_ROOM := 0.3        # and is level this far out from a building's walls, m
 
 
-## Everything a map breaks. plan: the village; places: [{"what", "at"}] every place anyone is sent
-## (places_of); containers: [{"id", "pos"}]; heights: cell -> how high the floor or what stands
+## Everything a map breaks. plan: the village; places: [{"what", "at", "indoors": it is to be inside
+## a building}] every place anyone is sent (places_of); containers: [{"id", "pos"}]; heights: cell -> how high the floor or what stands
 ## on it is there (may be empty: platforms are then not looked for).
 static func check(nav: NavGrid, plan: VillagePlan, places: Array, containers: Array, heights := {}) -> Array[Dictionary]:
 	var ground := nav.ground_from(plan.hub)
@@ -40,6 +46,8 @@ static func check(nav: NavGrid, plan: VillagePlan, places: Array, containers: Ar
 		out.append_array(squeezes(nav, ground, easy, b))
 		out.append_array(platforms(nav, heights, b))
 	out.append_array(bridges(plan))
+	out.append_array(level(plan))
+	out.append_array(indoors(plan, places))
 	out.append_array(searchable(nav, ground, containers, plan.buildings))
 	out.append_array(places_open(nav, ground, places))
 	return out
@@ -52,8 +60,9 @@ static func places_of(map: Dictionary) -> Array:
 		for e: Dictionary in map.get(list_name, []):
 			out.append({"what": "%s (%s)" % [str(e.get("name", e.id)), list_name.trim_suffix("s")], "at": e.pos})
 	for hold: Dictionary in map.get("holds", []):
-		out.append({"what": "the leader's place at %s" % str(hold.name), "at": hold.pos})
+		out.append({"what": "the middle of %s" % str(hold.name), "at": hold.pos})
 		out.append({"what": "the way into %s" % str(hold.name), "at": hold.gate})
+		out.append({"what": "the leader's place in the main house of %s" % str(hold.name), "at": hold.get("house", hold.pos), "indoors": true})
 	if map.has("castle"):
 		out.append({"what": "the castle's gate", "at": map.castle.gate_pos})
 		out.append({"what": "the castle's ward", "at": map.castle.ward_pos})
@@ -170,6 +179,34 @@ static func bridges(plan: VillagePlan) -> Array[Dictionary]:
 		var along: Vector2 = bridge.along
 		if maxf(absf(along.x), absf(along.y)) < SQUARE:
 			out.append(_broken("bridges", bridge.at, "the bridge at (%.0f, %.0f) crosses askew: the road should meet the water or the ditch running north, south, east or west" % [bridge.at.x, bridge.at.y]))
+	return out
+
+
+## Buildings, lengths of wall and bridges that stand where the ground is not level (Relief).
+static func level(plan: VillagePlan) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var land := plan.relief
+	if land.flat:
+		return out
+	for b in plan.buildings:
+		var span := land.span_under(VillagePlan.footprint(b, LEVEL_ROOM))
+		if span.y - span.x > LEVEL:
+			out.append(_broken("level", b.at, "%s stands on ground that falls %.2f m under it" % [_called(b), span.y - span.x]))
+	for length in plan.wall_lengths() + plan.bridges():
+		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * float(length.long) / 2.0
+		var at: Vector2 = length.at
+		var heights := [land.height_at(at - way), land.height_at(at), land.height_at(at + way)]
+		if float(heights.max()) - float(heights.min()) > LEVEL:
+			out.append(_broken("level", at, "a length of %s at (%.0f, %.0f) stands on ground that falls %.2f m along it" % [str(length.get("of", "bridge")), at.x, at.y, float(heights.max()) - float(heights.min())]))
+	return out
+
+
+## Places that are to be inside a building and are not.
+static func indoors(plan: VillagePlan, places: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p: Dictionary in places:
+		if bool(p.get("indoors", false)) and plan.building_over(p.at) == "":
+			out.append(_broken("indoors", p.at, "%s is not inside any building" % str(p.what)))
 	return out
 
 

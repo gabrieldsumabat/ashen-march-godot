@@ -8,7 +8,9 @@ extends RefCounted
 ## Round a village stand its works: walls of forged lengths set end to end along a line (a castle's
 ## curtain, a stockade, a yard's wall, a quarry's face), broken wherever a road or a building is, and
 ## dry ditches, which are streams with no water in them. The ground men walk is its bounds: the grid
-## it is drawn on is square, and whatever of the square lies beyond the bounds is forest.
+## it is drawn on is square, and whatever of the square lies beyond the bounds is forest. The land
+## need not be flat: its "relief" names the hills, pits and ramps (Relief), and everything is stood
+## at the height of the ground under it.
 ## Read from data/villages/<id>.json, with each building's footprint from the forge's book
 ## (assets/world/pieces.json).
 
@@ -62,6 +64,7 @@ var fences: Array = []                  # {points: PackedVector2Array, broken: t
 var set_down: Array = []                # {piece or model, at, turn in degrees}
 var buildings: Array[Dictionary] = []   # {piece, at: Vector2, turn: radians about up, size: Vector2(along, across), burnt, astride}
 var roads: Array[Dictionary] = []       # {width, points: PackedVector2Array}
+var relief := Relief.new()              # the lie of the land: flat, unless its file names hills and pits ("relief")
 
 
 static func load_plan(village: String) -> VillagePlan:
@@ -119,6 +122,15 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 		for p: Array in r.points:
 			points.append(Vector2(p[0], p[1]))
 		roads.append({"name": str(r.get("name", "")), "width": float(r.width), "points": points})
+	var forms := []
+	for form: Dictionary in laid.get("relief", []):
+		var read := form.duplicate()
+		for line: String in ["outline", "points"]:
+			if form.has(line):
+				read[line] = _points(form[line])
+		forms.append(read)
+	if not forms.is_empty():
+		relief = Relief.build(forms, half, roads)
 	var cottages := 0
 	for b: Dictionary in laid.buildings:
 		var piece: Dictionary = pieces[b.piece]
@@ -155,6 +167,14 @@ func building(building_id: String) -> Dictionary:
 
 ## A place in a building's own frame (metres along it from its middle, and across it toward its
 ## front) as a place on the ground.
+## The id of the building a place is inside the walls of, or "".
+func building_over(place: Vector2) -> String:
+	for b in buildings:
+		if Geometry2D.is_point_in_polygon(place, footprint(b)):
+			return str(b.id)
+	return ""
+
+
 static func out_of(b: Dictionary, along: float, across: float) -> Vector2:
 	var ahead := front(b.turn)
 	return (b.at as Vector2) + Vector2(ahead.y, -ahead.x) * along + ahead * across

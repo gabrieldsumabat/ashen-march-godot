@@ -20,6 +20,9 @@ var side := 0                  # cells along each edge
 var shut := PackedByteArray()  # 1 where a man cannot stand
 var tight := PackedByteArray() # 1 where he can, but only brushing past what stands there (a squeeze)
 var reached := true            # whether the last way found came all the way to where it was asked to
+var found := 0                 # ways looked for over the cells since it was last asked (--perf)
+var found_us := 0              # and the time they took, microseconds
+var found_worst_us := 0        # and the longest of them
 var _astar: AStarGrid2D
 
 
@@ -223,6 +226,16 @@ func clear(a: Vector2, b: Vector2) -> bool:
 ## place nearest where he asked to go. If no way goes all the way, it is the way that comes
 ## nearest (reached says which).
 func path(from: Vector2, to: Vector2) -> Array[Vector2]:
+	var began := Time.get_ticks_usec()
+	var out := _path(from, to)
+	var took := Time.get_ticks_usec() - began
+	found += 1
+	found_us += took
+	found_worst_us = maxi(found_worst_us, took)
+	return out
+
+
+func _path(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var goal := nearest_open(on_grid(to))
 	if _seal_pocket(cell_of(goal)):

@@ -3,9 +3,9 @@ extends TestCase
 const NOBODY: Array[Vector2] = [Vector2(69, 69)]
 
 
-func _raid() -> RaidDirector:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "cellar"})
-	var d := RaidDirector.new(raid, {FactionDb.BANDITS: 1.0, FactionDb.HOST: 0.0, FactionDb.THE_ORDER: 0.0}, Dice.new(21))
+func _raid(seed_value := 21) -> RaidDirector:
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "start_id": "cellar"})
+	var d := RaidDirector.new(raid, {FactionDb.BANDITS: 1.0, FactionDb.HOST: 0.0, FactionDb.THE_ORDER: 0.0}, Dice.new(seed_value))
 	d.populate()
 	return d
 
@@ -48,16 +48,42 @@ func when_a_raid_begins_then_no_party_out_of_a_hold_is_led_by_its_bands_leader()
 			expect(b.leader_rank != LeaderRank.BOSS, "%s led by %s" % [b.gang_name, b.title])
 
 
-func when_a_band_buys_a_party_then_its_kind_is_any_the_bank_can_pay_for() -> void:
+func when_the_bands_are_rich_then_the_kinds_of_party_they_send_stay_in_balance() -> void:
 	var d := _raid()
-	var g := d.bandits.gangs.list[0]
-	var kinds := {}
+	var sent := {}
+	for b in d.bands:
+		if b.faction == FactionDb.BANDITS and not b.in_hall and b.ground.is_empty():
+			sent[b.style] = int(sent.get(b.style, 0)) + 1
 	for i in 40:
+		var g: Gang = d.bandits.gangs.list[i % d.bandits.gangs.list.size()]
 		g.bank = 100000.0
 		var b := d.bandits.buy_party(g)
 		expect(GangStyles.STYLES.has(b.style), b.style)
-		kinds[b.style] = true
-	expect(kinds.size() > 2, "kinds bought: %s" % str(kinds.keys()))
+		sent[b.style] = int(sent.get(b.style, 0)) + 1
+		var most := 0
+		var least := 1000
+		for kind: String in GangStyles.STYLES:
+			most = maxi(most, int(sent.get(kind, 0)))
+			least = mini(least, int(sent.get(kind, 0)))
+		expect(most - least <= 1, "after %d more: %s" % [i + 1, str(sent)])
+
+
+func when_two_raids_buy_their_parties_then_the_order_of_the_kinds_is_not_the_same() -> void:
+	var orders := {}
+	for seed_value in 6:
+		var d := _raid(seed_value)
+		var g := d.bandits.gangs.list[0]
+		var order := []
+		for i in 4:
+			g.bank = 100000.0
+			order.append(d.bandits.buy_party(g).style)
+		orders[str(order)] = true
+	expect(orders.size() > 2, "it is still left to chance which kind comes next: %s" % str(orders.keys()))
+
+
+func when_a_band_is_poor_then_it_buys_what_it_can_pay_for_whatever_the_balance() -> void:
+	var d := _raid()
+	var g := d.bandits.gangs.list[0]
 	var cheap := _cheapest_kind()
 	for i in 10:
 		g.bank = GangBank.cheapest(cheap) * 1.01
@@ -79,18 +105,17 @@ func when_a_band_is_rich_then_it_buys_the_best_party_of_its_kind_and_keeps_back_
 		expect(spent >= GangBank.cheapest(b.style) - 0.01)
 
 
-func when_a_band_can_pay_for_two_more_then_its_lieutenant_comes_out_with_the_cheapest_of_its_own_kind() -> void:
+func when_a_band_can_pay_for_two_more_then_it_buys_its_cheapest_and_its_lieutenant_stays_at_the_gate() -> void:
 	var d := _raid()
 	var g := d.bandits.gangs.list[0]
-	g.style = _cheapest_kind()
-	g.lieutenants.assign(["Hob Lieutenant"])
-	g.bank = GangBank.cheapest(g.style) * 2.5
+	var cheap := _cheapest_kind()
+	g.bank = GangBank.cheapest(cheap) * 2.5
 	var b := d.bandits.buy_party(g)
-	expect_eq(b.leader_rank, LeaderRank.LIEUTENANT)
-	expect_eq(b.title, "Hob Lieutenant")
-	expect_eq(b.style, g.style)
-	expect_eq(b.units.slice(1), GangBank.parties(g.style)[0], "with its cheapest party")
-	expect_near(g.bank, GangBank.cheapest(g.style) * 1.5, 0.01, "he costs nothing: his men do")
+	expect_eq(b.leader_rank, "", "no named man leads a party bought")
+	expect_eq(b.units, GangBank.parties(b.style)[0], "its cheapest party")
+	var at_gate := d.bands.filter(func(o: Warband) -> bool: return o.gang_id == g.id and o.leader_rank == LeaderRank.LIEUTENANT)
+	expect_eq(at_gate.size(), 1)
+	expect_false((at_gate[0] as Warband).ground.is_empty(), "he keeps the gate")
 
 
 func when_a_band_is_down_to_its_last_party_then_its_leader_comes_out_of_his_hold_with_his_guard() -> void:

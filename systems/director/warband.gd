@@ -270,8 +270,8 @@ func kill(index: int) -> bool:
 
 
 ## Its leader's way of fighting, if it is led by a gang's boss or lieutenant (GangLeaders); {} for
-## any other party, and for Black Tom, who is a boss of his own.
+## any other party, and for whoever keeps the Reeve's Hall, who is a boss of his own (HallBosses).
 func leader_way() -> Dictionary:
-	if style == "" or boss_id == "black_tom":
+	if style == "" or FactionDb.BOSSES.has(boss_id):
 		return {}
 	return GangLeaders.way_of(style, leader_rank)

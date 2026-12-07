@@ -2,10 +2,13 @@ class_name WorldGround
 extends RefCounted
 ## The photographed ground of a map: one plane under it all, blended tile by tile from the layers
 ## of the tiles' kinds and shaded by what stands on them (trees, water, walls, a fire's light), and
-## the solid floor that holds everyone up.
+## the solid floor that holds everyone up. Where the land is not flat (Relief: a hill, a pit) the
+## ground over its lattice is a mesh of its heights with the flat plane only round it, and the floor
+## is a height field of the same points, so what is seen is what is stood on.
 
 const GROUND_HALF := 420.0
 const FLOOR_THICKNESS := 1.0
+const UNDER_FLOOR := 6.0          # metres under the lowest ground that a second floor lies, to catch whatever slips through the first
 const DEFAULT_LAYER := 1
 const WALL_LAYER_SOURCES := [TileLayout.WOOD, TileLayout.STONE, TileLayout.COBBLE]   # a wall takes the floor beside it
 const LAYERS := {TileLayout.GRASS: 0, TileLayout.DIRT: 1, TileLayout.WOOD: 5, TileLayout.STONE: 4, TileLayout.TREE: 6,
@@ -44,8 +47,12 @@ func lay() -> void:
 	mat.set_shader_parameter("tile_size", world.T)
 	if world.village and not world.village.streams.is_empty():   # the ground is cut away where a stream runs in its channel
 		mat.set_shader_parameter("hole", ImageTexture.create_from_image(_channel_image()))
-	_add_plane(mat)
-	_add_floor()
+	if world.land.flat:
+		_add_plane(mat)
+		_add_floor(0.0)
+	else:
+		_add_land(mat)
+		_add_height_field()
 
 
 func _layer_of(t: Vector2i) -> int:
@@ -144,19 +151,98 @@ func _channel_image() -> Image:
 
 
 func _add_plane(mat: Material) -> void:
+	_add_flat(mat, Vector2.ZERO, Vector2(GROUND_HALF * 2.0, GROUND_HALF * 2.0))
+
+
+## A flat piece of the ground, its middle at a place.
+func _add_flat(mat: Material, middle: Vector2, size: Vector2) -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(GROUND_HALF * 2.0, GROUND_HALF * 2.0)
+	plane.size = size
 	var mi := MeshInstance3D.new()
 	mi.mesh = plane
 	mi.material_override = mat
+	mi.position = Vector3(middle.x, 0.0, middle.y)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.scene.add_child(mi)
 
 
-func _add_floor() -> void:
+## The ground where the land has its heights: one mesh over the lattice of them (Relief), every
+## square split as the height field under it is, and the flat ground on from its four edges.
+func _add_land(mat: Material) -> void:
+	var land := world.land
+	var side := land.side
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
+	var uvs := PackedVector2Array()
+	vertices.resize(side * side)
+	normals.resize(side * side)
+	uvs.resize(side * side)
+	tangents.resize(side * side * 4)
+	for z in side:
+		for x in side:
+			var i := z * side + x
+			var at := land.point(x, z)
+			vertices[i] = Vector3(at.x, land.heights[i], at.y)
+			var fall_x := land.heights[z * side + maxi(x - 1, 0)] - land.heights[z * side + mini(x + 1, side - 1)]
+			var fall_z := land.heights[maxi(z - 1, 0) * side + x] - land.heights[mini(z + 1, side - 1) * side + x]
+			normals[i] = Vector3(fall_x, 2.0 * Relief.CELL, fall_z).normalized()
+			uvs[i] = Vector2(x, z) / float(side - 1)
+			tangents[i * 4] = 1.0
+			tangents[i * 4 + 3] = 1.0
+	var indices := PackedInt32Array()
+	indices.resize((side - 1) * (side - 1) * 6)
+	var n := 0
+	for z in side - 1:
+		for x in side - 1:
+			var i := z * side + x
+			for corner: int in [i, i + 1, i + side, i + side + 1, i + side, i + 1]:
+				indices[n] = corner
+				n += 1
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.scene.add_child(mi)
+	var beyond := GROUND_HALF - land.half
+	var out := (GROUND_HALF + land.half) / 2.0
+	_add_flat(mat, Vector2(0.0, -out), Vector2(GROUND_HALF * 2.0, beyond))
+	_add_flat(mat, Vector2(0.0, out), Vector2(GROUND_HALF * 2.0, beyond))
+	_add_flat(mat, Vector2(-out, 0.0), Vector2(beyond, land.half * 2.0))
+	_add_flat(mat, Vector2(out, 0.0), Vector2(beyond, land.half * 2.0))
+
+
+## The floor under a flat map, its top at a height: a slab the whole ground wide.
+func _add_floor(top: float) -> void:
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(GROUND_HALF * 2.0, FLOOR_THICKNESS, GROUND_HALF * 2.0)
 	cs.shape = box
-	cs.position = Vector3(0, -FLOOR_THICKNESS * 0.5, 0)
-	world.solid.add_child(cs)
+	cs.position = Vector3(0, top - FLOOR_THICKNESS * 0.5, 0)
+	world.floor_body.add_child(cs)
+
+
+## The floor where the land has its heights: a height field of the lattice's own points (a metre
+## apart, as the engine lays them), and a slab well under it all.
+func _add_height_field() -> void:
+	var land := world.land
+	var field := HeightMapShape3D.new()
+	field.map_width = land.side
+	field.map_depth = land.side
+	field.map_data = land.heights
+	var cs := CollisionShape3D.new()
+	cs.shape = field
+	world.floor_body.add_child(cs)
+	var lowest := 0.0
+	for h in land.heights:
+		lowest = minf(lowest, h)
+	_add_floor(lowest - UNDER_FLOOR)
