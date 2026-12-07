@@ -61,6 +61,7 @@ var riposte_t := 0.0
 var iframes := 0.0
 var dead := false
 var hitbox_rids: Array[RID] = []   # so our own blade passes through our own body
+var hitboxes: Array[Area3D] = []   # the zones he is struck on
 var last_event := ""
 var last_event_at := -100.0
 var body: Body = null          # seven parts with their own health (Body); null: one pool of health
@@ -653,4 +654,5 @@ func make_hitbox(parent: Node3D, zone: String, shape: Shape3D, offset := Transfo
 	a.add_child(cs)
 	parent.add_child(a)
 	hitbox_rids.append(a.get_rid())
+	hitboxes.append(a)
 	return a

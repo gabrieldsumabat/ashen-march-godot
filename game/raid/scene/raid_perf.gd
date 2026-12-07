@@ -13,9 +13,11 @@ extends RefCounted
 ##   dir     the director's tick; bridge: WarbandBridge's frame (brawls, orders, reports)
 ##   rest    frame less minds, dir and bridge: the physics step, animation and skeletons, drawing
 ##   proc    Godot's own count of an idle frame (animation, skeletons, _process), ms per idle frame
-##   men     bodies standing; near: within NEAR m of a player; torches: lights they carry
+##   men     bodies standing; near: within NEAR m of a player; spared: far from every player, so
+##           posed only now and then (RaiderFar); torches: lights they carry
 ##           and why their parties have them (BodyRange.why; none: no need, under --all-bodies)
-##   draws   draw calls and objects drawn (a window only); cpu/gpu: the viewport's render ms
+##   draws   draw calls and objects drawn (a window only); cpu/gpu: the viewport's render ms;
+##           fps: frames drawn a second (a window only: the cap is Options.MOST_FPS, or --max-fps)
 
 const PRINT_EVERY := 10
 const SETTLE := 3.0
@@ -123,6 +125,7 @@ func _sample() -> Dictionary:
 	var men := 0
 	var near := 0
 	var torches := 0
+	var spared := 0
 	var why_men := {}   # BodyRange.why -> men standing for it ("": no need, under --all-bodies)
 	var spots := _player_spots()
 	if scene.bridge:
@@ -138,6 +141,8 @@ func _sample() -> Dictionary:
 					near += 1
 				if (r as Raider).torch_arm:
 					torches += 1
+				if (r as Raider).distance.far:
+					spared += 1
 	var vp := scene.get_viewport().get_viewport_rid()
 	var nav := Raider.nav
 	var s := {
@@ -159,6 +164,7 @@ func _sample() -> Dictionary:
 		"for_foe": why_men.get(BodyRange.FOE, 0),
 		"for_none": why_men.get("", 0),
 		"near": near,
+		"spared": spared,
 		"torches": torches,
 		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		"bodies3d": Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),
@@ -166,6 +172,7 @@ func _sample() -> Dictionary:
 		"objects": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		"cpu": RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
 		"gpu": RenderingServer.viewport_get_measured_render_time_gpu(vp),
+		"fps": Engine.get_frames_per_second(),
 	}
 	_reset_counters()
 	return s
@@ -178,10 +185,10 @@ func _player_spots() -> Array[Vector2]:
 
 
 func _line(s: Dictionary) -> String:
-	return "frame %.2f worst %.2f longest %.1f | minds %.2f dir %.2f bridge %.2f rest %.2f | ways %d at %.2f longest %.1f | bodies %d longest %.1f | proc %.2f | men %d near %d torches %d (for a fight %d, a player %d, a foe %d, none %d) | nodes %d active %d | draws %d objects %d cpu %.2f gpu %.2f" % [
-		s.frame, s.worst, s.long, s.minds, s.dir, s.bridge, s.frame - s.minds - s.dir - s.bridge, s.ways, s.way_ms, s.way_worst, s.spawns, s.spawn_worst, s.proc, s.men, s.near, s.torches,
+	return "frame %.2f worst %.2f longest %.1f | minds %.2f dir %.2f bridge %.2f rest %.2f | ways %d at %.2f longest %.1f | bodies %d longest %.1f | proc %.2f | men %d near %d spared %d torches %d (for a fight %d, a player %d, a foe %d, none %d) | nodes %d active %d | draws %d objects %d cpu %.2f gpu %.2f fps %d" % [
+		s.frame, s.worst, s.long, s.minds, s.dir, s.bridge, s.frame - s.minds - s.dir - s.bridge, s.ways, s.way_ms, s.way_worst, s.spawns, s.spawn_worst, s.proc, s.men, s.near, s.spared, s.torches,
 		s.for_fight, s.for_player, s.for_foe, s.for_none,
-		s.nodes, s.bodies3d, s.draws, s.objects, s.cpu, s.gpu]
+		s.nodes, s.bodies3d, s.draws, s.objects, s.cpu, s.gpu, s.fps]
 
 
 static func _mean(values: Array) -> float:

@@ -138,6 +138,7 @@ func _player_spots() -> Array[Vector2]:
 func _exit_tree() -> void:
 	Raider.layout = null
 	Raider.land = Relief.new()
+	Raider.eyes = PackedVector3Array()
 	Raider.nav = null
 
 
@@ -198,6 +199,10 @@ func _physics_process(dt: float) -> void:
 
 
 func _frame(dt: float) -> void:
+	var eyes := PackedVector3Array()
+	for p in live_players():
+		eyes.append(p.global_position)
+	Raider.eyes = eyes
 	alarms.blow_horns(dt)
 	_fallen_t += dt
 	if _fallen_t >= FALLEN_EVERY:

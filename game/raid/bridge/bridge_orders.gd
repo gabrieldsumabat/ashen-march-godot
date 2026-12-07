@@ -13,6 +13,7 @@ const WAYPOINT_REACHED := 1.4
 const STRIP_RING := Vector2(0.6, 0.0)   # where a man stands at a body he strips: this far off, turned by his number
 const STRIP_TURN := 2.1
 const HEAD_RANKS := ["boss", "captain"]
+const SLOT_NEARER := [1.0, 0.6, 0.3]   # shares of the way out to his slot a man is stood at, the first the leader could walk straight to
 
 var bridge: WarbandBridge
 var _routes := {}    # band id -> {"dest": Vector2, "points": Array[Vector2]}
@@ -23,14 +24,21 @@ func _init(owner_bridge: WarbandBridge) -> void:
 
 
 ## Walk to the director's order: the leader goes to the destination, the rest keep formation,
-## each by his own way round what stands between (a slot inside a wall is the open ground by it).
+## each by his own way round what stands between. A man's slot is a place that could be walked
+## straight to from the leader: one with a wall between (the leader sits in a house, a party holds
+## a yard) is drawn in toward him until none is (_slot), so nobody presses against the wall of the
+## room his leader is in, or walks out of its back door to stand behind it. A party standing at its
+## post (a guard, a hold's keepers, the garrison) takes its places about the post itself, not about
+## its leader as he turns to look round: its men find them once and stand.
 func walk(b: Warband, list: Array) -> void:
 	if _work_bodies(b, list):
 		return
 	var leader: Raider = leader_of(list)
 	if leader == null:
 		return
-	var heading := leader.global_transform.basis
+	var at_post := b.objective_kind() == GuardObjective.KIND and b.pos.distance_to(b.post) <= Warband.ARRIVE
+	var middle := bridge.ground(b.post) if at_post else leader.global_position
+	var heading := Basis() if at_post else leader.global_transform.basis
 	var waypoint := b.dest if Raider.nav else _next_waypoint(b, leader)   # on a walk grid each man finds his own way (RaiderWays.toward)
 	for i in list.size():
 		var r: Raider = list[i]
@@ -42,12 +50,26 @@ func walk(b: Warband, list: Array) -> void:
 			r.order_speed = b.speed
 		else:
 			var off := FormationSlots.party_offset(i)
-			var slot := leader.global_position + heading * Vector3(off.x, 0, off.y)
+			var slot := _slot(middle, heading * Vector3(off.x, 0, off.y))
 			var behind := r.global_position.distance_to(slot)
 			r.has_order = true
 			# far behind (a wall between them): follow the leader himself until caught up
 			r.order_pos = leader.global_position if behind > STRAGGLE else slot
 			r.order_speed = b.speed * (CATCH_UP_SPEED if behind > CATCH_UP_FAR else 1.0)
+
+
+## A man's place by the middle of his party (its leader, or its post): out from it by his slot's
+## offset, or as much of it as can be walked straight (SLOT_NEARER), so no wall stands between.
+func _slot(middle: Vector3, out: Vector3) -> Vector3:
+	var nav := Raider.nav
+	if nav == null:
+		return middle + out
+	var from := Vector2(middle.x, middle.z)
+	for share: float in SLOT_NEARER:
+		var slot := middle + out * share
+		if nav.clear(from, Vector2(slot.x, slot.z)):
+			return slot
+	return middle + out * float(SLOT_NEARER[-1])
 
 
 ## Stripping the dead: each man goes to a body of the fight and works at it (StripObjective takes

@@ -43,6 +43,7 @@ const SWING_ACCEL := 14.0      # m/s² at least a blow's step-through gathers, w
 const ORDER_THERE := 0.6       # metres from his order's place, he is there
 const NOTICE_BEHIND := -0.2    # in the arena he notices someone this far round behind him...
 const NOTICE_CLOSE := 0.35     # ...or anywhere within this share of his notice range
+const FLOOR_SNAP := 0.1        # metres a step down that he is kept to the ground over (the engine's own)
 const AT_REST := 0.01          # m/s: slower than this on the ground, he is standing, and his body is not moved at all
 const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still set against the world; then it lies where it is
 
@@ -59,6 +60,8 @@ static var nav: NavGrid = null
 static var land := Relief.new()
 ## The physics frame through which every man holds still (hold_a_frame): -1, none.
 static var held_through := -1
+## Where the players are, for sparing the men far from all of them (RaiderFar): the raid sets it each frame.
+static var eyes := PackedVector3Array()
 static var dusk := 0.0
 static var night := 1.0        # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
 static var raid_time := 999.0
@@ -191,6 +194,7 @@ var outfit := RaiderOutfit.new(self)
 var puppetry := RaiderPuppet.new(self)
 var corpse := RaiderCorpse.new(self)
 var medic := RaiderMedic.new(self)
+var distance := RaiderFar.new(self)
 
 
 # ------------------------------------------------------------------ whose turn to swing
@@ -723,6 +727,8 @@ func _physics_process(dt: float) -> void:
 	if Engine.get_physics_frames() <= held_through:
 		return
 	var began := Time.get_ticks_usec()
+	if not puppet:
+		distance.step(dt, eyes)
 	_live(dt)
 	FightTrace.mind_us += Time.get_ticks_usec() - began
 
@@ -855,13 +861,32 @@ func walk(v: Vector3, dt: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	_lean_into(before, flat, dt)
-	if not _at_rest(flat):
+	if _at_rest(flat):
+		pass
+	elif not distance.far:
 		velocity.y = -0.5 if is_on_floor() else velocity.y - 20.0 * dt
 		move_and_slide()
+	elif distance.due:
+		_far_stride(dt)
 	if state != RaiderState.ATTACK and not dead:
 		ways.watch_step(dt, Vector3.ZERO if _at_his_footwork() else wish)
 	if state == RaiderState.IDLE and not dead:
 		play_gait()
+
+
+## A far man's move (RaiderFar): one stride for the frames it covers, on his own beat, and held
+## to the ground over as long a step.
+func _far_stride(dt: float) -> void:
+	var frames := float(FarMen.STRIDE)
+	var falling := not is_on_floor()
+	var fall := velocity.y - 20.0 * dt * frames
+	velocity = Vector3(velocity.x, fall if falling else -0.5 / frames, velocity.z) * frames
+	floor_snap_length = FLOOR_SNAP * frames
+	move_and_slide()
+	floor_snap_length = FLOOR_SNAP
+	velocity.x /= frames
+	velocity.z /= frames
+	velocity.y = velocity.y / frames if falling else -0.5
 
 
 ## Whether he is standing on the ground and going nowhere: his body is then not moved at all.
