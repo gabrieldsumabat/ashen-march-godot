@@ -263,6 +263,14 @@ first, with `--save=guest`); `--go-up` makes the host go up as soon as someone j
 & "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path . res://scenes/arena.tscn -- --time=day --weapon=sword
 ```
 
+**The tutorial** (New game offers it, ticked; here on its own, nothing saved). `--lesson=<id>`
+begins the ring at a lesson, `--stage=fight` at the scouts; headless with `--trace --bot` it goes
+through every lesson by itself and prints each one (TUTORIAL lines):
+
+```powershell
+& "C:\Tools\Godot\Godot_v4.7.2-stable_win64.exe" --path . res://scenes/tutorial.tscn -- --no-save
+```
+
 **Tests:**
 
 ```powershell

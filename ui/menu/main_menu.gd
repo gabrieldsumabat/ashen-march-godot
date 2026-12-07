@@ -1,20 +1,24 @@
 class_name MainMenu
 extends Control
 ## Where the game opens, before the camp: the name over the cellar's embers, and Continue (when
-## there is a campaign to go back to), New game (softcore or hardcore, RunMode), the Arena (to try
+## there is a campaign to go back to), New game (softcore or hardcore, RunMode, by way of the
+## tutorial or straight to the cellar), the Arena (to try
 ## fighting, nothing kept: Game.start_arena), Settings and Quit.
 ## A hardcore run that has fallen is remembered here instead of continued, and the menu tells how
 ## it ended when it has just fallen.
 ## For captures: --settings=<page> opens the settings on that page (sound, view, keys, display);
-## --show=new opens the new game's choice; --show=arena goes into the arena; --show=end shows a hardcore
+## --show=new opens the new game's choice; --show=arena goes into the arena; --show=tutorial into the tutorial; --show=end shows a hardcore
 ## run just fallen (made up, in memory only).
 
 const BUTTON_SIZE := Vector2(340, 54)
 const CARD_SIZE := Vector2(300, 160)
 const OVERLAY_WIDTH := 620.0
+const TUTORIAL_CHOICE := "Begin with the tutorial"
+const TUTORIAL_WHAT := "The day the Duke came: the captain's ring, where every move is shown one at a time, then the fight that lost the town. Untick it to go straight to the cellar. It can be skipped from its pause menu too."
 
 var _overlay: Control
 var _mode := RunMode.SOFTCORE    # the run a new game would be
+var _with_tutorial := true       # and whether it begins with the tutorial
 var _join_note: Label
 var _gone := false               # on the way to the camp
 
@@ -77,6 +81,8 @@ func _ready() -> void:
 		Game.summary = {}
 	if Args.text("--show") == "arena":
 		Game.start_arena.call_deferred()
+	if Args.text("--show") == "tutorial":
+		Game.start_tutorial.call_deferred()
 	if Args.text("--show") == "new":
 		_ask_new_game()
 
@@ -261,6 +267,7 @@ func _ask_new_game() -> void:
 	for m in RunMode.MODES:
 		cards.add_child(_mode_card(m))
 	v.add_child(cards)
+	v.add_child(_tutorial_choice())
 	var going := Game.campaign != null and not Game.campaign.is_over()
 	if going:
 		v.add_child(UiKit.label("The campaign you have now (%s) will be lost." % _campaign_line(Game.campaign), TextSize.BODY, Palette.BAD, true))
@@ -268,13 +275,34 @@ func _ask_new_game() -> void:
 		v.add_child(UiKit.label("The memorial of your last march will be cleared.", TextSize.BODY, Palette.TEXT_DIM, true))
 	var row := UiKit.hbox(UiSpace.ROOMY)
 	var yes := UiKit.button("Start over" if going else "Begin", Palette.BAD if going else Palette.GOOD, TextSize.LEAD)
-	yes.pressed.connect(func() -> void: Game.start_new_game(_mode))
+	yes.pressed.connect(_begin)
 	row.add_child(yes)
 	var no := UiKit.button("Back", Palette.BORDER, TextSize.LEAD)
 	no.pressed.connect(_close_overlay)
 	row.add_child(no)
 	v.add_child(row)
 	_focus(no if going else yes)
+
+
+## Whether the new game begins with the tutorial: ticked unless the player unticks it.
+func _tutorial_choice() -> Control:
+	var box := UiKit.vbox(UiSpace.HAIR)
+	var tick := CheckBox.new()
+	tick.text = TUTORIAL_CHOICE
+	tick.button_pressed = _with_tutorial
+	tick.add_theme_font_size_override("font_size", TextSize.BODY)
+	tick.toggled.connect(func(on: bool) -> void: _with_tutorial = on)
+	box.add_child(tick)
+	box.add_child(UiKit.label(TUTORIAL_WHAT, TextSize.SMALL, Palette.TEXT_DIM, true))
+	return box
+
+
+## The new game begun: by way of the tutorial, or straight to the cellar.
+func _begin() -> void:
+	if _with_tutorial:
+		Game.start_tutorial(_mode)
+	else:
+		Game.start_new_game(_mode)
 
 
 ## One way to play, as a card to pick: its name and its rules, lit when chosen.

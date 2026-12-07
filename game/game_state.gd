@@ -11,6 +11,7 @@ const NAMED_SAVE := "user://ashen_march_%s.json"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const CAMP_SCENE := "res://scenes/camp.tscn"
 const RAID_SCENE := "res://scenes/raid.tscn"
+const TUTORIAL_SCENE := "res://scenes/tutorial.tscn"
 const EXPECTS_FOR := 60.0   # seconds a guest's loading screen waits for the raid its host said was coming
 ## The units the 3D raid can give bodies to.
 const BUILT_UNITS := ["levy", "thrall", "marauder", "raider", "halberdier", "knight", "bandit_levy", "bandit_thrall", "bandit_marauder", "bandit_raider", "bandit_lieutenant", "bandit_boss",
@@ -35,6 +36,8 @@ var guest_men: Array = []  # a guest going up: the host's men already standing (
 var guest_fallen: Array = []   # and the bodies already lying there ({"man", "pose"})
 var arena := false         # in the arena from the main menu (start_arena): nothing of it is kept
 var _set_aside: Campaign = null   # your own campaign while you are in the arena
+var tutorial := false      # in the tutorial before a new campaign (start_tutorial): the campaign begins when it ends
+var _tutorial_mode := RunMode.SOFTCORE   # the run that campaign will be
 var _saving_before := true
 
 
@@ -64,6 +67,31 @@ func ensure_campaign() -> void:
 func start_new_game(mode := RunMode.SOFTCORE) -> void:
 	new_game(mode)
 	get_tree().change_scene_to_file(CAMP_SCENE)
+
+
+## From the main menu: a new game by way of the tutorial (TutorialScene), the day the Duke came.
+## Nothing is begun or lost until it ends: the campaign you have stays as it is meanwhile.
+func start_tutorial(mode := RunMode.SOFTCORE) -> void:
+	tutorial = true
+	_tutorial_mode = mode
+	TutorialScene.resume_fight = false
+	get_tree().change_scene_to_file(TUTORIAL_SCENE)
+
+
+## The tutorial is over, played through or skipped from its pause menu: the campaign begins.
+func end_tutorial() -> void:
+	tutorial = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	start_new_game(_tutorial_mode)
+
+
+## Out of the tutorial to the main menu: no campaign was begun.
+func leave_tutorial() -> void:
+	tutorial = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 ## From the main menu: the arena (the user, 2026-12-03), to try fighting. It is played with a

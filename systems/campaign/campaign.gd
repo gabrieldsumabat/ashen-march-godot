@@ -2,9 +2,10 @@ class_name Campaign
 extends RefCounted
 ## The whole campaign between raids: you, the survivors in the cellar, the stash, the larder,
 ## the traders and quests, the factions, and the journey you are building toward.
-## Story (decided 2026-11-26): you were a mercenary of the Grey Company. The company lost a battle
-## and you fled into a ruined village being looted. Now you protect its survivors and forage, until
-## there is enough to survive a long journey to safer lands.
+## Story (decided 2026-11-26, retold 2026-12-07: Prologue.STORY): you were a mercenary of the Grey
+## Company, hired to defend Dunmere against the Duke. The Company was wiped out and you went to
+## ground in the town's ruins. Now you forage with the survivors in the cellar, until there is
+## enough for the long road south to your homeland, out of the Duke's reach.
 
 const STASH_W := 10
 const STASH_H := 44   # 24 until the bags grew (the user, 2026-12-06): the bigger hauls need somewhere to go
@@ -65,7 +66,7 @@ static func new_game(seed_value := 1, run_mode := RunMode.SOFTCORE) -> Campaign:
 	for pair in STARTING_STASH:
 		c.stash.add(Item.make(pair[0], pair[1]))
 	c.quests.roll_daily(c, dice.fork("daily1"))
-	c.note("The Grey Company broke at the river. You ran with the rest, and stopped running in Dunmere.")
+	c.note("The Grey Company was wiped out before Dunmere. You got away south, and went to ground under the alehouse.")
 	return c
 
 

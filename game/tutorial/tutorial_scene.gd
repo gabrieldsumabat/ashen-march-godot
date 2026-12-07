@@ -1,0 +1,214 @@
+class_name TutorialScene
+extends "res://scenes/lookdev.gd"
+## The tutorial, a place of its own before a campaign (Game.start_tutorial): the Grey Company's
+## camp in a clearing north of Dunmere, on the day the Duke came. What happens is Prologue's (the
+## ring's lessons are Drill's); this stands it up: you, the captain's ring (TutorialRing), the
+## Company and the Duke's men (TutorialField), the way out down the south track, and the HUD.
+## Getting out begins the campaign; falling in the fight begins the fight again, not the ring.
+## For captures and checks: --lesson=<id> begins the ring at that lesson; --stage=fight begins at
+## the scouts; --night=0..1 how far night has fallen (0: dusk); --at=x,z stands you there; --untouched: no blow reaches you;
+## --trace prints each lesson and each turn of the day (TUTORIAL lines); --bot goes through the
+## ring on its own (TutorialBot).
+
+const PLACE := "the Grey Company's camp"
+const RING_AT := CLEARING + Vector3(5.0, 0, 0.5)
+const EXIT_AT := CLEARING + Vector3(0, 0, 38.0)
+const FIGHT_START := CLEARING + Vector3(0.5, 0, 5.0)   # where you stand when the fight is begun again
+const START_HEIGHT := 0.1
+const WEAPON := "arming_sword"
+const WORN := "gambeson"
+## The raid's own dusk (RaidSky), which fills its shadows: under the look-dev scene's low sun the
+## men and the ground near you were black (the user, 2026-12-07: dark, but "the player should not
+## be radiating darkness").
+const NIGHT_FALLEN := 0.0
+const ENDS_AFTER := 3.5        # seconds the last words stand before the scene is left
+const HOLD_THEM_AFTER := 3.0   # seconds after the scout's cry before the captain sends you off
+
+## Set before the scene is loaded again after a fall: the fight is begun at once.
+static var resume_fight := false
+
+var day := Prologue.new()
+var player: Player
+var ring: TutorialRing
+var field: TutorialField
+var hud: TutorialHud
+var way_out: ExitMarker
+var loading: LoadingScreen
+var started := false
+var _layer: CanvasLayer
+var _pause: PauseMenu
+var _ending := ""          # Prologue.AWAY or FELL once the scene is on its way out
+var _end_t := 0.0
+var _trace := false
+var _bot: TutorialBot
+
+
+func _ready() -> void:
+	Raider.tokens.clear()
+	Raider.layout = null
+	Raider.nav = null
+	Raider.land = Relief.new()
+	Raider.max_attackers = 1
+	Raider.hold_all()
+	_trace = Args.has("--trace")
+	FightTrace.on = _trace
+	loading = Game.loading_for(PLACE)
+	await loading.step(RaidLoading.SOUNDS, PLACE)
+	WarmUp.sounds()
+	await loading.step(RaidLoading.ARMS, PLACE)
+	WarmUp.arms()
+	await loading.step(RaidLoading.CLOTHES, PLACE)
+	WarmUp.clothes()
+	await loading.step(RaidLoading.WORLD, PLACE)
+	rng.seed = 7
+	var sky := RaidSky.build(self, "clear")
+	_world()
+	world.set_horizon(sky.apply({"from": "dusk", "to": "night", "t": clampf(Args.number("--night", NIGHT_FALLEN), 0.0, 1.0)}))
+	if resume_fight or Args.text("--stage") == "fight":
+		day.begin_fight()
+	elif Args.given("--lesson"):
+		day.drill.skip_to(Args.text("--lesson"))
+	resume_fight = false
+	await loading.step(RaidLoading.MEN, PLACE)
+	_stand_player()
+	_place_way_out()
+	field = TutorialField.new(self)
+	field.muster_company()
+	ring = TutorialRing.new(self)
+	ring.build()
+	_layer = CanvasLayer.new()
+	add_child(_layer)
+	hud = TutorialHud.new()
+	_layer.add_child(hud)
+	hud.setup(self)
+	Fighter.blow_heard = ring.on_blow
+	if Args.has("--bot"):
+		_bot = TutorialBot.new(self)
+	Raider.release()
+	loading.lift()
+	Game.loading = null
+	started = true
+	if day.in_fight():
+		_turned(Prologue.SKIRMISH)
+	else:
+		ring.begin_lesson()
+
+
+func _stand_player() -> void:
+	player = Player.new()
+	player.arena_controls = false
+	add_child(player)
+	var at := FIGHT_START if day.in_fight() else RING_AT + Vector3(0, 0, TutorialRing.RADIUS - 1.0)
+	var asked := Args.vec2("--at")
+	if asked.x < INF:
+		at = Vector3(asked.x, 0, asked.y)
+	player.global_position = ground(at.x, at.z) + Vector3(0, START_HEIGHT, 0)
+	player.invincible = Args.has("--untouched")
+	player.armor = "none"
+	player.worn = {"body": Item.make(WORN)}
+	player.body = Body.new()
+	player.body.bleed_mult = 0.0   # nothing here to bind a wound with: no wound bleeds you out
+	player.sync_health()
+	player.weapon_item = Item.make(WEAPON)
+	player.equip(str(player.weapon_item.def().rig), str(player.weapon_item.def().get("model", "")))
+
+
+func _place_way_out() -> void:
+	way_out = ExitMarker.new()
+	add_child(way_out)
+	way_out.build({"id": "south_road", "name": Prologue.EXIT_NAME})
+	way_out.global_position = ground(EXIT_AT.x, EXIT_AT.z)
+
+
+func _physics_process(dt: float) -> void:
+	if not started:
+		return
+	if _ending != "":
+		_end_t += dt
+		if _end_t >= ENDS_AFTER:
+			_leave()
+		return
+	if day.stage == Prologue.RING:
+		ring.tick(dt)
+		if _bot:
+			_bot.tick(dt)
+	field.tick(dt)
+	var turned := day.advance(dt, {"scouts": field.scouts_standing(), "warned": field.warned, "at_exit": at_way_out(), "dead": player.dead})
+	if turned != "":
+		_turned(turned)
+
+
+func trace_on() -> bool:
+	return _trace
+
+
+func at_way_out() -> bool:
+	var to := way_out.global_position - player.global_position
+	return Vector2(to.x, to.z).length() <= ExitMarker.RADIUS
+
+
+## The day has turned: what is said, who comes, and how it ends.
+func _turned(stage: String) -> void:
+	if _trace:
+		print("TUTORIAL t=%.0f %s: company %d, scouts %d, host %d" % [Fighter.now(), stage, field.standing(field.company).size(), field.scouts_standing(), field.standing(field.host).size()])
+	way_out.set_state("open" if day.exit_open() else "closed")
+	if Prologue.SAID.has(stage):
+		hud.speak(str(Prologue.SAID[stage][0]), str(Prologue.SAID[stage][1]))
+	match stage:
+		Prologue.SKIRMISH:
+			ring.end()
+			hud.clear_lesson()
+			Sounds.flat(self, "horn")
+			field.send_scouts()
+		Prologue.WARNING:
+			field.send_runner()
+		Prologue.ROUT:
+			Sounds.flat(self, "horn", 0.0, 0.8)
+			field.send_host()
+			get_tree().create_timer(HOLD_THEM_AFTER).timeout.connect(func() -> void:
+				if day.stage == Prologue.ROUT:
+					hud.speak(str(Prologue.HOLD_THEM[0]), str(Prologue.HOLD_THEM[1])))
+		Prologue.AWAY:
+			player.invincible = true
+			player.frozen = true
+			player.raise_guard(false)
+			Sounds.music(self, "sting_out", RaidEnding.STING_DB)
+			hud.end_with("You got away.", "Behind you the Grey Company dies where it stands.", true)
+			_ending = stage
+		Prologue.FELL:
+			Sounds.music(self, "sting_dead", RaidEnding.STING_DB)
+			hud.end_with("You fall.", "Stand to again: the scouts are coming out of the wood.", false)
+			_ending = stage
+
+
+func _leave() -> void:
+	started = false
+	if _ending == Prologue.AWAY:
+		Game.end_tutorial()
+		return
+	resume_fight = true
+	get_tree().reload_current_scene()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if started and _ending == "" and _pause == null and e.is_action_pressed("release_mouse"):
+		_open_pause()
+
+
+func _open_pause() -> void:
+	player.frozen = true
+	player.raise_guard(false)
+	_pause = PauseMenu.open(_layer, true, true)
+	_pause.resumed.connect(func() -> void:
+		_pause = null
+		if _ending == "":
+			player.frozen = false
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+
+
+func _exit_tree() -> void:
+	Fighter.blow_heard = Callable()
+	Raider.release()
+	if is_instance_valid(loading) and Game.loading == loading:
+		loading.lift()
+		Game.loading = null

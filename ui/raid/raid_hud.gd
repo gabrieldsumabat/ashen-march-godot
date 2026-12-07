@@ -55,46 +55,10 @@ const EXTRACT_THICK := 7.0
 const EXTRACT_CAPTION_BELOW := 56.0
 const ENDING_HIGH := 0.42
 
-# The edges of the screen when you are hit or near death.
-const IMPACT_EDGE := 120.0
-const IMPACT_ALPHA := 0.45
-const HURT_EDGE := 90.0
-const HURT_ALPHA := 0.5
-const HURT_LOW_FROM := 0.6   # the share of your health gone before the edges redden of themselves
-const HURT_LOW_ALPHA := 0.8
-
-# Bottom left: the figure of your body, what is wrong beside it, and the keys.
-const LEFT := 40.0
-const FIGURE_SCALE := 1.25
-const FIGURE_LIFT := 54.0
-const BESIDE_GAP := 14.0
-const FIRST_LINE := 16.0
-const LINE_STEP := 22.0
-const BAR_AT_LIFT := 112.0     # the plain health bar, for a player with no body yet
-const BAR_SIZE := Vector2(300, 12)
-const BAR_NAME_LIFT := 122.0
-const BAR_ICON_GAP := 16.0
+# Bottom left, under the figure of your body: the keys.
+const LEFT := HudVitals.LEFT
 const LEGEND_LIFT := 16.0
 const LEGEND_FADE := 0.45
-const HURT_BAR_LOW := 0.3      # below this share of health the plain bar is red
-
-# Bottom middle: the breath bar.
-const BREATH_WIDE := 520.0
-const BREATH_HIGH := 16.0
-const BREATH_LIFT := 52.0
-const BREATH_FRAME := 4.0
-const BREATH_LOW := 0.25
-const BREATH_CAP := Vector2(7, 9)   # half the width and height of the lozenge at each end
-
-# Top left: the man under your crosshair.
-const FOE_AT := Vector2(40, 64)   # where his figure stands
-const FOE_SCALE := 1.0
-const FOE_SEEN_FROM := 22.0
-const FOE_AIM := 0.92             # how nearly dead ahead he must be (the dot of the look and the line to him)
-const FOE_CHEST := 1.2            # metres up from his feet: where the aim is taken
-const FOE_NAME_ABOVE := 8.0
-const FOE_LINE_STEP := 20.0
-const PARTY_NAME_AT := Vector2(-180, 96)   # a man of your party: his name only, from the middle of the screen
 
 # The parchment map.
 const MAP_SIZE := 0.82     # of the screen's shorter side
@@ -170,7 +134,7 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	var p: Player = scene.player
-	_draw_hurt(p)
+	HudVitals.hurt_edges(self, p)
 	draw_circle(size * 0.5, CROSSHAIR_RADIUS, Palette.CROSSHAIR)
 	_draw_clock(font)
 	_draw_speech(font)
@@ -179,7 +143,7 @@ func _draw() -> void:
 	_draw_notice(font)
 	_draw_prompt(font)
 	_draw_extraction(font)
-	_draw_enemy(font, p)
+	HudVitals.foe(self, font, p, _beat, _faction_of)
 	if _place != "" and _place_t < PLACE_LIFE:
 		var a := clampf(PLACE_LIFE - _place_t, 0.0, 1.0)
 		_txt(font, Vector2(0, PLACE_Y), _place, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.DISPLAY, Color(Palette.TEXT, a))
@@ -189,22 +153,6 @@ func _draw() -> void:
 		_txt(font, Vector2(0, size.y * ENDING_HIGH), "You fall.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.BAD)
 	elif scene.ending == "extracted":
 		_txt(font, Vector2(0, size.y * ENDING_HIGH), "You got out.", HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BANNER, Palette.GOOD)
-
-
-func _draw_hurt(p: Player) -> void:
-	if p.impact_flash > 0.01:
-		_draw_edges(Color(Palette.FLASH_IMPACT, p.impact_flash * IMPACT_ALPHA), IMPACT_EDGE)
-	var low := 1.0 - p.health / p.max_health
-	var a := maxf(p.hurt_flash * HURT_ALPHA, maxf(0.0, low - HURT_LOW_FROM) * HURT_LOW_ALPHA)
-	if a > 0.01:
-		_draw_edges(Color(Palette.FLASH_HURT, a), HURT_EDGE)
-
-
-func _draw_edges(col: Color, edge: float) -> void:
-	draw_rect(Rect2(0, 0, size.x, edge), col)
-	draw_rect(Rect2(0, size.y - edge, size.x, edge), col)
-	draw_rect(Rect2(0, 0, edge, size.y), col)
-	draw_rect(Rect2(size.x - edge, 0, edge, size.y), col)
 
 
 func _draw_clock(font: Font) -> void:
@@ -220,31 +168,17 @@ func _draw_clock(font: Font) -> void:
 	_txt(font, c + CLOCK_TEXT_AT, "%d:%02d" % [int(left) / 60, int(left) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LARGE, col)
 
 
-## What you know of yourself: the figure of your body on its leaf of vellum with what is wrong
-## written beside it, and your breath as a long bar along the bottom of the screen. No numbers,
-## and no bars for food and water: hunger and thirst are words beside the figure once they bite.
+## What you know of yourself (HudVitals): the figure of your body with what is wrong written
+## beside it, hunger, thirst and your load among it, your breath along the bottom, and the keys.
 func _draw_meters(font: Font, p: Player) -> void:
-	if p.body:
-		var top := size.y - FIGURE_LIFT - (BodyFigure.SIZE.y + BodyFigure.MARGIN) * FIGURE_SCALE
-		var at := Vector2(LEFT + BodyFigure.MARGIN * FIGURE_SCALE, top)
-		BodyFigure.draw_leaf(self, at, FIGURE_SCALE)
-		BodyFigure.draw_figure(self, p.body, at, FIGURE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0))
-		var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FIGURE_SCALE + BESIDE_GAP
-		var sy := top + FIRST_LINE
-		_txt(font, Vector2(beside, sy), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
-		for s in _states(p):
-			sy += LINE_STEP
-			_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, s[1])
-	else:
-		_meter(Vector2(LEFT, size.y - BAR_AT_LIFT), p.health / p.max_health, Palette.HEALTH if p.health > p.max_health * HURT_BAR_LOW else Palette.BAD, "cross")
-		_txt(font, Vector2(LEFT, size.y - BAR_NAME_LIFT), p.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.TEXT_DIM)
-	_draw_breath(p)
+	HudVitals.body(self, font, p, _beat, _needs(p))
+	HudVitals.breath(self, p)
 	_txt(font, Vector2(LEFT, size.y - LEGEND_LIFT), _keys_legend(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.FINE, Color(Palette.TEXT, LEGEND_FADE))
 
 
-## What is wrong with you, worst first: your wounds, then hunger and thirst, then your load.
-func _states(p: Player) -> Array:
-	var states := BodyFigure.states(p.body)
+## What is wrong with you beyond your wounds: hunger and thirst, then your load.
+func _needs(p: Player) -> Array:
+	var states := []
 	var v: Vitals = scene.vitals
 	for need: Array in [["energy", "Hungry", "Starving"], ["water", "Thirsty", "Parched"]]:
 		match v.level(need[0]):
@@ -276,21 +210,6 @@ func _key(action: String) -> String:
 	if codes.is_empty():
 		return "?"
 	return Controls.code_name(int(codes[0])).replace("Left mouse", "LMB").replace("Right mouse", "RMB").replace("Middle mouse", "MMB")
-
-
-## Your breath: a long bar along the bottom of the screen, in the middle, ruled round in ink and
-## capped at each end like the clasp of a book.
-func _draw_breath(p: Player) -> void:
-	var bar := Rect2(size.x * 0.5 - BREATH_WIDE * 0.5, size.y - BREATH_LIFT, BREATH_WIDE, BREATH_HIGH)
-	var frac := clampf(p.stamina / p.max_stamina, 0.0, 1.0)
-	var clasp := Palette.VELLUM_EDGE.lightened(0.25)
-	draw_rect(bar.grow(BREATH_FRAME), Palette.SHADE_BACKING)
-	draw_rect(bar, Palette.BREATH_BACK)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Palette.BREATH_FILL if frac > BREATH_LOW else Palette.INJURY_BADLY)
-	draw_rect(bar.grow(BREATH_FRAME), clasp, false, 2.0)
-	for end: float in [bar.position.x - BREATH_FRAME, bar.end.x + BREATH_FRAME]:
-		var c := Vector2(end, bar.position.y + bar.size.y * 0.5)
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-BREATH_CAP.x, 0), c + Vector2(0, -BREATH_CAP.y), c + Vector2(BREATH_CAP.x, 0), c + Vector2(0, BREATH_CAP.y)]), clasp)
 
 
 ## Binding a wound or eating takes a moment: what you are doing, and how far along.
@@ -362,12 +281,6 @@ func _map_label(font: Font, at: Vector2, text: String, origin: Vector2, grow: Ve
 	draw_string(font, at - Vector2(w * 0.5, -1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, Palette.MAP_INK)
 
 
-func _meter(at: Vector2, frac: float, col: Color, icon: String) -> void:
-	Icons.draw(self, icon, at + Vector2(-BAR_ICON_GAP, BAR_SIZE.y * 0.5), 14.0, col)
-	draw_rect(Rect2(at - Vector2(2, 2), BAR_SIZE + Vector2(4, 4)), Palette.SHADE_BAR)
-	draw_rect(Rect2(at, Vector2(BAR_SIZE.x * clampf(frac, 0.0, 1.0), BAR_SIZE.y)), col)
-
-
 ## What the men near you have just said, up in the sky over the rooftops where it reads clearly
 ## ("Bring the subtitles up higher, a bit in the sky line so its easier to read"; it was once
 ## under the clock, then above the stamina bar): the speaker, then his words, the newest lowest.
@@ -418,41 +331,10 @@ func _draw_extraction(font: Font) -> void:
 	_txt(font, Vector2(0, c.y + EXTRACT_CAPTION_BELOW), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.SUBHEAD, col)
 
 
-func _draw_enemy(font: Font, p: Player) -> void:
-	var best: Fighter = null
-	var best_dot := FOE_AIM
-	for f in get_tree().get_nodes_in_group("fighters"):
-		if f == p or f.dead:
-			continue
-		var to: Vector3 = (f.global_position + Vector3.UP * FOE_CHEST) - p.cam.global_position
-		var dot := (-p.cam.global_transform.basis.z).dot(to.normalized())
-		if to.length() < FOE_SEEN_FROM and dot > best_dot:
-			best_dot = dot
-			best = f
-	if best == null:
-		return
-	if best is Raider and (best as Raider).avatar_of >= 0:
-		_txt(font, Vector2(size.x * 0.5, 0) + PARTY_NAME_AT, best.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.player((best as Raider).avatar_of))
-		return   # one of your party
-	var faction: String = scene.bridge.faction_of(best) if scene.bridge else str(best.get_meta("faction", ""))
-	var col := Palette.faction(faction)
-	var own: Color = best.get_meta("boss_colour", Color(0, 0, 0, 0))   # a gang boss's own colour (Muster.look)
-	var at := Vector2(FOE_AT.x + BodyFigure.MARGIN * FOE_SCALE, FOE_AT.y)
-	var side := str(best.get_meta("side_name", ""))   # his gang's own name, else his side's (Muster)
-	if side == "":
-		side = FactionDb.faction_name(faction)
-	_txt(font, Vector2(FOE_AT.x, FOE_AT.y - BodyFigure.MARGIN * FOE_SCALE - FOE_NAME_ABOVE), "%s  ·  %s" % [best.display_name, side], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.BODY, Palette.boss_name(own) if own.a > 0.0 else col)
-	if best.body == null:
-		return
-	BodyFigure.draw_leaf(self, at, FOE_SCALE, own)
-	BodyFigure.draw_figure(self, best.body, at, FOE_SCALE, 0.5 + 0.5 * sin(_beat * 8.0), true)
-	var sy := at.y + FIRST_LINE
-	var beside := at.x + (BodyFigure.SIZE.x + BodyFigure.MARGIN) * FOE_SCALE + BESIDE_GAP
-	for s in BodyFigure.states(best.body):
-		_txt(font, Vector2(beside, sy), s[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.COMPACT, s[1])
-		sy += FOE_LINE_STEP
+func _faction_of(f: Fighter) -> String:
+	return scene.bridge.faction_of(f) if scene.bridge else str(f.get_meta("faction", ""))
 
 
 ## Text with a dark outline, so it reads against bright sky and dark wood alike.
 func _txt(font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, px: int, col: Color) -> void:
-	UiKit.outlined(self, font, pos, text, align, width, px, col, 5 if px >= 16 else 4, Color(Palette.OUTLINE, Palette.OUTLINE.a * col.a))
+	HudVitals.text(self, font, pos, text, align, width, px, col)

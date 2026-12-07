@@ -7,8 +7,35 @@
 > hopes that you all survive. The goal is to build up enough supplies to be able to survive a
 > long journey to safer lands."
 
-- **You:** a mercenary of the Grey Company, which broke at the river. You fled into Dunmere while
-  the Duke's Host and the hill bandits were looting it.
+> **Retold 2026-12-07:** "You are a mercenary hired to fight against an invading army. The Duke
+> has invaded with a large host ... you are a mercenary hired to defend the town. The mercenary
+> group was wiped out and your only goal is to escape further south back to your homeland and
+> escape the dukes men." The words shown to the player are `Prologue.STORY`.
+
+- **You:** a mercenary of the Grey Company, hired to defend Dunmere against the Duke. The Company
+  was wiped out north of the town; you got away south and went to ground in Dunmere. Your homeland
+  lies further south, and getting there, out of the Duke's reach, is all you want.
+
+## The tutorial (built 2026-12-07)
+
+A separate, controlled scene before a new campaign, which New game offers (ticked) and which can
+be skipped there or from its pause menu. It is the backstory played:
+
+1. **The captain's ring.** Captain Garrick checks your training, one lesson at a time, each with
+   your own keys for it: look, walk, run, crouch, jump, dodge, light blows, a heavy, a thrust,
+   guard, parry, push, feint, dodging a red blow, the torch. Wat spars with a blunted blade and
+   nobody is the worse for it. A lesson not passed in 75 s is waved on.
+2. **The scouts.** The Duke's scouts (two levies and a footman) come out of the north wood; you
+   and the Company beat them.
+3. **The warning.** A Company scout comes running: the battle is lost, run.
+4. **The rout.** The Duke's heavy foot (men-at-arms, halberdiers, a captain, a knight) follow him.
+   The Company holds them while you fall back down the south track to the way out, which opens
+   only now. Getting out begins the campaign. Falling in the fight begins the fight again, never
+   the ring.
+
+**Proposed** (the design was silent): the captain's and the sparring man's names; that searching,
+your kit, the map and treating wounds are left to the camp's first quests rather than taught
+here (the scene has no pack or map); that it is played at dusk; that no kit is carried out of it.
 - **The survivors:** Maud and a handful of villagers hiding in the alehouse cellar. Their number
   only falls (hunger drives them off). Not a colony to manage (decided 2026-11-27).
 - **Captives are traders only** (decided 2026-11-27): Osric the smith is held in his smithy; once

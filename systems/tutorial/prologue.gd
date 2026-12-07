@@ -1,0 +1,114 @@
+class_name Prologue
+extends RefCounted
+## The tutorial's story, after the ring and through it: the day the Duke came. You are a mercenary
+## of the Grey Company, hired to defend Dunmere. The captain drills you (Drill); the Duke's scouts
+## come out of the wood and are beaten; a scout of your own comes running to say the battle is
+## lost; the Duke's heavy foot follow him, and you fall back down the south road and get away, which
+## begins the campaign. Falling in the fight puts you back at its start, never in the ring again.
+## The scene gives the facts each frame (advance); this says what stage the day is at.
+
+const RING := "ring"           # the captain's drill
+const SKIRMISH := "skirmish"   # the Duke's scouts
+const WARNING := "warning"     # the scouts are down: your own scout comes running
+const ROUT := "rout"           # the Duke's heavy foot: get out by the south road
+const AWAY := "away"           # you got out: the campaign begins
+const FELL := "fell"           # you fell: the fight is begun again
+
+const HORN_AFTER := 5.0        # seconds after the drill before the scouts' horn
+const WARNING_MOST := 14.0     # seconds at most before the host comes, whether the scout reached you or not
+const LEAVE_TIME := 3.0        # seconds of standing in the way out that it takes to be gone
+
+## Who fights. The first of each of the Duke's parties sets on you; the rest go for the Company.
+const COMPANY := ["raider", "marauder", "marauder", "levy"]   # the captain, then his men; the second is the man you spar with
+const SCOUTS := ["host_levy", "host_levy", "host_footman"]
+const HOST := ["host_man_at_arms", "host_man_at_arms", "host_knight", "host_captain", "host_halberdier", "host_halberdier", "host_man_at_arms"]
+const HOST_ON_YOU := 2         # how many of the host come after you; the rest cut the Company down
+
+const CAPTAIN := "Captain Garrick"
+const SPARRING_MAN := "Wat"
+const RUNNER := "Company scout"
+const EXIT_NAME := "The south road"
+
+# what is said as the day turns
+const SAID := {
+	SKIRMISH: [CAPTAIN, "That is the picket's horn. The Duke's scouts, out of the north wood. Company, to me! You too: earn your silver."],
+	WARNING: [CAPTAIN, "That is the last of them. Hold: someone is coming through the trees. One of ours."],
+	ROUT: [RUNNER, "Run! The line is broken, the town is lost! The Duke's whole host is behind me. Run!"],
+}
+const HOLD_THEM := [CAPTAIN, "South, down the road, and do not stop! We will hold them as long as we can. Go!"]
+const GOALS := {
+	RING: "The captain is seeing what you can do.",
+	SKIRMISH: "Beat off the Duke's scouts.",
+	WARNING: "The scouts are beaten.",
+	ROUT: "Fall back south down the track and get out by the green light.",
+}
+
+## The situation in words, shown when a campaign begins, whether the tutorial was played or not.
+const STORY_TITLE := "The Grey Company is gone"
+const STORY: Array[String] = [
+	"You are a mercenary. Dunmere hired the Grey Company to stand between the town and the Duke, and the Duke came with a host no company could have stopped.",
+	"The Company was wiped out on the field north of the town. You got away south with what you stood in, and went to ground in Dunmere, under the alehouse, where Maud and a handful of villagers were hiding in the cellar.",
+	"The Duke's men hold the land now, and they are asking after a soldier in a grey cloak. Your homeland lies further south. All you want is to reach it: gather what the road needs, slip the Duke's men, and go.",
+]
+
+var stage := RING
+var drill := Drill.new()
+var _since := 0.0        # seconds in this stage
+var _leaving := 0.0      # seconds stood in the way out
+
+
+## One frame of the day. facts: "scouts" (how many of the Duke's scouts stand), "warned" (your scout
+## has reached you), "at_exit" (you stand in the way out), "dead" (you have fallen). Returns the
+## stage the day has just turned to, or "" if it has not turned.
+func advance(dt: float, facts: Dictionary) -> String:
+	_since += dt
+	if facts.get("dead", false) and stage in [SKIRMISH, WARNING, ROUT]:
+		return _turn_to(FELL)
+	match stage:
+		RING:
+			if not drill.finished():
+				_since = 0.0
+			elif _since >= HORN_AFTER:
+				return _turn_to(SKIRMISH)
+		SKIRMISH:
+			if int(facts.get("scouts", 0)) <= 0:
+				return _turn_to(WARNING)
+		WARNING:
+			if facts.get("warned", false) or _since >= WARNING_MOST:
+				return _turn_to(ROUT)
+		ROUT:
+			_leaving = _leaving + dt if facts.get("at_exit", false) else 0.0
+			if _leaving >= LEAVE_TIME:
+				return _turn_to(AWAY)
+	return ""
+
+
+## The fight begun again after a fall (or begun at once, for a check): the scouts come, the ring is done.
+func begin_fight() -> void:
+	drill.skip_to("")
+	_turn_to(SKIRMISH)
+
+
+func in_fight() -> bool:
+	return stage in [SKIRMISH, WARNING, ROUT]
+
+
+## The way out is shut until the day is lost.
+func exit_open() -> bool:
+	return stage == ROUT
+
+
+## How far through slipping away you are, 0 to 1.
+func leaving() -> float:
+	return clampf(_leaving / LEAVE_TIME, 0.0, 1.0)
+
+
+func goal() -> String:
+	return str(GOALS.get(stage, ""))
+
+
+func _turn_to(next: String) -> String:
+	stage = next
+	_since = 0.0
+	_leaving = 0.0
+	return next

@@ -4,6 +4,11 @@ extends RefCounted
 ## One at a time; closing it redraws the camp and lets a trader just come home introduce themself.
 
 const WIDTH := 720.0
+## What follows the story (Prologue.STORY) on the first day: what to do, and how to read the colours.
+const HOW_TO_BEGIN: Array[String] = [
+	"Go up into the ruins. Bring back food for the larder, timber and iron for a cart, and keep what physic you find to bind your own wounds. Maud's people are going the same way you are: when there is enough to feed everyone on a long road, you take it south together.",
+	"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it.",
+]
 
 var screen: CampScreen
 var _overlay: Control
@@ -47,11 +52,8 @@ func show_report(title: String, lines: Array, col: Color) -> void:
 
 
 func show_intro() -> void:
-	var v := _open("The Grey Company broke at the river", Palette.EMBER)
-	for line in ["You ran with the rest, and stopped running in Dunmere. The village was already burning; the Duke's Host had been through it, and the hill bandits were picking over what was left.",
-			"Under the alehouse, Maud and a handful of villagers were hiding in the cellar. You had a sword and they had nothing. So you stayed.",
-			"Go up into the ruins. Bring back food for the larder, timber and iron for a cart, and keep what physic you find to bind your own wounds. When there is enough to feed everyone on a long road, you can lead them south to safer lands.",
-			"Colour tells you what you can do: green you can, amber you can at a cost, red you can't, gold the story wants it."]:
+	var v := _open(Prologue.STORY_TITLE, Palette.EMBER)
+	for line: String in Prologue.STORY + HOW_TO_BEGIN:
 		v.add_child(UiKit.label(line, TextSize.BODY, Palette.TEXT, true))
 	screen.camp.see_intro()
 	Game.save()

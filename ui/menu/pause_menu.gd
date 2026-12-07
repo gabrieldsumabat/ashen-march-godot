@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends Control
 ## What Esc brings up in the camp and in a raid: carry on, the settings, and in the camp the main
-## menu and quitting, and in the arena leaving it. A raid alone stops while it is open (pauses); with a
+## menu and quitting, in the arena leaving it, and in the tutorial skipping it or leaving it. A raid alone stops while it is open (pauses); with a
 ## party it runs on.
 
 signal resumed
@@ -50,6 +50,9 @@ func _ready() -> void:
 			get_tree().quit())
 	elif Game.arena:
 		_button(v, "Leave the arena", Palette.TEXT_DIM, Game.leave_arena)
+	elif Game.tutorial:
+		_button(v, "Skip the tutorial", Palette.WARN, Game.end_tutorial)
+		_button(v, "Main menu", Palette.TEXT_DIM, Game.leave_tutorial)
 	else:
 		v.add_child(UiKit.label("To leave the ruins, get out by a green light.", TextSize.SMALL, Palette.TEXT_DIM, true))
 	if is_inside_tree():

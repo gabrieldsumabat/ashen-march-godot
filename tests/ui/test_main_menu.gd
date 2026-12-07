@@ -98,3 +98,27 @@ func when_the_menu_opens_then_the_arena_is_offered_beside_a_new_game() -> void:
 		expect_has(names, "Arena")
 		expect_eq(names.find("Arena"), names.find("New game") + 1, "just after New game")
 		m.free()
+
+
+func when_a_new_game_is_asked_then_the_tutorial_is_offered_and_ticked_and_can_be_unticked() -> void:
+	var m := _menu_with(null)
+	m._ask_new_game()
+	var ticks := m._overlay.find_children("*", "CheckBox", true, false)
+	expect_eq(ticks.size(), 1)
+	var tick := ticks[0] as CheckBox
+	expect_eq(tick.text, MainMenu.TUTORIAL_CHOICE)
+	expect(tick.button_pressed, "the tutorial is played unless it is unticked")
+	tick.button_pressed = false
+	expect_false(m._with_tutorial)
+	m.free()
+
+
+func when_a_way_to_play_is_picked_then_the_tutorial_stays_as_it_was_chosen() -> void:
+	var m := _menu_with(null)
+	m._ask_new_game()
+	m._with_tutorial = false
+	var cards := m._overlay.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.custom_minimum_size == MainMenu.CARD_SIZE)
+	(cards[1] as Button).pressed.emit()
+	var tick := m._overlay.find_children("*", "CheckBox", true, false)[0] as CheckBox
+	expect_false(tick.button_pressed)
+	m.free()
