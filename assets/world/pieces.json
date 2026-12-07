@@ -1250,5 +1250,176 @@
 			"left": [],
 			"right": []
 		}
+	},
+	"keep": {
+		"length": 11.0,
+		"width": 11.0,
+		"height": 14.19,
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"slit",
+					2.0,
+					0.14
+				],
+				[
+					"door",
+					5.5,
+					1.3
+				],
+				[
+					"slit",
+					9.0,
+					0.14
+				],
+				[
+					"slit",
+					5.5,
+					0.14
+				]
+			],
+			"back": [
+				[
+					"slit",
+					3.0,
+					0.14
+				],
+				[
+					"slit",
+					8.0,
+					0.14
+				]
+			],
+			"left": [
+				[
+					"slit",
+					3.5,
+					0.14
+				],
+				[
+					"slit",
+					7.5,
+					0.14
+				]
+			],
+			"right": [
+				[
+					"slit",
+					3.5,
+					0.14
+				],
+				[
+					"slit",
+					7.5,
+					0.14
+				]
+			]
+		}
+	},
+	"abbey_church": {
+		"length": 22.0,
+		"width": 8.4,
+		"height": 6.390000000000001,
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"window",
+					2.5,
+					0.6
+				],
+				[
+					"window",
+					6.0,
+					0.6
+				],
+				[
+					"window",
+					9.5,
+					0.6
+				],
+				[
+					"window",
+					13.0,
+					0.6
+				],
+				[
+					"door",
+					19.0,
+					1.5
+				]
+			],
+			"back": [
+				[
+					"window",
+					2.5,
+					0.6
+				],
+				[
+					"window",
+					6.0,
+					0.6
+				],
+				[
+					"window",
+					9.5,
+					0.6
+				],
+				[
+					"window",
+					13.0,
+					0.6
+				],
+				[
+					"window",
+					16.5,
+					0.6
+				],
+				[
+					"door",
+					20.0,
+					1.0
+				]
+			],
+			"left": [
+				[
+					"window",
+					4.2,
+					1.1
+				]
+			],
+			"right": []
+		}
+	},
+	"cave": {
+		"length": 10.0,
+		"width": 8.0,
+		"height": 3.02,
+		"burnt": false,
+		"stone": true,
+		"thick": 0.55,
+		"roofed": true,
+		"chimney": false,
+		"openings": {
+			"front": [
+				[
+					"arch",
+					5.0,
+					3.4
+				]
+			],
+			"back": [],
+			"left": [],
+			"right": []
+		}
 	}
 }

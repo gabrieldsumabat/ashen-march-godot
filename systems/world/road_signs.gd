@@ -37,7 +37,7 @@ static func meetings(plan: VillagePlan) -> Array[Vector2]:
 	for which in plan.roads.size():
 		var points: PackedVector2Array = plan.roads[which].points
 		for end: Vector2 in [points[0], points[points.size() - 1]]:
-			if maxf(absf(end.x), absf(end.y)) > plan.half - EDGE:
+			if not plan.bounds.grow(-EDGE).has_point(end):
 				continue
 			if not _on_another(plan, end, which):
 				continue

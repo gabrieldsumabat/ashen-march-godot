@@ -4,7 +4,8 @@ extends RefCounted
 ## has an objective from its strategy, and the director gives it its next errand once a second.
 ##   - parties are rolled from the campaign's faction presence on the map (PartyRoller)
 ##   - looting parties compete with you for the containers
-##   - more parties come in by the roads as the clock runs down (RaidArrivals)
+##   - the bandits' parties set out from their holds and the Duke's from his castle; a guest's
+##     reinforcements come in by the roads (RaidArrivals)
 ##   - at dusk every party grows bolder
 ##   - hostile parties that meet fight it out on the map (Brawls); the winners strip the dead (FightAftermath)
 ## Each faction's own rules are a part of their own: the church (RaidChurch), the Duke's Host
@@ -19,8 +20,6 @@ const FAR_FROM_PLAYERS := 40.0
 const MAP_EDGE_MARGIN := 4.0       # metres a party keeps inside the map's edge
 const HEARS_FIGHT := 60.0          # metres off a prowling party hears a fight
 const SEES_LIGHT := 40.0           # and sees a light carried after dusk
-const HELD_ROAD := 3.0             # a road the Duke holds, or one past a threat it went round, counts this many times as far to a gang leaving
-const SHUN_REACH := 30.0           # metres from a threat it went round within which a road out is shunned
 const NOISE_FRESH := 4.0           # seconds a noise is worth going to after it was last heard
 
 var raid: RaidState
@@ -260,11 +259,12 @@ func gate_post(exit_id: String) -> Vector2:
 
 
 ## The ground a party holds, which its men leave to go and look at nothing (a fight heard, a body
-## seen): the lord's hall for his men, the church for the side holding it, the place a party of the
-## Host holds (the user, 2026-12-03). {} for a party holding nothing. {"pos", "radius"}.
+## seen): the ground it keeps to (Warband.ground: the lord's hall, a band's hold, the castle), the
+## church for the side holding it, the place a party of the Host holds (the user, 2026-12-03). {} for
+## a party holding nothing. {"pos", "radius"}.
 func ground_kept(b: Warband) -> Dictionary:
-	if b.in_hall:
-		return bandits.hall_ground()
+	if not b.ground.is_empty():
+		return b.ground
 	var holding := b.objective_kind() == GuardObjective.KIND or (b.objective_kind() == StripObjective.KIND and b.after_strip == GuardObjective.KIND)
 	if not holding:
 		return {}
@@ -356,17 +356,15 @@ func hub() -> Vector2:
 	return raid.map.anchors.hub
 
 
-## The nearest road out (RaidArrivals.roads_in: a party leaves the way parties come, never by the ferry,
-## a tunnel or the mill race). A gang's party (b) reckons a road the Duke's men hold, or one near a
-## threat it went round (Warband.shunned), HELD_ROAD times as far, so it goes by another rather than
-## walking into them again and again.
-func nearest_way_out(from: Vector2, b: Warband = null) -> Vector2:
-	var best := from
+## Where a party goes when it leaves: home (Warband.home: its hold's way in, the castle's ward), or
+## for one that came in by a road, the nearest road off the map (RaidArrivals.roads_in).
+func way_home(b: Warband) -> Vector2:
+	if b.home != Vector2.INF:
+		return b.home
+	var best := b.pos
 	var best_d := INF
-	var shy := b != null and b.faction == FactionDb.BANDITS
 	for e: Dictionary in arrivals.roads_in():
-		var shun := shy and (bandits.held_by_the_host(e.pos) or (e.pos as Vector2).distance_to(b.shunned) < SHUN_REACH)
-		var dist: float = from.distance_to(e.pos) * (HELD_ROAD if shun else 1.0)
+		var dist: float = b.pos.distance_to(e.pos)
 		if dist < best_d:
 			best_d = dist
 			best = e.pos
@@ -374,8 +372,9 @@ func nearest_way_out(from: Vector2, b: Warband = null) -> Vector2:
 
 
 func clamp_to_map(at: Vector2) -> Vector2:
-	var half := float(raid.map.half_size) - MAP_EDGE_MARGIN
-	return Vector2(clampf(at.x, -half, half), clampf(at.y, -half, half))
+	var half := float(raid.map.half_size)
+	var ground: Rect2 = (raid.map.get("bounds", Rect2(-half, -half, half * 2.0, half * 2.0)) as Rect2).grow(-MAP_EDGE_MARGIN)
+	return at.clamp(ground.position, ground.end)
 
 
 func live_bands() -> Array[Warband]:

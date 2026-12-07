@@ -1,9 +1,8 @@
 class_name RaidTab
 extends VBoxContainer
-## Choosing where to go: a row of the places, then the chosen one in full (its danger, raid
-## length, today's sky and word from the hills, who holds it in faction colours, how much is left
-## to find). Then where to come in, and going up. Below, the gangs in the hills: who leads them, how strong they are,
-## what they come for, and who they hold a grudge against.
+## Going up: the one ground you raid, in full (its danger, raid length, today's sky and word from
+## the hills, who holds it in faction colours, how much is left to find), what you go up with, and
+## the button. You come up from the alehouse cellar and it is the only way back down.
 
 static var map_id := ""
 static var start_id := ""
@@ -14,38 +13,12 @@ var camp: Campaign
 func _init(s: CampScreen) -> void:
 	screen = s
 	camp = s.camp
-	if map_id == "" or not map_id in MapDb.open_maps(camp.journey.cart_stage):
-		map_id = MapDb.open_maps(camp.journey.cart_stage)[0]
-		start_id = str(MapDb.get_map(map_id).starts[0].id)
+	map_id = MapDb.built()[0]
+	start_id = str(MapDb.get_map(map_id).starts[0].id)
 	add_theme_constant_override("separation", UiSpace.ROOMY)
-	add_child(UiKit.heading("Where to go", TextSize.SECTION))
-	add_child(_places())
+	add_child(UiKit.heading("Where you go", TextSize.SECTION))
 	add_child(_map_card(map_id))
 	add_child(_go_column())
-
-
-## The maps, each a button; those not open yet are greyed, and a line under them says what opens
-## each (the cart's stage, MapDb.shut_because).
-func _places() -> Control:
-	var v := UiKit.vbox(UiSpace.TIGHT)
-	var row := UiKit.hbox(UiSpace.CLOSE)
-	v.add_child(row)
-	for id in MapDb.ORDER:
-		var m := MapDb.get_map(id)
-		var shut := MapDb.shut_because(id, camp.journey.cart_stage)
-		var tier_col: Color = [Palette.GOOD, Palette.WARN, Palette.BAD][int(m.tier) - 1]
-		var b := UiKit.button(m.name, Palette.EMBER if id == map_id else tier_col.darkened(0.3), TextSize.COMPACT)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = shut != ""
-		b.tooltip_text = shut
-		if shut != "":
-			v.add_child(UiKit.label("%s: %s" % [m.name, shut], TextSize.FINE, Palette.COLD))
-		b.pressed.connect(func() -> void:
-			map_id = id
-			start_id = m.starts[0].id
-			screen.refresh())
-		row.add_child(b)
-	return v
 
 
 func _map_card(id: String) -> Control:
@@ -97,19 +70,7 @@ func _map_card(id: String) -> Control:
 func _go_column() -> Control:
 	var col := UiKit.vbox(UiSpace.GAP)
 	var m := MapDb.get_map(map_id)
-	col.add_child(UiKit.heading("Come in by", TextSize.LEAD))
-	var ways := HFlowContainer.new()
-	ways.add_theme_constant_override("h_separation", UiSpace.CLOSE)
-	ways.add_theme_constant_override("v_separation", UiSpace.CLOSE)
-	for s in m.starts:
-		var b := UiKit.button(s.name, Palette.EMBER if s.id == start_id else Palette.BORDER, TextSize.COMPACT)
-		var sid: String = s.id
-		b.pressed.connect(func() -> void:
-			start_id = sid
-			screen.refresh())
-		ways.add_child(b)
-	col.add_child(ways)
-	col.add_child(UiKit.label("The road you come in by won't be open to leave by. The Old Road past the Reeve's Hall always is.", TextSize.FINE, Palette.TEXT_DIM, true))
+	col.add_child(UiKit.label("You come up by %s, in the middle of the village. It is the only way back down, it is always open, and nobody follows you into it." % Wording.mid(str(m.starts[0].name)), TextSize.FINE, Palette.TEXT_DIM, true))
 	var ready := ReadyCheck.of(camp.loadout, Body.from_fractions(camp.wounds))
 	var checked := UiKit.panel(Palette.PANEL, Palette.BORDER, ReadyList.SEAL[ReadyCheck.worst(ready)])
 	var lines := UiKit.vbox(UiSpace.CLOSE)

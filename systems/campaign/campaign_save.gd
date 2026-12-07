@@ -83,8 +83,8 @@ static func _read_systems(c: Campaign, d: Dictionary) -> void:
 	c.standing.load_from(SaveRead.dict_at(d, "standing"))
 	c.progress.load_from(SaveRead.dict_at(d, "progress"))
 	var raw_bosses := SaveRead.dict_at(SaveRead.dict_at(d, "flags"), "bosses")
-	if not raw_world.has("gangs") and SaveRead.flag_at(raw_bosses, "black_tom"):
-		c.world.gangs.fallen(Gangs.BLACK_TOM, "player", Dice.new(1))
+	if SaveRead.flag_at(raw_bosses, "black_tom"):
+		c.world.gangs.fallen(Gangs.BLACK_TOM)
 
 
 static func _read_flags(c: Campaign, d: Dictionary) -> void:

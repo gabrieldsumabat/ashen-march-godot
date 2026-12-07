@@ -1,8 +1,10 @@
 class_name Gang
 extends RefCounted
-## One bandit gang in the hills: its name and style (GangStyles), its boss and lieutenants, its
-## renown, and whom it holds a grudge against. Renown grows each time one of its parties gets off
-## the map (more men, better men, a tougher boss) and when it swallows another gang.
+## One bandit band and the hold it keeps (MapDb "holds"): its name, its leader and his kind
+## (GangStyles: his own way, his guard's, his lieutenants'), its lieutenants, its renown, and whom
+## it holds a grudge against. Its parties are of any kind (the user, 2026-12-06: the kinds of gang
+## became kinds of party). Renown grows each time one of its parties comes home (more men, a
+## tougher leader).
 
 const MOST_RENOWN := 30
 const BOSS_UNIT := "bandit_boss"
@@ -15,7 +17,7 @@ var boss := ""
 var lieutenants: Array[String] = []
 var renown := 0
 var grudges: Array[String] = []     # "player" or another gang's who() ("gang:<id>")
-var holds_hall := false
+var hold := ""                # the hold it keeps (a MapDb "holds" id)
 var bank := 0.0               # silver it has to field its parties with (GangBank)
 
 
@@ -59,7 +61,7 @@ func scout_units(dice: Dice) -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"id": id, "name": name, "style": style, "boss": boss, "lieutenants": lieutenants.duplicate(),
-		"renown": renown, "grudges": grudges.duplicate(), "holds_hall": holds_hall, "bank": bank}
+		"renown": renown, "grudges": grudges.duplicate(), "hold": hold, "bank": bank}
 
 
 static func from_dict(d: Dictionary) -> Gang:
@@ -73,6 +75,6 @@ static func from_dict(d: Dictionary) -> Gang:
 	g.renown = clampi(SaveRead.whole_at(d, "renown"), 0, MOST_RENOWN)
 	for gr in SaveRead.array_at(d, "grudges"):
 		g.grudges.append(str(gr))
-	g.holds_hall = SaveRead.flag_at(d, "holds_hall")
+	g.hold = str(d.get("hold", ""))
 	g.bank = maxf(0.0, SaveRead.number_at(d, "bank", GangBank.start(g.style)))   # a save from before the banks: a new gang's
 	return g

@@ -9,11 +9,17 @@ extends RefCounted
 
 const STRIP := 2.5        # the width of a ploughed strip, and of the balk between two
 const TRUNK := 0.45       # how much of a tree stops a man
-const PROP_REACH := {"well": 1.3, "cart": 1.2, "cart_wreck": 1.4, "rubble_a": 1.4, "rubble_b": 1.5}
+const PROP_REACH := {"well": 1.3, "cart": 1.2, "cart_wreck": 1.4, "rubble_a": 1.4, "rubble_b": 1.5, "clamp": 2.0, "windmill": 4.7,
+	"palisade_tower": 1.9}
+const PROP_WALLS := {"curtain_tower": 2.9, "round_tower": 2.7, "kiln": 2.1}   # props that are walls: they stop sight as well as a man
+const WALL_TILES := {"curtain": TileLayout.STONE_WALL, "palisade": TileLayout.TIMBER_WALL, "yard": TileLayout.STONE_WALL,
+	"precinct": TileLayout.STONE_WALL, "rock": TileLayout.ROCK, "spoil": TileLayout.ROCK}
 
 
 static func build(plan: VillagePlan) -> TileLayout:
 	var layout := TileLayout.blank(plan.id, roundi(plan.half * 2.0 / plan.tile), plan.tile)
+	layout.bounds = plan.bounds
+	_beyond(plan, layout)
 	_fields(plan, layout)
 	for road in plan.roads:
 		_along(layout, road.points, float(road.width) / 2.0, TileLayout.DIRT)
@@ -26,9 +32,14 @@ static func build(plan: VillagePlan) -> TileLayout:
 	for length in plan.fence_lengths():
 		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * VillagePlan.FENCE_LENGTH / 2.0
 		_along(layout, PackedVector2Array([length.at - way, length.at + way]), layout.tile * 0.71, TileLayout.LOW_WALL)   # wide enough that no tile of the line is missed
+	for length in plan.wall_lengths():
+		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * float(length.long) / 2.0
+		_along(layout, PackedVector2Array([length.at - way, length.at + way]), maxf(float(VillagePlan.WALLS[length.of].reach), layout.tile * 0.71), WALL_TILES[length.of])
 	for thing in plan.props():
 		if PROP_REACH.has(thing.piece):
 			_disc(layout, thing.at, PROP_REACH[thing.piece], TileLayout.LOW_WALL)
+		elif PROP_WALLS.has(thing.piece):
+			_disc(layout, thing.at, PROP_WALLS[thing.piece], TileLayout.STONE_WALL)
 	layout.data = {"roofed": roofed, "props": [], "fires": [], "buildings": []}
 	for prop: Dictionary in plan.old_props:   # in tiles, as the old layouts gave them
 		var t := _tile_units(layout, prop.at)
@@ -63,6 +74,16 @@ static func _disc(layout: TileLayout, at: Vector2, reach: float, of_kind: int) -
 	_along(layout, PackedVector2Array([at, at]), maxf(reach, layout.tile * 0.5), of_kind)
 
 
+## Whatever of the square lies beyond the village's bounds is forest, which nobody walks or sees through.
+static func _beyond(plan: VillagePlan, layout: TileLayout) -> void:
+	if plan.bounds.encloses(Rect2(-plan.half, -plan.half, plan.half * 2.0, plan.half * 2.0)):
+		return
+	for y in layout.height:
+		for x in layout.width:
+			if not plan.bounds.has_point(layout.tile_centre(Vector2i(x, y))):
+				layout.tiles[x + y * layout.width] = TileLayout.TREE
+
+
 ## Ridge and furrow: strips of turned earth with grass balks between, as an open field is ploughed.
 static func _fields(plan: VillagePlan, layout: TileLayout) -> void:
 	for field: Dictionary in plan.fields:
@@ -84,7 +105,7 @@ static func _streams(plan: VillagePlan, layout: TileLayout) -> void:
 		_along(layout, stream.points, float(stream.width) / 2.0 + 0.6, TileLayout.DEEP)
 	for bridge in plan.bridges():
 		var along: Vector2 = bridge.along
-		var reach := VillagePlan.BRIDGE_LONG / 2.0
+		var reach := float(bridge.long) / 2.0
 		_along(layout, PackedVector2Array([bridge.at - along * reach, bridge.at + along * reach]), VillagePlan.BRIDGE_WIDE / 2.0 - 0.2, TileLayout.WOOD)
 
 

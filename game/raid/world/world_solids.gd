@@ -47,14 +47,16 @@ func _collide_runs(blocking: Callable) -> void:
 				run_start = -1
 
 
+## An unseen wall along each edge of the ground men walk (TileLayout.bounds).
 func bounds() -> void:
-	var edge := world.layout.half_size()
-	for side in [Vector3(edge, 0, 0), Vector3(-edge, 0, 0), Vector3(0, 0, edge), Vector3(0, 0, -edge)]:
+	var ground := world.layout.bounds
+	var middle := ground.get_center()
+	for side: Array in [[Vector2(ground.end.x, middle.y), true], [Vector2(ground.position.x, middle.y), true], [Vector2(middle.x, ground.end.y), false], [Vector2(middle.x, ground.position.y), false]]:
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(EDGE_WALL_THICKNESS, EDGE_WALL_HEIGHT, edge * 2.0) if side.x != 0.0 else Vector3(edge * 2.0, EDGE_WALL_HEIGHT, EDGE_WALL_THICKNESS)
+		box.size = Vector3(EDGE_WALL_THICKNESS, EDGE_WALL_HEIGHT, ground.size.y) if side[1] else Vector3(ground.size.x, EDGE_WALL_HEIGHT, EDGE_WALL_THICKNESS)
 		cs.shape = box
-		cs.position = side + Vector3(0, EDGE_WALL_HEIGHT * 0.5, 0)
+		cs.position = Vector3(side[0].x, EDGE_WALL_HEIGHT * 0.5, side[0].y)
 		world.solid.add_child(cs)
 
 

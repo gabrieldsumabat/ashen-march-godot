@@ -5,6 +5,10 @@ extends RefCounted
 ## of the village's middle, and a building is turned to face whatever its front should look at.
 ## Round the buildings it is dressed: trees scattered where the plan says there are woods, fences
 ## run along lines and broken in places, and things set down by hand (a well, a wrecked cart).
+## Round a village stand its works: walls of forged lengths set end to end along a line (a castle's
+## curtain, a stockade, a yard's wall, a quarry's face), broken wherever a road or a building is, and
+## dry ditches, which are streams with no water in them. The ground men walk is its bounds: the grid
+## it is drawn on is square, and whatever of the square lies beyond the bounds is forest.
 ## Read from data/villages/<id>.json, with each building's footprint from the forge's book
 ## (assets/world/pieces.json).
 
@@ -20,17 +24,34 @@ const FIRE_REACH := 9.0   # a tree this near a burnt building burnt with it
 
 const BRIDGE_LONG := 12.0   # the forged bridge (forge/props.py), end to end
 const BRIDGE_WIDE := 3.0    # and the width of its deck between the rails
+const DRAWBRIDGE_LONG := 8.0   # the bridge over a ditch (forge/works.py)
 const WAYS_IN := ["door", "gate", "bay", "arch"]   # the openings a man can walk through
 const CAMP_GLADE := 8.0   # no tree stands this near the middle of a camp
+const WALL_TREES := 3.5   # nor this near a wall or the lip of a ditch
+## What a line of wall is made of (forge/works.py): its pieces by their length, longest first, and how
+## far each side of its middle it stops a man ("reach").
+const WALLS := {
+	"curtain": {"pieces": [["curtain", 6.0], ["curtain_half", 3.0], ["curtain_quarter", 1.5]], "reach": 0.7},
+	"palisade": {"pieces": [["palisade", 4.0], ["palisade_half", 2.0], ["palisade_quarter", 1.0]], "reach": 0.2},
+	"yard": {"pieces": [["yard_wall", 4.0], ["yard_wall_half", 2.0], ["yard_wall_quarter", 1.0]], "reach": 0.25},
+	"precinct": {"pieces": [["precinct_wall", 6.0], ["precinct_wall_half", 3.0], ["precinct_wall_quarter", 1.5]], "reach": 0.35},
+	"rock": {"pieces": [["rock_face", 6.0], ["rock_face_half", 3.0]], "reach": 1.7},
+	"spoil": {"pieces": [["spoil", 4.0], ["spoil_half", 2.0]], "reach": 1.0},
+}
+const WALL_STEP := 0.25      # a wall's line is looked along this finely for what breaks it
+const WALL_ROAD_ROOM := 0.5  # a wall stops this far short of a road's edge
+const WALL_LAP := 0.012      # lengths of wall that overlap are set this far out of line by turns, so their faces never lie in one plane
 
 var id := ""
 var seed := 1
-var half := 90.0                        # from the middle to the map's edge, metres
+var half := 90.0                        # from the middle to the edge of the square it is drawn on, metres
+var bounds := Rect2(-90, -90, 180, 180) # the ground men walk: beyond it is forest ("edges" in its file; the whole square without)
 var tile := 0.5                         # the tile of the grid drawn from it (VillageGrid)
 var hub := Vector2.ZERO                 # where the roads meet
-var streams: Array = []                 # {width, deep: the width too deep to wade, points}
+var streams: Array = []                 # {width, deep: the width too deep to wade, points, dry: a ditch}
+var walls: Array = []                   # {of: a kind in WALLS, points: PackedVector2Array}
 var fields: Array = []                  # {rect: Rect2, north: whether its strips run north and south}
-var zones: Array = []                   # {id, name, pos, radius}
+var zones: Array = []                   # {id, name, pos, radius, glade: no tree stands this near its middle, patrol: whether parties walk their rounds through it}
 var places := {}                        # name -> Vector2: the ways in and out, the boss, the captives
 var posts: Array[Vector2] = []          # where a guard would stand
 var old_props: Array = []               # {type, at, turn}: props with no forged kind yet (Props)
@@ -59,12 +80,21 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 	half = float(laid.get("half", 90.0))
 	tile = float(laid.get("tile", 0.5))
 	hub = _point(laid.get("hub", [0, 0]))
+	bounds = Rect2(-half, -half, half * 2.0, half * 2.0)
+	if laid.has("edges"):
+		var e: Dictionary = laid.edges
+		bounds = Rect2(float(e.west), float(e.north), float(e.east) - float(e.west), float(e.south) - float(e.north))
 	for st: Dictionary in laid.get("streams", []):
-		streams.append({"width": float(st.width), "deep": float(st.deep), "points": _points(st.points)})
+		streams.append({"width": float(st.width), "deep": float(st.deep), "points": _points(st.points), "dry": false})
+	for ditch: Dictionary in laid.get("ditches", []):
+		streams.append({"width": float(ditch.width), "deep": float(ditch.width), "points": _points(ditch.points), "dry": true})
+	for w: Dictionary in laid.get("walls", []):
+		walls.append({"of": str(w.of), "points": _points(w.points)})
 	for fl: Dictionary in laid.get("fields", []):
 		fields.append({"rect": Rect2(_point(fl.from), _point(fl.to) - _point(fl.from)).abs(), "north": str(fl.strips) == "north"})
 	for z: Dictionary in laid.get("zones", []):
-		zones.append({"id": str(z.id), "name": str(z.name), "pos": _point(z.at), "radius": float(z.radius)})
+		zones.append({"id": str(z.id), "name": str(z.name), "pos": _point(z.at), "radius": float(z.radius),
+			"glade": float(z.get("glade", CAMP_GLADE if str(z.id).ends_with("_camp") else 0.0)), "patrol": bool(z.get("patrol", true))})
 	for name: String in laid.get("places", {}):
 		places[name] = _point(laid.places[name])
 	for p: Array in laid.get("posts", []):
@@ -186,8 +216,8 @@ static func ways_through(b: Dictionary, stride := 1.3) -> Array:
 	return out
 
 
-## Where each road meets a stream, a bridge carries it over: each {piece, at, turn, along: the
-## way the road runs there}.
+## Where each road meets a stream or a ditch, a bridge carries it over: each {piece, at, turn,
+## along: the way the road runs there, long: the bridge from end to end}.
 func bridges() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for road in roads:
@@ -199,7 +229,8 @@ func bridges() -> Array[Dictionary]:
 					var met: Variant = Geometry2D.segment_intersects_segment(way[i], way[i + 1], water[k], water[k + 1])
 					if met != null:
 						var along := (way[i + 1] - way[i]).normalized()
-						out.append({"piece": "bridge", "at": met, "turn": atan2(-along.y, along.x), "along": along})
+						out.append({"piece": "drawbridge" if stream.dry else "bridge", "at": met, "turn": atan2(-along.y, along.x), "along": along,
+							"long": DRAWBRIDGE_LONG if stream.dry else BRIDGE_LONG})
 	return out
 
 
@@ -207,7 +238,7 @@ func bridges() -> Array[Dictionary]:
 func on_a_bridge(place: Vector2) -> bool:
 	for bridge in bridges():
 		var from: Vector2 = place - bridge.at
-		if absf(from.dot(bridge.along)) <= BRIDGE_LONG / 2.0 and absf(from.dot((bridge.along as Vector2).orthogonal())) <= BRIDGE_WIDE / 2.0:
+		if absf(from.dot(bridge.along)) <= float(bridge.long) / 2.0 and absf(from.dot((bridge.along as Vector2).orthogonal())) <= BRIDGE_WIDE / 2.0:
 			return true
 	return false
 
@@ -228,9 +259,10 @@ func in_a_field(place: Vector2) -> bool:
 	return false
 
 
-func in_a_camp(place: Vector2) -> bool:
+## Whether a place is in the glade of a camp, a yard or a ward, where no tree stands.
+func in_a_glade(place: Vector2) -> bool:
 	for z: Dictionary in zones:
-		if str(z.id).ends_with("_camp") and place.distance_to(z.pos) < CAMP_GLADE:
+		if place.distance_to(z.pos) < float(z.glade):
 			return true
 	return false
 
@@ -345,9 +377,9 @@ func _scattered(of: String, margin: float, verge: float) -> Array[Dictionary]:
 			var pick := rng.randi()
 			var turn := rng.randf() * TAU
 			var scale := rng.randf_range(0.8, 1.25)
-			if not open_ground(place, margin, verge) or absf(place.x) > half - 2.0 or absf(place.y) > half - 2.0:
+			if not open_ground(place, margin, verge) or not bounds.grow(-2.0).has_point(place):
 				continue
-			if of == "trees" and (in_a_field(place) or in_a_camp(place) or _by_a_store(place)):
+			if of == "trees" and (in_a_field(place) or in_a_glade(place) or _by_a_store(place) or by_a_wall(place, WALL_TREES)):
 				continue
 			var stones := of != "trees" and str(SCRUB[pick % SCRUB.size()]).begins_with("rock")
 			if of != "trees" and _by_a_way(place, STONES_REACH if stones else 0.0):
@@ -399,6 +431,86 @@ func fence_lengths() -> Array[Dictionary]:
 				if open_ground(middle, 0.6, 0.8):
 					out.append({"piece": "fence_broken" if down else "fence", "at": middle, "turn": atan2(-way.y, way.x)})
 	return out
+
+
+## The lengths of every wall, each {piece, at, turn}: laid end to end along each line wherever no
+## road crosses it and no building stands in it (a gatehouse astride the road is the way through),
+## in the longest pieces that fit, the last of a run lapped over its neighbour rather than left short.
+func wall_lengths() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for wall: Dictionary in walls:
+		var points: PackedVector2Array = wall.points
+		for k in points.size() - 1:
+			for run: Array in _free_runs(points[k], points[k + 1]):
+				_lay(out, str(wall.of), run[0], run[1])
+	return out
+
+
+## The stretches of a line from a to b that no road crosses and no building stands in: each [from, to].
+func _free_runs(a: Vector2, b: Vector2) -> Array:
+	var runs := []
+	var long := a.distance_to(b)
+	var way := (b - a) / maxf(long, 0.001)
+	var began := -1.0
+	var n := ceili(long / WALL_STEP)
+	for i in n + 2:
+		var gone := minf(i * WALL_STEP, long)
+		var free := i <= n and _wall_may_stand(a + way * gone)
+		if free and began < 0.0:
+			began = gone
+		elif not free and began >= 0.0:
+			var ended := maxf(began, (i - 1) * WALL_STEP)
+			if ended - began >= WALL_STEP * 2.0:
+				runs.append([a + way * began, a + way * ended])
+			began = -1.0
+	return runs
+
+
+func _wall_may_stand(place: Vector2) -> bool:
+	for b in buildings:
+		if Geometry2D.is_point_in_polygon(place, footprint(b, 0.1)):
+			return false
+	for road in roads:
+		var points: PackedVector2Array = road.points
+		for k in points.size() - 1:
+			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < float(road.width) / 2.0 + WALL_ROAD_ROOM:
+				return false
+	return true
+
+
+## Pieces of a kind of wall from a to b: the longest first, then the shorter ones, and if what is
+## left is shorter than the shortest, one more of those, the run lapped so it ends where it should.
+func _lay(out: Array[Dictionary], of: String, a: Vector2, b: Vector2) -> void:
+	var pieces: Array = WALLS[of].pieces
+	var long := a.distance_to(b)
+	var way := (b - a).normalized()
+	var chosen := []
+	var left := long
+	for piece: Array in pieces:
+		while left >= float(piece[1]) - 0.01:
+			chosen.append(piece)
+			left -= float(piece[1])
+	if left > 0.05:
+		chosen.append(pieces[-1])
+		left -= float(pieces[-1][1])
+	var lap := -left / maxf(1.0, chosen.size() - 1.0) if chosen.size() > 1 else 0.0   # left < 0: the run is too long by that much
+	var gone := left / 2.0 if chosen.size() == 1 else 0.0
+	var across := way.orthogonal()
+	for i in chosen.size():
+		var length := float(chosen[i][1])
+		var middle := a + way * (gone + length / 2.0) + across * (WALL_LAP if i % 2 == 1 and lap > 0.0 else 0.0)
+		out.append({"piece": str(chosen[i][0]), "at": middle, "turn": atan2(-way.y, way.x), "long": length, "of": of})
+		gone += length - lap
+
+
+## Whether a place is within reach of a wall's line or of a ditch's lip.
+func by_a_wall(place: Vector2, reach: float) -> bool:
+	for wall: Dictionary in walls:
+		var points: PackedVector2Array = wall.points
+		for k in points.size() - 1:
+			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < reach + float(WALLS[wall.of].reach):
+				return true
+	return in_water(place, reach)
 
 
 ## The things set down by hand that stand clear of every building.

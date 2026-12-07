@@ -17,6 +17,9 @@ var style := ""              # bandits only: how its gang fights (GangStyles)
 var morale := 1.0            # times the chance it breaks when its elite falls
 var feud := -1               # a gang it has a grudge against, if that gang is here
 var in_hall := false         # it holds the hall (the map's boss post)
+var ground := {}             # {"pos", "radius"}: the ground it keeps to and fights nobody outside (the lord's hall, a band's hold, the castle); {} none
+var home := Vector2.INF      # where it goes when it leaves: its hold's way in, the castle's ward; INF: a road off the map
+var home_name := ""          # that place's name ("Rock Woods"), for the news
 var gate := ""               # the way out it holds (HoldGateObjective)
 var template := ""
 var units: Array[String] = []
@@ -39,7 +42,7 @@ var want := ""               # what a looting party came for (FactionDb.WANTS)
 var haul := 0
 var looted_for := 0.0         # seconds it has been at its looting (LootObjective.STAY_MOST)
 var prey := -1                # a party it has chosen to fall on (RaidGangs.weigh, FeudObjective), or -1
-var shunned := Vector2.INF   # where a threat stood that it went round on its way out: it leaves by another road (RaidDirector.nearest_way_out)
+var shunned := Vector2.INF   # where a threat stood that it went round on its way home (RaidGangs._steer_clear)
 var loot: Array[Item] = []
 var stuck_for := 0.0         # seconds it has made no headway toward where it is going (RaidDirector.STUCK_AFTER)
 var headway_from := Vector2.INF   # where it stood when it last made headway
@@ -186,13 +189,11 @@ func is_going_round() -> bool:
 
 
 ## It has stood stuck on its way too long: it gives up that goal. A place it meant to search counts as
-## searched, and a road it meant to leave by is passed over (shunned), so its errand picks another.
+## searched, so its errand picks another.
 func give_up_goal() -> void:
 	if target_container != "":
 		searched.append(target_container)
 		target_container = ""
-	if objective_kind() == LeaveObjective.KIND:
-		shunned = dest
 	detour_left = 0.0
 	has_dest = false
 	wait = 0.0

@@ -80,6 +80,8 @@ func _exit_by_rule(exit_id: String, carrier: Dictionary) -> Dictionary:
 	if e.is_empty():
 		return {"state": "closed", "reason": "No such way out"}
 	match str(e.rule):
+		"cellar":
+			return {"state": "open", "reason": "Your cellar: always open"}
 		"boss_road":
 			return {"state": "open", "reason": "Always open, past the boss"}
 		"road":

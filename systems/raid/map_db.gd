@@ -1,102 +1,71 @@
 class_name MapDb
 extends RefCounted
-## The maps. Their layout is static. A map with a "village" is a village laid out off any grid
+## The map: Dunmere and the land round it, the one ground every raid is played on (the user,
+## 2026-12-06; docs/world-redesign.md). Its layout is a village laid out off any grid
 ## (data/villages/<id>.json, read by VillagePlan): VillagePlaces fills in its buildings,
 ## containers, zones and anchors, and VillageGrid draws the grid its paths and sight are worked
-## out on. A map's entry here adds what the village cannot say: the ways in and out and their
-## rules, locked places, quest items, the traders held captive there (only traders are ever held),
-## the boss, and what kind of place each zone is ("zone_places", for what its containers hold:
-## LootTables.PLACES). What the containers hold is rolled fresh for every raid.
+## out on. Its entry here adds what the village cannot say: the way in and out, locked places,
+## quest items, the traders held captive there (only traders are ever held), the boss, the bandits'
+## holds, the Duke's castle, and what kind of place each zone is ("zone_places", for what its
+## containers hold: LootTables.PLACES). What the containers hold is rolled fresh for every raid.
 ## Positions are metres on the ground plane: x east, y south (the 3D world's z).
 ##
 ## Exit rules:
-##   boss_road   always open, but it runs past the map's boss
-##   road        one road (not the one you came in by) is rolled open each raid
-##   toll        open if you can pay the cost (taken from your purse at home)
-##   key         open if you carry the key
-##   dusk        open once dusk has fallen
-##   no_heavy    open unless you wear heavy armour
-## Raid length depends on the map (decided 2026-11-26).
+##   cellar      always open: the alehouse cellar you came up from, the only way out. Nobody holds
+##               it, nobody comes or goes by it, and nobody follows you down
+##   key, toll, dusk, no_heavy, road, boss_road   the old ways out (RaidState keeps their rules; no map uses them now)
 ##
-## Also, optionally:
-##   church_sides_from  the day the Order of the White Hart and the Sultan's men come (CampaignDirector)
-##   church_called      how the news names its church (otherwise "the church at <map>")
+## Also:
+##   roads_in    where the roads leave the map: the Order and the Sultan's men, and a guest's
+##               reinforcements, come in by them ("church_road": the one the church's sides use)
+##   holds       the bandits' holds, each {"id": its zone and its leader's place, "name", "income":
+##               silver every RaidGangs.INCOME_EVERY of a raid}; parties set out from and come home
+##               to "<id>_gate"
+##   castle      the Duke's: "gate" where his patrols come out, "ward" where they form up, "garrison"
+##               the posts his men at home keep, "zone" its ground
+##   church_zone        the zone the Order of the White Hart and the Sultan's men fight over
+##   church_sides_from  the day they come (CampaignDirector)
+##   church_called      how the news names it
 
 const MAPS := {
 	"dunmere": {
-		"name": "Dunmere", "sub": "the burned village", "tier": 1, "minutes": 18, "built": true, "village": "dunmere",
-		"blurb": "The village your company fled into. Bandits strip it house by house; the Host's tithe-takers camp in the east wood.",
+		"name": "Dunmere", "sub": "the burned village and the land round it", "tier": 1, "minutes": 30, "built": true, "village": "dunmere",
+		"blurb": "The village your company fled into, and everything within half a mile of its green: the Duke's castle on the hill, the abbey, four bandit holds. You come up from the alehouse cellar and go back down it.",
 		"presence": {"host": 0.55, "bandits": 0.7, "order": 0.0, "mamluks": 0.0},
 		"church_sides_from": 5,
-		"starts": [
-			{"id": "south_ford", "name": "The South Ford"},
-			{"id": "charcoal_trail", "name": "The Charcoal Trail"},
-			{"id": "mill_road", "name": "The Mill Road"},
+		"church_zone": "abbey_church",
+		"church_called": "St Osyth's Abbey",
+		"church_road": "heath_road",
+		"starts": [{"id": "cellar", "name": "The Alehouse Cellar"}],
+		"exits": [{"id": "cellar", "name": "The Alehouse Cellar", "rule": "cellar"}],
+		"roads_in": [
+			{"id": "heath_road", "name": "The Heath Road"},
+			{"id": "west_road", "name": "The West Road"},
+			{"id": "north_road", "name": "The Old Road North"},
+			{"id": "south_road", "name": "The South Road"},
 		],
-		"exits": [
-			{"id": "old_road", "name": "The Old Road", "rule": "boss_road"},
-			{"id": "south_ford", "name": "The South Ford", "rule": "road"},
-			{"id": "charcoal_trail", "name": "The Charcoal Trail", "rule": "road"},
-			{"id": "mill_road", "name": "The Mill Road", "rule": "road"},
-			{"id": "ferry", "name": "The Ferryman", "rule": "toll", "cost": 30},
-			{"id": "undercroft_tunnel", "name": "The Undercroft Tunnel", "rule": "key", "key": "undercroft_key"},
-			{"id": "drovers_gate", "name": "The Drovers' Gate", "rule": "dusk"},
-			{"id": "mill_race", "name": "The Mill Race", "rule": "no_heavy"},
+		"holds": [
+			{"id": "rock_woods", "name": "Rock Woods", "income": 400},
+			{"id": "forest_camp", "name": "the Forest Camp", "income": 300},
+			{"id": "outpost", "name": "the Fortified Outpost", "income": 500},
+			{"id": "refugee_camp", "name": "the Refugee Camp", "income": 200},
 		],
-		"zone_places": {"reeve_hall": "hall", "tithe_barn": "barn", "west_camp": "camp", "east_camp": "camp"},
+		"castle": {"zone": "castle", "gate": "castle_gate", "ward": "castle_ward", "garrison": ["garrison_gate", "garrison_inner", "garrison_keep"]},
+		"host_holds": ["sheepfold", "mayor", "green", "smithy", "church", "wagons", "hermit", "mill"],
+		"zone_places": {"reeve_hall": "hall", "tithe_barn": "barn", "castle": "castle", "abbey": "abbey", "abbey_church": "church",
+			"rock_woods": "hold", "forest_camp": "hold", "outpost": "hold", "refugee_camp": "hold", "mayor": "hall", "inn": "inn",
+			"west_bar": "toll", "lodge": "lodge", "burners": "burners", "hermit": "hermit", "sheepfold": "sheepfold", "lime_kiln": "kiln",
+			"windmill": "mill", "farm": "farm", "wagons": "wagons", "alehouse": "house", "church": "church", "smithy": "smithy", "mill": "mill"},
 		"locks": {"strongroom": "reeve_key", "undercroft": "undercroft_key"},
-		"extras": {"strongroom_coffer": ["company_colours"], "church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"], "smithy_toolbox": ["tongs"], "wild_courier": ["route_map"]},
+		"extras": {"strongroom_coffer": ["company_colours"], "abbey_church_chest": ["gilded_casket"], "undercroft_chest": ["tithe_ledger"],
+			"smithy_toolbox": ["tongs"], "wild_courier": ["route_map"], "rock_shed_crate": ["cart_axle"], "outpost_hall_crate": ["cart_wheels"],
+			"abbey_barn_crate": ["cart_frame"], "castle_smithy_toolbox": ["cart_fittings"]},
 		"captives": [{"id": "osric", "name": "Osric the smith"}],
 		"boss": {"id": "black_tom"},
 	},
-	"abbey": {
-		"name": "St Osyth's Abbey", "sub": "the fen", "tier": 2, "minutes": 24, "built": false, "opens_with_cart": 1, "half_size": 70.0,
-		"blurb": "A walled abbey in the fen, held by the Order of the White Hart. Medicine in the infirmary, plate in the sacristy.",
-		"presence": {"host": 0.3, "bandits": 0.25, "order": 0.75, "mamluks": 0.6},
-		"starts": [{"id": "causeway", "name": "The Causeway", "pos": Vector2(0, 62)}, {"id": "west_dyke", "name": "The West Dyke", "pos": Vector2(-62, 0)}],
-		"exits": [
-			{"id": "alder_carr", "name": "Alder Carr", "pos": Vector2(0, -66), "rule": "boss_road"},
-			{"id": "causeway", "name": "The Causeway", "pos": Vector2(0, 66), "rule": "road"},
-			{"id": "west_dyke", "name": "The West Dyke", "pos": Vector2(-66, 0), "rule": "road"},
-			{"id": "fen_boat", "name": "The Fen Boat", "pos": Vector2(50, 50), "rule": "toll", "cost": 60},
-		],
-		"buildings": [], "camps": [],
-		"containers": [
-			{"id": "infirmary_chest", "kind": "medchest", "pos": Vector2(-10, -10)},
-			{"id": "sacristy_coffer", "kind": "coffer", "pos": Vector2(10, -20), "lock": "sacristy_key"},
-			{"id": "church_altar", "kind": "altar", "pos": Vector2(0, -24)},
-			{"id": "armoury", "kind": "armoury", "pos": Vector2(20, 0)},
-		],
-		"zones": [{"id": "church", "name": "The Abbey Church", "pos": Vector2(0, -22), "radius": 8.0}],
-		"church_called": "the Abbey Church",
-		"captives": [],
-		"boss": {},
-		"anchors": {"patrol": [Vector2(0, 0), Vector2(-20, -20), Vector2(20, 20)], "posts": [Vector2(0, -20)], "hub": Vector2(0, 0)},
-	},
-	"hold": {
-		"name": "Aldric's Hold", "sub": "the castle", "tier": 3, "minutes": 30, "built": false, "opens_with_cart": 2, "half_size": 70.0,
-		"blurb": "The castle the Host left a captain to hold. Mail and plate on every wall.",
-		"presence": {"host": 0.9, "bandits": 0.0, "order": 0.3, "mamluks": 0.0},
-		"starts": [{"id": "siege_lines", "name": "The Siege Lines", "pos": Vector2(0, 62)}],
-		"exits": [
-			{"id": "barbican", "name": "The Barbican", "pos": Vector2(0, -66), "rule": "boss_road"},
-			{"id": "siege_lines", "name": "The Siege Lines", "pos": Vector2(0, 66), "rule": "road"},
-			{"id": "mill_lane", "name": "The Mill Lane", "pos": Vector2(-66, 10), "rule": "road"},
-			{"id": "postern", "name": "The Postern Gate", "pos": Vector2(60, 0), "rule": "key", "key": "postern_key"},
-		],
-		"buildings": [], "camps": [],
-		"containers": [
-			{"id": "armoury_1", "kind": "armoury", "pos": Vector2(-10, -10)},
-			{"id": "keep_coffer", "kind": "coffer", "pos": Vector2(0, -30)},
-		],
-		"zones": [{"id": "bailey", "name": "The Outer Bailey", "pos": Vector2(0, 0), "radius": 12.0}],
-		"captives": [],
-		"boss": {},
-		"anchors": {"patrol": [Vector2(0, 0), Vector2(-20, 0), Vector2(20, 0)], "posts": [Vector2(0, -30)], "hub": Vector2(0, 0)},
-	},
 }
 
-const ORDER := ["dunmere", "abbey", "hold"]
+const ORDER := ["dunmere"]
 
 static var _built := {}
 static var _layouts := {}
@@ -108,38 +77,6 @@ static func built() -> Array[String]:
 	var out: Array[String] = []
 	for id in ORDER:
 		if MAPS[id].get("built", false):
-			out.append(id)
-	return out
-
-
-## The maps you can raid with the cart this far along: built, and opened by a stage the cart has
-## (a map's "opens_with_cart"; deeper maps, richer pickings).
-static func open_maps(cart_stage: int) -> Array[String]:
-	var out: Array[String] = []
-	for id in built():
-		if cart_stage >= int(MAPS[id].get("opens_with_cart", 0)):
-			out.append(id)
-	return out
-
-
-## Why a map cannot be raided yet, said as what to do: the cart's stage that opens it, and that its
-## ground is not made yet if it is not. "" if it can be raided.
-static func shut_because(map_id: String, cart_stage: int) -> String:
-	var m := get_map(map_id)
-	var need := int(m.get("opens_with_cart", 0))
-	var why := ""
-	if cart_stage < need:
-		why = "Opens with the cart's %s" % str(Journey.CART_STAGES[need - 1].name).to_lower()
-	if not m.get("built", false):
-		why = "Not built yet" if why == "" else why + " (not built yet)"
-	return why
-
-
-## The maps a stage of the cart opens (0: the first stage).
-static func opened_by_cart(stage: int) -> Array[String]:
-	var out: Array[String] = []
-	for id in ORDER:
-		if int(MAPS[id].get("opens_with_cart", 0)) == stage + 1:
 			out.append(id)
 	return out
 
@@ -194,9 +131,20 @@ static func zone_name(map_id: String, zone_id: String) -> String:
 	return str(zone(map_id, zone_id).get("name", zone_id))
 
 
-## The church the Order of the White Hart and the Sultan's men fight over (the zone "church"), or {}.
+## The church the Order of the White Hart and the Sultan's men fight over (the map's "church_zone",
+## or the zone "church"), or {}.
 static func church_zone(map_id: String) -> Dictionary:
-	return zone(map_id, "church")
+	return church_zone_in(get_map(map_id))
+
+
+## The same of a map already in hand (a raid's).
+static func church_zone_in(map: Dictionary) -> Dictionary:
+	return zone_in(map, str(map.get("church_zone", "church")))
+
+
+## A bandits' hold of a map in hand ({"id", "name", "income", "pos", "gate", "radius"}), or {}.
+static func hold_in(map: Dictionary, hold_id: String) -> Dictionary:
+	return _entry(map.get("holds", []), hold_id)
 
 
 ## A captive's name, from whichever map keeps them.

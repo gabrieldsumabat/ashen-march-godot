@@ -13,10 +13,10 @@ var _next_band_no := 1
 var _wants := {}                      # bandit band number -> what it came for
 
 
-## The parties already on the map when you arrive (the user, 2026-12-02): the bandit lord in his hall
-## (RaidGangs.begin); the Duke's Host holding the village by its budget, out of the lord's sight
-## (RaidHost.open); and a party of one of the gangs at each way in, come to loot
-## (RaidGangs.send_in_by_the_ways). Where the gangs have no part (tests of one faction, a map without
+## The parties already on the map when you come up (the user, 2026-12-06): the bandit lord in his
+## hall and each band's leader in his hold (RaidGangs.begin); the Duke's garrison in his castle and a
+## patrol on the castle road (RaidHost.open); and a party of each band setting out from its hold,
+## come to loot (RaidGangs.send_out_the_first). Where the gangs have no part (tests of one faction, a map without
 ## them), the rest are rolled from the factions' presence as before.
 func populate() -> void:
 	for p in d.parts:
@@ -45,10 +45,7 @@ func populate() -> void:
 		b.pos = b.post if b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND] and b.post != Vector2.ZERO else _spawn_point(b)
 		d.add(b)
 	if gangs_at_the_ways:
-		var kept_from: Array[Vector2] = []
-		for b in d.bands:
-			kept_from.append(b.pos)
-		d.bandits.send_in_by_the_ways(d.raid.start_id, kept_from)
+		d.bandits.send_out_the_first()
 	for p in d.parts:
 		p.setup()
 	if d.raid.event == "fever":

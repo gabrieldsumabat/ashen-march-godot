@@ -129,9 +129,6 @@ func _cart() -> Control:
 		var row := UiKit.hbox(UiSpace.GAP)
 		row.add_child(Icons.Glyph.new("check" if built else "wheel", col, 20))
 		row.add_child(UiKit.label("The %s" % str(Journey.CART_STAGES[i].name).to_lower(), TextSize.BODY, col))
-		var opens := MapDb.opened_by_cart(i).map(func(id: String) -> String: return str(MapDb.get_map(id).name))
-		if not opens.is_empty():
-			row.add_child(UiKit.label("opens " + ", ".join(opens), TextSize.SMALL, Palette.GOLD if not built else Palette.TEXT_DIM))
 		v.add_child(row)
 	var stage := camp.journey.next_stage()
 	if stage.is_empty():

@@ -1,12 +1,14 @@
 class_name WorldStreams
 extends RefCounted
 ## A village's streams, each in its channel: banks falling from the ground to a bed of mud, and the
-## water lying between them, below the level of the land.
+## water lying between them, below the level of the land. A dry one is a ditch: the same channel,
+## cut deeper, with nothing in it.
 
 const BANK_REACH := 1.0      # metres: the bank slopes this far out from the water's edge
 const BANK_TOP := 0.04
 const BANK_MID := Vector2(0.2, -0.22)    # [how far past the edge, how high]
 const BED := -0.95
+const DITCH_BED := -2.2
 const WATER_LEVEL := -0.32
 const WATER_PAST_EDGE := 0.3
 const EARTH_TEXTURE := "res://assets/polyhaven/tex/brown_mud_diff.jpg"
@@ -28,9 +30,12 @@ func _init(owner_world: TileWorld) -> void:
 func lay() -> void:
 	for stream: Dictionary in world.village.streams:
 		var half := float(stream.width) / 2.0
-		var across := [[-(half + BANK_REACH), BANK_TOP], [-(half + BANK_MID.x), BANK_MID.y], [-(half - BANK_REACH), BED],
-			[half - BANK_REACH, BED], [half + BANK_MID.x, BANK_MID.y], [half + BANK_REACH, BANK_TOP]]
+		var bed := DITCH_BED if stream.dry else BED
+		var across := [[-(half + BANK_REACH), BANK_TOP], [-(half + BANK_MID.x), BANK_MID.y], [-(half - BANK_REACH), bed],
+			[half - BANK_REACH, bed], [half + BANK_MID.x, BANK_MID.y], [half + BANK_REACH, BANK_TOP]]
 		world.scene.add_child(_ribbon(stream.points, across, _earth()))
+		if stream.dry:
+			continue
 		var surface := _ribbon(stream.points, [[-(half + WATER_PAST_EDGE), WATER_LEVEL], [half + WATER_PAST_EDGE, WATER_LEVEL]], _water())
 		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.scene.add_child(surface)

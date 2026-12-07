@@ -122,6 +122,18 @@ func ground_from(p: Vector2, easy := false) -> PackedByteArray:
 	return ground
 
 
+## Shuts every cell whose middle is outside a rectangle of ground: a map's bounds.
+func shut_beyond(ground: Rect2) -> void:
+	var from := cell_of(ground.position)
+	var to := cell_of(ground.end)
+	for y in side:
+		var row_out := y < from.y or y > to.y
+		for x in side:
+			if row_out or x < from.x or x > to.x:
+				shut[x + y * side] = 1
+	_astar = null
+
+
 ## Shuts every cell whose middle is within a margin of a box (low and high corners).
 func shut_box(low: Vector2, high: Vector2, margin := 0.0) -> void:
 	var from := cell_of(low - Vector2.ONE * margin)

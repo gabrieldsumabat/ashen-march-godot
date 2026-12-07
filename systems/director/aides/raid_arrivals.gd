@@ -1,7 +1,8 @@
 class_name RaidArrivals
 extends DirectorAide
-## Parties that come in by the roads while the raid runs: the regular arrivals, and reinforcements for
-## a guest who drops in.
+## Parties that come in by the roads while the raid runs: the regular arrivals where the Duke does
+## not muster, reinforcements for a guest who drops in, and the church's sides (RaidChurch). The
+## bandits' parties set out from their holds (RaidGangs) and the Duke's from his castle (RaidHost).
 
 const FIRST := [80.0, 140.0]
 const GAP := [110.0, 190.0]
@@ -50,10 +51,18 @@ func step() -> void:
 			_arrive(b, "")
 
 
-## A way in clear of every player: one of the map's starts or exits.
+## A way in clear of every player: one of the map's roads.
 func quiet_way_in() -> Dictionary:
 	var ways := quiet_ways_in()
 	return ways[0] if not ways.is_empty() else {}
+
+
+## The road the church's sides come in by (MapDb "church_road"), or any quiet one.
+func church_way_in() -> Dictionary:
+	for e in roads_in():
+		if str(e.id) == str(d.raid.map.get("church_road", "")):
+			return {"pos": e.pos, "name": e.name}
+	return quiet_way_in()
 
 
 ## Every road in clear of every player and of every party, each once, in no order ({"pos", "name"}).
@@ -65,11 +74,13 @@ func quiet_ways_in() -> Array:
 	return d.dice.shuffled(ways)
 
 
-## The roads into the map, each once: where the players start, and the ways out that are roads, the
-## Old Road and the Drovers' Gate among them (ROADS; the user, 2026-12-04). The ferry, the undercroft
-## tunnel and the mill race never bring anybody in.
+## The roads into the map, each once: where its roads leave it (MapDb "roads_in"); on a map that
+## names none, where the players start and the ways out that are roads (ROADS). Never your cellar.
 func roads_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if d.raid.map.has("roads_in"):
+		out.assign(d.raid.map.roads_in)
+		return out
 	var seen := {}
 	for e: Dictionary in d.raid.map.get("starts", []):
 		seen[e.id] = true

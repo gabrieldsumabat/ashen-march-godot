@@ -42,7 +42,7 @@ func grow(ruins: Array, edge_band: float) -> void:
 ## all forged trees, drawn many at once. Near a burnt house a tree is as likely dead as not.
 func _trees(ruins: Array, edge_band: float) -> void:
 	var places := {}   # [piece, deep in the forest] -> Array[Transform3D]
-	var standing: Array[Dictionary] = EdgeForest.grow(layout.half_size(), edge_band, weights, rng)
+	var standing: Array[Dictionary] = EdgeForest.grow(layout.bounds, edge_band, weights, rng)
 	if not forged:
 		for y in layout.height:
 			for x in layout.width:
@@ -59,9 +59,9 @@ func _trees(ruins: Array, edge_band: float) -> void:
 				var close := at.distance_to(near) < near_radius
 				var among: Array = (CLOSE_DEAD if close else EdgeForest.DEAD) if rng.randf() < dead else (EdgeForest.FIRS if not close and rng.randf() < weights.x / (weights.x + weights.y) else (CLOSE_BROADLEAVES if close else EdgeForest.BROADLEAVES))
 				standing.append({"piece": among[rng.randi() % among.size()], "at": at, "turn": rng.randf() * TAU, "scale": rng.randf_range(0.85, 1.3)})
-	var half := layout.half_size()
+	var shadowed := layout.bounds.grow(SHADOWED_BAND)
 	for tree in standing:
-		var deep: bool = maxf(absf(tree.at.x), absf(tree.at.y)) > half + SHADOWED_BAND   # too far into the forest for its shadow to be seen
+		var deep: bool = not shadowed.has_point(tree.at)   # too far into the forest for its shadow to be seen
 		var key := [tree.piece, deep]
 		if not places.has(key):
 			var none: Array[Transform3D] = []

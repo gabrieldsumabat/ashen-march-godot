@@ -26,6 +26,7 @@ const TABLES := {
 	"pockets_poor": {"rolls": [0, 2], "items": [["coin", 4, 1, 5], ["bread", 3], ["turnip", 2], ["bandage", 2.5], ["salve", 1.5], ["tallow", 1], ["nails", 1], ["rosary", 1], ["ale", 1], ["cloth", 1], ["apple", 2], ["willow", 1]]},
 	"pockets": {"rolls": [1, 3], "items": [["coin", 5, 2, 10], ["bandage", 3], ["bread", 2], ["ale", 2], ["salt_pork", 2], ["salve", 2.5], ["splint", 0.9], ["silver_ring", 0.4], ["spice", 0.3], ["tally", 4, 1, 2], ["cloth", 1], ["rope", 0.5], ["ligature", 1.5], ["dispatch", 0.5], ["whetstone", 0.6], ["cheese", 1]]},
 	"pockets_rich": {"rolls": [2, 4], "items": [["coin", 5, 8, 28], ["bandage", 2, 1, 2], ["poultice", 2.5], ["salve", 1], ["tincture", 1], ["silver_ring", 0.8], ["goblet", 0.4], ["spice", 0.5], ["tally", 4, 2, 4], ["ligature", 1.5], ["amber", 0.4], ["dispatch", 1], ["whetstone", 1], ["keyring", 0.25]]},
+	"hoard": {"rolls": [0, 0], "items": [["", 1]]},   # a hold's hoard holds its band's silver, not a roll (RaidGangs)
 	"none": {"rolls": [0, 0], "items": [["", 1]]},
 }
 

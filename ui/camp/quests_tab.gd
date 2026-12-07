@@ -147,9 +147,6 @@ func _reward_row(r: Dictionary, quest_id: String) -> Control:
 		opens.add_child(UiKit.label("opens at the Market", TextSize.FINE, Palette.TEXT_DIM))
 		opens.add_child(NeedsView.of_gifts([[e.item, int(e.n)]]))
 		h.add_child(opens)
-	var stage := _cart_stage_built(quest_id)
-	for map_id in (MapDb.opened_by_cart(stage - 1) if stage > 0 else [] as Array[String]):
-		h.add_child(UiKit.label("opens %s" % MapDb.get_map(map_id).name, TextSize.SMALL, Palette.GOLD))
 	return h
 
 

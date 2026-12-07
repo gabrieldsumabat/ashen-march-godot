@@ -7,7 +7,7 @@ extends RefCounted
 
 ## kind -> the forged pieces it may be (one is picked for each prop).
 const FORGED := {
-	"chest": ["chest"], "coffer": ["coffer"], "armoury": ["armoury"], "toolbox": ["toolbox"], "sack": ["sack"],
+	"chest": ["chest"], "coffer": ["coffer"], "hoard": ["coffer"], "armoury": ["armoury"], "toolbox": ["toolbox"], "sack": ["sack"],
 	"rack": ["rack"], "desk": ["desk"], "medchest": ["medchest"], "altar": ["altar"], "cache": ["cache"],
 	"courier": ["satchel"], "remains": ["remains"], "woodpile": ["woodpile"], "herbpatch": ["herbs"],
 	"cartwreck": ["cart_wreck"], "well": ["well"], "gallows": ["gallows"], "grave": ["grave", "headstone"],
@@ -24,7 +24,7 @@ const FLAMES := {"brazier": [1.12, 0.62], "fire": [0.14, 0.8]}
 ## kind -> how far it keeps people off, in metres (a kind not here is walked through).
 const BLOCK_RADIUS := {"well": 1.1, "cart": 0.95, "gallows": 0.9, "stall": 0.95, "tent": 1.2, "table": 0.8,
 	"hay": 0.9, "anvil": 0.45, "brazier": 0.3, "chest": 0.45, "crate": 0.45, "barrel": 0.4, "rack": 0.5,
-	"armoury": 0.5, "desk": 0.5, "altar": 0.65, "coffer": 0.4, "woodpile": 0.45, "cross": 0.65}
+	"armoury": 0.5, "desk": 0.5, "altar": 0.65, "coffer": 0.4, "hoard": 0.4, "woodpile": 0.45, "cross": 0.65}
 
 ## The kinds that lie where a man fell: a dead man is laid there too.
 const FALLEN := ["courier"]

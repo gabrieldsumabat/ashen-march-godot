@@ -90,13 +90,18 @@ func _churches() -> Control:
 	return v
 
 
-## The four gangs: each in its colour, with its boss and lieutenants, its strength, what it comes
-## for, whether it holds the Reeve's Hall, and its grudges (in red when it is you).
+## The bands in their holds: each in its colour, with the hold it keeps, its leader and lieutenants,
+## its strength, and its grudges (in red when it is you); a hold that stands empty says so, and who
+## keeps the Reeve's Hall.
 func _gangs() -> Control:
 	var v := UiKit.vbox(UiSpace.CLOSE)
-	v.add_child(UiKit.heading("The gangs", TextSize.SECTION))
-	v.add_child(UiKit.label("Four bands of hill men pick the ruins over. They grow when their parties get away, feud, and swallow each other.", TextSize.FINE, Palette.TEXT_DIM, true))
+	v.add_child(UiKit.heading("The bands", TextSize.SECTION))
+	v.add_child(UiKit.label("Four bands of hill men each keep a hold near Dunmere and send parties out to pick the land over. A hold pays its band through the raid; kill its leader and the band is broken.", TextSize.FINE, Palette.TEXT_DIM, true))
 	var gangs := camp.world.gangs
+	v.add_child(UiKit.label("Black Tom is dead. Someone else may be found in the Reeve's Hall." if gangs.tom_dead else "Black Tom keeps the Reeve's Hall.", TextSize.FINE, Palette.GOLD, true))
+	for hold: String in Gangs.HOLDS:
+		if gangs.at_hold(hold) == null:
+			v.add_child(UiKit.label("%s stands empty." % Wording.sentence(Gangs.hold_name(hold)), TextSize.FINE, Palette.TEXT_DIM, true))
 	for g in gangs.list:
 		var colour := GangStyles.colour(g.style)
 		var card := UiKit.panel(Palette.PANEL, Palette.BORDER, colour.lightened(0.25))
@@ -105,13 +110,12 @@ func _gangs() -> Control:
 		var top := UiKit.hbox(UiSpace.GAP)
 		top.add_child(UiKit.label(Wording.sentence(g.called()), TextSize.LEAD, colour.lightened(0.45)))
 		top.add_child(UiKit.Pips.new(mini(5, 1 + int(g.renown / 6)), 5, colour.lightened(0.3)))
-		if g.holds_hall:
-			top.add_child(UiKit.label("hold the Reeve's Hall", TextSize.FINE, Palette.GOLD))
+		top.add_child(UiKit.label("keep %s" % Gangs.hold_name(g.hold), TextSize.FINE, Palette.GOLD))
 		col.add_child(top)
 		var men := "Led by %s" % g.boss
 		if not g.lieutenants.is_empty():
 			men += "; %s" % ", ".join(g.lieutenants)
-		col.add_child(UiKit.label("%s. They come for %s." % [men, FactionDb.seeking(str(g.wants()[0]))], TextSize.FINE, Palette.TEXT_DIM, true))
+		col.add_child(UiKit.label("%s." % men, TextSize.FINE, Palette.TEXT_DIM, true))
 		for gr in g.grudges:
 			if gr == "player":
 				col.add_child(UiKit.label("%s wants your blood." % g.boss, TextSize.FINE, Palette.BAD))

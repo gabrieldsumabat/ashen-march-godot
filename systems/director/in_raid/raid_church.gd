@@ -53,7 +53,7 @@ func on_death(b: Warband, _index: int, by_player: bool, _at: Vector2) -> void:
 ## A party of a church side takes a post by the church: a line (the Sultan's men harry), and they
 ## never run. False if the map has no church.
 func keep(b: Warband) -> bool:
-	var church := MapDb.zone_in(d.raid.map, "church")
+	var church := MapDb.church_zone_in(d.raid.map)
 	if church.is_empty():
 		return false
 	var a := _posts * 2.4
@@ -77,7 +77,7 @@ func _tactic_of(side: String) -> String:
 func _send_assault() -> void:
 	var side := Standing.rival(holder)
 	var b := d.make_band(side, "", true)
-	var way := d.quiet_way_in()
+	var way := d.arrivals.church_way_in()
 	if b == null or way.is_empty():
 		return
 	b.adopt(StrategyBook.ASSAULT, _tactic_of(side))
@@ -93,7 +93,7 @@ func _send_assault() -> void:
 
 ## The middle of the map's church, or Vector2.INF if it has none.
 func pos() -> Vector2:
-	var church := MapDb.zone_in(d.raid.map, "church")
+	var church := MapDb.church_zone_in(d.raid.map)
 	return Vector2.INF if church.is_empty() else church.pos
 
 
@@ -153,5 +153,5 @@ func _settle(winner: Warband) -> void:
 
 ## The church's ground, out to QUARREL_REACH past its zone: what its holders keep to. {} with no church.
 func ground() -> Dictionary:
-	var church := MapDb.zone_in(d.raid.map, "church")
+	var church := MapDb.church_zone_in(d.raid.map)
 	return {} if church.is_empty() else {"pos": church.pos, "radius": float(church.get("radius", 8.0)) + QUARREL_REACH}

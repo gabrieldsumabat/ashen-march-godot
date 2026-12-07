@@ -172,6 +172,10 @@ const ITEMS := {
 	"company_colours": {"name": "Grey Company Colours", "cat": "quest", "w": 2, "h": 1, "value": 80, "weight": 0.8, "quest": true, "desc": "Your company's banner, taken as a trophy."},
 	"gilded_casket": {"name": "The Gilded Casket", "cat": "quest", "w": 2, "h": 1, "value": 0, "weight": 2.0, "quest": true, "desc": "Gilt and enamel, sealed with the White Hart. The Sultan's men crossed half the world for what is in it. Brother Anselm can see it to either side."},
 	"tom_seal": {"name": "Black Tom's Seal", "cat": "quest", "w": 1, "h": 1, "value": 200, "weight": 0.1, "quest": true, "desc": "Proof the bandit captain is dead."},
+	"cart_axle": {"name": "Cart Axle", "cat": "quest", "w": 4, "h": 1, "value": 0, "weight": 14.0, "quest": true, "desc": "A seasoned ash axle with its iron arms. The quarrymen of Rock Woods kept a spare in their sheds, and the band there has not burnt it yet."},
+	"cart_wheels": {"name": "Pair of Cart Wheels", "cat": "quest", "w": 3, "h": 3, "value": 0, "weight": 18.0, "quest": true, "desc": "Two iron-shod wheels, lashed together. Taken off a wagon by the band at the Fortified Outpost."},
+	"cart_frame": {"name": "Cart Frame", "cat": "quest", "w": 4, "h": 2, "value": 0, "weight": 16.0, "quest": true, "desc": "The bed and shafts of a farm cart, knocked down for carrying. It lay in the abbey's barn."},
+	"cart_fittings": {"name": "Cart Ironwork", "cat": "quest", "w": 2, "h": 2, "value": 0, "weight": 9.0, "quest": true, "desc": "Linchpins, strakes, hoops and a drag chain, from the castle smithy. Nobody else in the March has iron to spare for them."},
 	"route_map": {"name": "Drover's Route Map", "cat": "quest", "w": 1, "h": 1, "value": 120, "weight": 0.05, "quest": true, "desc": "The old drove roads south, past the Host's pickets."},
 	# ---------------------------------------------------------------- keys
 	"reeve_key": {"name": "Reeve's Key", "cat": "key", "w": 1, "h": 1, "value": 90, "weight": 0.05, "desc": "Opens the strongroom of the Reeve's Hall. Good for one turn: it stays in the lock."},

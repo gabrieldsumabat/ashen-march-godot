@@ -14,8 +14,7 @@ const GOODS := [["timber", 4], ["nails", 4], ["iron_ingot", 1], ["rope", 2], ["c
 
 static func roll(camp: Campaign, dice: Dice) -> Array:
 	var out := []
-	var maps := MapDb.open_maps(camp.journey.cart_stage)
-	var map_id: String = maps[camp.day % maps.size()]
+	var map_id: String = MapDb.built()[0]
 	var faction := camp.world.strongest_on(map_id, [FactionDb.HOST, FactionDb.BANDITS, FactionDb.THE_ORDER])
 	if faction != "":
 		var n := dice.range_i(2, 4)

@@ -38,6 +38,7 @@ var width := 0
 var height := 0
 var tiles := PackedByteArray()
 var data := {}             # what the world is dressed with: roofed tiles, props, fires, the wood's trees
+var bounds := Rect2()      # the ground men walk, where it is less than the whole grid (a village's); otherwise the whole of it
 var _astar: AStarGrid2D
 
 
@@ -53,6 +54,7 @@ static func blank(id: String, side: int, tile_size: float) -> TileLayout:
 	layout.width = side
 	layout.height = side
 	layout.tiles.resize(side * side)
+	layout.bounds = Rect2(-layout.half_size(), -layout.half_size(), layout.half_size() * 2.0, layout.half_size() * 2.0)
 	return layout
 
 

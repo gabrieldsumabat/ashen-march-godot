@@ -44,9 +44,17 @@ static func check(nav: NavGrid, plan: VillagePlan, places: Array, containers: Ar
 ## The places a map sends anyone to (MapDb.get_map's dictionary), each {"what", "at"}.
 static func places_of(map: Dictionary) -> Array:
 	var out := []
-	for list_name: String in ["starts", "exits", "captives"]:
+	for list_name: String in ["starts", "exits", "captives", "roads_in"]:
 		for e: Dictionary in map.get(list_name, []):
 			out.append({"what": "%s (%s)" % [str(e.get("name", e.id)), list_name.trim_suffix("s")], "at": e.pos})
+	for hold: Dictionary in map.get("holds", []):
+		out.append({"what": "the leader's place at %s" % str(hold.name), "at": hold.pos})
+		out.append({"what": "the way into %s" % str(hold.name), "at": hold.gate})
+	if map.has("castle"):
+		out.append({"what": "the castle's gate", "at": map.castle.gate_pos})
+		out.append({"what": "the castle's ward", "at": map.castle.ward_pos})
+		for p: Vector2 in map.castle.posts:
+			out.append({"what": "a post of the castle's garrison", "at": p})
 	if not (map.get("boss", {}) as Dictionary).is_empty():
 		out.append({"what": "the boss's place", "at": map.boss.pos})
 	var anchors: Dictionary = map.get("anchors", {})

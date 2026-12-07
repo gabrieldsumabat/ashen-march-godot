@@ -1,17 +1,20 @@
 class_name RaidHost
 extends RaidPart
-## The Duke's Host in a raid (the user, 2026-12-03): it holds the village. It opens with small parties
-## of levies and footmen, some holding the places that matter (the smithy, the barn, the mill: never the
-## church, which it leaves to the Order and the Sultan's men, nor the Reeve's Hall, kept clear of the
-## bandit lord), the rest walking the roads. What it may field is its budget (HostBudget): each party
-## costs what its template says, and every party it loses lets it field more. Once what it has standing
-## falls below half of that, it sends a fresh wave out of your sight, each party by a way in of its
-## own, its parties stronger the more it has lost, and the bandit gangs send theirs in by the other
-## ways (RaidGangs). Each party of a wave has its errand: to hold a place, to walk a road, or to go
-## after whoever beat one of its parties, search where they were last known to be, and then walk a road.
+## The Duke's Host in a raid (the user, 2026-12-03 and 2026-12-06): it holds Aldric's Hold and presses
+## down on the land below it, harder the longer the raid goes on.
+##   - its garrison keeps the castle (MapDb "castle": the gate, the inner gate, the tower stair) and
+##     never leaves it: those men fight whoever comes into the castle, and nobody outside it
+##   - the raid opens with one patrol on the castle road. What it may field is its budget
+##     (HostBudget), which starts fresh each raid and grows on the ten-minute tick (TICK), with each
+##     fight its men hear (FIGHT_GROWS) and with every party it loses. Once what it has standing
+##     falls below half of that, a fresh wave comes down out of the castle gate, its parties stronger
+##     the more it may field
+##   - each party of a wave has its errand: to go where bandits were last seen or heard, or after
+##     whoever beat one of its parties; to hold one of the places nearest the castle; to walk a
+##     road; or, once the pressure is up (HOLDS_FROM), to go out to a bandits' hold and fall on it
 ##   - a party set upon blows its horn, and the nearest party walking a road comes to it
-##   - at the end of the raid, those of it who saw you and lived are counted as witnesses, and a way out
-##     it held that you left by as a break-through
+##   - a party beaten below half falls back to the castle
+##   - at the end of the raid, those of it who saw you and lived are counted as witnesses
 
 const HORN_DELAY := Vector2(1.5, 3.0)   # seconds from a man finding one of its dead, or being set upon, to his horn
 const HORN_AFTER_FALL := 30.0     # seconds after a party's first man falls that its horn sounds (Throat adds to it)
@@ -19,21 +22,36 @@ const HORN_AGAIN := 30.0          # seconds before a party blows its horn again
 const HORN_REACH := 70.0          # metres a horn carries to the Host's other parties
 const HORN_HEARD_BY_YOU := 1.5    # times HORN_REACH: how far off you hear a horn
 const ANSWER_SEARCH := 30.0       # seconds a party that answers a horn searches round it before going back to its road
-const OPENING := ["patrol", "patrol", "patrol", "guarding", "guarding"]   # the parties it holds the village with when you come
+const OPENING := ["patrol"]       # what is out of the castle when you come up: a few men on the castle road
+const GARRISON := ["combat", "linemen", "captain_squad"]   # who keeps each of the castle's posts (MapDb "castle" garrison), the gate first
+const CASTLE_ROAD := "the castle road"
 const HUNTING := "hunting"        # the template it sends after whoever beat one of its parties
-const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map may name its own: "host_holds")
-const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming in (the user kept it when the gangs went to two minutes, 2026-12-05)
+const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map names its own, nearest the castle first: "host_holds")
+const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming out (the user kept it when the gangs went to two minutes, 2026-12-05)
 const WAVE_GAP := 180.0          # seconds at least from one wave to the next (120 until 2026-12-05: the user, waves spaced out more)
 const WAVE_PARTIES := 2           # the most parties of the Host in one wave
 const HOLD_REACH := 15.0          # metres round the place it holds that its men keep to (RaidDirector.ground_kept)
+const TICK := 600.0               # seconds of a raid between rises of its pressure: the tick the holds are paid on
+const TICK_GROWS := 6.0           # what each tick adds to what it may field
+const FIGHT_GROWS := 1.0          # and each fight its men hear
+const FIGHT_HEARD_EVERY := 60.0   # seconds before another fight heard adds to it again
+const SIGHTING_FRESH := 180.0     # seconds a sighting of bandits is worth sending a party to
+const HOLDS_FROM := 10.0          # once it may field this much, every HOLD_TURN-th party with no other errand goes out to a bandits' hold
+const HOLD_TURN := 3
 
 var notice: HostNotice = null     # how well it knows you (CampaignDirector); the faction pass will use it
 var witness_share := 1.0          # Ghost: those who saw you count for this share of witnesses
 var budget := HostBudget.new()
-var wave_at := -1.0               # when its fresh wave comes in, once it is short
-var last_wave := -INF            # when its last wave came in
+var wave_at := -1.0               # when its fresh wave comes out, once it is short
+var last_wave := -INF            # when its last wave came out
 var _to_avenge: Array[Dictionary] = []   # {"at": Vector2}: where whoever beat one of its parties was last known
 var _beaten := {}                 # band id -> true once counted beaten
+var _ticks := 0                   # how many times the tick has raised its pressure
+var _fight_heard := -INF          # when a fight heard last raised it
+var _bandits_at := Vector2.INF    # where bandits were last seen or heard by its men
+var _bandits_seen := -INF         # and when
+var _errands := 0                 # the parties sent with no errand but to hold, walk or go to a hold
+var _hold_next := 0               # which hold the next party sent to one goes to
 
 
 ## Whether the Host fields its parties by its budget this raid: it is on the map, and this is no arena.
@@ -41,20 +59,56 @@ func musters() -> bool:
 	return float(d.presence.get(FactionDb.HOST, 0.0)) > 0.0 and not d.sandbox and not _templates().is_empty()
 
 
-## The parties it holds the village with when you come (OPENING): those holding a place stand at it,
-## those walking a road somewhere along it.
+## The garrison in the castle, and what is out of it when you come up (OPENING): a patrol on the
+## castle road.
 func open() -> void:
 	budget = HostBudget.new(float(d.raid.map.get("host_budget", HostBudget.START)))
+	_keep_the_castle()
 	for id: String in OPENING:
 		var b := _party(id)
 		if b == null:
 			continue
-		if id == "guarding":
-			_hold_a_place(b)
-		else:
-			walk_a_road(b)
-		b.pos = b.post if b.objective_kind() == GuardObjective.KIND else (b.road[b.road_at] if not b.road.is_empty() else d.dice.pick(d.patrol_points_for(b)))
+		walk_a_road(b, false, CASTLE_ROAD)
+		_from_the_castle(b)
+		b.pos = b.road[b.road_at] if not b.road.is_empty() else d.dice.pick(d.patrol_points_for(b))
 		d.add(b)
+
+
+## The Duke's castle on this map (MapDb "castle", with "gate_pos", "ward_pos" and "posts"), or {}.
+func castle() -> Dictionary:
+	return d.raid.map.get("castle", {})
+
+
+## The castle's ground: {"pos", "radius"}, or {} on a map without one.
+func castle_ground() -> Dictionary:
+	var z := MapDb.zone_in(d.raid.map, str(castle().get("zone", "")))
+	return {} if z.is_empty() else {"pos": z.pos, "radius": float(z.radius)}
+
+
+## The garrison: a party at each of the castle's posts, which keeps to the castle whatever happens
+## outside it. They cost the Duke nothing of what he may field.
+func _keep_the_castle() -> void:
+	var posts: Array = castle().get("posts", [])
+	for i in posts.size():
+		var b := _party(GARRISON[mini(i, GARRISON.size() - 1)])
+		if b == null:
+			continue
+		b.cost = 0.0
+		b.adopt("hold_place")
+		b.holds = str(castle().zone)
+		b.post = posts[i]
+		b.pos = posts[i]
+		b.ground = castle_ground()
+		_from_the_castle(b)
+		d.add(b)
+
+
+## A party of his is the castle's: when it leaves, it goes back there.
+func _from_the_castle(b: Warband) -> void:
+	if castle().is_empty():
+		return
+	b.home = castle().ward_pos
+	b.home_name = "the castle"
 
 
 func step() -> void:
@@ -62,6 +116,7 @@ func step() -> void:
 		return
 	_send_back_the_weak()
 	_count_the_beaten()
+	_feel_the_pressure()
 	if wave_at >= 0.0:
 		if d.raid.elapsed >= wave_at:
 			wave_at = -1.0
@@ -72,11 +127,33 @@ func step() -> void:
 		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), maxf(last_wave + WAVE_GAP, d.bandits.last_arrival + RaidGangs.WAVE_GRACE))
 
 
-## A party of it with fewer than half its men still up falls back off the map: what it cost is free
-## for a fresh one, though it adds nothing to what it may field (the user, 2026-12-03). Nothing else breaks it.
+## What he may field rises on the tick, and with each fight his men hear (once in FIGHT_HEARD_EVERY).
+## A fight with bandits in it is where they were last known to be.
+func _feel_the_pressure() -> void:
+	while d.raid.elapsed >= (_ticks + 1) * TICK:
+		_ticks += 1
+		budget.grow(TICK_GROWS)
+		d.record.note(d.raid.elapsed, "wave", "The Duke's patience is shorter: he may field %.0f now" % budget.most)
+	var heard := false
+	for n: Dictionary in d.noises:
+		if n.what != "fight" or not _parties().any(func(o: Warband) -> bool: return o.pos.distance_to(n.at) <= RaidDirector.HEARS_FIGHT):
+			continue
+		heard = true
+		if str(n.get("side", "")) == FactionDb.BANDITS:
+			_bandits_at = n.at
+			_bandits_seen = d.raid.elapsed
+	if heard and d.raid.elapsed - _fight_heard >= FIGHT_HEARD_EVERY:
+		_fight_heard = d.raid.elapsed
+		budget.grow(FIGHT_GROWS)
+		d.record.note(d.raid.elapsed, "wave", "The Duke's men hear fighting: he may field %.0f now" % budget.most)
+
+
+## A party of it with fewer than half its men still up falls back to the castle: what it cost is free
+## for a fresh one, though it adds nothing to what it may field (the user, 2026-12-03). Nothing else
+## breaks it, and the garrison stands where it is.
 func _send_back_the_weak() -> void:
 	for b in _parties():
-		if not b.breaking and b.alive_count() * 2 < b.units.size():
+		if not b.breaking and b.ground.is_empty() and b.alive_count() * 2 < b.units.size():
 			b.breaking = true
 			b.engaged = false
 
@@ -175,46 +252,74 @@ func _count_the_beaten() -> void:
 				budget.beaten(b.cost)
 
 
-## A fresh wave out of your sight, each party by a way in of its own (the user, 2026-12-03: they do
-## not swarm in from one side): up to what it may field (HostBudget.wave), a hunting
-## party first if one of its parties is to be avenged. The gangs send theirs apart from it (RaidGangs.step).
+## A fresh wave comes down out of the castle gate (the user, 2026-12-06: his patrols come down from
+## the castle, not in by the roads): up to what it may field (HostBudget.wave), a hunting party first
+## if one of its parties is to be avenged. The gangs send theirs apart from it (RaidGangs.step).
 func _send_a_wave() -> void:
-	var ways := d.arrivals.quiet_ways_in()
-	if ways.is_empty():
+	if castle().is_empty():
 		return
 	var before := standing()
 	var first := HUNTING if not _to_avenge.is_empty() else ""
-	var picks := budget.wave(_templates(), standing(), d.dice, first, mini(WAVE_PARTIES, ways.size()))
+	var picks := budget.wave(_templates(), standing(), d.dice, first, WAVE_PARTIES)
 	var came: Array[String] = []
-	var kept_from: Array[Vector2] = []
 	for t: Dictionary in picks:
 		var b := _party(str(t.id))
 		if b == null:
 			continue
-		var way: Dictionary = ways.pop_front()
+		b.pos = castle().ward_pos
+		_from_the_castle(b)
 		_give_an_errand(b)
-		b.pos = way.pos
 		d.add(b)
 		d.new_bands.append(b)
-		came.append("%s by %s" % [t.id, way.name])
-		kept_from.append(way.pos)
-		d.say("Horns near %s: the Duke sends a party into the village." % Wording.mid(way.name), "threat", FactionDb.HOST)
-	d.record.note(d.raid.elapsed, "wave", "The Duke sends a wave: %s (budget %.0f, %.1f standing before it)" % [", ".join(PackedStringArray(came)), budget.most, before], -1, kept_from[0] if not kept_from.is_empty() else Vector2.INF)
+		came.append("%s (%s)" % [t.id, StrategyBook.STRATEGIES[b.strategy].label])
+	if came.is_empty():
+		return
+	d.say("Horns from the castle: the Duke sends %s down into the village." % ("a party" if came.size() == 1 else "%d parties" % came.size()), "threat", FactionDb.HOST)
+	d.record.note(d.raid.elapsed, "wave", "The Duke sends a wave from the castle: %s (budget %.0f, %.1f standing before it)" % [", ".join(PackedStringArray(came)), budget.most, before], -1, castle().gate_pos)
 
 
-## Its errand: a hunting party (or the first of a wave while one of its parties is unavenged) goes
-## after whoever beat it; a party sent to patrol walks a road; any other holds a place nobody of it
-## holds, or with none left walks a road.
+## Its errand (the user, 2026-12-06: to wherever bandits were last seen or heard, then the loot
+## places nearest the castle, then out toward the holds). A hunting party (or the first of a wave
+## while one of its parties is unavenged) goes after whoever beat it; the next goes to where bandits
+## were last known, if that is fresh; once the pressure is up, every HOLD_TURN-th party goes out to
+## a bandits' hold; a party sent to patrol walks a road; any other holds a place nobody of it holds,
+## or with none left walks a road.
 func _give_an_errand(b: Warband) -> void:
 	if not _to_avenge.is_empty() and (b.template == HUNTING or b.template not in ["patrol", "guarding"]):
 		var a: Dictionary = _to_avenge.pop_front()
-		b.adopt("avenge")
-		b.hunt_point = a.at
-		b.search_left = 0.0
+		_send_after(b, a.at)
+		return
+	if d.raid.elapsed - _bandits_seen <= SIGHTING_FRESH and d.bandits.clear_of_lord(_bandits_at):
+		_bandits_seen = -INF
+		_send_after(b, _bandits_at)
+		return
+	_errands += 1
+	if budget.most >= HOLDS_FROM and _errands % HOLD_TURN == 0 and _go_to_a_hold(b):
 		return
 	if b.template != "patrol" and _hold_a_place(b):
 		return
 	walk_a_road(b)
+
+
+func _send_after(b: Warband, at: Vector2) -> void:
+	b.adopt("avenge")
+	b.hunt_point = at
+	b.search_left = 0.0
+
+
+## It goes out to a bandits' hold, the one nearest the castle first and each in its turn, and falls
+## on whoever keeps it. False on a map with no holds.
+func _go_to_a_hold(b: Warband) -> bool:
+	var holds: Array = (d.raid.map.get("holds", []) as Array).duplicate()
+	if holds.is_empty():
+		return false
+	var gate: Vector2 = castle().gate_pos
+	holds.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return gate.distance_to(p.pos) < gate.distance_to(q.pos))
+	var hold: Dictionary = holds[_hold_next % holds.size()]
+	_hold_next += 1
+	_send_after(b, hold.pos)
+	d.record.note(d.raid.elapsed, "errand", "A party of the Duke's is sent against %s" % str(hold.name), -1, hold.pos)
+	return true
 
 
 ## A party of a template, at its cost, its "extra" men each as likely as not along.
@@ -252,15 +357,18 @@ func _hold_a_place(b: Warband) -> bool:
 	return false
 
 
-## It walks a road of the village, the one fewest of it walk, kept to the stretch out of the bandit
-## lord's sight; on a map without roads it patrols the usual way. from_here: it takes the road up at
-## the point of it nearest where it stands (an avenging party done searching), not at one at random.
-func walk_a_road(b: Warband, from_here := false) -> void:
+## It walks a road, the one fewest of it walk (or the road asked for by name), kept to the stretch out
+## of the bandit lord's sight; on a map without roads it patrols the usual way. from_here: it takes the
+## road up at the point of it nearest where it stands (an avenging party done searching, a wave come
+## out of the castle), not at one at random.
+func walk_a_road(b: Warband, from_here := false, named := "") -> void:
 	b.adopt("walk_road")
 	var roads: Array = d.raid.map.get("anchors", {}).get("roads", [])
 	var best: Array[Vector2] = []
 	var fewest := INF
 	for r: Dictionary in roads:
+		if named != "" and str(r.get("name", "")) != named:
+			continue
 		var clear: Array[Vector2] = []
 		for p: Vector2 in r.points:
 			if d.bandits.clear_of_lord(p):

@@ -89,8 +89,7 @@ func spawn(b: Warband) -> void:
 		r.engaged = false
 		r.role = roles[i]
 		r.friendly = b.faction in director.lets_be
-		if b.in_hall:
-			r.home_ground = director.bandits.hall_ground()   # the lord's men set on you only inside the hall
+		r.home_ground = b.ground   # men who keep to their ground (the lord's hall, a hold, the castle) set on you only inside it
 		scene.add_child(r)
 		r.global_position = ground(at) + SPAWN_LIFT
 		r.rotation.y = dice.range_f(0.0, TAU)
@@ -141,6 +140,7 @@ func _physics_process(dt: float) -> void:
 			for r in list:
 				if r:
 					r.keeps_to = kept
+					r.home_ground = b.ground
 		if b.left:
 			deaths.leave(b, list)
 			continue

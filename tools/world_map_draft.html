@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dunmere world draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a surveyor's working draft, plain and exact, meant to be marked up.
+   IDEA: a 16th-century estate map of a manor, inked in sepia on laid paper.
+   PICTURE: the map itself, the whole first screen, with the village drawn from the game's own file.
+   COLOUR and TYPE: paper and iron-gall ink; the Duke in vermilion, the gangs in soot; IM Fell for every word.
+   LAYOUT: map full width, layer switches under it, then the places in three columns that stack. */
+:root{color-scheme:light dark;--bg:light-dark(#e9dfc7,#1d1813);--ink:light-dark(#2b2116,#eadfc6);--soft:light-dark(#6b5a44,#b8a88c);
+--paper:#efe3c4;--sepia:#4a3826;--duke:#a8321f;--gang:#22201c;--water:#5d7d86;--line:light-dark(#c9b994,#3a3127)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IM Fell English",Georgia,serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "IM Fell English SC",Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.lede{margin:0 0 18px;color:var(--soft);max-width:70ch}
+figure{margin:0}
+#map{display:block;width:100%;max-width:880px;margin:0 auto;height:auto;border-radius:3px;box-shadow:0 14px 40px rgba(40,25,10,.35)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;margin:16px 0 0;align-items:center}
+.controls label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.controls input{width:20px;height:20px;accent-color:var(--duke)}
+.key{display:flex;gap:8px;align-items:center;color:var(--soft);font-size:15px}
+.sw{width:22px;height:12px;border:1.4px solid var(--sepia);display:inline-block}
+.sw.today{background:#8a6d4e}.sw.burnt{background:#3b3129}.sw.spot{width:8px;height:8px;border-radius:50%;background:#c9a640}.sw.hoard{background:#c9a640;width:12px;height:12px;transform:rotate(45deg)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
+h2{font:400 26px/1.1 "IM Fell English SC",Georgia,serif;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h2.duke{color:light-dark(var(--duke),#e07a63)}
+h3{font-size:19px;margin:0;font-weight:400}h3 span{color:var(--soft);font-style:italic}
+p{margin:0 0 10px}
+ol{list-style:none;padding:0;margin:0}
+ol li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px 8px;border-radius:4px;transition:background .25s}
+ol li.on{background:light-dark(#dccfae,#2c251d)}
+.num.pn{background:#a8321f;color:#fff}.num.home{background:#4f6670;color:#fff}
+.num.gold{background:#c9a640;color:#2b2116;border:0}
+.num{width:28px;height:28px;border-radius:50%;background:var(--gang);color:#efe3c4;display:grid;place-items:center;font-weight:400;font-size:16px}
+.way{color:var(--soft);font-style:italic;font-size:15px}
+ul.q{padding-left:1.1em;margin:0}ul.q li{margin-bottom:8px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 12px;font-size:16px}
+.facts dt{color:var(--soft)}.facts dd{margin:0}
+.src{font-size:14px;color:var(--soft);margin-top:18px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.sheet-box{background:#efe3c4;border-radius:3px;box-shadow:0 10px 30px rgba(40,25,10,.3);padding:12px}
+#castle-key li{padding:6px 8px}#castle-key p{font-size:16px;margin:0}
+.cellar-fig{display:block;width:100%;height:auto}
+.cellar-fig text{font-family:"IM Fell English",Georgia,serif;fill:#2b2116;font-size:5px;text-anchor:middle}
+@media(max-width:900px){.cols,.two{grid-template-columns:minmax(0,1fr)}}
+/* the map's own ink */
+.sheet{fill:var(--paper)}.border{fill:none;stroke:var(--sepia);stroke-width:1.2}.border2{fill:none;stroke:var(--sepia);stroke-width:.5}
+.ticks{stroke:var(--sepia);stroke-width:.5}
+.contour{fill:#e4d3ac;fill-opacity:.35;stroke:#8b6c47;stroke-width:.45}.hachure{stroke:#7a5b3a;stroke-width:.4;fill:none;opacity:.8}
+.field{fill:#e6d9b3;stroke:#a48a63;stroke-width:.4}.strip{stroke:#b79d72;stroke-width:.3;stroke-dasharray:3 1.4}
+.heath{fill:#ddcfa6;stroke:none}.tuft{stroke:#8f7a52;stroke-width:.5}
+.fen{fill:#d6d4b2;stroke:#8f9277;stroke-width:.4;stroke-dasharray:2 2}.reed{stroke:#6d7356;stroke-width:.35;fill:none}
+.river-bank{fill:none;stroke:#3f5a62;stroke-width:8.2;stroke-linecap:round}.river{fill:none;stroke:#a8bcbc;stroke-width:6.4;stroke-linecap:round}
+.road-edge{fill:none;stroke:#7a5f40;stroke-linecap:round;stroke-linejoin:round}.road{fill:none;stroke:#eadcb8;stroke-linecap:round;stroke-linejoin:round}
+.market{fill:#eadcb8;stroke:#7a5f40;stroke-width:.5}
+.t-crown{fill:#6f7a4f;stroke:#33331f;stroke-width:.45}.t-shade{fill:#3b2d1c;opacity:.18}.t-light{fill:none;stroke:#b9b98a;stroke-width:.45}
+.toft{stroke:#8b7351;stroke-width:.4;stroke-dasharray:1.2 1.2}
+.bld{fill:#8a6d4e;stroke:#2b2116;stroke-width:.45}.bld.burnt{fill:#3b3129}
+.ditch{fill:none;stroke:#5d7d86;stroke-width:2.2;opacity:.55}
+.curtain{fill:#e2d2ab;stroke:var(--duke);stroke-width:2.2;stroke-linejoin:round}
+.turret{fill:#e2d2ab;stroke:var(--duke);stroke-width:1.2}.keep{fill:#b9472f;stroke:#4a160c;stroke-width:.6}
+.banner{fill:var(--duke);stroke:#4a160c;stroke-width:.4}
+.clearing{fill:#e7d8b2;stroke:var(--gang);stroke-width:.6;stroke-dasharray:2 1.5}
+.hut{fill:#544636;stroke:#1e1a14;stroke-width:.35}.fire{fill:#c0602e}
+.seal{fill:var(--gang);stroke:#efe3c4;stroke-width:.8}.seal-n{fill:#efe3c4;stroke:none;font:7px "IM Fell English",serif;text-anchor:middle}
+.lair{cursor:pointer;outline:none}.lair:focus-visible .clearing,.lair.on .clearing{stroke:var(--duke);stroke-width:1.4}
+.stakes{fill:none;stroke:var(--gang);stroke-width:1.6;stroke-dasharray:.8 .7}.lairhut{fill:#6b5642}
+.hoard{fill:#c9a640;stroke:var(--gang);stroke-width:.6}.cut{fill:none;stroke:#5a4026;stroke-width:1.4}.ford{stroke:#efe3c4;stroke-width:.6;stroke-dasharray:1 1}
+.glade{fill:#e2d6ae;stroke:none}.yard{fill:#e6dbbc;stroke:#8a7356;stroke-width:.4}
+.cave{fill:#1e1a14}.spoil{fill:#cbbd98;stroke:#8a7356;stroke-width:.4}.rubble{fill:none;stroke:#5a4a38;stroke-width:1.2;stroke-dasharray:2 1.2}
+.palisade{fill:#e7d9b4;stroke:var(--gang);stroke-width:1.8;stroke-dasharray:.8 .5}
+.precinct{fill:#eadfc0;stroke:#5a4026;stroke-width:1.3}.garth{fill:#c9cf9c;stroke:#5a4026;stroke-width:.4}
+.pond{fill:#a8bcbc;stroke:#3f5a62;stroke-width:.5}.yardwall{fill:#e6dbbc;stroke:#5a4026;stroke-width:1}
+.kiln{fill:#4a3d30;stroke:#1e1a14;stroke-width:.4}.cross{stroke:#2b2116;stroke-width:.8;fill:none}
+.fold{fill:none;stroke:#5a4026;stroke-width:1.2}.boat{fill:#6b5642;stroke:#2b2116;stroke-width:.3}
+.gold{fill:#c9a640;stroke:#4a3826;stroke-width:.7}.gold-n{fill:#2b2116;stroke:none;font:6.4px "IM Fell English SC",serif;text-anchor:middle}
+.site{cursor:pointer;outline:none}.site.on .gold,.site:focus-visible .gold{stroke:var(--duke);stroke-width:1.4}
+.store{fill:#c9a640;stroke:#4a3826;stroke-width:.25}
+.bar{stroke:var(--duke);stroke-width:1.2}.mound{fill:#d9c89e;stroke:#8a7356;stroke-width:.5}.sails{stroke:#2b2116;stroke-width:.9}
+.tent{fill:#d9c9a0;stroke:#4a3826;stroke-width:.4}
+#map .castle{--wall:#a8321f}#plan{--wall:#4a3826;display:block;width:100%;height:auto}
+.cditch-edge{fill:none;stroke:#7a5b3a;stroke-width:6.2}.cditch{fill:none;stroke:#d6c294;stroke-width:5}
+.cditch-x{fill:#d6c294;stroke:#7a5b3a;stroke-width:.4}.cward{fill:#e6d8b2}.cpass{fill:#e6d8b2}.ckin{fill:#e6d8b2}
+.cw{fill:none;stroke:var(--wall);stroke-width:2.4;stroke-linejoin:round}.ct{fill:var(--wall);stroke:#2b1a10;stroke-width:.3}
+.cb{fill:#8a6d4e;stroke:#2b2116;stroke-width:.3}.cwell{fill:#a8bcbc;stroke:#2b2116;stroke-width:.3}
+.cbridge{fill:#a07c52;stroke:#2b2116;stroke-width:.3}.cgap{stroke:#e6d8b2;stroke-width:3}
+#plan text{stroke-width:.5}.pk{cursor:pointer}.pk circle{fill:#a8321f;stroke:#efe3c4;stroke-width:.4}
+.pk text{fill:#fff;stroke:none;font:2.8px "IM Fell English",serif}.pk.on circle{fill:var(--gang)}.psc{font-size:3px}
+.home circle{fill:#4f6670;stroke:#efe3c4;stroke-width:.8}.home path{stroke:#efe3c4;stroke-width:.7}
+.home-lbl{font-size:5px;font-style:italic;fill:#2f4048}
+.gibbet{fill:none;stroke:var(--gang);stroke-width:.9}
+.flow{fill:none;stroke-width:1.5;stroke-dasharray:5 3}.flow.gang{stroke:var(--gang);opacity:.75}.flow.duke{stroke:var(--duke);stroke-width:2.2}
+.ah-g{fill:var(--gang)}.ah-d{fill:var(--duke)}
+.old{fill:none;stroke:#a8321f;stroke-width:.8;stroke-dasharray:6 3;opacity:.7}
+text{font-family:"IM Fell English",Georgia,serif;fill:var(--sepia);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:1.5;stroke-linejoin:round}
+.lbl{font-size:5.6px;font-style:italic}.big{font:7.5px "IM Fell English SC",serif;letter-spacing:.06em}.sm{font-size:4.2px;font-style:italic}
+.town{font:9px "IM Fell English SC",serif;letter-spacing:.3em}
+.duke-lbl{font:6px "IM Fell English SC",serif;fill:var(--duke)}.lair-lbl{font-size:5.4px}
+.river-lbl{font-size:4.6px;font-style:italic;fill:#3f5a62}.old-lbl{font-size:4px;text-anchor:start;fill:var(--duke);font-style:italic}
+.rose-ring{fill:none;stroke:var(--sepia);stroke-width:.5}.rose-d{fill:var(--sepia)}.rose-l{fill:var(--paper);stroke:var(--sepia);stroke-width:.4}
+.rose-n{font:6px "IM Fell English SC",serif}
+.sc-d{fill:var(--sepia)}.sc-l{fill:var(--paper);stroke:var(--sepia);stroke-width:.4}.sc{font-size:4px}
+.cart{fill:var(--paper);stroke:var(--sepia);stroke-width:.8}.cart-t{font:11px "IM Fell English SC",serif}.cart-s{font-size:6px;font-style:italic}
+#map.no-loot .layer-loot,#map.no-old .layer-old,#map.no-flow .layer-flow{display:none}
+@media(prefers-reduced-motion:reduce){ol li{transition:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Dunmere and the land round it</h1>
+<p class="lede">The tenth draft of the one map the game is played on, 300 by 262 metres. Everything outside the village is drawn in by one rule, so every place stands about the same walk from the green (most of them 95 to 135 m) and no ground is left empty. The Duke's castle stands on its hill inside the map, your cellar is in the middle of the village, four bandit holds stand round it, and every part of the map has something worth taking: the gold letters are places to loot, the gold dots the village's loot spots as they are today.</p>
+<figure>{{MAP}}</figure>
+<div class="controls">
+<label><input type="checkbox" id="t-old" checked> Today's raid map</label>
+<label><input type="checkbox" id="t-flow" checked> Who comes from where</label>
+<label><input type="checkbox" id="t-loot" checked> Loot</label>
+<span class="key"><i class="sw today"></i>standing</span>
+<span class="key"><i class="sw burnt"></i>burnt</span>
+<span class="key"><i class="sw hoard"></i>a camp's hoard</span>
+<span class="key"><i class="sw spot"></i>a loot spot in the village today</span>
+</div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 class="duke">Aldric's Hold, the Duke's seat</h2>
+<p style="max-width:75ch">An enclosure castle of the high middle ages, the kind a lesser lord held between about 1180 and 1230, built on the summit of the Duke's Hill and following its edge. It is made the way such castles were: a square great tower on the highest point, entered by a stair at first-floor level; an upper ward round it with the hall, kitchen and chapel; a rock-cut ditch between that and a lower ward of stables, forge and stores; and a twin-towered gatehouse, the newest part, facing the village over an outer ditch. Peveril Castle (a square keep on a hilltop, 1170s) and Beeston Castle (rock-cut ditch, twin-towered gates, 1220s) are good real ones to look at. About 60 by 75 m to the outside of its outer ditch: small, as you asked, but every part of a real one.</p>
+<div class="two" style="margin-top:16px">
+<div class="sheet-box">{{PLAN}}</div>
+<ol id="castle-key">{{CASTLE_KEY}}</ol>
+</div>
+<p class="way" style="margin-top:12px">Taking it is three fights in a row: the gatehouse into the lower ward, the inner gate over the cross ditch, then the tower's stair. The postern (16) is the way round the first two.</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Your cellar, the way out of every raid</h2>
+<div class="two">
+<div>
+<p>The survivors hide in the alehouse cellar, so the alehouse is where it has always been in the story: the burnt longhouse on the street facing the market, just west of the green, about 40 m from the middle of the map. The house above burnt to its walls; the stone-vaulted cellar under it did not.</p>
+<p><b>It is your only way out.</b> Going down into it ends the raid, every raid, from any direction; the old exits are gone. Nobody follows you down, and because it is in the middle of the map you are never more than a minute or so from home.</p>
+<p>There are two ways down:</p>
+<ul class="q"><li><b>The trapdoor</b> behind the counter in the burnt taproom, under fallen thatch, reached from the street.</li><li><b>The barrel hatch</b> in the yard behind, where the casks were rolled down: the quiet way, from the back lane.</li></ul>
+<p>Inside are Maud's fire, the larder, your stash, the camp works and the survivors' pallets, the cellar the game already has.</p>
+</div>
+<div class="sheet-box">
+<svg class="cellar-fig" viewBox="0 0 140 96" role="img" aria-label="Plan of the alehouse and its cellar">
+<rect x="0" y="0" width="140" height="96" fill="#efe3c4"/>
+<rect x="0" y="0" width="140" height="18" fill="#e2d6b6"/><text x="16" y="10">the yard</text>
+<rect x="0" y="80" width="140" height="16" fill="#eadcb8"/><text x="70" y="91">the street, and the market beyond</text>
+<rect x="10" y="22" width="120" height="54" fill="none" stroke="#3b3129" stroke-width="2.4" stroke-dasharray="6 3"/>
+<text x="118" y="73" style="font-style:italic;font-size:4px">burnt walls</text>
+<path d="M68,76 h10" stroke="#efe3c4" stroke-width="3"/>
+<rect x="18" y="30" width="104" height="38" fill="#cdbb94" stroke="#2b2116" stroke-width="1.2"/>
+<path d="M18,40 h104 M18,49 h104 M18,58 h104" stroke="#a88d64" stroke-width=".5" stroke-dasharray="2 1.5"/>
+<text x="70" y="36" style="font-style:italic">the cellar, vaulted in stone, under the house</text>
+<rect x="34" y="60" width="8" height="8" fill="#6b5642" stroke="#2b2116" stroke-width=".6"/><path d="M34,60 l8,8 M42,60 l-8,8" stroke="#efe3c4" stroke-width=".4"/>
+<rect x="88" y="8" width="12" height="7" fill="#6b5642" stroke="#2b2116" stroke-width=".6" transform="rotate(-6 94 11)"/>
+<path d="M94,16 L94,30" stroke="#2b2116" stroke-width=".8" stroke-dasharray="1.5 1"/>
+<circle cx="28" cy="45" r="3" fill="#c0602e"/>
+<g fill="#8a6d4e" stroke="#2b2116" stroke-width=".4"><circle cx="104" cy="44" r="2.6"/><circle cx="110" cy="44" r="2.6"/><circle cx="116" cy="44" r="2.6"/><circle cx="107" cy="50" r="2.6"/><circle cx="113" cy="50" r="2.6"/></g>
+<rect x="58" y="42" width="16" height="7" fill="#8a6d4e" stroke="#2b2116" stroke-width=".4"/>
+<rect x="82" y="56" width="10" height="5" fill="#c9a640" stroke="#2b2116" stroke-width=".4"/>
+<g fill="#e2d6b6" stroke="#2b2116" stroke-width=".3"><rect x="48" y="58" width="7" height="3.5"/><rect x="48" y="63" width="7" height="3.5"/><rect x="58" y="58" width="7" height="3.5"/></g>
+<g style="font-size:4px"><text x="38" y="74">trapdoor</text><text x="110" y="8">barrel hatch</text><text x="28" y="53">Maud's fire</text><text x="110" y="58">the larder</text><text x="66" y="54">the works</text><text x="87" y="66">your stash</text><text x="56" y="73">pallets</text></g>
+</svg>
+</div>
+</div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div>
+<h2>The bandit holds</h2>
+<ol id="lairs">{{LAIRS}}</ol>
+<p class="way">The gold diamond in each camp is its hoard.</p>
+</div>
+<div>
+<h2>Where the loot is</h2>
+<ol id="sites">{{SITES}}</ol>
+</div>
+<div>
+<h2>The village</h2>
+<p>The village keeps its 25 buildings as they are today. Around it are the places of the wider map: the coaching inn and the toll bar on the west road, and the mayor's house up the old road under the castle.</p>
+<p>The village's own loot stays as it is: the Reeve's Hall and its strongroom, the church and the priest's house, the tithe barn and undercroft, the smithy, the mill and the cottages (101 spots, the gold dots).</p>
+<h2 style="margin-top:22px">Decided</h2>
+<ul class="q">
+<li><b>One map.</b> This is the only map in the game: the ground you go out over each day, and everywhere you can go. St Osyth's Abbey and the castle are places on it, not maps of their own.</li>
+<li><b>One way out.</b> The old exits (the ford, the ferry, the undercroft tunnel, the drovers' gate and the rest) are gone. The cellar is the only way out of a raid.</li>
+<li><b>The cellar is safe.</b> Nobody follows you down to it.</li>
+</ul>
+<h2 style="margin-top:22px">Still to settle</h2>
+<ul class="q">
+<li><b>The hoards.</b> Should a camp's hoard be its gangs' bank, so robbing it weakens their parties?</li>
+<li><b>Other names.</b> Kingsford, Rock Woods' neighbour Rook Wood and the rest are placeholders.</li>
+</ul>
+<p class="src">Drawn by <i>tools/world_map_draft.py</i>; change the places there and run it again.</p>
+</div>
+</div></section>
+<script>
+{
+const map=document.getElementById('map');
+for(const [id,cls] of [['t-old','no-old'],['t-flow','no-flow'],['t-loot','no-loot']]){
+  const box=document.getElementById(id);
+  box.addEventListener('change',()=>map.classList.toggle(cls,!box.checked));
+}
+const pick=n=>{
+  for(const el of document.querySelectorAll('[data-n]'))el.classList.toggle('on',el.dataset.n===n);
+};
+for(const g of map.querySelectorAll('.lair')){
+  const go=()=>{pick(g.dataset.n);document.querySelector('#lairs li[data-n="'+g.dataset.n+'"]').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  g.addEventListener('click',go);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
+for(const li of document.querySelectorAll('#lairs li'))li.addEventListener('mouseenter',()=>pick(li.dataset.n));
+const pickS=l=>{for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('on',el.dataset.s===l)};
+for(const g of map.querySelectorAll('.site')){
+  const go=()=>{pickS(g.dataset.s);document.querySelector('#sites li[data-s="'+g.dataset.s+'"]').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  g.addEventListener('click',go);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
+for(const li of document.querySelectorAll('#sites li'))li.addEventListener('mouseenter',()=>pickS(li.dataset.s));
+const pickK=k=>{for(const el of document.querySelectorAll('[data-k]'))el.classList.toggle('on',el.dataset.k===k)};
+for(const g of document.querySelectorAll('#plan .pk'))g.addEventListener('click',()=>{pickK(g.dataset.k);document.querySelector('#castle-key li[data-k="'+g.dataset.k+'"]').scrollIntoView({behavior:'smooth',block:'nearest'})});
+for(const li of document.querySelectorAll('#castle-key li'))li.addEventListener('mouseenter',()=>pickK(li.dataset.k));
+}
+</script>
+</body>
+</html>

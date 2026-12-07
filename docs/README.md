@@ -12,6 +12,7 @@ exists today.
 | [story-and-progression.md](story-and-progression.md) | The premise, quests, a changing world, camp upgrades |
 | [art-and-tech.md](art-and-tech.md) | The art style, the engine, asset rules, and how the game is tested |
 | [graphics.md](graphics.md) | How everything seen is made: the forge, the wardrobe, moves, first person, the world |
+| [world-redesign.md](world-redesign.md) | The one map: four bandit holds, the Duke's castle, loot by distance, the abbey, bigger hauls |
 | [roadmap.md](roadmap.md) | The order to build it in |
 | [systems.md](systems.md) | How the code is organised, system by system, and how it is tested |
 | [browser-parity.md](browser-parity.md) | What the browser version has that this one does not yet, system by system |

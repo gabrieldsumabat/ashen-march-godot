@@ -5,6 +5,7 @@ extends DirectorAide
 const INSIDE := 5.0           # metres inside a way out that a party holding it stands
 const HOLD_RANGE := 9.0       # how near its post a party must be for the gate to be held
 const CLEAR_OF_START := 30.0  # no party holds a gate this near the road you came in by
+const CELLAR := "cellar"      # the exit rule of your own cellar (MapDb)
 
 
 ## A way out for a party to hold: the nearest one nobody else holds, never the road you came in by
@@ -21,6 +22,8 @@ func free_gate(b: Warband) -> String:
 	var best := ""
 	var best_d := INF
 	for e in d.raid.map.get("exits", []):
+		if str(e.get("rule", "")) == CELLAR:
+			continue   # nobody holds your cellar
 		if taken.has(e.id) or e.id == d.raid.start_id or (start_pos != Vector2.INF and e.pos.distance_to(start_pos) < CLEAR_OF_START):
 			continue
 		var dist: float = e.pos.distance_to(b.pos)

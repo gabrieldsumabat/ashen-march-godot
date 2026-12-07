@@ -128,10 +128,18 @@ func _blur(img: Image) -> void:
 
 func _channel_image() -> Image:
 	var hole := Image.create(world.layout.width, world.layout.height, false, Image.FORMAT_R8)
-	for y in world.layout.height:
-		for x in world.layout.width:
-			if world.village.in_water(world.layout.tile_centre(Vector2i(x, y)), CHANNEL_MARGIN):
-				hole.set_pixel(x, y, Color.WHITE)
+	var layout := world.layout
+	for stream: Dictionary in world.village.streams:
+		var points: PackedVector2Array = stream.points
+		var reach := float(stream.width) / 2.0 + CHANNEL_MARGIN
+		for k in points.size() - 1:
+			var low := layout.to_tile(points[k].min(points[k + 1]) - Vector2.ONE * reach)
+			var high := layout.to_tile(points[k].max(points[k + 1]) + Vector2.ONE * reach)
+			for y in range(maxi(low.y, 0), mini(high.y, layout.height - 1) + 1):
+				for x in range(maxi(low.x, 0), mini(high.x, layout.width - 1) + 1):
+					var middle := layout.tile_centre(Vector2i(x, y))
+					if middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, points[k], points[k + 1])) < reach:
+						hole.set_pixel(x, y, Color.WHITE)
 	return hole
 
 

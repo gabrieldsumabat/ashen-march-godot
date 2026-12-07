@@ -7,13 +7,13 @@ const SIZES := {
 	"rack": Vector2i(4, 5), "armoury": Vector2i(6, 5), "desk": Vector2i(4, 3), "coffer": Vector2i(5, 4),
 	"altar": Vector2i(5, 3), "medchest": Vector2i(5, 3), "toolbox": Vector2i(5, 3), "cache": Vector2i(4, 3),
 	"remains": Vector2i(4, 3), "woodpile": Vector2i(4, 4), "herbpatch": Vector2i(3, 2), "cartwreck": Vector2i(5, 4),
-	"courier": Vector2i(4, 3), "body": Vector2i(5, 4),
+	"courier": Vector2i(4, 3), "body": Vector2i(5, 4), "hoard": Vector2i(6, 5),
 }
 const LABELS := {
 	"chest": "Iron-bound Chest", "crate": "Crate", "sack": "Sack", "barrel": "Barrel", "rack": "Arms Rack",
 	"armoury": "Arms Chest", "desk": "Writing Desk", "coffer": "Strongbox", "altar": "Altar", "medchest": "Medicine Chest",
 	"toolbox": "Tool Chest", "cache": "Disturbed Earth", "remains": "Old Remains", "woodpile": "Woodpile",
-	"herbpatch": "Yarrow Patch", "cartwreck": "Wrecked Cart", "courier": "Dead Courier", "body": "Body",
+	"herbpatch": "Yarrow Patch", "cartwreck": "Wrecked Cart", "courier": "Dead Courier", "body": "Body", "hoard": "The Band's Hoard",
 }
 ## Searched by hand: no lid to lift, you go through his clothes or the sack (it sounds of cloth and
 ## leather, not a hinge).

@@ -123,6 +123,7 @@ def materials():
         "slate": (_material("slate", _image("slate", _toned("rock_tile_floor_diff.jpg", (0.3, 0.32, 0.36), 1.1)),
                             _image("slate_n", _photo("rock_tile_floor_nor.jpg"), "Non-Color"), 0.7), 1.3),
         "earth": (_material("earth", _image("earth", _photo("dirt_diff.jpg") * 0.8), _image("earth_n", _photo("dirt_nor.jpg"), "Non-Color"), 1.0), 2.0),
+        "rock": (_material("rock", _image("rock", _photo("rock_boulder_dry_diff.jpg") * np.array((0.78, 0.76, 0.72))[None, None, :]), None, 1.0), 3.2),
     }
     return out
 
@@ -355,11 +356,13 @@ def build(c, b):
     stone = c.walls == "stone"
     for start, along, out, span, openings in walls.values():
         (_stone_wall if stone else _wall)(c, b, start, along, out, span, openings, eave)
-    if c.roof != "flat":
+    if c.roof not in ("flat", "rock"):
         for sign in (-1.0, 1.0):
             (_stone_gable if stone else _gable)(c, b, sign * hx, sign, eave, rise)
     if c.roof == "flat":
         _battlements(c, b, walls, eave)
+    elif c.roof == "rock":
+        _rock_over(c, b, eave)
     elif c.burnt:
         _burnt_roof(c, b, eave, ridge)
         if c.roof == "slate":
@@ -496,7 +499,7 @@ def _stone_wall(c, b, start, along, out, span, openings, eave):
     spans = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
     for u0, u1 in spans:
         piece(wall, u0, u1, 0.0, eave, STONE)
-        piece("blocks", u0 - (0.05 if u0 == 0.0 else 0.0), u1 + (0.05 if u1 == span else 0.0), 0.0, BASE, STONE + 0.1)
+        piece(wall if wall == "rock" else "blocks", u0 - (0.05 if u0 == 0.0 else 0.0), u1 + (0.05 if u1 == span else 0.0), 0.0, BASE, STONE + 0.1)
     for kind, u0, u1, z0, z1, rise in holes:
         if z0 > 0.2:
             piece(wall, u0, u1, 0.0, z0, STONE)
@@ -524,7 +527,7 @@ def _stone_wall(c, b, start, along, out, span, openings, eave):
             _door(c, b, at, turn, u0, u1, z0, z1, STONE)
         elif kind == "gate":
             _gate(b, at, turn, u0, u1, z0, z1)
-    if wall != "blocks":   # the corners
+    if wall == "stone":   # the corners
         for k in range(int(eave / 0.32)):
             long = 0.55 if k % 2 else 0.32
             piece("blocks", -0.03, long, k * 0.32, k * 0.32 + 0.3, STONE + 0.06)
@@ -623,6 +626,20 @@ def _battlements(c, b, walls, eave):
             middle = start + along * (span * (k + 0.5) / count) + Vector((0, 0, eave))
             b.box(c.masonry, (0.78, STONE, 0.75), middle + Vector((0, 0, 0.375)), turn)
             b.box("blocks", (0.84, STONE + 0.06, 0.08), middle + Vector((0, 0, 0.79)), turn)
+
+
+def _rock_over(c, b, eave):
+    """The living rock over a cave: a roof of slabs, the hill heaped on it and down its sides and
+    back, so only its mouth shows."""
+    b.box("rock", (c.length + 2.4, c.width + 2.0, 1.2), (0.0, 0.6, eave + 0.6), rough=1.5)
+    b.box("rock", (c.length * 0.8, c.width * 0.8, 1.1), (b.rng.uniform(-0.5, 0.5), 1.0, eave + 1.6), rough=3.0)
+    for side in (-1.0, 1.0):
+        for k in range(3):
+            deep = c.width / 3.0
+            b.box("rock", (2.2 + 0.5 * k, deep + 0.3, eave * (0.75 + 0.12 * k)), (side * (c.length / 2.0 + 0.9), -c.width / 2.0 + deep * (k + 0.5), eave * (0.75 + 0.12 * k) / 2.0), rough=4.0)
+    b.box("rock", (c.length + 3.0, 2.6, eave + 0.8), (0.0, c.width / 2.0 + 1.1, (eave + 0.8) / 2.0), rough=2.0)
+    for side in (-1.0, 1.0):   # the lips of the mouth
+        b.box("rock", (1.5, 1.3, eave + 0.3), (side * (c.length / 2.0 - 0.4), -c.width / 2.0 - 0.3, (eave + 0.3) / 2.0), rough=5.0)
 
 
 def _bellcote(b, x, apex):
@@ -978,7 +995,7 @@ def _church(c, b, floor, ix, iy, eave):
     b.box("flags", (2.6, c.width - 1.2, ALTAR_STEP), (-ix + 1.3, 0.0, floor + ALTAR_STEP / 2.0))
     b.box("blocks", (0.8, 1.7, 0.95), (-ix + 0.9, 0.0, floor + ALTAR_STEP + 0.475))
     b.box("blocks", (0.95, 1.9, 0.1), (-ix + 0.9, 0.0, floor + ALTAR_STEP + 1.0))
-    x = -ix + 3.6
+    x = -ix + (3.6 if c.length <= 14.0 else 5.0)   # a long church keeps room to walk round its altar
     while x < ix - 2.6:
         for side in (-1.0, 1.0):
             y = side * (iy * 0.5 + 0.35)
@@ -1224,6 +1241,48 @@ class Gatehouse(Tower):
     seed = 71
 
 
+class Keep(Tower):
+    """A great tower: eleven metres square, three storeys of thick wall, the last place to fall."""
+    length = 11.0
+    width = 11.0
+    storey = 14.0
+    front = (("slit", 2.0, 0.14, 1.1, 5.6), ("door", 5.5, 1.3, 2.1), ("slit", 9.0, 0.14, 1.1, 5.6), ("slit", 5.5, 0.14, 1.1, 9.6))
+    back = (("slit", 3.0, 0.14, 1.1, 3.0), ("slit", 8.0, 0.14, 1.1, 8.0))
+    left = (("slit", 3.5, 0.14, 1.1, 5.0), ("slit", 7.5, 0.14, 1.1, 9.5))
+    right = (("slit", 3.5, 0.14, 1.1, 9.5), ("slit", 7.5, 0.14, 1.1, 5.0))
+    seed = 73
+
+
+class AbbeyChurch(Chapel):
+    """An abbey's church: a long aisleless nave, tall lancets, a bellcote over its west gable."""
+    length = 22.0
+    width = 8.4
+    storey = 6.2
+    front = (("window", 2.5, 0.6, 2.6, 1.8), ("window", 6.0, 0.6, 2.6, 1.8), ("window", 9.5, 0.6, 2.6, 1.8), ("window", 13.0, 0.6, 2.6, 1.8), ("door", 19.0, 1.5, 2.2))
+    back = (("window", 2.5, 0.6, 2.6, 1.8), ("window", 6.0, 0.6, 2.6, 1.8), ("window", 9.5, 0.6, 2.6, 1.8), ("window", 13.0, 0.6, 2.6, 1.8), ("window", 16.5, 0.6, 2.6, 1.8), ("door", 20.0, 1.0, 1.9))
+    left = (("window", 4.2, 1.1, 3.0, 1.8),)
+    seed = 79
+
+
+class Cave(StoneHouse):
+    """A cave in a quarry's face: rough rock for walls, the hill over it, one mouth."""
+    length = 10.0
+    width = 8.0
+    storey = 2.9
+    plinth = 0.12
+    pitch = 0.0
+    roof = "rock"
+    masonry = "rock"
+    floor = "earth"
+    front = (("arch", 5.0, 3.4, 2.1),)
+    back = ()
+    left = ()
+    right = ()
+    chimney = False
+    inside = "bare"
+    seed = 83
+
+
 def burnt(plan):
     """The same building after a fire: its roof gone and whatever stood in it with it."""
     return type("Burnt" + plan.__name__, (plan,), {"burnt": True, "inside": "burnt", "seed": plan.seed + 100})
@@ -1233,6 +1292,7 @@ HOUSES = {"cottage": Cottage, "hovel": Hovel, "longhouse": Longhouse, "barn": Ba
           "kennels": Kennels, "boathouse": Boathouse, "stone_house": StoneHouse, "chapel": Chapel, "hall": Hall, "smithy": Smithy,
           "mill": Mill, "tower": Tower, "gatehouse": Gatehouse}
 HOUSES.update({"burnt_" + name: burnt(HOUSES[name]) for name in list(HOUSES)})
+HOUSES.update({"keep": Keep, "abbey_church": AbbeyChurch, "cave": Cave})   # never burnt: no village has a ruin of these
 
 
 def main(out_dir, names):

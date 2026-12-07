@@ -1,12 +1,14 @@
 class_name HostBudget
 extends RefCounted
-## What the Duke can field in a raid (the user, 2026-12-03). Each of his parties costs what its
-## template says (FactionDb "cost"); "most" is the most he may have out at once, 12 on the village at
-## first. Every party of his that is beaten adds half its cost to it (BEATEN_SHARE), so the more he loses, the
-## more he sends and the stronger. Once what he has standing falls below half of it, he sends a fresh
+## What the Duke can field in a raid: the pressure he puts on the land round his castle (the user,
+## 2026-12-03 and 2026-12-06). Each of his parties costs what its template says (FactionDb "cost");
+## "most" is the most he may have out at once. It starts fresh and small each raid (START: a patrol
+## on the castle road) and only grows: on the raid's ten-minute tick and with every fight his men
+## hear (RaidHost), and every party of his that is beaten adds half its cost to it (BEATEN_SHARE), so
+## the longer things go on and the more he loses, the more he sends and the stronger. Once what he has standing falls below half of it, he sends a fresh
 ## wave up to it, no party in it costing more than a third of it, each by a way in of its own.
 
-const START := 12.0
+const START := 4.0
 const SEND_BELOW := 0.5        # of the most: below this standing, a fresh wave
 const LARGEST_SHARE := 1.0 / 3.0   # of the most: the dearest party a wave may hold
 const BEATEN_SHARE := 0.5      # a beaten party adds this share of its cost (the user, 2026-12-05: its full cost and one more grew him into six waves a raid)
@@ -36,6 +38,11 @@ func dearest() -> float:
 ## A party of his was beaten: he can field that much more.
 func beaten(cost: float) -> void:
 	most += cost * BEATEN_SHARE
+
+
+## The pressure rises by so much (the tick, a fight heard).
+func grow(by: float) -> void:
+	most += by
 
 
 ## Whether what he has standing is low enough to send a fresh wave.

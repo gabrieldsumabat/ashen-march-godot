@@ -9,13 +9,16 @@ extends RefCounted
 ## What kind of place each kind of building is, for what it holds (LootTables.PLACES).
 const BUILDING_PLACES := {"cottage": "house", "smithy": "smithy", "chapel": "church", "hall": "hall", "barn": "barn",
 	"mill": "mill", "undercroft": "undercroft", "strongroom": "strongroom", "store": "barn", "stables": "barn",
-	"kennels": "house", "boathouse": "mill", "gatehouse": "hall"}
+	"kennels": "house", "boathouse": "mill", "gatehouse": "hall", "keep": "keep", "castle": "castle", "abbey": "abbey",
+	"infirmary": "abbey", "hold": "hold", "inn": "inn", "toll": "toll", "lodge": "lodge", "burners": "burners", "hermit": "hermit",
+	"sheepfold": "sheepfold", "kiln": "kiln", "farm": "farm"}
 const PATROL_STRIDE := 26.0   # a patrol's turning points along a road, about this far apart
 
 
 static func build(plan: VillagePlan, layout: TileLayout, entry: Dictionary) -> Dictionary:
 	var out := entry.duplicate(true)
 	out.half_size = layout.half_size()
+	out.bounds = plan.bounds
 	out.village = plan.id
 	out.buildings = _buildings(plan, layout)
 	out.zones = plan.zones.duplicate(true)
@@ -24,9 +27,18 @@ static func build(plan: VillagePlan, layout: TileLayout, entry: Dictionary) -> D
 		if str(z.id).ends_with("_camp"):
 			out.camps.append({"id": z.id, "pos": z.pos})
 	out.containers = _containers(plan, entry, out.zones)
-	for list_name in ["starts", "exits", "captives"]:
+	for list_name in ["starts", "exits", "captives", "roads_in"]:
 		for e: Dictionary in out.get(list_name, []):
 			e.pos = layout.nearest_walkable(plan.places[e.id])
+	for hold: Dictionary in out.get("holds", []):
+		hold.pos = layout.nearest_walkable(plan.places[hold.id])
+		hold.gate = layout.nearest_walkable(plan.places[str(hold.id) + "_gate"])
+		hold.radius = float(MapDb.zone_in(out, str(hold.id)).get("radius", 15.0))
+	if out.has("castle"):
+		var castle: Dictionary = out.castle
+		castle.gate_pos = layout.nearest_walkable(plan.places[castle.gate])
+		castle.ward_pos = layout.nearest_walkable(plan.places[castle.ward])
+		castle.posts = (castle.garrison as Array).map(func(id: String) -> Vector2: return layout.nearest_walkable(plan.places[id]))
 	if not out.get("boss", {}).is_empty():
 		out.boss.pos = layout.nearest_walkable(plan.places["boss"])
 	out.anchors = _anchors(plan, layout, out)
@@ -117,10 +129,11 @@ static func _anchors(plan: VillagePlan, layout: TileLayout, map: Dictionary) -> 
 			var steps := maxi(1, roundi(points[k].distance_to(points[k + 1]) / PATROL_STRIDE))
 			for n in steps + 1:
 				var p := points[k].lerp(points[k + 1], float(n) / steps)
-				if absf(p.x) < plan.half - 4.0 and absf(p.y) < plan.half - 4.0:
+				if plan.bounds.grow(-4.0).has_point(p):
 					_add_unique(patrol, layout.nearest_walkable(p))
 	for z: Dictionary in map.zones:
-		_add_unique(patrol, layout.nearest_walkable(z.pos))
+		if z.get("patrol", true):   # nobody walks his rounds through a hold, the castle or the abbey
+			_add_unique(patrol, layout.nearest_walkable(z.pos))
 	for p in plan.posts:
 		_add_unique(posts, layout.nearest_walkable(p))
 	for camp: Dictionary in map.camps:
@@ -138,7 +151,7 @@ static func _roads(plan: VillagePlan, layout: TileLayout) -> Array:
 			var steps := maxi(1, roundi(points[k].distance_to(points[k + 1]) / PATROL_STRIDE))
 			for n in steps + 1:
 				var p := points[k].lerp(points[k + 1], float(n) / steps)
-				if absf(p.x) < plan.half - 4.0 and absf(p.y) < plan.half - 4.0:
+				if plan.bounds.grow(-4.0).has_point(p):
 					_add_unique(walk, layout.nearest_walkable(p))
 		out.append({"name": str(road.get("name", "")), "points": walk})
 	return out

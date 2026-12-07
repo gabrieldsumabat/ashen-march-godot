@@ -1,11 +1,13 @@
 class_name RaidExits
 extends RefCounted
 ## The ways out of the ruins: their markers on the map, what each is to you now (open, shut for want
-## of a key, barred), and the few seconds of standing in one that it takes to slip away by it.
+## of a key, barred), and the few seconds of standing in one that it takes to slip away by it. You
+## come up by the way you go down: it takes you out only once you have stepped away from it.
 
 const EXTRACT_TIME := 5.0
 
 var scene: RaidScene
+var _stepped_away := false   # you have been outside every way out since you came up
 
 
 func _init(owner_scene: RaidScene) -> void:
@@ -53,8 +55,11 @@ func update_extraction(dt: float) -> void:
 		if flat.length() <= ExitMarker.RADIUS:
 			here = m
 	if here == null or player.dead:
+		_stepped_away = _stepped_away or here == null
 		scene.extract_exit = ""
 		scene.extract_t = 0.0
+		return
+	if not _stepped_away:
 		return
 	var st := scene.raid.exit_state(here.exit_id, scene.camp.loadout.carrier_view(scene.camp.coin))
 	if st.state == "closed":

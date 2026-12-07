@@ -1,30 +1,34 @@
 class_name Gangs
 extends RefCounted
-## The bandit gangs in the hills, and what happens between them from raid to raid:
-##   - a gang grows (renown) each time one of its parties gets off the map, more with a haul
+## The bandit bands and the holds they keep (the user, 2026-12-06; docs/world-redesign.md), and
+## what happens between them from raid to raid:
+##   - there are four holds (HOLDS), each kept by a band under its leader
+##   - a band grows (renown) each time one of its parties comes home, more with a haul
 ##   - it shrinks a little for every three of its men killed
-##   - a big gang slowly loses men overnight; a gang that kills another's lieutenant is owed a grudge
-##   - its boss killed, the first lieutenant leads and holds a grudge against the killer (you, or
-##     the gang that did it); a new lieutenant may rise from the ranks
-##   - a gang with no boss and no lieutenant, or whose boss falls when it cannot pay for another party,
-##     is swallowed by the gang that broke it, or scatters
-##   - each gang has a bank of silver that buys its parties in a raid (GangBank); each night it pays
-##     its upkeep, and a gang that can no longer pay for a party drifts apart
-##   - overnight, gangs with a grudge may meet off the map; a gang gone is replaced by a new one
-## Each change is told as a line for the report. Black Tom's gang holds the Reeve's Hall at first.
+##   - a big band slowly loses men overnight; a band that kills another's lieutenant is owed a grudge
+##   - its leader killed, the band is broken: the hold stands empty for a day or two (EMPTY_DAYS),
+##     then a new band moves in, poor, as a new gang always was
+##   - each band has a bank of silver that buys its parties in a raid (GangBank); each night it pays
+##     its upkeep, and a band that can no longer pay for a party drifts apart
+##   - overnight, bands with a grudge may meet off the map
+## Each change is told as a line for the report. Black Tom keeps the Reeve's Hall, apart from the
+## holds, until he is killed (tom_dead); after that a new boss may be found there (RaidGangs).
 
-const COUNT := 4
+const HOLDS := ["rock_woods", "forest_camp", "outpost", "refugee_camp"]
+const HOLD_NAMES := {"rock_woods": "Rock Woods", "forest_camp": "the Forest Camp", "outpost": "the Fortified Outpost", "refugee_camp": "the Refugee Camp"}
 const BLACK_TOM := "Black Tom"
-const CLASH_CHANCE := 0.3          # a night that two gangs with a grudge meet off the map
-const RISE_CHANCE := 0.5           # a new lieutenant rises when the last one takes over
-const RECRUIT_CHANCE := 0.25       # a night a gang short of lieutenants finds one
-const MEN_PER_RENOWN := 3          # men a gang loses for each renown it loses
-const MOST_GAIN := 3               # renown a gang can gain from one raid
-const BLEEDS_ABOVE := 10           # a gang bigger than this loses a little each night (men drift off)
+const EMPTY_DAYS := Vector2i(1, 2)  # the nights a hold stands empty after its band is broken
+const CLASH_CHANCE := 0.3          # a night that two bands with a grudge meet off the map
+const RECRUIT_CHANCE := 0.25       # a night a band short of lieutenants finds one
+const MEN_PER_RENOWN := 3          # men a band loses for each renown it loses
+const MOST_GAIN := 3               # renown a band can gain from one raid
+const BLEEDS_ABOVE := 10           # a band bigger than this loses a little each night (men drift off)
 
 var list: Array[Gang] = []
 var next_id := 1
-var used := {}                     # every boss's and lieutenant's name so far: never given twice
+var used := {}                     # every leader's and lieutenant's name so far: never given twice
+var empty := {}                    # hold -> the nights it still stands empty
+var tom_dead := false              # Black Tom has been killed: he is gone for good
 
 
 static func fresh(dice: Dice) -> Gangs:
@@ -37,12 +41,10 @@ func setup(dice: Dice) -> void:
 	list.clear()
 	next_id = 1
 	used = {BLACK_TOM: true}
-	var tom := _make("deserters", dice)
-	tom.boss = BLACK_TOM
-	tom.holds_hall = true
-	tom.renown = 3
-	while list.size() < COUNT:
-		_make(_free_style(dice), dice)
+	empty = {}
+	tom_dead = false
+	for hold: String in HOLDS:
+		_make(_free_style(dice), dice, hold)
 
 
 func gang(gang_id: int) -> Gang:
@@ -57,9 +59,10 @@ func by_who(who: String) -> Gang:
 	return gang(int(who.substr(5))) if who.begins_with("gang:") else null
 
 
-func hall_holder() -> Gang:
+## The band that keeps a hold, or null while it stands empty.
+func at_hold(hold: String) -> Gang:
 	for g in list:
-		if g.holds_hall:
+		if g.hold == hold:
 			return g
 	return null
 
@@ -88,6 +91,10 @@ func apply(chronicle: Array, dice: Dice) -> Array[String]:
 	for e: Dictionary in chronicle:
 		if e.kind != "death" or str(e.get("rank", "")) == "":
 			continue
+		if e.rank == LeaderRank.BOSS and str(e.get("name", "")) == BLACK_TOM and not tom_dead:
+			tom_dead = true
+			lines.append("Black Tom is dead. The Reeve's Hall stands empty, until someone else thinks to take it.")
+			continue
 		var g := by_who(str(e.who))
 		if g == null:
 			continue
@@ -104,59 +111,33 @@ func apply(chronicle: Array, dice: Dice) -> Array[String]:
 	return lines
 
 
+## A band's leader is dead: the band is broken. The band that did it grows; the hold stands empty
+## for a day or two before another band moves in.
 func _boss_falls(g: Gang, by: String, dice: Dice, lines: Array[String]) -> void:
-	var old := g.boss
-	if g.lieutenants.is_empty() or GangBank.broke(g.bank, g.style):   # a boss out with its last party: it dies with him
-		var winner := by_who(by)
-		if winner and winner != g:
-			_swallow(g, winner, lines)
-		else:
-			_scatter(g, by, lines)
-		return
-	g.boss = g.lieutenants.pop_front()
-	var avenger := ""
-	if (by == "player" or (by.begins_with("gang:") and by != g.who() and by_who(by) != null)) and not g.has_grudge(by):
-		g.grudges.append(by)
-	if by == "player":
-		avenger = ", and wants your blood"
-	elif by_who(by) != null:
-		avenger = ", sworn to pay back %s" % by_who(by).called()
-	lines.append("%s is dead. %s leads %s now%s." % [old, g.boss, g.called(), avenger])
-	if g.lieutenants.is_empty() and dice.chance(RISE_CHANCE):
-		g.lieutenants.append(_new_name(dice))
+	var winner := by_who(by)
+	if winner and winner != g:
+		winner.renown = mini(Gang.MOST_RENOWN, winner.renown + maxi(1, int(g.renown / 2) + 1))
+	lines.append("%s is dead, and %s are finished: %s stands empty%s." % [g.boss, g.called(), hold_name(g.hold),
+		", and you did it" if by == "player" else (", broken by %s" % winner.called() if winner and winner != g else "")])
+	_remove(g, dice)
 
 
-## A broken gang's men go over to the gang that broke it, which grows.
-func _swallow(loser: Gang, winner: Gang, lines: Array[String]) -> void:
-	winner.renown = mini(Gang.MOST_RENOWN, winner.renown + maxi(1, int(loser.renown / 2) + 1))
-	if loser.holds_hall:
-		winner.holds_hall = true
-	_remove(loser)
-	lines.append("%s have swallowed what was left of %s. %s has more men than ever." % [Wording.sentence(winner.called()), loser.called(), winner.boss])
-
-
-func _scatter(g: Gang, by: String, lines: Array[String]) -> void:
-	_remove(g)
-	lines.append("%s are finished: with %s dead there is nobody to hold them together%s." % [Wording.sentence(g.called()), g.boss if g.boss != "" else "their boss", ", and you did it" if by == "player" else ""])
-
-
-func _remove(g: Gang) -> void:
+func _remove(g: Gang, dice: Dice) -> void:
 	list.erase(g)
 	for other in list:
 		other.grudges.erase(g.who())
-	if g.holds_hall and hall_holder() == null and not list.is_empty():
-		_strongest().holds_hall = true
+	if g.hold != "":
+		empty[g.hold] = dice.range_i(EMPTY_DAYS.x, EMPTY_DAYS.y)
 
 
-## A boss known to be dead (a save from before the gangs, where you had killed him): his gang
-## goes on as if it had just happened.
-func fallen(boss_name: String, by: String, dice: Dice) -> Array[String]:
-	var lines: Array[String] = []
-	for g in list:
-		if g.boss == boss_name:
-			_boss_falls(g, by, dice, lines)
-			break
-	return lines
+static func hold_name(hold: String) -> String:
+	return str(HOLD_NAMES.get(hold, hold))
+
+
+## A boss known to be dead (a save from before the gangs, where you had killed Black Tom).
+func fallen(boss_name: String) -> void:
+	if boss_name == BLACK_TOM:
+		tom_dead = true
 
 
 # ------------------------------------------------------------------ overnight
@@ -166,22 +147,24 @@ func advance_day(dice: Dice) -> Array[String]:
 	var lines: Array[String] = []
 	_clash(dice, lines)
 	for g in list.duplicate():
-		if GangBank.broke(g.bank, g.style) and not g.holds_hall:
-			_remove(g)
-			lines.append("%s are finished: %s can no longer pay his men, and they have drifted off." % [Wording.sentence(g.called()), g.boss])
+		if GangBank.broke(g.bank, g.style):
+			lines.append("%s are finished: %s can no longer pay his men, and they have drifted off. %s stands empty." % [Wording.sentence(g.called()), g.boss, Wording.sentence(hold_name(g.hold))])
+			_remove(g, dice)
 			continue
 		g.bank = GangBank.after_upkeep(g.bank, g.style)
 		if g.lieutenants.size() < 2 and dice.chance(RECRUIT_CHANCE):
 			g.lieutenants.append(_new_name(dice))
 		if g.renown > BLEEDS_ABOVE:
 			g.renown -= 1
-	while list.size() < COUNT:
-		var g := _make(_free_style(dice), dice)
-		lines.append("A new gang has come down from the hills: %s, under %s." % [g.called(), g.boss])
-	if hall_holder() == null and not list.is_empty():
-		var h := _strongest()
-		h.holds_hall = true
-		lines.append("%s have taken the Reeve's Hall." % Wording.sentence(h.called()))
+	for hold: String in HOLDS:
+		if at_hold(hold) != null:
+			continue
+		if int(empty.get(hold, 0)) > 0:
+			empty[hold] = int(empty[hold]) - 1
+			continue
+		empty.erase(hold)
+		var g := _make(_free_style(dice), dice, hold)
+		lines.append("A new band has moved into %s: %s, under %s." % [hold_name(hold), g.called(), g.boss])
 	return lines
 
 
@@ -203,10 +186,11 @@ func _clash(dice: Dice, lines: Array[String]) -> void:
 
 # ------------------------------------------------------------------ making gangs
 
-func _make(style_id: String, dice: Dice) -> Gang:
+func _make(style_id: String, dice: Dice, hold: String) -> Gang:
 	var g := Gang.new()
 	g.id = next_id
 	next_id += 1
+	g.hold = hold
 	g.style = style_id
 	g.name = _new_gang_name(style_id, dice)
 	list.append(g)   # before naming its men, so no name is drawn twice
@@ -241,25 +225,25 @@ func _new_name(dice: Dice) -> String:
 	return "a new man"
 
 
-func _strongest() -> Gang:
-	var best: Gang = null
-	for g in list:
-		if best == null or g.strength() > best.strength():
-			best = g
-	return best
-
-
 func to_dict() -> Dictionary:
-	return {"list": list.map(func(g: Gang) -> Dictionary: return g.to_dict()), "next": next_id, "used": used.keys()}
+	return {"list": list.map(func(g: Gang) -> Dictionary: return g.to_dict()), "next": next_id, "used": used.keys(), "empty": empty.duplicate(), "tom_dead": tom_dead}
 
 
-## Old saves have no gangs: they get a fresh set.
+## Old saves have no gangs: they get a fresh set. A save from before the holds had Black Tom's gang
+## among them and no gang at a hold: his is taken out (he is no gang's now), and the rest take the
+## holds in order.
 func load_from(d: Dictionary, dice: Dice) -> void:
 	list.clear()
 	for gd in SaveRead.array_at(d, "list"):
-		if gd is Dictionary:
+		if gd is Dictionary and str((gd as Dictionary).get("boss", "")) != BLACK_TOM:
 			list.append(Gang.from_dict(gd))
 	next_id = SaveRead.whole_at(d, "next", 1)
+	tom_dead = SaveRead.flag_at(d, "tom_dead")
+	empty = {}
+	var raw_empty := SaveRead.dict_at(d, "empty")
+	for hold in raw_empty:
+		if str(hold) in HOLDS:
+			empty[str(hold)] = SaveRead.whole(raw_empty[hold])
 	used = {}
 	for n in SaveRead.array_at(d, "used"):
 		used[str(n)] = true
@@ -269,5 +253,26 @@ func load_from(d: Dictionary, dice: Dice) -> void:
 			used[l] = true
 	for g in list:
 		next_id = maxi(next_id, g.id + 1)
-	if list.is_empty():
+	if list.is_empty() and empty.is_empty():
 		setup(dice)
+		tom_dead = SaveRead.flag_at(d, "tom_dead")
+		return
+	_seat_at_holds()
+
+
+## Every band keeps one hold and no two the same: a band with none (an old save's) takes a free one,
+## and one too many is let go.
+func _seat_at_holds() -> void:
+	var taken := {}
+	for g in list.duplicate():
+		if g.hold in HOLDS and not taken.has(g.hold):
+			taken[g.hold] = true
+			continue
+		g.hold = ""
+		for hold: String in HOLDS:
+			if not taken.has(hold) and not empty.has(hold):
+				g.hold = hold
+				taken[hold] = true
+				break
+		if g.hold == "":
+			list.erase(g)

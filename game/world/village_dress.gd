@@ -40,7 +40,7 @@ static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> 
 		for door in ForgedPiece.doors(made):   # a looted village: the burnt houses stand open, and many of the rest
 			door.stand(bool(b.burnt) or chance.randf() < OPEN_SHARE)
 			dress.doors.append(door)
-	for thing: Dictionary in plan.trees() + plan.scrub() + plan.fence_lengths() + plan.props() + plan.bridges():
+	for thing: Dictionary in plan.trees() + plan.scrub() + plan.fence_lengths() + plan.wall_lengths() + plan.props() + plan.bridges():
 		dress._set_down(thing, solid)
 	return dress
 
@@ -184,6 +184,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 								break
 					if stopped:
 						nav.put(Vector2i(x, y), true)
+	nav.shut_beyond(plan.bounds)
 	_ways.clear()
 	for b in plan.buildings:
 		_ways.append_array(VillagePlan.ways_through(b, DOOR_REACH))
