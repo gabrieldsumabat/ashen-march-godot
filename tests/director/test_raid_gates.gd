@@ -1,8 +1,22 @@
 extends TestCase
 
 
+## Dunmere with ways out of the old kind where its roads leave the map (it has only the cellar now):
+## "ferry" at the heath road, "mill_road" at the west road, "old_road" at the north road.
 func _director() -> RaidDirector:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 3, "day": 1, "start_id": "south_ford", "minutes": 18.0})
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 3, "day": 1, "start_id": "cellar", "minutes": 18.0})
+	raid.map = raid.map.duplicate()
+	var exits: Array = (raid.map.exits as Array).duplicate()
+	var names := {"heath_road": "ferry", "west_road": "mill_road", "north_road": "old_road"}
+	for r: Dictionary in raid.map.roads_in:
+		if names.has(r.id):
+			exits.append({"id": names[r.id], "name": names[r.id], "rule": "road", "pos": r.pos})
+	raid.map.exits = exits
+	return RaidDirector.new(raid, {FactionDb.HOST: 1.0}, Dice.new(2))
+
+
+func _dunmere() -> RaidDirector:
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 3, "day": 1, "start_id": "cellar", "minutes": 18.0})
 	return RaidDirector.new(raid, {FactionDb.HOST: 1.0}, Dice.new(2))
 
 
@@ -19,11 +33,17 @@ func _gate_holder(d: RaidDirector, at: Vector2) -> Warband:
 	return b
 
 
-func when_a_party_looks_for_a_gate_then_it_is_never_the_road_you_came_in_by() -> void:
+func when_a_party_looks_for_a_gate_then_it_is_never_the_cellar() -> void:
 	var d := _director()
 	for e in d.raid.map.get("exits", []):
 		var b := _gate_holder(d, e.pos)
-		expect_ne(d.gates.free_gate(b), d.raid.start_id, "standing at %s" % e.id)
+		expect_ne(d.gates.free_gate(b), "cellar", "standing at %s" % e.id)
+
+
+func when_a_party_looks_for_a_gate_on_dunmere_then_there_is_none_for_nobody_holds_the_cellar() -> void:
+	var d := _dunmere()
+	var b := _gate_holder(d, MapDb.exit_def("dunmere", "cellar").pos)
+	expect_eq(d.gates.free_gate(b), "")
 
 
 func when_a_party_looks_for_a_gate_then_it_takes_the_nearest_free_one() -> void:

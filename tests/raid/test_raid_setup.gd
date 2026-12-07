@@ -2,7 +2,7 @@ extends TestCase
 
 
 func _raid(seed_value := 5, extra := {}) -> RaidState:
-	var opts := {"map_id": "dunmere", "seed": seed_value, "day": 2, "start_id": "south_ford"}
+	var opts := {"map_id": "dunmere", "seed": seed_value, "day": 2, "start_id": "cellar"}
 	opts.merge(extra, true)
 	return RaidSetup.create(opts)
 
@@ -33,11 +33,8 @@ func when_a_container_lists_extras_then_they_are_always_inside() -> void:
 		expect(_raid(s).container("smithy_toolbox").grid.count("tongs") >= 1, "seed %d" % s)
 
 
-func when_a_raid_is_set_up_then_exactly_one_road_is_open_and_it_is_not_the_start() -> void:
-	for s in 30:
-		var r := _raid(s)
-		expect_ne(r.road_open, "south_ford")
-		expect_eq(MapDb.exit_def("dunmere", r.road_open).rule, "road")
+func when_no_start_is_named_then_you_come_up_from_the_alehouse_cellar() -> void:
+	expect_eq(RaidSetup.create({"map_id": "dunmere", "seed": 1}).start_id, "cellar")
 
 
 func when_a_trader_is_held_then_they_are_the_only_captive_on_any_seed() -> void:
@@ -47,7 +44,6 @@ func when_a_trader_is_held_then_they_are_the_only_captive_on_any_seed() -> void:
 
 func when_every_trader_is_home_then_nobody_is_held_captive() -> void:
 	expect(_raid(3, {"rescued": {"osric": true}}).captives.is_empty())
-	expect(RaidSetup.create({"map_id": "abbey", "seed": 3, "day": 2, "start_id": str(MapDb.get_map("abbey").starts[0].id)}).captives.is_empty())
 
 
 func when_minutes_are_overridden_then_the_raid_length_follows() -> void:
@@ -55,7 +51,7 @@ func when_minutes_are_overridden_then_the_raid_length_follows() -> void:
 
 
 func when_no_override_then_the_raid_length_comes_from_the_map() -> void:
-	expect_near(_raid(1).duration, 18.0 * 60.0, 0.01)
+	expect_near(_raid(1).duration, 30.0 * 60.0, 0.01)
 
 
 func when_abundance_is_low_then_less_is_found() -> void:

@@ -4,49 +4,39 @@ const NOBODY := {"coin": 0, "keys": [], "heavy": false}
 
 
 func _raid() -> RaidState:
-	return RaidSetup.create({"map_id": "dunmere", "seed": 9, "start_id": "south_ford", "minutes": 10.0})
+	return RaidSetup.create({"map_id": "dunmere", "seed": 9, "start_id": "cellar", "minutes": 10.0})
 
 
-func when_the_exit_runs_past_the_boss_then_it_is_always_open() -> void:
-	expect_eq(_raid().exit_state("old_road", NOBODY).state, "open")
-
-
-func when_a_road_was_not_rolled_open_then_it_is_closed() -> void:
+func when_you_go_back_down_the_cellar_then_it_is_always_open() -> void:
 	var r := _raid()
-	for e in r.map.exits:
-		if e.rule == "road" and e.id != r.road_open:
-			expect_eq(r.exit_state(e.id, NOBODY).state, "closed", e.id)
-
-
-func when_the_toll_can_be_paid_then_the_exit_is_conditional() -> void:
-	var r := _raid()
-	expect_eq(r.exit_state("ferry", {"coin": 30, "keys": [], "heavy": false}).state, "conditional")
-	expect_eq(r.exit_state("ferry", {"coin": 29, "keys": [], "heavy": false}).state, "closed")
-
-
-func when_the_key_is_carried_then_the_tunnel_opens() -> void:
-	var r := _raid()
-	expect_eq(r.exit_state("undercroft_tunnel", NOBODY).state, "closed")
-	expect_eq(r.exit_state("undercroft_tunnel", {"coin": 0, "keys": ["undercroft_key"], "heavy": false}).state, "open")
-
-
-func when_dusk_has_not_fallen_then_the_drovers_gate_is_shut() -> void:
-	var r := _raid()
-	expect_eq(r.exit_state("drovers_gate", NOBODY).state, "closed")
+	expect_eq(r.exit_state("cellar", NOBODY).state, "open")
+	expect_eq(r.exit_state("cellar", {"coin": 0, "keys": [], "heavy": true}).state, "open", "whatever you wear")
 	r.advance(r.dusk_at())
-	expect_ne(r.exit_state("drovers_gate", NOBODY).state, "closed")
+	expect_eq(r.exit_state("cellar", NOBODY).state, "open", "whatever the hour")
 
 
-func when_wearing_heavy_armour_then_the_mill_race_is_closed() -> void:
+func when_a_way_out_is_not_on_the_map_then_it_is_closed() -> void:
+	expect_eq(_raid().exit_state("ferry", NOBODY).state, "closed")
+
+
+func when_a_way_out_is_held_then_it_shows_amber_but_stays_open() -> void:
 	var r := _raid()
-	expect_ne(r.exit_state("mill_race", NOBODY).state, "closed")
-	expect_eq(r.exit_state("mill_race", {"coin": 0, "keys": [], "heavy": true}).state, "closed")
+	r.held_exits["cellar"] = FactionDb.HOST
+	var st := r.exit_state("cellar", NOBODY)
+	expect_eq(st.state, "conditional")
+	expect(str(st.reason).contains("held by the Duke's Host"), str(st.reason))
 
 
-func when_extracting_by_the_ferry_then_the_toll_is_owed() -> void:
+func when_extracting_by_the_cellar_then_nothing_is_owed_and_no_key_is_left() -> void:
 	var r := _raid()
-	expect_eq(r.result_for(0, RaidOutcome.EXTRACTED, "ferry").toll, 30)
-	expect_eq(r.result_for(0, RaidOutcome.EXTRACTED, "old_road").toll, 0)
+	var result := r.result_for(0, RaidOutcome.EXTRACTED, "cellar")
+	expect_eq(result.toll, 0)
+	expect_eq(result.key_used, "")
+
+
+func when_a_raid_is_set_up_on_dunmere_then_no_road_is_rolled_open() -> void:
+	expect_eq(_raid().road_open, "")
+	expect_eq(RaidSetup.roll_open_road("dunmere", "cellar", Dice.new(1)), "")
 
 
 func when_the_clock_runs_out_then_the_raid_is_over() -> void:
@@ -56,19 +46,6 @@ func when_the_clock_runs_out_then_the_raid_is_over() -> void:
 	r.advance(5.0)
 	expect(r.is_over())
 	expect_near(r.time_left(), 0.0, 0.001)
-
-
-func when_you_leave_by_a_key_gate_then_the_key_stays_in_it() -> void:
-	var r := _raid()
-	expect_eq(r.result_for(0, RaidOutcome.EXTRACTED, "undercroft_tunnel").key_used, "undercroft_key")
-	expect_eq(r.result_for(0, RaidOutcome.DIED, "undercroft_tunnel").key_used, "")
-
-
-func when_the_key_is_already_turned_here_then_its_gate_is_open_without_it() -> void:
-	var r := _raid()
-	r.open_container("undercroft_chest", 0, {"coin": 0, "keys": ["undercroft_key"], "heavy": false})
-	expect_eq(r.exit_state("undercroft_tunnel", NOBODY).state, "open")
-	expect_eq(r.result_for(0, RaidOutcome.EXTRACTED, "undercroft_tunnel").key_used, "")
 
 
 func when_the_raid_runs_on_then_the_sky_goes_from_dusk_to_night() -> void:
