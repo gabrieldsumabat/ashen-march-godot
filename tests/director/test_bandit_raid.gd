@@ -1,13 +1,13 @@
 extends TestCase
 ## The raid as the user laid it out (2026-12-02): the Host holds the village, the bandit lord sits in
-## the Reeve's Hall out of its sight, and a gang's party comes in by each way in to loot, leaving once
+## the Reeve's Hall out of its sight, and each band keeps its hold and sends a party out of it to loot, leaving once
 ## its sacks are half full, fighting or going round what it meets by the odds.
 
 const NOBODY: Array[Vector2] = [Vector2(69, 69)]
 
 
 func _raid(seed_value := 21) -> RaidDirector:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "start_id": "south_ford"})
+	var raid := RaidSetup.create({"map_id": "dunmere", "seed": seed_value, "start_id": "cellar"})
 	var d := RaidDirector.new(raid, MapDb.get_map("dunmere").presence, Dice.new(seed_value))
 	d.populate()
 	return d
@@ -46,21 +46,32 @@ func when_the_host_walks_its_rounds_then_it_keeps_clear_of_the_lord() -> void:
 		expect(p.distance_to(lord.pos) >= RaidGangs.LORD_CLEAR)
 
 
-func when_a_raid_begins_then_a_gangs_party_comes_in_by_each_road_but_yours_and_never_a_conditional_way() -> void:
+func when_a_raid_begins_then_each_bands_leader_keeps_its_hold_with_his_guard() -> void:
 	var d := _raid()
-	var ways := {}
-	for e: Dictionary in d.arrivals.roads_in():
-		ways[e.id] = e.pos
-	for e: Dictionary in d.raid.map.get("exits", []):
-		expect(ways.has(e.id) == (str(e.get("rule", "")) in RaidArrivals.ROADS), "%s: only the roads" % e.id)
-	var at_ways := 0
-	for b in d.bands:
-		if b.gang_id >= 0 and not b.in_hall:
-			expect(ways.values().any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < 1.0), "a gang party comes in by a road")
-			expect(b.pos.distance_to(ways.south_ford) > 1.0, "never by the way you came in")
-			expect_has([LootObjective.KIND, ProwlObjective.KIND], b.objective_kind())
-			at_ways += 1
-	expect(at_ways >= 1, "%d parties at the roads" % at_ways)
+	for g: Gang in d.bandits.gangs.list:
+		var hold := MapDb.hold_in(d.raid.map, g.hold)
+		var at_home := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and not b.ground.is_empty())
+		expect_eq(at_home.size(), 1, g.hold)
+		var b: Warband = at_home[0]
+		expect_eq(b.title, g.boss)
+		expect_eq(b.leader_rank, LeaderRank.BOSS)
+		expect_eq(b.units[0], Gang.BOSS_UNIT)
+		expect(b.units.size() > 1, "with his guard")
+		expect(b.pos.distance_to(hold.pos) < 1.0, "in " + g.hold)
+		expect_eq(b.home, hold.gate as Vector2)
+		expect_eq(b.ground.pos, MapDb.zone_in(d.raid.map, g.hold).pos)
+
+
+func when_a_raid_begins_then_one_party_of_each_band_sets_out_from_its_holds_gate() -> void:
+	var d := _raid()
+	for g: Gang in d.bandits.gangs.list:
+		var gate: Vector2 = MapDb.hold_in(d.raid.map, g.hold).gate
+		var out := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and b.ground.is_empty())
+		expect_eq(out.size(), 1, g.hold)
+		var b: Warband = out[0]
+		expect(b.pos.distance_to(gate) < 1.0, "%s sets out from its gate" % g.hold)
+		expect_eq(b.home, gate)
+		expect_has([LootObjective.KIND, ProwlObjective.KIND, HuntObjective.KIND], b.objective_kind())
 
 
 func when_the_church_war_is_off_then_the_church_sides_are_not_there() -> void:

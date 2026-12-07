@@ -43,12 +43,14 @@ func when_a_night_passes_then_a_rich_gang_pays_its_upkeep_but_never_below_a_new_
 	expect_near(GangBank.after_upkeep(start * 0.5, "crows"), start * 0.5, 0.01, "nor does it take a poor gang lower")
 
 
-func when_a_gang_cannot_pay_for_a_party_overnight_then_it_drifts_apart() -> void:
+func when_a_gang_cannot_pay_for_a_party_overnight_then_it_drifts_apart_and_leaves_its_hold_empty() -> void:
 	var gangs := Gangs.fresh(Dice.new(4))
-	var g: Gang = gangs.list.filter(func(x: Gang) -> bool: return not x.holds_hall)[0]
+	var g: Gang = gangs.list[0]
 	g.bank = 0.0
 	var lines := gangs.advance_day(Dice.new(4))
 	expect_false(gangs.list.has(g))
+	expect(gangs.at_hold(g.hold) == null, "its hold stands empty")
+	expect(gangs.empty.has(g.hold))
 	expect(lines.any(func(l: String) -> bool: return l.contains("can no longer pay")), str(lines))
 
 
