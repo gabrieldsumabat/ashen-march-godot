@@ -533,6 +533,8 @@ func when_several_parties_are_owed_then_they_come_out_one_at_a_time_each_from_it
 	_wipe_out(d, b)
 	d.raid.elapsed = RaidGangs.REPLACE_AFTER.y + 1.0
 	_clear_of_the_duke(d)
+	for o in _patrols(d):
+		o.pos = d.host.castle().ward_pos   # none of his on the road before either gate (RaidGangs.gate_is_clear)
 	var before := d.bands.size()
 	d.bandits.step()
 	d.bandits.step()
@@ -588,3 +590,28 @@ func when_the_raid_ends_then_the_gangs_parties_still_out_get_away_with_what_they
 	expect_near(g.bank, bank + back, 0.01, "and is paid for once")
 	expect(d.bands.filter(func(o: Warband) -> bool: return o.in_hall).all(func(o: Warband) -> bool: return not o.left), "the lord stays in his hall")
 	expect(d.bands.filter(func(o: Warband) -> bool: return o.gang_id >= 0 and not o.ground.is_empty()).all(func(o: Warband) -> bool: return not o.left), "the leaders stay in their holds")
+
+
+func when_the_dukes_men_walk_past_a_holds_gate_then_no_party_sets_out_until_they_have_gone() -> void:
+	var d := _director(7)
+	var g := d.bandits.gangs.list[0]
+	var gate: Vector2 = d.bandits.hold_of(g).gate
+	for b in _hosts(d):
+		b.pos = gate + Vector2(200, 200)
+	expect(d.bandits.gate_is_clear(g), "nobody of his is near")
+	var patrol: Warband = _patrols(d)[0]
+	patrol.pos = gate + Vector2(RaidGangs.GATE_WATCH - 1.0, 0)
+	expect_false(d.bandits.gate_is_clear(g), "a patrol on the road before it")
+	patrol.pos = gate + Vector2(RaidGangs.GATE_WATCH + 1.0, 0)
+	expect(d.bandits.gate_is_clear(g), "it has passed")
+
+
+func when_a_guard_stands_at_his_place_near_a_holds_gate_then_its_parties_set_out_all_the_same() -> void:
+	var d := _director(7)
+	var g := d.bandits.gangs.list[0]
+	var gate: Vector2 = d.bandits.hold_of(g).gate
+	for b in _hosts(d):
+		b.pos = gate + Vector2(200, 200)
+	var guard: Warband = _out(d).filter(func(b: Warband) -> bool: return b.holds != "")[0]
+	guard.pos = gate + Vector2(10, 0)
+	expect(d.bandits.gate_is_clear(g), "he does not move from what he guards")

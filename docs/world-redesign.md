@@ -582,6 +582,13 @@ six each, one at a time; a party was out 3.0 minutes on average and went 50 m fr
   three of five and four of five are still wiped out (five of six and four of five before): its gate
   still opens 25 m from a junction his patrols pass and 33 m from the toll house. 17 parties go
   out in each raid, eight are wiped out, nine get home with 46 to 895 silver.
+- **Decided, built (the user: "Yes, build it"): a party waits at its gate.** While any of the
+  Duke's men on the move is within 45 m of a hold's gate, the party owed from it stays in
+  (`RaidGangs.gate_is_clear`); a guard standing at his place does not count, or the outpost
+  would never open. *Proposed: the 45 m.* The parties that set out as the raid opens do not
+  wait. Measured (seeds 3 and 5): the outpost band loses three of four and one of three
+  parties, out 5.7 and 6.3 minutes on average; over all bands 15 and 13 parties go out, for 5.8
+  and 6.6 minutes, and seven and five are wiped out.
 - **The frozen fight is not explained.** The two parties stood either side of the farm house's
   north doorway. The same fight staged there by day and after dark was over in about a minute
   both times, and no fight lasted over four minutes in the two replays since.

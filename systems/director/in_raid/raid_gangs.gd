@@ -37,6 +37,7 @@ const ARRIVAL_GAP := Vector2(20.0, 30.0)     # seconds between one gang party co
 const INCOME_EVERY := 600.0        # seconds of a raid between a hold's payments to its band (the user, 2026-12-06: every 10 minutes)
 const HOARD_SHARE := 0.5           # of a band's bank, the share that lies in its hoard as silver when a raid begins
 const HOARD_PURSE := 60            # silver to one purse in a hoard
+const GATE_WATCH := 45.0           # metres from its hold's gate within which the Duke's men on the move keep a party from setting out
 const HOUSE_GROUND := 8.0          # metres round the middle of a hold's main house that its leader keeps to: the house and its doorstep
 const HALL_STYLE := "deserters"    # how the hall's boss and his guard fight, if FactionDb.BOSSES does not say
 
@@ -693,6 +694,8 @@ func step() -> void:
 		if float(o.at) > d.raid.elapsed:
 			continue
 		var g := gangs.gang(int(o.gang))
+		if g != null and not gate_is_clear(g):
+			continue   # its men watch the road from the gate, and wait
 		var b: Warband = send_out(g, true) if g != null else null
 		if b == null:
 			continue   # its band cannot pay yet: it waits for the hold's next payment
@@ -703,6 +706,20 @@ func step() -> void:
 		if d.near_player(b.pos, RaidArrivals.CLEAR * 2.0):
 			d.say("Voices at %s: %s are setting out, looking for %s." % [b.home_name, b.called(), FactionDb.seeking(b.want)], "threat", b.faction)
 		return
+
+
+## Whether a band's gate is clear for a party to set out: none of the Duke's men on the move (a
+## patrol, a party falling back; not a guard at his place) is within GATE_WATCH of it (the user,
+## 2026-12-07). The Fortified Outpost's gate opens 25 m from a junction his patrols pass, and its
+## parties walked out into them: it lost three and four of five in a raid.
+func gate_is_clear(g: Gang) -> bool:
+	var hold := hold_of(g)
+	if hold.is_empty():
+		return true
+	for o in d.bands:
+		if o.faction == FactionDb.HOST and not o.is_gone() and o.ground.is_empty() and o.holds == "" and o.pos.distance_to(hold.gate) < GATE_WATCH:
+			return false
+	return true
 
 
 ## Whether a gang's party may come out now: there is time left, the last came ARRIVAL_GAP ago, and the
