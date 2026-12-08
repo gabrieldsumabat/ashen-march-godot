@@ -630,7 +630,7 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 
 | Side | Base | Where | Its man | Its commander |
 |---|---|---|---|---|
-| The Order of the White Hart | St Osyth's Abbey | as built, east of the village | the Order's **cellarer**, in the cellarer's house by the stores | the **Preceptor**, in the abbey church |
+| The Order of the White Hart | St Osyth's Abbey | as built, east of the village | the Order's **quartermaster**, in the cellarer's house by the stores | the **Preceptor**, in the abbey church |
 | The Sultan's men | **the Sultan's camp** (new) | on the heath south of the abbey | the Emir's **dragoman** (his go-between), at the store tent | the **Emir**, in his pavilion |
 
 - **Proposed: the Sultan's camp** stands about 60 m south of the abbey's middle, near (100, 78) on
@@ -646,8 +646,11 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 - **Proposed: getting in.** Where you stand with a side decides it (`Standing`, its four bands
   kept): hostile, they set on you; otherwise the sentry lets you in with your weapon put up. Inside
   a base, drawn steel or a hand in their chests turns the whole side hostile.
-- **Proposed:** names. "Preceptor" is what a military order calls the head of a house; a dragoman
-  was an interpreter and go-between. The men's own names are the user's to give.
+- **Decided (2026-12-08): the two men are the Order's quartermaster and the Emir's dragoman** (an
+  interpreter and go-between). The quartermaster was first written as "cellarer"; the house he
+  stands in keeps that name, as built.
+- **Proposed:** "Preceptor" for the Order's commander: what a military order calls the head of a
+  house. The men's own names are the user's to give.
 
 ### One quest each raid
 
@@ -655,8 +658,10 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
   in." A quest is **taken from the man and handed in to the man**, at his base, in a raid.
 - **Decided (2026-12-08):** "A step is completed only if you succeed and make it back to the quest
   giver." Doing what it asks is not enough: it is done when you stand before him again with it
-  done. Fall on the way back and it is not done. *Read as:* it counts at that moment, whether or
-  not you then get home to the cellar; what he pays you is in your pack and has to be carried home.
+  done. Fall on the way back and it is not done.
+- **Decided (2026-12-08):** "Handing it in successfully is fine, don't have to make it home." It
+  counts the moment it is handed in. *Proposed:* what he pays you is in your pack and has to be
+  carried home like anything else.
 - **Proposed:** handing one in, he tells you the next, and will not hear of it again that day: the
   next can be handed in on a later raid at the soonest. Work toward it may begin at once (a kill
   counts, a thing found counts).
@@ -670,7 +675,7 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 - **Proposed:** no prisoners to free in either chain, to keep the rule that only traders are ever
   held captive.
 
-**The Order's quests** (from the cellarer):
+**The Order's quests** (from the quartermaster):
 
 | # | Quest | What it asks | Kind |
 |---|---|---|---|
@@ -699,7 +704,7 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 
   | Man | Sells | Besides |
   |---|---|---|
-  | The cellarer | mail, the Order's helms, maces, shields, poultices | when you are friendly, the infirmarer binds your wounds once a raid |
+  | The quartermaster | mail, the Order's helms, maces, shields, poultices | when you are friendly, the infirmarer binds your wounds once a raid |
   | The dragoman | sabres, lamellar, kaftans, turban helms, physic | buys what you carry for silver, so you can empty your pack partway through a raid |
 
 - **Proposed:** sworn to a side (as now, from 60), its men come to your side in a fight near its
@@ -715,8 +720,8 @@ One number for the whole war, in place of `ChurchWar.power`. It starts at 2.
 |---|---|---|---|
 | 1 | the camp's ditch | whole; the Order sorties | the Sultan's parties stay near home |
 | 2 | the heath between them | whole | both sides' parties are out on the map |
-| 3 | the abbey's gate | shut in; the Sultan's pickets on the abbey road | the Order is hungry: its foragers go further, the cellarer pays more for food |
-| 4 | the outer court | the gate is broken; barn, stores and the cellarer's house are fought over | the cellarer moves into the church; the outer court's stores are stripped |
+| 3 | the abbey's gate | shut in; the Sultan's pickets on the abbey road | the Order is hungry: its foragers go further, the quartermaster pays more for food |
+| 4 | the outer court | the gate is broken; barn, stores and the cellarer's house are fought over | the quartermaster moves into the church; the outer court's stores are stripped |
 | 5 | the cloister | the Order holds only the church | the Order sends nobody out |
 
 - **Proposed: what moves it.** Your ◆ quests, a stage each. The day's fight, fought on the map as
@@ -751,8 +756,12 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
   several places, rolled once for a campaign (the hermit's cell, the parish church, the lime kiln,
   the tithe barn's undercroft). The fifth quest of each chain tells you which.
 - **Proposed:** it is a real load: about 9 kg and 3 × 2 in the pack (2 × 1 and 2 kg today).
-- **Proposed:** while you carry it, every man of the side you are not carrying it for comes for you
-  on sight.
+- **Decided (2026-12-08):** while you carry it in a raid, "the side you are not carrying it for
+  will send patrols to hunt you while the other side will send patrols to defend you."
+- **Proposed:** the side you carry it for is the one whose casket quest you hold (the Order's
+  fifth, the Sultan's sixth). Its patrol makes for you and walks with you to its base; the other's
+  makes for you to take it. Where the two meet, they fight. Carried for neither side (found by
+  chance, or brought up again from the cellar with no quest for it), both send patrols to take it.
 - **Decided (2026-12-08):** you may keep it. Taking it down to the cellar "just lets them store it
   long term and no other consequences": it lies in the stash like anything else, neither side
   holds it against you, and the war goes on until you carry it out again to one of them.
@@ -761,7 +770,7 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
   | You | The war | The map after |
   |---|---|---|
   | bring it to the Emir | the Sultan's errand is done; the camp thins over three days and is gone | the dragoman goes with them; the Order stays in the abbey, hostile to you |
-  | bring it to the Preceptor and fight in the sortie | the camp is stormed and burnt | the camp is a ruin to loot once; the abbey is a haven: the cellarer's best stock, the infirmarer, the garrison at your back |
+  | bring it to the Preceptor and fight in the sortie | the camp is stormed and burnt | the camp is a ruin to loot once; the abbey is a haven: the quartermaster's best stock, the infirmarer, the garrison at your back |
 
 ### What a side gives you for it
 
@@ -824,6 +833,3 @@ quests (a message through the lines).
 2. If the Sultan's men win and go, does the Order stay in the abbey, or is it sacked and left
    empty (or taken by a band as a fifth hold)?
 3. Their help against the castle: for one raid, or every raid you ask for it?
-4. The two men's titles: "cellarer" (the monk who keeps a house's stores) and "dragoman" (an
-   interpreter and go-between) were unfamiliar to the user. Plainer: the Order's **quartermaster**
-   and the Emir's **interpreter**.
