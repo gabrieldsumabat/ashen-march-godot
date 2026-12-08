@@ -27,8 +27,8 @@ file that already exists: it holds `assets/people/*.glb` open.
 
 | Script | Makes | Run |
 |---|---|---|
-| `forge/body.py` | the fighting man: `body.glb`, `hair_short.glb` | `blender --background --python forge/body.py -- assets/people` |
-| `forge/people.py` | the traders' own bodies, hair and beards; `beard_man` | `... forge/people.py -- assets/people [who,...]` |
+| `forge/body.py` | the fighting man: `body.glb` with his ten faces as shapes (`FACES`), and his other skins and eyes (`skins/`, `eyes/`) | `blender --background --python forge/body.py -- assets/people` |
+| `forge/people.py` | the traders' own bodies, hair and beards; with `man` the fighting men's haircuts and beards (`MAN_HAIR`, `MAN_BEARDS`) | `... forge/people.py -- assets/people [who,...]` |
 | `forge/wardrobe.py` | every worn piece (40) | `... forge/wardrobe.py -- assets/people [piece,...]` |
 | `forge/arms.py` | 18 weapons, 4 shields into `assets/gear` | `... forge/arms.py -- assets/gear [name,...]` |
 | `forge/house.py` | 33 buildings (15 kinds, each also burnt; the keep, the abbey church and the cave whole only) | `... forge/house.py -- assets/world [name,...]` |
@@ -76,8 +76,20 @@ After forging a new world piece set `meshes/generate_lods=false` in its `.gltf.i
   takes off what is gone and puts on what is new, and dyes the pale pieces. Raiders, co-op
   avatars, captives and portraits all use it. `WornMesh` loads and hangs the meshes.
 - **Raiders**: `Raider.redress()`, `dress_as(mark, colour, with_sash)`, `strip_to(gear)` (a
-  searched corpse is seen in what was left on it; `RaidScene._strip_corpse`). `ManLook` gives
-  each man his hair shade and whether he is bearded, from his own number.
+  searched corpse is seen in what was left on it; `RaidScene._strip_corpse`).
+- **Every man his own man** (`ManLook`, `systems/people/`): from his own number comes his age,
+  face (one of ten shapes, with a little of a second mixed in), skin, eyes, skin tone, haircut,
+  beard and hair colour; `Dresser.be(look)` makes the body him. A face is two shapes on the
+  body, `face_<name>` (what a hood's opening shows) and `jaw_<name>` (cheeks and jaw round it,
+  left at rest under anything that closes round the jaw); the skull never changes, so every
+  haircut and helm fits every face. Hair, beards and brows (pieces of their own, not part of
+  the body, worn under any helm) are forged pale and tinted in the game, and
+  carry the face shapes that move them. To add a face: a row in `body.FACES` and its name in
+  `ManLook.FACES`; a haircut: a row in `people.MAN_HAIR` (MakeHuman's own) or `MAN_HAIR_MORE` (a community pack's)
+  and its name in `ManLook.CUTS`.
+  Review pictures: `sh tools/faces_sheet.sh` into `shots/faces/`.
+- Blender numbers a material name used twice in one forging (`hair_cut.003`); `WornMesh` reads
+  the name up to the dot, or such hair is drawn solid, in blots.
 - **Traders** (`systems/people/`): `Faces` says whose body, hair, beard, clothes, idle and
   resting mood; a mood is a set of face shapes. `FaceLife` is a face's life as numbers (mood,
   speech, blinks, nods); `Portrait` draws it. `CaptiveProp` shows the same trader bound.
@@ -165,11 +177,14 @@ godot res://scenes/body_check.tscn -- --no-save --strip=fm/sword_cut_high --weap
 godot res://scenes/body_check.tscn -- --no-save --clips=fm/sword_guard --outfits=kettle_coif+mail_tabard_duke+hose_boots --turn=25
 godot res://scenes/body_check.tscn -- --no-save --body=body_osric --hair=hair_osric --show=smith_apron,trousers_shoes --shapes=mouth_open:1
 godot res://scenes/body_check.tscn -- --no-save --captive=osric --turn=160
+godot res://scenes/body_check.tscn -- --no-save --busts --gap=0.3 --zoom=8.5 --height=1.6 --clips=rest,rest --men=7,21 --labels=7,21
+godot res://scenes/body_check.tscn -- --no-save --busts --gap=0.3 --zoom=8.5 --height=1.6 --looks=face=hawk+cut=hair_bowl+beard=beard_full+skin=old+hair=grey
 godot res://scenes/face_check.tscn -- --only=maud --mood=glad
 godot res://scenes/world_check.tscn -- --piece=barn --turns=35,215     (or --row=chest,sack,rack)
 godot res://scenes/gear_check.tscn                                     (--shields)
 godot res://scenes/village_check.tscn -- --walk
 godot res://scenes/arena.tscn -- --no-save --time=day --duel --faction=host --wear=kettle_helm,mail_hauberk
+godot res://scenes/arena.tscn -- --no-save --time=day --style=knifemen --muster=6      (or --faction=host: a party stood in a row)
 godot res://scenes/raid.tscn -- --no-save --still --at=x,z --face=deg
 sh tools/wardrobe_sheet.sh [piece]
 ```
@@ -187,8 +202,11 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
   `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in `shots/wardrobe/`.
 - **Weak:** hair and beards are cut-out cards (edges softened by alpha-to-coverage, beards thinned
   toward their edge); the firs are flat cards; the
-  wrecked cart reads as a box on end; nothing sways; no stitching on hems; the fighting men share
-  one face; Maud and Ysolde wear clothes cut on the man's shape; a spear beside a shield is
+  wrecked cart reads as a box on end; nothing sways; no stitching on hems; `beard_goatee` (ours) lies
+  flat as felt beside the community's beards and `hair_balding` ends in a blunt edge; brows are
+  thin drawn lines; `hair_long` lies on the shoulders and may cut into a collar or mail, and
+  `hair_messy` has stray strands;
+  Maud and Ysolde wear clothes cut on the man's shape; a spear beside a shield is
   carried point-up like a sword; a shield push lowers the shield.
 - **Unbuilt:** the abbey and the hold, to be made as villages like Dunmere.
 - **To do (the user, 2026-12-04):**
@@ -203,8 +221,9 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
     - the Quick Knife: a long scarf.
     Each boss should also be drawn at his body's size (the King big, the Carrion Lord slight): a
     leader's "size" is still his health only.
-  - **More faces and hair:** the fighting men share one face, and their hair is a short cut in a
-    few tints (ManLook). They need more custom faces and haircuts.
+  - **More faces and hair:** built 2026-12-07 (ManLook: ten faces, nine haircuts (six from the community's
+    *Hair 01*) with balding and bald, six beards (five from the MakeHuman community packs in `assets/makehuman_src/packs_more`),
+    six pairs of brows, four skins, nine colours), awaiting the user's review of `shots/faces/`.
   - **The graphics generally need fixing** (the user): the work starts from the weak points
     listed above.
 - **Budgets were never measured:** the body is 27k triangles against a first guess of 14k; the

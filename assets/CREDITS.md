@@ -7,7 +7,14 @@ The game's code is under the MIT licence (`LICENSE` at the top of the project). 
 | File | Made from | Licence |
 |---|---|---|
 | `rig/rig.tscn` | The skeleton of Quaternius, *Modular Character Outfits - Fantasy* (bones only, no meshes or textures) | CC0 1.0 |
-| `people/body.glb`, `people/hair_*.glb` | The MakeHuman base body, skin, eyes, brows, lashes and hair (MakeHuman community, *makehuman_system_assets*, https://static.makehumancommunity.org/assets/assetpacks.html), made with the MPFB add-on and reshaped onto our skeleton by `forge/body.py` | CC0 1.0 |
+| `people/body.glb`, `people/hair_*.glb`, `people/brows_*.glb`, `people/skins/`, `people/eyes/` | The MakeHuman base body, its face shapes, skins, eyes, brows, lashes and hair (MakeHuman community, *makehuman_system_assets*, https://static.makehumancommunity.org/assets/assetpacks.html), made with the MPFB add-on and reshaped onto our skeleton by `forge/body.py` and `forge/people.py`; some hair cut by us | CC0 1.0 |
+| `people/hair_trim.glb`, `people/hair_long.glb` | *Hair 02* and *Hair 01* by culturalibre (MakeHuman community asset pack *Hair 01*), toned grey and refitted by `forge/people.py` | CC0 1.0 |
+| `people/hair_messy.glb` | *Short messy hair* by Cortu (*Hair 01*), toned and refitted likewise | CC0 1.0 |
+| `people/hair_parted.glb`, `people/hair_page.glb`, `people/hair_bowl.glb` | *Blunt bob*, *Curled under bob with bangs* and *Blunt bob with bangs* by Margaret Toigo (*Hair 01*), toned and refitted likewise; the last cut by us | CC0 1.0 |
+| `people/beard_big.glb` | *Beard Sigmund (wip)* by grinsegold (MakeHuman community asset pack *Bodyparts 05*), toned grey and refitted by `forge/people.py` | CC0 1.0 |
+| `people/beard_long.glb`, `people/beard_moustache.glb` | *Beard Viking* and *Moustache Viking* by RehmanPolanski (*Bodyparts 05*), toned and refitted likewise | CC0 1.0 |
+| `people/beard_full.glb` | *Full beard* by grinsegold (MakeHuman community asset pack *Bodyparts 06*), toned grey and refitted by `forge/people.py` | CC BY |
+| `people/beard_scruffy.glb` | *Scruffy beard 1* by Elvaerwyn (*Bodyparts 06*), toned and refitted likewise | CC BY |
 | every other `people/*.glb` (the wardrobe: `systems/items/worn_db.gd` lists them) | Our own: grown from that body by `forge/wardrobe.py`, on the photographed materials and the lion below | ours (the body they are shaped on is CC0) |
 
 The moves are our own (`anims/forged_lib.res`, baked from `MoveBook` by `tools/forge_moves.gd`). The raid world is made from the files below.
@@ -80,6 +87,9 @@ The bake tools read these. They are git-ignored, and the game never loads them.
 | `quaternius/outfits_fantasy/` | Quaternius, *Modular Character Outfits - Fantasy* [Standard, free], https://quaternius.itch.io/modular-character-outfits-fantasy | v2.1 | 2026-11-25 |
 | `voices_src/warrior/`, `voices_src/yells/` | The two voice packs above, as downloaded (about 50 MB of WAV) | - | 2026-11-26 |
 | `makehuman_src/` | MakeHuman community, *makehuman_system_assets_cc0.zip* (skins, eyes, hair, proxies; 281 MB), https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/ | CC0 | 2026-11-29 |
+| `makehuman_src/packs_more/bodyparts05/` | MakeHuman community, *bodyparts05_cc0.zip* (beards and moustaches; 6 MB), https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html (from the mirror files2.makehumancommunity.org: the first server refuses scripted downloads) | CC0 | 2026-12-07 |
+| `makehuman_src/packs_more/hair01/` | MakeHuman community, *hair01_cc0.zip* (haircuts; 217 MB), https://static.makehumancommunity.org/assets/assetpacks/hair01.html (from the mirror) | CC0 | 2026-12-07 |
+| `makehuman_src/packs_more/bodyparts06/` | MakeHuman community, *bodyparts06_cc-by.zip* (beards and moustaches; 12 MB), https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html | CC-BY | 2026-12-07 |
 
 To rebuild from them: `tools/bake_voices.gd` (the voices) and `forge/body.py` in Blender with MPFB
 (the body). The skeleton is kept as it was baked; the tool that baked it from the Quaternius pack

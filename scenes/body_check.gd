@@ -10,6 +10,9 @@ extends Node3D
 ##   --captive=osric: that trader bound and kneeling, as a raid shows them, and no one else
 ##   --body=body_osric: whose body (default the fighting man's)   --hair=hair_osric (or --hair= for none)
 ##   --shapes=mouth_open:1,smile:0.5: a face made (a trader's body has the shapes)
+##   --men=7,21: each figure a fighting man by his number (ManLook.of)
+##   --looks=face=hawk+cut=hair_bowl+beard=beard_full+skin=old+eyes=blue+hair=red,...: each figure a man made to order
+##   --busts: heads and necks only   --gap=0.3: metres between figures   --labels=a,b: a name under each
 ##   --pieces=a,b: also worn (files in assets/people)   --hide=torso,hips: body regions hidden (BodyRegions)
 
 const REST := "rest"
@@ -49,14 +52,23 @@ func _ready() -> void:
 		var root: Node3D = built[0]
 		var ap: AnimationPlayer = built[2]
 		add_child(root)
-		root.position.x = (i - (clips.size() - 1) * 0.5) * 1.1
+		root.position.x = (i - (clips.size() - 1) * 0.5) * Args.number("--gap", 1.1)
 		var turns := Args.list("--turns")
 		root.rotation_degrees.y = float(turns[i]) if turns.size() > i else turn
-		var body := WornMesh.on(built[1], Args.text("--body", "body"))
-		var hidden: Array = Array(Args.list("--hide"))
-		var hair := Args.given("--show")
 		var outfits := Args.list("--outfits")
 		var shown: PackedStringArray = outfits[i].split("+") if outfits.size() > i else Args.list("--show")
+		var labels := Args.list("--labels")
+		if labels.size() > i:
+			_label(root, labels[i])
+		if Args.given("--men") or Args.given("--looks"):
+			_man(built[1], _look_of(i), shown)
+			_pose(ap, clips[i], times[i] if not times.is_empty() else at)
+			continue
+		var body := WornMesh.on(built[1], Args.text("--body", "body"))
+		if Args.text("--body", "body") == "body":
+			WornMesh.on(built[1], ManLook.PLAIN.brows)
+		var hidden: Array = Array(Args.list("--hide"))
+		var hair := Args.given("--show")
 		hair = hair or not shown.is_empty()
 		for piece in shown:   # worn as the game wears it: its skin hidden, hair under a hood gone (WornDb)
 			WornMesh.on(built[1], piece)
@@ -74,22 +86,66 @@ func _ready() -> void:
 					mesh.set_blend_shape_value(index, float(shape.get_slice(":", 1)))
 		if Args.given("--weapon"):
 			_arm(built[1], Args.text("--weapon"))
-		if ap.has_animation(clips[i]):
-			ap.play(clips[i])
-			ap.seek((times[i] if not times.is_empty() else at) * ap.get_animation(clips[i]).length, true)
-			if Args.has("--play"):
-				ap.get_animation(clips[i]).loop_mode = Animation.LOOP_LINEAR
-				ap.speed_scale = Args.number("--speed", 1.0)
-			else:
-				ap.pause()
-		elif clips[i] != REST:
-			print("no clip ", clips[i])
+		_pose(ap, clips[i], times[i] if not times.is_empty() else at)
 	var cam := Camera3D.new()
 	cam.fov = 40.0 / zoom
 	add_child(cam)
 	cam.position = Vector3(0, height + 0.25, 3.2 + clips.size() * 1.25)
 	cam.look_at(Vector3(0, height, 0))
 	cam.make_current()
+
+
+func _pose(ap: AnimationPlayer, clip: String, at: float) -> void:
+	if ap.has_animation(clip):
+		ap.play(clip)
+		ap.seek(at * ap.get_animation(clip).length, true)
+		if Args.has("--play"):
+			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			ap.speed_scale = Args.number("--speed", 1.0)
+		else:
+			ap.pause()
+	elif clip != REST:
+		print("no clip ", clip)
+
+
+## The look of figure i: a man by his number (--men) or made to order (--looks).
+func _look_of(i: int) -> Dictionary:
+	var men := Args.list("--men")
+	if men.size() > i:
+		return ManLook.of(int(men[i]))
+	var looks := Args.list("--looks")
+	var parts := {}
+	for said in (looks[i].split("+") if looks.size() > i else PackedStringArray()):
+		var what := said.get_slice("=", 0)
+		var which := said.get_slice("=", 1)
+		parts[what] = ManLook.HAIR[which] if what == "hair" else which
+	return ManLook.made(parts)
+
+
+## A fighting man dressed as the game dresses him, in these pieces; with --busts only his head and
+## neck.
+func _man(skel: Skeleton3D, own: Dictionary, pieces: PackedStringArray) -> void:
+	var dresser := Dresser.new(skel)
+	dresser.be(own)
+	var worn := {}
+	for piece in pieces:
+		worn[str(WornDb.PIECES[piece].slot)] = piece
+	var look := WornLook.seen_in(worn)
+	if Args.has("--busts"):
+		look.hidden = BodyRegions.ORDER.slice(2)
+	dresser.wear(look)
+
+
+func _label(root: Node3D, text: String) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 20
+	label.pixel_size = 0.001
+	label.modulate = Color(0.95, 0.92, 0.85)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position = Vector3(0, Args.number("--label-at", 1.42), 0)
+	root.add_child(label)
 
 
 ## A weapon in the right hand, held as the game holds it: seated as the moves were solved round it

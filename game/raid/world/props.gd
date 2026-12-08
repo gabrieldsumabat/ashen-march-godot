@@ -63,11 +63,9 @@ static func _fallen_man(parent: Node3D, xf: Transform3D) -> void:
 	for part in skel.get_children():
 		if part is MeshInstance3D:
 			part.visible = false
-	var look: Dictionary = WornLook.of({}, "")
-	WornMesh.hide_regions(WornMesh.on(skel, "body"), look.hidden)
-	for worn: String in (look.pieces as Dictionary).values():
-		WornMesh.on(skel, worn)
-	WornMesh.on(skel, "hair_short")
+	var dresser := Dresser.new(skel)
+	dresser.be(ManLook.of(hash(xf.origin)))
+	dresser.wear(WornLook.of({}, ""))
 	root.transform = xf
 	parent.add_child(root)
 	var moves: AnimationPlayer = built[2]

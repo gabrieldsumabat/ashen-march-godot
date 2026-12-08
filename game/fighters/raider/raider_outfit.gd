@@ -39,6 +39,7 @@ func build(scale: float) -> void:
 	man.model.scale = Vector3.ONE * scale
 	man.add_child(man.model)
 	dresser = Dresser.new(man.skel)
+	dresser.be(ManLook.of(man.speaker))
 	_wore = man.kit.keys()
 	redress()
 
@@ -67,9 +68,7 @@ func strip_to(gear: Dictionary) -> void:
 ## His gang's mark on a bare head and, if he is to wear one, the sash of his side, both in this
 ## colour.
 func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE) -> void:
-	var own := ManLook.of(man.speaker)   # his own hair and beard, the same wherever he is seen
-	dresser.hair_tint = own.hair
-	dresser.beard = "beard_man" if own.beard else ""
+	dresser.be(ManLook.of(man.speaker))   # his own face, hair and beard, the same wherever he is seen
 	mark = gang_mark
 	dye = colour
 	sashed = with_sash

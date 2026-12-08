@@ -6,6 +6,8 @@ shader_type spatial;
 uniform sampler2D albedo : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float roughness = 0.62;
+// One person's own tone of skin: ruddy, weathered, pale (ManLook).
+instance uniform vec3 tone : source_color = vec3(1.0);
 instance uniform int hidden = 0;
 // Regions drawn as linen, not skin: his braies, which are part of the body (bit 3: the hips).
 instance uniform int linen = 8;
@@ -43,7 +45,7 @@ void fragment() {
 		ROUGHNESS = 0.9;
 		SPECULAR = 0.2;
 	} else {
-		ALBEDO = skin * tint;
+		ALBEDO = skin * tint * tone;
 		ROUGHNESS = roughness;
 		SPECULAR = 0.35;
 		SSS_STRENGTH = 0.15;

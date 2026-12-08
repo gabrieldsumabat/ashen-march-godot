@@ -3,7 +3,9 @@ extends RefCounted
 ## What a person is seen in: the forged body on their skeleton and, on it, the pieces of a look
 ## (WornLook). Asked again with another look it takes off what is no longer worn and puts on what
 ## is new, so a corpse stripped of its helm loses it, and its hair is seen again.
+## Who they are under it (ManLook: face, skin, eyes, hair, beard) is said with be().
 ##   var d := Dresser.new(skel)
+##   d.be(ManLook.of(raider.speaker))
 ##   d.wear(WornLook.of({"head": "kettle_helm"}, "host"), Palette.faction("host"))
 
 static var _dyes := {}
@@ -13,6 +15,8 @@ var body: MeshInstance3D
 var hair := "hair_short"      # the piece that is their hair ("": none)
 var hair_tint := Color.WHITE
 var beard := ""               # and their beard
+var brows := ""               # and their brows, if those are not part of their body
+var own := {}                 # who the fighting man is (ManLook); empty for someone with a body of their own
 var worn := {}                # piece -> its mesh on the skeleton
 
 
@@ -20,6 +24,19 @@ var worn := {}                # piece -> its mesh on the skeleton
 func _init(skeleton: Skeleton3D, body_piece := "body") -> void:
 	skel = skeleton
 	body = WornMesh.on(skel, body_piece)
+	if body_piece == "body":
+		be(ManLook.PLAIN)
+
+
+## Makes the fighting man this man (ManLook.of): his skin, eyes, haircut, beard and their colour
+## now, the shape of his face when he is next dressed (wear).
+func be(man: Dictionary) -> void:
+	own = man
+	hair = str(man.cut)
+	beard = str(man.beard)
+	brows = str(man.brows)
+	hair_tint = man.hair
+	WornMesh.give_skin(body, str(man.skin), str(man.eyes), man.tone)
 
 
 ## dye: the colour the look's dyed pieces take (WornDb "dyed"): a gang's, a side's, a player's.
@@ -32,6 +49,8 @@ func wear(look: Dictionary, dye := Color.WHITE, cloth := Color.WHITE) -> void:
 		wanted[hair] = hair_tint
 	if beard != "" and bool(look.get("beard", true)):
 		wanted[beard] = hair_tint
+	if brows != "":
+		wanted[brows] = hair_tint * ManLook.BROWS_SHADE
 	for piece: String in worn.keys():
 		if not wanted.has(piece):
 			(worn[piece] as Node).free()
@@ -41,6 +60,10 @@ func wear(look: Dictionary, dye := Color.WHITE, cloth := Color.WHITE) -> void:
 			worn[piece] = WornMesh.on(skel, piece)
 		_dye(worn[piece], wanted[piece])
 	WornMesh.hide_regions(body, look.hidden)
+	if not own.is_empty():
+		var shapes := ManLook.shapes(own, bool(look.get("beard", true)))
+		for mi in meshes():
+			WornMesh.shape_face(mi, shapes)
 
 
 ## Every mesh this person is made of, body first.

@@ -11,10 +11,12 @@ extends RefCounted
 
 const FOLDER := "res://assets/people/"
 const SKIN_SHADER := preload("res://game/people/skin.gdshader")
+const FACE_SHAPES: Array[String] = ["face_", "jaw_"]   # what the forge calls the shapes of a face (forge/body.py)
 
 static var _meshes := {}
 static var _skins := {}
 static var _parts := {}
+static var _looks := {}
 
 
 ## Adds the mesh under the skeleton and returns it. piece: a file in assets/people, without ".glb".
@@ -74,6 +76,41 @@ static func hide_regions(body: MeshInstance3D, regions: Array) -> void:
 	body.set_instance_shader_parameter("hidden", BodyRegions.mask(regions))
 
 
+## Gives the fighting man's body another skin and other eyes (pictures in assets/people/skins and
+## eyes; "": the body's own) and tones his skin.
+static func give_skin(body: MeshInstance3D, skin: String, eyes: String, tone: Color) -> void:
+	for s in body.mesh.get_surface_count():
+		var drawn := body.mesh.surface_get_material(s)
+		var other: Material = null
+		if drawn is ShaderMaterial and skin != "":
+			other = _look("skin_" + skin, func() -> Material:
+				var made := drawn.duplicate() as ShaderMaterial
+				made.set_shader_parameter("albedo", load(FOLDER + "skins/skin_%s.png" % skin))
+				return made)
+		elif drawn.resource_name == "eye" and eyes != "":
+			other = _look("eye_" + eyes, func() -> Material:
+				var made := drawn.duplicate() as BaseMaterial3D
+				made.albedo_texture = load(FOLDER + "eyes/eye_%s.png" % eyes)
+				return made)
+		body.set_surface_override_material(s, other)
+	body.set_instance_shader_parameter("tone", tone)
+
+
+## Sets a mesh's face shapes to these shares (shape -> share) and the rest of them to none. A mesh
+## without the shapes (a helm, a coat) is left as it is.
+static func shape_face(mi: MeshInstance3D, shapes: Dictionary) -> void:
+	for i in mi.get_blend_shape_count():
+		var shape := String(mi.mesh.get_blend_shape_name(i))
+		if FACE_SHAPES.any(func(prefix: String) -> bool: return shape.begins_with(prefix)):
+			mi.set_blend_shape_value(i, float(shapes.get(shape, 0.0)))
+
+
+static func _look(key: String, make: Callable) -> Material:
+	if not _looks.has(key):
+		_looks[key] = make.call()
+	return _looks[key]
+
+
 static func _load(piece: String, skel: Skeleton3D) -> void:
 	var scene: Node = (load(FOLDER + piece + ".glb") as PackedScene).instantiate()
 	var source: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
@@ -90,7 +127,7 @@ static func _load(piece: String, skel: Skeleton3D) -> void:
 
 
 static func _drawn(from: BaseMaterial3D) -> Material:
-	var kind := String(from.resource_name)
+	var kind := String(from.resource_name).get_slice(".", 0)   # Blender numbers a name used twice in one forging: "hair_cut.003"
 	if kind == "skin":
 		var skin := ShaderMaterial.new()
 		skin.shader = SKIN_SHADER

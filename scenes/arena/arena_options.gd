@@ -14,6 +14,7 @@ extends RefCounted
 ##   --rank=<n>  every foe fights at this rank (CombatRank)    --wave=<n>  the wave to begin at
 ##   --versus=<faction> with --faction=<faction>  a party of each fights the other, --rounds=N times
 ##   --drill=light|heavy  no enemies: the bot swings the chain in place    --only=<cut>  and only that cut
+##   --muster=<n>  no fight: so many men of --style or --faction stand in a row before you, to be looked at
 ##   --slow=<scale>  slow the whole game down    --torch  you carry a torch    --torches  so do the foes
 
 const DEFAULT_TIME := "dusk"
@@ -37,6 +38,7 @@ var style := ""
 var versus := ""
 var rounds := DEFAULT_ROUNDS
 var drill := ""
+var muster := 0
 var only := ""
 var bot_style := DEFAULT_BOT_STYLE
 var duel := false
@@ -70,6 +72,7 @@ static func read() -> ArenaOptions:
 	o.versus = Args.text("--versus")
 	o.rounds = Args.whole("--rounds", DEFAULT_ROUNDS)
 	o.drill = Args.text("--drill")
+	o.muster = Args.whole("--muster", 0)
 	o.only = Args.text("--only")
 	o.bot_style = Args.text("--bot-style", DEFAULT_BOT_STYLE)
 	o.duel = Args.has("--duel")

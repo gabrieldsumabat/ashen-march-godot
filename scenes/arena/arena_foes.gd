@@ -22,6 +22,8 @@ const FIRST_SWING_SPREAD := 2.0
 const NEXT_WAVE_AFTER := 4.0
 const FODDER_FLEES := 0.5
 const LIGHTEN_GANG_COLOUR := 0.08
+const MUSTER_AHEAD := 2.3    # metres from you to the row
+const MUSTER_APART := 0.7
 
 var arena: Arena
 var wave := 0
@@ -41,6 +43,27 @@ func spawn_wave() -> void:
 	wave_began = Fighter.now()
 	for i in kinds.size():
 		_spawn_man(str(kinds[i]), i)
+
+
+## So many men of the flags' gang or faction, each kind in turn, in a row facing you with no one
+## to fight: what a party of them looks like, man by man.
+func muster(count: int) -> void:
+	var o := arena.opts
+	var kinds: Array = GangStyles.style(o.style).get("kits", {}).keys() if o.style != "" else UnitKits.FACTION_KITS.get(o.faction, {}).keys()
+	if kinds.is_empty():
+		kinds = ["levy"]
+	wave = 1
+	var you := arena.player.global_position
+	var ahead := Vector3(-sin(arena.player.yaw), 0, -cos(arena.player.yaw))
+	for i in count:
+		var r := _armed(str(kinds[i % kinds.size()]), i)
+		r.target = null
+		arena.add_child(r)
+		if o.style != "":
+			r.dress_as(str(GangStyles.style(o.style).get("mark", "")), GangStyles.colour(o.style).lightened(LIGHTEN_GANG_COLOUR), false)
+		var at := you + ahead * MUSTER_AHEAD + ahead.cross(Vector3.UP) * (i - (count - 1) * 0.5) * MUSTER_APART
+		r.global_position = arena.ground(at.x, at.z) + Vector3(0, 0.1, 0)
+		r.look_at(Vector3(you.x, r.global_position.y, you.z))
 
 
 func _kinds() -> Array:
@@ -80,6 +103,7 @@ func _armed(kind: String, i: int) -> Raider:
 	var r: Raider = Raider.new()
 	r.kind = kind
 	r.target = arena.player
+	r.speaker = hash([o.style, o.faction, wave, i])   # his own voice and looks, the same every run
 	if o.style != "":
 		var over := GangStyles.kit_for(o.style, r.kind)
 		if o.boss and i == 0:

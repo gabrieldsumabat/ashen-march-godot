@@ -1,8 +1,10 @@
 """Makes the game's naked body: a MakeHuman man reshaped onto the game's joints, skinned to the
-game's bone names, with his skin, eyes, brows and lashes, each face marked with its body region.
-His hair is written as a piece of its own, so a helm can take its place.
+game's bone names, with his skin, eyes and lashes, each face marked with its body region,
+and with the faces he may have as shape keys (FACES). The other skins and eyes he may have are
+written beside him. His hair and brows are pieces of their own (people.py), so a helm can take
+his hair's place and each man has his own.
 
-Run: blender --background --python forge/body.py -- <folder for body.glb and hair_*.glb>
+Run: blender --background --python forge/body.py -- <folder for body.glb>
 Reads MakeHuman's system assets from assets/makehuman_src/pack (see assets/CREDITS.md).
 """
 import os
@@ -30,17 +32,62 @@ MAN = {
 }
 HEAD_SCALE = 1.0
 SKIN = "skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png"
-# Parts of the head that belong to the body: (asset type, mhclo, texture, material name).
+# Parts of the head that belong to the body: (asset type, mhclo, texture, material name). His
+# brows are pieces of their own, as his hair is (people.py MAN_BROWS).
 # A material named *_cut is drawn with its texture's alpha cut out (WornMesh).
 FACE = [
     ("Eyes", "eyes/low-poly/low-poly.mhclo", "eyes/materials/grey_eye.png", "eye"),
-    ("Eyebrows", "eyebrows/eyebrow001/eyebrow001.mhclo", "eyebrows/eyebrow001/eyebrow001.png", "brows_cut"),
     ("Eyelashes", "eyelashes/eyelashes01/eyelashes01.mhclo", "eyelashes/eyelashes01/eyelashes01.png", "lashes_cut"),
 ]
-HAIR = [("hair_short", "hair/short02/short02.mhclo", "hair/short02/short02_diffuse.png")]
+HAIR = []   # the fighting man's haircuts are pieces of their own (people.py)
+# The faces a fighting man may have, each the plain one reshaped: name -> {MakeHuman target: how
+# far}. "?" stands for both sides (l and r). Each is written as two shape keys: "face_<name>", what
+# shows in the opening of a hood, and "jaw_<name>", the cheeks and jaw round it, which the game
+# leaves at rest under anything that closes round the jaw. The skull never changes: every haircut
+# and helm fits every face.
+FACES = {
+    "broad": {"head/head-square": 0.6, "chin/chin-width-incr": 0.6, "chin/chin-bones-incr": 0.6, "nose/nose-width2-incr": 0.6,
+              "nose/nose-width3-incr": 0.6, "cheek/?-cheek-volume-incr": 0.35, "mouth/mouth-scale-horiz-incr": 0.5,
+              "eyebrows/eyebrows-trans-down": 0.3},
+    "gaunt": {"cheek/?-cheek-volume-decr": 1.0, "cheek/?-cheek-bones-incr": 0.9, "cheek/?-cheek-inner-decr": 0.7, "head/head-fat-decr": 0.8,
+              "chin/chin-triangle": 0.5, "nose/nose-hump-incr": 0.6, "nose/nose-width2-decr": 0.4, "eyes/?-eye-bag-incr": 0.6,
+              "mouth/mouth-upperlip-volume-decr": 0.6, "mouth/mouth-lowerlip-volume-decr": 0.5},
+    "hawk": {"nose/nose-curve-convex": 0.7, "nose/nose-hump-incr": 0.5, "nose/nose-scale-vert-incr": 0.35, "nose/nose-point-down": 0.5,
+             "nose/nose-scale-depth-incr": 0.35, "eyebrows/eyebrows-trans-down": 0.7, "chin/chin-prominent-incr": 0.6,
+             "mouth/mouth-scale-horiz-decr": 0.4, "cheek/?-cheek-bones-incr": 0.4},
+    "round": {"head/head-round": 0.9, "head/head-fat-incr": 0.45, "cheek/?-cheek-volume-incr": 0.6, "nose/nose-point-up": 0.7,
+              "nose/nose-scale-vert-decr": 0.5, "nose/nose-volume-incr": 0.6, "chin/chin-height-decr": 0.5, "neck/neck-double-incr": 0.4,
+              "mouth/mouth-lowerlip-volume-incr": 0.4},
+    "long": {"head/head-oval": 0.8, "chin/chin-height-incr": 0.6, "nose/nose-scale-vert-incr": 0.7, "mouth/mouth-upperlip-height-incr": 0.6,
+             "cheek/?-cheek-volume-decr": 0.35, "mouth/mouth-scale-horiz-decr": 0.3, "nose/nose-width2-decr": 0.3},
+    "heavy": {"eyebrows/eyebrows-trans-forward": 0.45, "eyebrows/eyebrows-trans-down": 0.5, "chin/chin-prognathism-incr": 0.8,
+              "chin/chin-jaw-drop-incr": 0.7, "chin/chin-bones-incr": 0.5, "nose/nose-width1-incr": 0.7, "nose/nose-flaring-incr": 0.7,
+              "eyes/?-eye-scale-decr": 0.5, "mouth/mouth-scale-horiz-incr": 0.6, "mouth/mouth-lowerlip-volume-incr": 0.6},
+    "young": {"head/head-age-decr": 0.6, "nose/nose-volume-decr": 0.6, "nose/nose-curve-concave": 0.6, "nose/nose-point-up": 0.4,
+              "eyes/?-eye-scale-incr": 0.4, "chin/chin-bones-decr": 0.7, "chin/chin-width-decr": 0.4, "mouth/mouth-upperlip-volume-incr": 0.5,
+              "mouth/mouth-lowerlip-volume-incr": 0.5},
+    "worn": {"head/head-age-incr": 0.8, "eyes/?-eye-bag-incr": 1.0, "mouth/mouth-angles-down": 0.8, "mouth/mouth-laugh-lines-in": 0.8,
+             "nose/nose-volume-incr": 0.6, "nose/nose-point-down": 0.5, "cheek/?-cheek-trans-down": 0.7, "ears/?-ear-scale-incr": 0.6,
+             "mouth/mouth-upperlip-volume-decr": 0.7, "mouth/mouth-lowerlip-volume-decr": 0.6},
+    "broken": {"nose/nose-trans-in": 0.9, "nose/nose-hump-incr": 1.0, "nose/nose-compression-compress": 0.6, "nose/nose-width1-incr": 0.6,
+               "chin/chin-cleft-incr": 0.9, "cheek/l-cheek-bones-incr": 0.6, "eyes/r-eye-eyefold-down": 0.6, "mouth/mouth-angles-down": 0.3,
+               "chin/chin-width-incr": 0.4},
+    "sharp": {"head/head-invertedtriangular": 0.8, "chin/chin-width-decr": 0.8, "chin/chin-prominent-incr": 0.5,
+              "nose/nose-point-width-decr": 0.7, "nose/nose-width2-decr": 0.6, "nose/nose-scale-depth-incr": 0.4,
+              "cheek/?-cheek-bones-incr": 0.7, "eyes/?-eye-corner2-up": 0.5, "mouth/mouth-cupidsbow-incr": 0.5},
+}
+# The skins and eyes a fighting man may have, beside those in body.glb: written as pictures of
+# their own (skins/skin_<name>.png, eyes/eye_<name>.png) for the game to put on him (ManSkin).
+SKINS = {"young": "skins/young_caucasian_male/young_lightskinned_male_diffuse.png",
+         "fair": "skins/young_caucasian_male2/young_lightskinned_male_diffuse2.png",
+         "old": "skins/old_caucasian_male/old_lightskinned_male_diffuse.png"}
+EYES = ["brown", "blue", "green", "ice"]
 NECK_ROOT = 1.465     # above this, between the shoulders, the skin is the neck's
 REGION_SLOTS = 16.0   # the body's second UV holds (region + 0.5) / REGION_SLOTS in u
 MOVES = {}            # object name -> {expression: how far each of its points moves for it} (refit, add_faces)
+HEAD = {}             # the head's measure, for splitting a face into what a hood shows and the rest (fitted_man)
+CHIN_BELOW_CROWN = 0.222
+HOOD_OPENING = 0.8    # radians either side of straight ahead that a hood leaves bare (wardrobe.py)
 
 
 def make_human(macros=None):
@@ -121,11 +168,22 @@ def refit(obj, bone_names, transforms, faces=None):
 def face_points(body, parts, expressions):
     """{object name: {expression: its world points with that face made}} for the body and the parts
     fitted to it. parts: [(object, its .mhclo)]. expressions: {name: [MakeHuman expression units]}
-    (MPFB's targets)."""
+    or {name: {"group/target": weight}} for a shape of the face (MPFB's targets; "?" is l and r)."""
     from bl_ext.blender_org.mpfb.services.clothesservice import ClothesService
     from bl_ext.blender_org.mpfb.services.targetservice import TargetService
     import bl_ext.blender_org.mpfb as mpfb
-    units_in = os.path.join(os.path.dirname(mpfb.__file__), "data", "targets", "expression", "units", "caucasian")
+    targets_in = os.path.join(os.path.dirname(mpfb.__file__), "data", "targets")
+    units_in = os.path.join(targets_in, "expression", "units", "caucasian")
+
+    def loaded(made_of):
+        if not isinstance(made_of, dict):
+            return [TargetService.load_target(body, os.path.join(units_in, unit + ".target.gz"), weight=1.0, name="face_" + unit) for unit in made_of]
+        keys = []
+        for target, weight in made_of.items():
+            for one in ([target.replace("?", "l"), target.replace("?", "r")] if "?" in target else [target]):
+                keys.append(TargetService.load_target(body, os.path.join(targets_in, one + ".target.gz"), weight=weight, name="face_" + one.split("/")[1]))
+        return keys
+
     from bl_ext.blender_org.mpfb.entities.clothes.mhclo import Mhclo
     out = {obj.name: {} for obj in [body] + [part for part, _ in parts]}
     fits = []
@@ -151,7 +209,7 @@ def face_points(body, parts, expressions):
             v.co = p
 
     for name, units in expressions.items():
-        keys = [TargetService.load_target(body, os.path.join(units_in, unit + ".target.gz"), weight=1.0, name="face_" + unit) for unit in units]
+        loaded(units)
         out[body.name][name] = mixed()
         for part, fitting in fits:
             ClothesService.fit_clothes_to_human(part, body, fitting, set_parent=False)
@@ -162,19 +220,39 @@ def face_points(body, parts, expressions):
     return out
 
 
-def add_faces(obj, kept=None):
+def _rise(low, high, x):
+    t = np.clip((x - low) / (high - low), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def face_and_jaw(points):
+    """How much of a face's shape each point takes as (in a hood's opening, round it): nothing on
+    the skull, behind the ears or down the neck, so hair, helms and collars fit every face."""
+    top, chin = HEAD["top"], HEAD["top"] - CHIN_BELOW_CROWN
+    off = np.abs(np.arctan2(-(points[:, 1] - HEAD["middle_y"]), points[:, 0]) - np.pi / 2)
+    z = points[:, 2]
+    moves = (1.0 - _rise(top - 0.09, top - 0.07, z)) * (1.0 - _rise(1.3, 1.75, off)) * _rise(chin - 0.04, chin - 0.015, z)
+    shown = (1.0 - _rise(HOOD_OPENING - 0.18, HOOD_OPENING, off)) * _rise(chin - 0.012, chin + 0.004, z)
+    return moves * shown, moves * (1.0 - shown)
+
+
+def add_faces(obj, kept=None, split=()):
     """Gives a refitted mesh its expressions as shape keys. kept: the indexes of the points it
-    still has, if some were deleted since."""
+    still has, if some were deleted since. split: the names that are shapes of the face (FACES),
+    each written as "face_<name>" and "jaw_<name>"."""
     moves = MOVES.get(obj.name, {})
     if not moves:
         return
     obj.shape_key_add(name="Basis")
     rest = np.array([v.co for v in obj.data.vertices])
+    shown, round_it = face_and_jaw(rest) if split else (None, None)
     for name, move in moves.items():
-        key = obj.shape_key_add(name=name)   # which starts as a copy of the key before it, not of the rest
         if kept is not None:
             move = move[kept]
-        key.data.foreach_set("co", (rest + move).astype(np.float32).ravel())
+        parts = [("face_" + name, move * shown[:, None]), ("jaw_" + name, move * round_it[:, None])] if name in split else [(name, move)]
+        for called, part in parts:
+            key = obj.shape_key_add(name=called)   # which starts as a copy of the key before it, not of the rest
+            key.data.foreach_set("co", (rest + part).astype(np.float32).ravel())
 
 
 def helper_vertices(body):
@@ -239,18 +317,19 @@ def export(objects, armature, path):
     print("FORGE wrote", path)
 
 
-def fitted_man(macros=None, skin=SKIN, face_parts=FACE, hair_parts=HAIR, expressions=None):
+def fitted_man(macros=None, skin=SKIN, face_parts=FACE, hair_parts=HAIR, expressions=None, split=()):
     """The man on the game's joints, before anything is joined or written: the game rig, his body
     (skinned, regions marked, helpers gone), the parts of his face, and his hair. With no words
     said he is the man everyone wears their kit on; a trader is someone of their own (people.py),
-    with expressions: {name: [MakeHuman units]} left on body and face as shape keys."""
+    with expressions: {name: [MakeHuman units]} left on body and face as shape keys. split: the
+    expressions that are shapes of the face (add_faces)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable(MPFB, default_set=True)
     MOVES.clear()
     game = GameRig()
     body, mh_rig = make_human(macros)
     face = [(add_part(body, kind, mhclo), texture, name) for kind, mhclo, texture, name in face_parts]
-    hair = [(add_part(body, "Hair", mhclo), texture, name) for name, mhclo, texture in hair_parts]
+    hair = [(add_part(body, row[3] if len(row) > 3 else "Hair", row[1]), row[2], row[0]) for row in hair_parts]   # (name, mhclo, texture[, asset type])
     faces = face_points(body, [(part, os.path.join(PACK, row[1])) for (part, _, _), row in zip(face, face_parts)], expressions) if expressions else {}
 
     mh_bones = [(b.name, b.parent.name if b.parent else None,
@@ -262,6 +341,8 @@ def fitted_man(macros=None, skin=SKIN, face_parts=FACE, hair_parts=HAIR, express
     for m in list(body.modifiers):
         body.modifiers.remove(m)
     weights, moved = refit(body, bone_names, transforms, faces.get(body.name))
+    skull = moved[weights["head"] > 0.5]
+    HEAD.update(top=float(skull[:, 2].max()), middle_y=float((skull[:, 1].min() + skull[:, 1].max()) / 2.0))
     fit.respread_torso(moved[:, 2], weights, game)
     write_weights(body, weights)
     body.data.materials.clear()
@@ -270,21 +351,31 @@ def fitted_man(macros=None, skin=SKIN, face_parts=FACE, hair_parts=HAIR, express
     gone = set(doomed)
     kept = [i for i in range(len(body.data.vertices)) if i not in gone]
     delete_vertices(body, doomed)
-    add_faces(body, kept)
+    add_faces(body, kept, split)
 
     for part, texture, name in face + hair:
         part.parent = None
         part_weights, _ = refit(part, bone_names, transforms, faces.get(part.name))
         write_weights(part, part_weights)
-        add_faces(part)
+        add_faces(part, None, split)
         part.data.materials.clear()
         part.data.materials.append(textured("hair_cut" if name.startswith("hair_") else name, texture))
     bpy.data.objects.remove(mh_rig)
     return game, body, face, hair
 
 
+def write_skins(out_dir):
+    import shutil
+    for folder, files in (("skins", {"skin_" + name: path for name, path in SKINS.items()}),
+                          ("eyes", {"eye_" + name: "eyes/materials/%s_eye.png" % name for name in EYES})):
+        os.makedirs(os.path.join(out_dir, folder), exist_ok=True)
+        for name, path in files.items():
+            shutil.copyfile(os.path.join(PACK, path), os.path.join(out_dir, folder, name + ".png"))
+
+
 def main(out_dir):
-    game, body, face, hair = fitted_man()
+    game, body, face, hair = fitted_man(expressions=FACES, split=set(FACES))
+    write_skins(out_dir)
     bpy.ops.object.select_all(action="DESELECT")
     for part, _, _ in face:
         part.select_set(True)

@@ -48,6 +48,11 @@ func _ready() -> void:
 	if opts.versus != "":
 		player.global_position = ground(fight_at.x, fight_at.z + ArenaVersus.PLAYER_STANDS_OFF) + Vector3(0, START_HEIGHT, 0)
 		versus.spawn()
+	elif opts.muster > 0:
+		player.yaw = PI   # the sun at your back, on their faces
+		foes.muster(opts.muster)
+		hud.visible = false
+		player.view.visible = false
 	elif opts.drill == "":
 		foes.spawn_wave()
 
