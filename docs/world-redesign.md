@@ -777,12 +777,14 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 - **Decided (2026-12-08):** "Once either side has the casket they both leave the map." The war is
   over whichever commander you hand it to: the Sultan's men have what they came for, and the Order
   goes with them gone or goes after it.
-- **Proposed: how they go.** The side that did not get it is gone by your next raid. The side that
-  got it stays only for what it owes you (below), then goes too.
-- **Proposed: what they leave.** The abbey and the camp stand empty, ordinary loot places from then
-  on: the abbey with whatever the siege's stage had left unstripped, the camp struck down to its
-  ditch, its stakes and its cold fires, a few things left behind. The quartermaster and the
-  dragoman go with their sides, so their trade ends with the war.
+- **Proposed:** the side that did not get it is gone by your next raid.
+- **Decided (2026-12-08):** "The winning side will stay until the player agrees to the castle
+  raid." It keeps its base, its man goes on trading, and it waits on you for as long as you like;
+  it goes once that raid has been made ("What a side gives you for it", below).
+- **Decided (2026-12-08):** "Once both sides are gone bandits will take both", the abbey and the
+  camp, and a new quest chain begins ("After the war: the Bandit King", below).
+- **Proposed:** the quartermaster and the dragoman go with their sides, so their trade ends when
+  their side leaves.
 
 ### What a side gives you for it
 
@@ -800,8 +802,9 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
   | The Order (its knight's) | great helm | plate harness under the Order's surcoat | plate greaves | heater shield | war hammer |
   | The Sultan's men (a royal mamluk's) | turban helm | lamellar coat | mail chausses | buckler | flanged mace, and a sabre |
 
-- **Proposed: the offer** is made by the commander at his base, and taken or refused there, in a
-  raid, like everything else of theirs. Refuse and nothing changes; you can come back and take it.
+- **Proposed: the offer** is made by the commander at his base, and taken there, in a raid, like
+  everything else of theirs. It stands until you take it: he does not withdraw it and his side
+  does not leave before.
 - **Proposed: taken,** a party of that side's best (the Order's knight, two men-at-arms and a
   halberdier; a royal mamluk and four halqa) sets out with you from the base that raid, goes up
   the castle road and fights at your side against the garrison. They take their share of the
@@ -809,9 +812,27 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 - **Proposed: from then on,** for as long as that side is still on the map, the Duke's patrols
   and its men fight on sight, and the Duke sends patrols against its base as he does against a
   hold. It cannot be taken back.
-- **Proposed: it is one raid's help,** and the last thing that side does here. The side that has
-  the casket stays until the castle has been raided with you, or you have refused, or three days
-  have gone by with no answer; then it leaves the map like the other.
+- **Proposed: it is one raid's help,** and the last thing that side does here. Whether the castle
+  falls to you that raid or not, the side leaves the map afterward like the other. A raid that
+  fails is what the Bandit King's chain is for.
+
+### After the war: the Bandit King
+
+> "Once both sides are gone bandits will take both and we begin a new quest chain called the bandit
+> king to give the player a second chance at the castle if they failed earlier." (the user,
+> 2026-12-08)
+
+- **Decided:** with the Order and the Sultan's men both gone, bandits take the abbey and the camp.
+- **Decided:** a new quest chain, **The Bandit King**, begins then. It is a second chance at the
+  castle for a player whose raid on it failed.
+- The chain itself is not designed yet. What follows is a first sketch, all Proposed:
+  - The Bandit King is one lord over the bands, with his seat in the abbey church and his men in
+    the camp. The four holds answer to him or defy him, each by its leader.
+  - He is dealt with as the two sides were: a man of his at the abbey gives the quests and
+    barters, in a raid, in person.
+  - The quests have you bring the holds to heel for him (a leader won over or killed, a hoard
+    brought in), and end with the bands going up against the castle with you.
+  - Helping him sets the Duke harder on the bandits, which is the Duke's whole business anyway.
 
 ### The commanders
 
@@ -841,7 +862,9 @@ quests (a message through the lines).
 
 ### Open
 
-1. The gear and the offer against the castle are written as coming with the casket's handing-in,
-   the side that has it staying one more raid to make good on it. Or should the offer come before
-   the casket, so that both sides are gone the moment it is handed over?
-2. Once both are gone, does the abbey stay empty, or does a band take it as a fifth hold?
+1. If the raid on the castle with the winning side succeeds, does the Bandit King's chain still
+   begin, or only when it failed?
+2. Are the abbey and the camp, once the bandits have them, holds like the other four (a leader,
+   a bank, parties sent out), or the Bandit King's own and nothing else?
+3. What counts as the castle raid failing: you falling, the side's party beaten, or coming away
+   without the cart's iron fittings?
