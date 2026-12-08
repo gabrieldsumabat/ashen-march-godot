@@ -619,9 +619,10 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 
 - **Decided:** each side has a **base on the map**, with a man in it who trades and gives you the
   side's quest. You deal with him there, in a raid, in person. Nothing of it is done at camp.
-- **Decided:** **one quest completed each raid.** A side's quests come one after another, and what
-  this section first called a "step" is one of those quests (the user, 2026-12-08: "By step we
-  mean quest completion").
+- **Decided (2026-12-08): no limit on quests in a raid.** "Maybe lets not limit to one quest per
+  raid, they can progress as fast as they want." This takes back the limit asked for in the words
+  above. A side's quests still come one after another, each taken and handed in at its base. What
+  this section first called a "step" is one of those quests.
 - **Decided in outline** (the user liked the list of 2026-12-08; every detail below is Proposed):
   the war is a siege that moves in stages and ends; it spills out of the abbey onto the map; the
   casket is a thing you carry; each side has a named commander; how it ends changes the map.
@@ -652,7 +653,7 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 - **Proposed:** "Preceptor" for the Order's commander: what a military order calls the head of a
   house. The men's own names are the user's to give.
 
-### One quest each raid
+### Taking a quest and handing it in
 
 - **Decided (2026-12-08):** "You should be forced to visit their camp to get the quest and hand it
   in." A quest is **taken from the man and handed in to the man**, at his base, in a raid.
@@ -662,13 +663,13 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 - **Decided (2026-12-08):** "Handing it in successfully is fine, don't have to make it home." It
   counts the moment it is handed in. *Proposed:* what he pays you is in your pack and has to be
   carried home like anything else.
-- **Proposed:** handing one in, he tells you the next, and will not hear of it again that day: the
-  next can be handed in on a later raid at the soonest. Work toward it may begin at once (a kill
-  counts, a thing found counts).
+- **Proposed:** handing one in, he gives you the next there and then, and it can be done and
+  handed in that same raid if you can manage it. What holds you back is the ground: each quest is
+  a walk out from the base and a walk back to it, and the raid's 30 minutes.
 - **Decided (2026-12-08):** in co-op the quests are **the host's**: they are tracked for the host
   and not for the partners. *Proposed:* a partner's kills and finds count toward the host's quest,
   and only the host can take one or hand one in.
-- **Proposed:** six quests a side, so a side's chain is six raids at the least.
+- **Proposed:** six quests a side.
 - **Proposed:** quests marked ◆ move the siege a stage for that side (below).
 - **Proposed:** both chains can be begun. The third quest of each sends you to rob the other's
   base, which turns that side hostile. That is where you choose; nothing else locks it.
@@ -761,9 +762,8 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
   cell, the parish church, the lime kiln, the tithe barn's undercroft). The Preceptor names the
   place when he gives the Order's last quest; the Sultan's men learn it from the sacristan's book,
   their fifth.
-- **Proposed:** it is there from the moment the quest is taken, so it can be fetched that same
-  raid. With one quest a raid it cannot be handed in until a later one, which is what the cellar
-  is for (below).
+- **Proposed:** it is there from the moment the quest is taken, so it can be fetched and handed
+  in that same raid, or carried home and kept (below).
 - **Proposed:** it is a real load: about 9 kg and 3 × 2 in the pack (2 × 1 and 2 kg today).
 - **Decided (2026-12-08):** while you carry it in a raid, "the side you are not carrying it for
   will send patrols to hunt you while the other side will send patrols to defend you."
@@ -841,8 +841,7 @@ quests (a message through the lines).
 
 ### Open
 
-1. One quest a raid for each side, or one a raid in all?
-2. The gear and the offer against the castle are written as coming with the casket's handing-in,
+1. The gear and the offer against the castle are written as coming with the casket's handing-in,
    the side that has it staying one more raid to make good on it. Or should the offer come before
    the casket, so that both sides are gone the moment it is handed over?
-3. Once both are gone, does the abbey stay empty, or does a band take it as a fifth hold?
+2. Once both are gone, does the abbey stay empty, or does a band take it as a fifth hold?
