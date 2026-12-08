@@ -608,7 +608,7 @@ six each, one at a time; a party was out 3.0 minutes on average and went 50 m fr
 > have bases on the map you have to visit and can only complete one step of the quest each raid."
 > (the user)
 
-Nothing here is built. It replaces the church war as it stands (`ChurchWar`, `RaidChurch`,
+Nothing here is built: it is to be built in the next pass (the user, 2026-12-08). It replaces the church war as it stands (`ChurchWar`, `RaidChurch`,
 `Standing`, Brother Anselm's `ChurchService`) and is the abbey's quest chain that was put off above.
 
 **What is wrong with it today:** the two sides meet at the abbey once a raid, one wins, both walk
