@@ -753,17 +753,24 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 
 ### The casket
 
-- **Proposed:** it is no longer in the abbey church's chest. The Order has **hidden it** in one of
-  several places, rolled once for a campaign (the hermit's cell, the parish church, the lime kiln,
-  the tithe barn's undercroft). The Preceptor tells you which with the Order's last quest; the
-  Sultan's men learn it from the sacristan's book, their fifth.
+- **Decided (2026-12-08):** "The casket should only spawn as a quest item once the quest is
+  accepted." Until you have taken a side's casket quest (the sixth of either chain) it is nowhere
+  on the map: it cannot be come upon by chance or fetched early.
+- **Proposed:** it is no longer in the abbey church's chest (`MapDb` "extras"). In the story the
+  Order has **hidden it** in one of several places, rolled once for a campaign (the hermit's
+  cell, the parish church, the lime kiln, the tithe barn's undercroft). The Preceptor names the
+  place when he gives the Order's last quest; the Sultan's men learn it from the sacristan's book,
+  their fifth.
+- **Proposed:** it is there from the moment the quest is taken, so it can be fetched that same
+  raid. With one quest a raid it cannot be handed in until a later one, which is what the cellar
+  is for (below).
 - **Proposed:** it is a real load: about 9 kg and 3 × 2 in the pack (2 × 1 and 2 kg today).
 - **Decided (2026-12-08):** while you carry it in a raid, "the side you are not carrying it for
   will send patrols to hunt you while the other side will send patrols to defend you."
 - **Proposed:** the side you carry it for is the one whose casket quest you hold (the sixth of
   either chain). Its patrol makes for you and walks with you to its base; the other's
-  makes for you to take it. Where the two meet, they fight. Carried for neither side (found by
-  chance, or brought up again from the cellar with no quest for it), both send patrols to take it.
+  makes for you to take it. Where the two meet, they fight. Since it only appears with its quest,
+  it is always carried for one side or the other.
 - **Decided (2026-12-08):** you may keep it. Taking it down to the cellar "just lets them store it
   long term and no other consequences": it lies in the stash like anything else, neither side
   holds it against you, and the war goes on until you carry it out again to one of them.
