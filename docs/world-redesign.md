@@ -683,8 +683,8 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 | 2 | The Pickets | four of the Sultan's men killed | kill |
 | 3 | The Emir's Standard ◆ | his standard, taken from his pavilion in the camp | hand, found |
 | 4 | Fire in the Lines ◆ | the camp's store tent set alight | new: burn |
-| 5 | The Hiding Place | the casket fetched from where the Order hid it, and brought to the Preceptor | hand, found |
-| 6 | The Sortie ◆ | the Order comes out against the camp, you with it: the Emir killed | kill_boss |
+| 5 | The Sortie ◆ | the Order comes out against the Sultan's pickets, you with it: the day's fight won with you in it | new: the day's fight |
+| 6 | The Hiding Place | the casket fetched from where the Order hid it, and brought to the Preceptor | hand, found |
 
 **The Sultan's quests** (from the dragoman):
 
@@ -695,7 +695,7 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 | 3 | The Keys of St Osyth ◆ | the abbey's keys, taken from the cellarer's house | hand, found |
 | 4 | The Postern ◆ | the abbey's postern unbarred from inside | new: open |
 | 5 | The Sacristan's Book | the abbey's inventory, from the church: it names where the casket was hidden | hand, found |
-| 6 | The Casket ◆ | the casket fetched from its hiding place, and brought to the Emir | hand, found |
+| 6 | The Casket | the casket fetched from its hiding place, and brought to the Emir | hand, found |
 
 ### Trading in a raid
 
@@ -727,7 +727,8 @@ One number for the whole war, in place of `ChurchWar.power`. It starts at 2.
 - **Proposed: what moves it.** Your ◆ quests, a stage each. The day's fight, fought on the map as
   now: a side that wins it two raids running gains a stage. A commander killed costs his side a
   stage. Nothing moves it overnight: the hidden dice (`REVERT`, `LEAN`) go.
-- **Proposed: it does not end without you.** It stops at 1 and at 5 until the last quest of a chain.
+- **Proposed: it does not end without you.** It stops at 1 and at 5; only the casket in a
+  commander's hands ends it ("The casket", below).
 - **Proposed:** each stage shows on the ground: the pickets' fires on the abbey road at 3, the
   broken gate at 4, barricades in the cloister at 5, the camp's fence down at 1.
 - **Proposed:** the cart's frame stays in the abbey's barn whatever stage it is; those who strip a
@@ -754,23 +755,27 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 
 - **Proposed:** it is no longer in the abbey church's chest. The Order has **hidden it** in one of
   several places, rolled once for a campaign (the hermit's cell, the parish church, the lime kiln,
-  the tithe barn's undercroft). The fifth quest of each chain tells you which.
+  the tithe barn's undercroft). The Preceptor tells you which with the Order's last quest; the
+  Sultan's men learn it from the sacristan's book, their fifth.
 - **Proposed:** it is a real load: about 9 kg and 3 × 2 in the pack (2 × 1 and 2 kg today).
 - **Decided (2026-12-08):** while you carry it in a raid, "the side you are not carrying it for
   will send patrols to hunt you while the other side will send patrols to defend you."
-- **Proposed:** the side you carry it for is the one whose casket quest you hold (the Order's
-  fifth, the Sultan's sixth). Its patrol makes for you and walks with you to its base; the other's
+- **Proposed:** the side you carry it for is the one whose casket quest you hold (the sixth of
+  either chain). Its patrol makes for you and walks with you to its base; the other's
   makes for you to take it. Where the two meet, they fight. Carried for neither side (found by
   chance, or brought up again from the cellar with no quest for it), both send patrols to take it.
 - **Decided (2026-12-08):** you may keep it. Taking it down to the cellar "just lets them store it
   long term and no other consequences": it lies in the stash like anything else, neither side
   holds it against you, and the war goes on until you carry it out again to one of them.
-- **Proposed: two ways it ends:**
-
-  | You | The war | The map after |
-  |---|---|---|
-  | bring it to the Emir | the Sultan's errand is done; the camp thins over three days and is gone | the dragoman goes with them; the Order stays in the abbey, hostile to you |
-  | bring it to the Preceptor and fight in the sortie | the camp is stormed and burnt | the camp is a ruin to loot once; the abbey is a haven: the quartermaster's best stock, the infirmarer, the garrison at your back |
+- **Decided (2026-12-08):** "Once either side has the casket they both leave the map." The war is
+  over whichever commander you hand it to: the Sultan's men have what they came for, and the Order
+  goes with them gone or goes after it.
+- **Proposed: how they go.** The side that did not get it is gone by your next raid. The side that
+  got it stays only for what it owes you (below), then goes too.
+- **Proposed: what they leave.** The abbey and the camp stand empty, ordinary loot places from then
+  on: the abbey with whatever the siege's stage had left unstripped, the camp struck down to its
+  ditch, its stakes and its cold fires, a few things left behind. The quartermaster and the
+  dragoman go with their sides, so their trade ends with the war.
 
 ### What a side gives you for it
 
@@ -794,12 +799,12 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
   halberdier; a royal mamluk and four halqa) sets out with you from the base that raid, goes up
   the castle road and fights at your side against the garrison. They take their share of the
   castle's goods; quest pieces (the cart's iron fittings, in the castle smithy) are left for you.
-- **Proposed: from then on** the Duke's patrols and that side's men fight on sight, anywhere on the
-  map, for the rest of the campaign, and the Duke sends patrols against their base as he does
-  against a hold. It cannot be taken back.
-- **Proposed:** the Sultan's men, who would otherwise go home once they have the casket, stay
-  until you have taken the offer and the castle has been raided, or you have refused it; then
-  they strike camp.
+- **Proposed: from then on,** for as long as that side is still on the map, the Duke's patrols
+  and its men fight on sight, and the Duke sends patrols against its base as he does against a
+  hold. It cannot be taken back.
+- **Proposed: it is one raid's help,** and the last thing that side does here. The side that has
+  the casket stays until the castle has been raided with you, or you have refused, or three days
+  have gone by with no answer; then it leaves the map like the other.
 
 ### The commanders
 
@@ -830,6 +835,7 @@ quests (a message through the lines).
 ### Open
 
 1. One quest a raid for each side, or one a raid in all?
-2. If the Sultan's men win and go, does the Order stay in the abbey, or is it sacked and left
-   empty (or taken by a band as a fifth hold)?
-3. Their help against the castle: for one raid, or every raid you ask for it?
+2. The gear and the offer against the castle are written as coming with the casket's handing-in,
+   the side that has it staying one more raid to make good on it. Or should the offer come before
+   the casket, so that both sides are gone the moment it is handed over?
+3. Once both are gone, does the abbey stay empty, or does a band take it as a fifth hold?
