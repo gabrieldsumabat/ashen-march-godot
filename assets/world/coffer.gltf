@@ -26,24 +26,27 @@
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"iron",
+			"name":"iron.001",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":1
 				},
-				"metallicFactor":0.800000011920929,
-				"roughnessFactor":0.6000000238418579
+				"metallicFactor":0.75,
+				"roughnessFactor":0.550000011920929
 			}
 		},
 		{
 			"doubleSided":true,
 			"name":"timber",
 			"normalTexture":{
-				"index":1
+				"index":2
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":2
+					"index":3
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.8500000238418579
@@ -94,13 +97,22 @@
 		{
 			"sampler":0,
 			"source":2
+		},
+		{
+			"sampler":0,
+			"source":3
 		}
 	],
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"iron",
-			"uri":"tex/iron.png"
+			"name":"iron_goods_n",
+			"uri":"tex/iron_goods_n.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"iron_goods",
+			"uri":"tex/iron_goods.png"
 		},
 		{
 			"mimeType":"image/png",

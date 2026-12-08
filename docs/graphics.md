@@ -208,6 +208,9 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
   named `*_cut` is cut out along its holes on world pieces too (`ForgedPiece`). Blood pools under
   a man where he falls and under the dead courier, who has a dead man's colour (`Fx.pool`, the
   forged `bloodstain`).
+- **Things searched (2026-12-08, not yet reviewed by the user):** every prop's iron is wrought iron
+  with the hammer's marks and rust in it (`goods._wrought_iron`), where it was a black shape; straps
+  are nailed on; the courier's satchel is a buckled bag with bound seams and a trailing strap.
 - **Reviewed by the user:** most of the wardrobe and the beards (said 2026-12-07; which pieces
   are left was not said). `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in
   `shots/wardrobe/`.

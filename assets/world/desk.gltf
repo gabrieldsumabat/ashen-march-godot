@@ -42,23 +42,29 @@
 		{
 			"doubleSided":true,
 			"name":"bone",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":0
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.800000011920929
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"iron",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":1
 				},
-				"metallicFactor":0.800000011920929,
-				"roughnessFactor":0.6000000238418579
+				"metallicFactor":0,
+				"roughnessFactor":0.699999988079071
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"iron.001",
+			"normalTexture":{
+				"index":2
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":3
+				},
+				"metallicFactor":0.75,
+				"roughnessFactor":0.550000011920929
 			}
 		},
 		{
@@ -66,7 +72,7 @@
 			"name":"parchment",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":2
+					"index":4
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.8999999761581421
@@ -76,11 +82,11 @@
 			"doubleSided":true,
 			"name":"planks",
 			"normalTexture":{
-				"index":3
+				"index":5
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":4
+					"index":6
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.8500000238418579
@@ -90,11 +96,11 @@
 			"doubleSided":true,
 			"name":"timber",
 			"normalTexture":{
-				"index":5
+				"index":7
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":6
+					"index":8
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.8500000238418579
@@ -205,9 +211,22 @@
 		{
 			"sampler":0,
 			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
 		}
 	],
 	"images":[
+		{
+			"mimeType":"image/png",
+			"name":"bone_n",
+			"uri":"tex/bone_n.png"
+		},
 		{
 			"mimeType":"image/png",
 			"name":"bone",
@@ -215,8 +234,13 @@
 		},
 		{
 			"mimeType":"image/png",
-			"name":"iron",
-			"uri":"tex/iron.png"
+			"name":"iron_goods_n",
+			"uri":"tex/iron_goods_n.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"iron_goods",
+			"uri":"tex/iron_goods.png"
 		},
 		{
 			"mimeType":"image/png",

@@ -51,12 +51,15 @@
 		{
 			"doubleSided":true,
 			"name":"bone",
+			"normalTexture":{
+				"index":2
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":2
+					"index":3
 				},
 				"metallicFactor":0,
-				"roughnessFactor":0.800000011920929
+				"roughnessFactor":0.699999988079071
 			}
 		},
 		{
@@ -64,7 +67,7 @@
 			"name":"brass",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":3
+					"index":4
 				},
 				"metallicFactor":0.8999999761581421,
 				"roughnessFactor":0.44999998807907104
@@ -74,11 +77,11 @@
 			"doubleSided":true,
 			"name":"red",
 			"normalTexture":{
-				"index":4
+				"index":5
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":5
+					"index":6
 				},
 				"metallicFactor":0
 			}
@@ -169,6 +172,10 @@
 		{
 			"sampler":0,
 			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
 		}
 	],
 	"images":[
@@ -181,6 +188,11 @@
 			"mimeType":"image/png",
 			"name":"blocks",
 			"uri":"tex/blocks.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"bone_n",
+			"uri":"tex/bone_n.png"
 		},
 		{
 			"mimeType":"image/png",

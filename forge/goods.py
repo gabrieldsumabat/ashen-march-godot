@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import house
 
-SMOOTH = ("sack", "hay", "mound", "bone", "rag", "socket", "round", "rope", "canvas", "bark", "lump", "char", "wrought", "ash")   # shaded round, not flat
+SMOOTH = ("sack", "hay", "mound", "bone", "rag", "socket", "hide", "strap", "round", "rope", "canvas", "bark", "lump", "char", "wrought", "ash")   # shaded round, not flat
 
 
 # ---------------------------------------------------------------------- materials
@@ -54,7 +54,11 @@ def materials():
     stuff["mound"] = stuff["earth"]
     stuff["round"] = stuff["timber"]
     stuff["lump"] = stuff["stone"]
+    stuff["iron"] = _wrought_iron()   # goods are seen from a pace off: their iron is iron, not a black shape
     stuff["wrought"] = stuff["iron"]
+    stuff["hide"] = stuff["leather"]
+    stuff["strap"] = (house._material("strap", house._image("strap", house._photo("brown_leather_diff.jpg") * 0.38),
+                                      house._image("strap_n", house._relief(house._photo("brown_leather_disp.jpg").mean(axis=-1), 3.0), "Non-Color"), 0.6), 0.4)
     return stuff
 
 
@@ -104,6 +108,23 @@ def _rag():
     return house._material("rag_cut", img, None, 1.0), 0.62
 
 
+def _wrought_iron():
+    """Iron as a village smith leaves it and the weather finds it: dark grey, the hammer's
+    marks in it, brown rust creeping from its edges and pits, bright where hands have worn it."""
+    size = 512
+    scale = _fitted(house._photo("rust_coarse_01_diff.jpg").mean(axis=-1))
+    scale = scale / scale.mean()
+    hammered = house._blotches((size, size), 9, 71)
+    rust = np.clip(0.35 + 0.45 * house._blotches((size, size), 26, 72) + 0.25 * (scale - 1.0) * 3.0, 0.0, 1.0) ** 1.6
+    worn = np.clip(house._blotches((size, size), 18, 73) - 1.0, 0.0, 1.0)
+    grey, brown, bright = np.array((0.15, 0.145, 0.145)), np.array((0.26, 0.12, 0.05)), np.array((0.42, 0.41, 0.4))
+    colour = grey[None, None, :] * (0.75 + 0.2 * hammered + 0.25 * (scale - 1.0))[..., None]
+    colour = colour * (1.0 - 0.7 * rust[..., None]) + brown[None, None, :] * 0.7 * rust[..., None] * (0.7 + 0.3 * scale)[..., None]
+    colour = colour * (1.0 - 0.5 * worn[..., None]) + bright[None, None, :] * 0.5 * worn[..., None]
+    height = 0.5 * hammered + 0.8 * (scale - 1.0) - 0.6 * rust
+    return house._material("iron", house._image("iron_goods", colour), house._image("iron_goods_n", house._relief(height, 1.6), "Non-Color"), 0.55, 0.75), 0.35
+
+
 def _spilt_blood():
     """Blood that has run out of a man and begun to dry: a dark pool with a ragged edge, darker
     where it lies deepest, and drops flung round it. One tile is one pool (a material named
@@ -133,7 +154,7 @@ def weathering():
             return (light, light * (1.0 - 0.03 * damp), light * (1.0 - 0.08 * damp))
         return tint
 
-    out = {name: worn(0.22, 0.07) for name in ("planks", "timber", "round", "canvas", "sack", "stone", "blocks", "lump", "hay", "red", "leather", "bark")}
+    out = {name: worn(0.22, 0.07) for name in ("planks", "timber", "round", "canvas", "sack", "stone", "blocks", "lump", "hay", "red", "leather", "hide", "strap", "bark")}
     out["canvas"] = worn(0.34, 0.2)
     out["sack"] = worn(0.3, 0.16)
     out["char"] = worn(0.0, 0.3)
@@ -210,10 +231,18 @@ def rot(axis, degrees):
     return Matrix.Rotation(math.radians(degrees), 3, axis)
 
 
+def _studs(b, x, y, heights, out=-1.0):
+    """Nail heads down a strap on a box's front (out -1) or back (1)."""
+    for z in heights:
+        turned(b, "iron", [(0.013, 0.0), (0.01, 0.006), (0.003, 0.009)], (x, y, z), 6, rot("X", -90.0 * out))
+
+
 def _straps(b, xs, deep, tall, z0=0.0, proud=0.012):
-    """Iron straps round a box at each x: up its front, over, and down its back."""
+    """Iron straps round a box at each x: up its front, over, and down its back, nailed on."""
     for x in xs:
         b.box("iron", (0.05, deep + 2 * proud, tall + proud), (x, 0.0, z0 + (tall + proud) / 2.0))
+        for out in (-1.0, 1.0):
+            _studs(b, x, out * (deep / 2.0 + proud), [z0 + tall * share for share in (0.15, 0.5, 0.85)], out)
 
 
 # ---------------------------------------------------------------------- things searched
@@ -236,6 +265,8 @@ def chest(b):
         b.box("planks", (0.03, deep * 0.6, 0.07), (side * (long / 2.0), 0, 0.56), grain=1)
     for x in (-0.3, 0.3):
         b.box("iron", (0.05, deep + 0.024, tall + 0.02), (x, 0.0, 0.05 + tall / 2.0))
+        for out in (-1.0, 1.0):
+            _studs(b, x, out * (deep / 2.0 + 0.012), (0.12, 0.25, 0.38), out)
         for k in range(staves):
             about = math.pi * (k + 0.5) / staves
             b.box("iron", (0.05, deep * math.pi / 2.0 / staves + 0.04, 0.012), (x, -math.cos(about) * (deep / 2.0 + 0.016), 0.45 + math.sin(about) * 0.166),
@@ -396,14 +427,42 @@ def cache(b):
 
 
 def satchel(b):
-    """A courier's satchel, its flap open and its strap trailing, a sealed letter fallen from it."""
-    turned(b, "leather", [(0.1, 0.0), (0.17, 0.03), (0.18, 0.12), (0.15, 0.2), (0.06, 0.24)], (0, 0, 0), 10, squash=(1.2, 0.75), lump=0.05)
-    sheet(b, "leather", [[(-0.19, 0.02, 0.23), (0.19, 0.02, 0.23)], [(-0.2, -0.16, 0.2), (0.2, -0.16, 0.2)], [(-0.2, -0.3, 0.03), (0.2, -0.3, 0.03)]])
-    for k in range(7):
-        about = k * 0.5
-        b.box("leather", (0.2, 0.035, 0.008), (0.3 + 0.16 * k * math.cos(about * 0.3), 0.1 + 0.07 * math.sin(about * 2.0), 0.012), rot("Z", 20.0 * math.sin(about * 2.0)))
-    b.box("parchment", (0.16, 0.1, 0.006), (-0.1, -0.42, 0.01), rot("Z", 25.0))
-    turned(b, "red", [(0.018, 0.0), (0.015, 0.008)], (-0.1, -0.42, 0.013), 7)
+    """A courier's satchel dropped where he fell: a full leather bag slumped on its back, its flap
+    down over the front under two buckled straps, its seams and the flap's edge bound in darker
+    hide, the shoulder strap trailing off across the ground, and a sealed letter fallen from it."""
+    wide, deep, tall = 0.2, 0.085, 0.3
+    lean = rot("X", 22.0)   # slumped back
+
+    def put(p):
+        return lean @ Vector(p)
+
+    turned(b, "hide", [(0.05, 0.0), (0.165, 0.012), (0.19, 0.06), (0.195, 0.16), (0.18, 0.25), (0.14, 0.29), (0.04, tall)], (0, 0, 0), 14, lean, squash=(1.05, 0.44), lump=0.03)
+    front = -0.2 * 0.44 - 0.012
+    flap = [[put((x, 0.07, tall - 0.004)), put((x, -0.02, tall + 0.012)), put((x, front + 0.01, tall - 0.03)), put((x * 1.03, front, 0.2)), put((x * 1.02, front - 0.004, 0.105))]
+            for x in (-wide, -wide * 0.5, 0.0, wide * 0.5, wide)]
+    sheet(b, "hide", [list(row) for row in zip(*flap)])
+    for x in (-wide, wide):   # the flap's bound edges
+        for a, c in zip(flap[0 if x < 0 else 4], flap[0 if x < 0 else 4][1:]):
+            pole(b, "strap", a, c, 0.007, sides=5)
+    for a, c in zip([row[4] for row in flap], [row[4] for row in flap][1:]):
+        pole(b, "strap", a, c, 0.007, sides=5)
+    for x in (-0.09, 0.09):   # two straps over the flap, each to its buckle on the bag's front
+        b.box("strap", (0.03, 0.006, 0.2), put((x, front - 0.007, 0.185)), lean)
+        b.box("strap", (0.03, 0.006, 0.07), put((x, front - 0.006, 0.055)), lean)
+        for dx, dz, size in ((0.0, 0.016, (0.044, 0.007, 0.007)), (0.0, -0.016, (0.044, 0.007, 0.007)), (-0.019, 0.0, (0.007, 0.007, 0.036)), (0.019, 0.0, (0.007, 0.007, 0.036))):
+            b.box("brass", size, put((x + dx, front - 0.012, 0.092 + dz)), lean)
+        b.box("brass", (0.005, 0.006, 0.03), put((x, front - 0.015, 0.092)), lean)   # its tongue
+    path = [Vector((0.21 + 0.11 * k, 0.03 + 0.09 * math.sin(k * 0.9), 0.008 + 0.004 * (k % 2))) for k in range(9)]
+    rows = []
+    for k, at in enumerate(path):   # the shoulder strap, lying in loose curves
+        ahead = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
+        across = Vector((-ahead.y, ahead.x, 0.0)) * 0.02
+        rows.append([at - across, at + across])
+    sheet(b, "strap", rows)
+    pole(b, "strap", put((0.19, 0.0, 0.26)), path[0], 0.012, 0.01, sides=5)
+    b.box("parchment", (0.17, 0.11, 0.004), (-0.08, -0.36, 0.008), rot("Z", 25.0))
+    b.box("parchment", (0.17, 0.035, 0.005), (-0.095, -0.33, 0.012), rot("Z", 25.0) @ rot("X", 12.0))   # its fold
+    turned(b, "red", [(0.02, 0.0), (0.018, 0.006), (0.008, 0.009)], (-0.08, -0.36, 0.011), 9)
 
 
 def _bone(b, a, c, thick, knob=1.7, sides=7):
