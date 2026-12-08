@@ -740,7 +740,8 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 - **Proposed:** both compete with you for those places' loot, and what a party carries home you can
   take off it on the road.
 - **Decided (2026-12-08):** the Duke fights neither side: "he only cares about the bandits." His
-  patrols and the two sides' men pass each other by.
+  patrols and the two sides' men pass each other by. The one thing that ends it is the side you
+  helped coming with you against the castle ("What a side gives you for it", below).
 - **Proposed:** the bandits leave both sides be as well, as now: the two sides fight only each
   other and, by your standing, you (`FactionDb.will_quarrel`).
 
@@ -761,6 +762,35 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
   |---|---|---|
   | bring it to the Emir | the Sultan's errand is done; the camp thins over three days and is gone | the dragoman goes with them; the Order stays in the abbey, hostile to you |
   | bring it to the Preceptor and fight in the sortie | the camp is stormed and burnt | the camp is a ruin to loot once; the abbey is a haven: the cellarer's best stock, the infirmarer, the garrison at your back |
+
+### What a side gives you for it
+
+> "The reward for helping either side should be they give you a set of their gear and offer to help
+> you raid the castle which turns both them and the Duke's forces hostile." (the user, 2026-12-08)
+
+- **Decided:** the side whose chain you finish gives you **a set of its gear**.
+- **Decided:** it then **offers to help you raid the castle**. Taking the offer makes that side and
+  the Duke's men enemies of each other.
+- **Proposed: the sets,** what each side's best man wears today (`UnitKits`), handed over by the
+  commander with the last quest:
+
+  | Side | Head | Body | Legs | Shield | Weapon |
+  |---|---|---|---|---|---|
+  | The Order (its knight's) | great helm | plate harness under the Order's surcoat | plate greaves | heater shield | war hammer |
+  | The Sultan's men (a royal mamluk's) | turban helm | lamellar coat | mail chausses | buckler | flanged mace, and a sabre |
+
+- **Proposed: the offer** is made by the commander at his base, and taken or refused there, in a
+  raid, like everything else of theirs. Refuse and nothing changes; you can come back and take it.
+- **Proposed: taken,** a party of that side's best (the Order's knight, two men-at-arms and a
+  halberdier; a royal mamluk and four halqa) sets out with you from the base that raid, goes up
+  the castle road and fights at your side against the garrison. They take their share of the
+  castle's goods; quest pieces (the cart's iron fittings, in the castle smithy) are left for you.
+- **Proposed: from then on** the Duke's patrols and that side's men fight on sight, anywhere on the
+  map, for the rest of the campaign, and the Duke sends patrols against their base as he does
+  against a hold. It cannot be taken back.
+- **Proposed:** the Sultan's men, who would otherwise go home once they have the casket, stay
+  until you have taken the offer and the castle has been raided, or you have refused it; then
+  they strike camp.
 
 ### The commanders
 
@@ -793,6 +823,7 @@ quests (a message through the lines).
 1. One quest a raid for each side, or one a raid in all?
 2. If the Sultan's men win and go, does the Order stay in the abbey, or is it sacked and left
    empty (or taken by a band as a fifth hold)?
-3. The two men's titles: "cellarer" (the monk who keeps a house's stores) and "dragoman" (an
+3. Their help against the castle: for one raid, or every raid you ask for it?
+4. The two men's titles: "cellarer" (the monk who keeps a house's stores) and "dragoman" (an
    interpreter and go-between) were unfamiliar to the user. Plainer: the Order's **quartermaster**
    and the Emir's **interpreter**.
