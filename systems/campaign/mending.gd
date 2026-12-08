@@ -27,6 +27,8 @@ const STUFF := {
 	"nasal_helm": {"iron_ingot": 1, "nails": 1},
 	"kettle_helm": {"iron_ingot": 1, "nails": 2},
 	"bascinet": {"iron_ingot": 2, "charcoal": 2},
+	"barbute": {"iron_ingot": 2, "charcoal": 1},
+	"kaftan": {"cloth": 4},
 	"great_helm": {"iron_ingot": 2, "charcoal": 2},
 	"mail_chausses": {"iron_ingot": 1, "nails": 3},
 	"mail_hauberk": {"iron_ingot": 2, "nails": 4},

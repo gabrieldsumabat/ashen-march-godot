@@ -10,7 +10,7 @@ extends RefCounted
 
 ## Looks beyond these (2026-12-07): the poor end has a straw hat, a woollen hood, a padded jack and leg
 ## wraps; the middle an iron skullcap, a mail coif and leather greaves; captains and knights a
-## breastplate now and then. Each is an item of its own, a little under or over its neighbour.
+## breastplate now and then, and a barbute among their closed helms; the Sultan's men a saffron kaftan. Each is an item of its own, a little under or over its neighbour.
 ## Each kind's pool, from the poorest to the best armed. What he carries is what he strikes with
 ## (WeaponStats) and what he wears is what stops your blows, so his kit is most of how hard he is.
 ##   levy        farm and kitchen steel, a spear at best; rags or a jack
@@ -48,7 +48,7 @@ const KITS := {
 		"body": [["mail_hauberk", 0.4], ["brigandine", 0.3], ["breastplate", 0.1], ["gambeson", 0.2]],
 		"legs": [["mail_chausses", 0.35], ["padded_chausses", 0.5], ["plate_greaves", 0.15]], "belt": [["pouch_belt", 1.0]]},
 	"knight": {
-		"weapon": [["greatsword", 0.35], ["longsword", 0.3], ["estoc", 0.15], ["poleaxe", 0.2]], "head": [["great_helm", 0.45], ["bascinet", 0.55]],
+		"weapon": [["greatsword", 0.35], ["longsword", 0.3], ["estoc", 0.15], ["poleaxe", 0.2]], "head": [["great_helm", 0.4], ["bascinet", 0.4], ["barbute", 0.2]],
 		"body": [["plate_harness", 0.45], ["breastplate", 0.2], ["brigandine", 0.25], ["mail_hauberk", 0.1]],
 		"legs": [["plate_greaves", 0.5], ["mail_chausses", 0.5]], "belt": [["baldric", 0.4], ["pouch_belt", 0.6]]},
 	"bandit_levy": {
@@ -75,7 +75,7 @@ const KITS := {
 		"legs": [["padded_chausses", 0.6], ["mail_chausses", 0.4]], "belt": [["pouch_belt", 1.0]]},
 	"bandit_boss": {
 		"weapon": [["arming_sword", 0.35], ["war_hammer", 0.2], ["falchion", 0.15], ["flanged_mace", 0.15], ["sabre", 0.15]], "shield": [["kite_shield", 1.0]],
-		"head": [["kettle_helm", 0.4], ["bascinet", 0.3], ["nasal_helm", 0.3]], "body": [["mail_hauberk", 0.7], ["brigandine", 0.3]],
+		"head": [["kettle_helm", 0.35], ["bascinet", 0.2], ["barbute", 0.2], ["nasal_helm", 0.25]], "body": [["mail_hauberk", 0.7], ["brigandine", 0.3]],
 		"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]], "belt": [["pouch_belt", 0.5], ["baldric", 0.5]]},
 	"order_man_at_arms": {
 		"weapon": [["arming_sword", 0.35], ["bearded_axe", 0.3], ["flanged_mace", 0.35]], "shield": [["kite_shield", 1.0]],
@@ -89,7 +89,7 @@ const KITS := {
 		"head": [["great_helm", 0.6], ["bascinet", 0.4]], "body": [["plate_harness", 1.0]], "legs": [["plate_greaves", 1.0]], "belt": [["baldric", 1.0]]},
 	"halqa": {
 		"weapon": [["sabre", 0.5], ["flanged_mace", 0.5]], "shield": [["round_shield", 0.6], ["buckler", 0.4]],
-		"head": [["turban_helm", 1.0]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
+		"head": [["turban_helm", 1.0]], "body": [["kaftan", 0.55], ["gambeson", 0.25], ["leather_jack", 0.2]],
 		"legs": [["padded_chausses", 0.4], ["", 0.6]], "belt": [["leather_belt", 1.0]]},
 	"royal_mamluk": {
 		"weapon": [["war_hammer", 0.5], ["flanged_mace", 0.5]], "shield": [["buckler", 1.0]],
@@ -115,7 +115,7 @@ const KITS := {
 		"legs": [["mail_chausses", 0.7], ["padded_chausses", 0.3]], "belt": [["pouch_belt", 1.0]]},
 	"host_captain": {
 		"weapon": [["arming_sword", 0.5], ["war_hammer", 0.5]], "shield": [["kite_shield", 1.0]],
-		"head": [["bascinet", 1.0]], "body": [["brigandine", 0.45], ["breastplate", 0.25], ["mail_hauberk", 0.3]],
+		"head": [["bascinet", 0.6], ["barbute", 0.4]], "body": [["brigandine", 0.45], ["breastplate", 0.25], ["mail_hauberk", 0.3]],
 		"legs": [["mail_chausses", 0.6], ["plate_greaves", 0.4]], "belt": [["baldric", 1.0]]},
 	"host_knight": {
 		"weapon": [["greatsword", 0.4], ["longsword", 0.3], ["poleaxe", 0.3]], "head": [["great_helm", 0.5], ["bascinet", 0.5]],
@@ -125,9 +125,9 @@ const KITS := {
 ## slot -> [[item, weight]], as KITS.
 const FACTION_KITS := {
 	"mamluks": {
-		"raider": {"weapon": [["sabre", 0.8], ["flanged_mace", 0.2]], "shield": [["buckler", 0.5], ["round_shield", 0.3], ["", 0.2]], "body": [["gambeson", 0.7], ["lamellar_coat", 0.3]],
+		"raider": {"weapon": [["sabre", 0.8], ["flanged_mace", 0.2]], "shield": [["buckler", 0.5], ["round_shield", 0.3], ["", 0.2]], "body": [["kaftan", 0.5], ["gambeson", 0.2], ["lamellar_coat", 0.3]],
 			"head": [["turban_helm", 0.7], ["coif", 0.3]], "legs": [["padded_chausses", 0.5], ["", 0.5]], "belt": [["leather_belt", 1.0]]},
-		"thrall": {"weapon": [["sabre", 0.6], ["flanged_mace", 0.2], ["seax", 0.2]], "shield": [["buckler", 0.5], ["", 0.5]], "body": [["gambeson", 0.6], ["leather_jack", 0.4]],
+		"thrall": {"weapon": [["sabre", 0.6], ["flanged_mace", 0.2], ["seax", 0.2]], "shield": [["buckler", 0.5], ["", 0.5]], "body": [["kaftan", 0.5], ["gambeson", 0.2], ["leather_jack", 0.3]],
 			"head": [["turban_helm", 0.5], ["", 0.5]], "belt": [["rope_belt", 1.0]]},
 		"marauder": {"weapon": [["flanged_mace", 0.6], ["war_hammer", 0.4]], "shield": [["round_shield", 0.8], ["", 0.2]], "body": [["lamellar_coat", 1.0]],
 			"head": [["turban_helm", 1.0]], "legs": [["mail_chausses", 0.5], ["padded_chausses", 0.5]], "belt": [["leather_belt", 1.0]]},

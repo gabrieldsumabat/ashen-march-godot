@@ -133,7 +133,7 @@ class Smith:
         if key == "wool_stripe":
             return cloth_of(textures.striped_photo, "caban", (0.42, 0.29, 0.16), (0.19, 0.13, 0.09), stripes=2, metres=0.16, roughness=0.95)
         if key.startswith("quilt_"):
-            rgb = {"quilt_linen": (0.6, 0.54, 0.42), "quilt_dark": (0.34, 0.3, 0.24)}[key]
+            rgb = {"quilt_linen": (0.6, 0.54, 0.42), "quilt_dark": (0.34, 0.3, 0.24), "quilt_saffron": (0.6, 0.43, 0.13)}[key]
             return cloth_of(textures.quilted, rgb, roughness=0.95)
         if key == "lamellar":
             return cloth_of(textures.lamellar, metallic=0.5, roughness=0.5)
@@ -773,6 +773,34 @@ def straw_hat(s):
     return s.hood("linen_shirt", ease=0.012) + [hat, cord]
 
 
+def barbute(s):
+    """A barbute: one deep shell of steel from the crown to the jaw, cut away in a T for the eyes
+    and down the nose and mouth, mail at the neck under its rim."""
+    top, chin = s.top, s.chin
+    marks = [(0.103, chin - 0.014), (0.108, chin + 0.03), (0.112, top - 0.11), (0.111, top - 0.06), (0.102, top - 0.022), (0.08, top + 0.004), (0.045, top + 0.016), (0.0, top + 0.02)]
+    profile = []
+    for (r0, z0), (r1, z1) in zip(marks, marks[1:]):   # enough rings for the T's edges to be where they are meant
+        steps = max(1, int(round((z1 - z0) / 0.008)))
+        profile += [(r0 + (r1 - r0) * k / steps, z0 + (z1 - z0) * k / steps) for k in range(steps)]
+    profile.append(marks[-1])
+    material, metres = s.stuff("steel")
+    helm = cloth.lathe("barbute", profile, s.crown, segments=72, deep=1.2)
+
+    def in_the_t(c):
+        turned = abs(math.atan2(-(c.y - s.head_y), c.x) - math.pi / 2)
+        sight = top - 0.138 < c.z < top - 0.09 and turned < 0.66
+        return sight or (c.z <= top - 0.138 and turned < 0.2)
+
+    cloth.cut(helm, in_the_t)
+    cloth.rigid(helm, "Head")
+    cloth.thicken(helm, 0.005)
+    cloth.scale_uv(helm, metres)
+    cloth.dress(helm, material)
+    rim = s.lathe("barbute_rim", [(0.107, chin - 0.016), (0.1095, chin - 0.006), (0.106, chin + 0.004)], "black_steel")
+    cloth.cut(rim, lambda c: abs(math.atan2(-(c.y - s.head_y), c.x) - math.pi / 2) < 0.24)
+    return s.hood("mail", helmed=True) + [helm, rim] + _rivets(s, 0.113, top - 0.075, 8, "black_steel")
+
+
 def wool_hood(s):
     """A countryman's hood of brown wool, its mantle on his shoulders and its point hanging behind."""
     point = s.block("hood_point", Vector((0.0, s.head_y + 0.128, s.top - 0.17)), (0.034, 0.028, 0.17), "wool_brown", bone="Head",
@@ -786,6 +814,11 @@ def padded_jack(s):
     """A short quilted jack to the hip, dark with use, its sleeves to the elbow over a shirt's."""
     sleeves = s.shell("shirt_sleeves", lambda region, c: region in ("upper_arms", "forearms"), 0.008, "linen_shirt")
     return [sleeves] + s.coat("padded_jack", "quilt_dark", 0.019, 0.84, _coat_ease(0.028, 0.02), sleeves="short") + s.belt()
+
+
+def kaftan(s):
+    """A quilted coat to the knee in the Sultan's saffron, a red sash wound at the waist."""
+    return s.coat("kaftan", "quilt_saffron", 0.019, 0.5, _coat_ease(0.03, 0.06), folds=0.02) + s.belt("linen_scarf", wide=0.038)
 
 
 def breastplate(s):
@@ -1275,6 +1308,8 @@ PIECES = {
     "skull_cap": ("head", skull_cap),
     "straw_hat": ("head", straw_hat),
     "wool_hood": ("head", wool_hood),
+    "barbute": ("head", barbute),
+    "kaftan": ("body", kaftan),
     "padded_jack": ("body", padded_jack),
     "breastplate": ("body", breastplate),
     "leg_wraps": ("legs", leg_wraps),

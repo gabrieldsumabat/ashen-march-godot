@@ -29,7 +29,7 @@ file that already exists: it holds `assets/people/*.glb` open.
 |---|---|---|
 | `forge/body.py` | the fighting man: `body.glb` with his ten faces as shapes (`FACES`), and his other skins and eyes (`skins/`, `eyes/`) | `blender --background --python forge/body.py -- assets/people` |
 | `forge/people.py` | the traders' own bodies, hair and beards; with `man` the fighting men's haircuts and beards (`MAN_HAIR`, `MAN_BEARDS`) | `... forge/people.py -- assets/people [who,...]` |
-| `forge/wardrobe.py` | every worn piece (54) | `... forge/wardrobe.py -- assets/people [piece,...]` |
+| `forge/wardrobe.py` | every worn piece (56) | `... forge/wardrobe.py -- assets/people [piece,...]` |
 | `forge/arms.py` | 18 weapons, 4 shields into `assets/gear` | `... forge/arms.py -- assets/gear [name,...]` |
 | `forge/house.py` | 33 buildings (15 kinds, each also burnt; the keep, the abbey church and the cave whole only) | `... forge/house.py -- assets/world [name,...]` |
 | `forge/works.py` | the works round a village (2026-12-07): curtain wall, wall towers, palisade, yard and precinct walls, quarry face and spoil (each wall in whole, half and quarter lengths), drawbridge, kiln, clamp, windmill, lean-to, cellar hatch | `... forge/works.py -- assets/world [name,...]` |
@@ -195,7 +195,9 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
 
 - **Not played by hand since the conversion:** stripping a body in a real raid; co-op (doors are
   not shared between players); a raider knocked down getting up; walking the arena's wood.
-- **Not yet reviewed by the user (built 2026-12-07):** eight more things to wear, each an item of
+- **Not yet reviewed by the user (built 2026-12-07 and 08):** ten more things to wear (the last two a
+  `barbute` among the closed helms of captains, knights and gang bosses, and the Sultan's men's
+  saffron `kaftan`), each an item of
   its own in the kits of the kinds it suits (UnitKits): `straw_hat`, `wool_hood`, `padded_jack` and
   `leg_wraps` for the poor end; `skull_cap`, `mail_coif` and `leather_greaves` for the middle;
   `breastplate` for captains, knights and a halberdier now and then. Each was looked at alone
