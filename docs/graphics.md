@@ -201,6 +201,13 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
   `breastplate` for captains, knights and a halberdier now and then. Each was looked at alone
   (`shots/wardrobe/<piece>.png`) and together walking, on guard and in a high cut from four sides
   (`shots/wardrobe/_new_*.png`): nothing shows through. And the bosses' six pieces, below.
+- **The dead (built 2026-12-08, not yet reviewed by the user):** old remains are a skeleton made
+  bone by bone (`forge/goods.py` `remains`: skull with its sockets and teeth, the jaw fallen from
+  it, ribs standing on one side and lying on the other, spine, hips, the long bones, hands and
+  feet) in a bone texture of its own, on dark earth, under rotted rags with holes; a material
+  named `*_cut` is cut out along its holes on world pieces too (`ForgedPiece`). Blood pools under
+  a man where he falls and under the dead courier, who has a dead man's colour (`Fx.pool`, the
+  forged `bloodstain`).
 - **Reviewed by the user:** most of the wardrobe and the beards (said 2026-12-07; which pieces
   are left was not said). `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in
   `shots/wardrobe/`.

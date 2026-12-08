@@ -12,12 +12,13 @@ import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import house
 
-SMOOTH = ("sack", "hay", "mound", "bone", "round", "rope", "canvas", "bark", "lump", "char", "wrought", "ash")   # shaded round, not flat
+SMOOTH = ("sack", "hay", "mound", "bone", "rag", "socket", "round", "rope", "canvas", "bark", "lump", "char", "wrought", "ash")   # shaded round, not flat
 
 
 # ---------------------------------------------------------------------- materials
@@ -38,7 +39,10 @@ def materials():
     stuff["red"] = cloth("red", (0.4, 0.09, 0.07))
     stuff["leather"] = (house._material("leather", house._image("leather", house._photo("brown_leather_diff.jpg") * 0.75),
                                         house._image("leather_n", house._relief(house._photo("brown_leather_disp.jpg").mean(axis=-1), 3.0), "Non-Color"), 0.7), 0.6)
-    stuff["bone"] = (house._material("bone", house._image("bone", house._toned("clay_plaster_diff.jpg", (0.74, 0.7, 0.58), 0.8)), None, 0.8), 0.5)
+    stuff["bone"] = _old_bone()
+    stuff["rag"] = _rag()
+    stuff["blood"] = _spilt_blood()
+    stuff["socket"] = (house._material("socket", house._image("socket", np.full((8, 8, 3), 0.012)), None, 1.0), 1.0)
     stuff["parchment"] = (house._material("parchment", house._image("parchment", house._toned("clay_plaster_diff.jpg", (0.8, 0.74, 0.56), 0.5)), None, 0.9), 0.5)
     stuff["char"] = (house._material("char", house._image("char", house._toned("weathered_planks_diff.jpg", (0.075, 0.066, 0.06), 1.8)), None, 0.95), 0.7)
     stuff["ash"] = (house._material("ash", house._image("ash", house._toned("dirt_diff.jpg", (0.2, 0.19, 0.18), 1.2)), None, 1.0), 1.0)
@@ -52,6 +56,71 @@ def materials():
     stuff["lump"] = stuff["stone"]
     stuff["wrought"] = stuff["iron"]
     return stuff
+
+
+def _fitted(picture, size=512):
+    """A picture sampled down (or up) to size by size."""
+    rows = (np.arange(size) * picture.shape[0] / size).astype(int)
+    cols = (np.arange(size) * picture.shape[1] / size).astype(int)
+    return picture[rows][:, cols]
+
+
+def _old_bone():
+    """Bone that has lain out for years: ivory gone yellow, brown where the earth has stained it,
+    pitted all over and cracked along its grain."""
+    size = 512
+    grain = _fitted(house._photo("clay_plaster_diff.jpg").mean(axis=-1))
+    grain = grain / grain.mean()
+    stain = np.clip(0.45 + 0.4 * house._blotches((size, size), 30, 5), 0.0, 1.0) ** 1.4
+    pits = np.clip(house._blotches((size, size), 1.2, 6) - 1.9, 0.0, 1.0)
+    cracks = np.clip(1.0 - np.abs(house._blotches((size, size), 22, 7)) / 0.035, 0.0, 1.0) * np.clip(0.4 + 0.6 * house._blotches((size, size), 60, 8), 0.0, 1.0)
+    ivory, earth = np.array((0.8, 0.74, 0.57)), np.array((0.4, 0.29, 0.15))
+    colour = (ivory[None, None, :] * (1.0 - 0.8 * stain[..., None]) + earth[None, None, :] * 0.8 * stain[..., None]) * (0.75 + 0.25 * grain)[..., None]
+    colour = colour * (1.0 - 0.6 * cracks[..., None]) * (1.0 - 0.25 * np.clip(pits * 3.0, 0.0, 1.0)[..., None])
+    height = -1.0 * cracks - 0.5 * pits + 0.15 * grain
+    return house._material("bone", house._image("bone", colour), house._image("bone_n", house._relief(height, 2.5), "Non-Color"), 0.7), 0.3
+
+
+def _rag():
+    """What is left of a shirt: rotted linen the colour of the ground, eaten into holes and
+    frayed to nothing at every edge. One tile is one rag (a material named *_cut: the game cuts
+    out the holes)."""
+    size = 512
+    axis = (np.arange(size) + 0.5) / size
+    u, v = np.meshgrid(axis, axis)
+    weave = _fitted(house._photo("rough_linen_diff.jpg").mean(axis=-1))
+    weave = weave / weave.mean()
+    rot = np.clip(0.5 + 0.4 * house._blotches((size, size), 40, 21), 0.0, 1.0)
+    colour = (np.array((0.36, 0.3, 0.2))[None, None, :] * (1.0 - 0.6 * rot[..., None]) + np.array((0.12, 0.1, 0.07))[None, None, :] * 0.6 * rot[..., None]) * (1.0 + (weave - 1.0) * 1.3)[..., None]
+    edge = np.minimum(np.minimum(u, 1.0 - u), np.minimum(v, 1.0 - v))
+    fray = house._blotches((size, size), 14, 22)
+    threads = house._blotches((size, size), 2.5, 23)
+    whole = np.clip((edge - 0.17 - 0.1 * fray) * 30.0, 0.0, 1.0)
+    holes = np.clip((house._blotches((size, size), 20, 24) + 0.55) * 6.0, 0.0, 1.0)
+    alpha = np.clip(whole * holes + 0.5 * (threads > 1.3) * np.clip((edge - 0.03) * 40.0, 0.0, 1.0) * holes, 0.0, 1.0)
+    img = bpy.data.images.new("rag", size, size, alpha=True)
+    img.pixels = np.concatenate([np.clip(colour, 0, 1), alpha[..., None]], axis=-1).astype(np.float32).ravel()
+    img.pack()
+    return house._material("rag_cut", img, None, 1.0), 0.62
+
+
+def _spilt_blood():
+    """Blood that has run out of a man and begun to dry: a dark pool with a ragged edge, darker
+    where it lies deepest, and drops flung round it. One tile is one pool (a material named
+    *_cut: the game cuts out everything that is not blood)."""
+    size = 512
+    axis = (np.arange(size) + 0.5) / size
+    u, v = np.meshgrid(axis, axis)
+    out = np.hypot(u - 0.5, v - 0.5)
+    shore = 0.3 + 0.07 * house._blotches((size, size), 34, 61) + 0.025 * house._blotches((size, size), 9, 62)
+    pool = np.clip((shore - out) * 40.0, 0.0, 1.0)
+    drops = (house._blotches((size, size), 3.2, 63) > 1.9) & (out < 0.47) & (house._blotches((size, size), 30, 64) > 0.0)
+    deep = np.clip((shore - out) / 0.2, 0.0, 1.0)
+    colour = np.array((0.2, 0.014, 0.012))[None, None, :] * (1.0 - 0.6 * deep[..., None]) * (0.85 + 0.15 * house._blotches((size, size), 12, 65))[..., None]
+    img = bpy.data.images.new("blood", size, size, alpha=True)
+    img.pixels = np.concatenate([np.clip(colour, 0, 1), np.maximum(pool, drops.astype(float))[..., None]], axis=-1).astype(np.float32).ravel()
+    img.pack()
+    return house._material("blood_cut", img, None, 0.3), 1.0
 
 
 def weathering():
@@ -69,7 +138,8 @@ def weathering():
     out["sack"] = worn(0.3, 0.16)
     out["char"] = worn(0.0, 0.3)
     out["iron"] = worn(0.1, 0.12)
-    out["bone"] = worn(0.25, 0.1)
+    out["bone"] = worn(0.3, 0.14)
+    out["rag"] = worn(0.2, 0.2)
     return out
 
 
@@ -336,29 +406,103 @@ def satchel(b):
     turned(b, "red", [(0.018, 0.0), (0.015, 0.008)], (-0.1, -0.42, 0.013), 7)
 
 
+def _bone(b, a, c, thick, knob=1.7, sides=7):
+    """A long bone from a to c: its shaft thinnest in the middle, a knuckle at each end."""
+    a, c = Vector(a), Vector(c)
+    lay = Vector((0.0, 0.0, 1.0)).rotation_difference((c - a).normalized()).to_matrix()
+    long = (c - a).length
+    head = min(thick * knob, long * 0.2)
+    turned(b, "bone", [(head * 0.5, 0.0), (head, head * 0.6), (thick * 1.1, head * 1.6), (thick * 0.85, long * 0.5), (thick * 1.1, long - head * 1.6),
+                       (head, long - head * 0.6), (head * 0.5, long)], a, sides, lay, lump=0.04)
+
+
+def _arc(b, points, thick, taper=0.6, sides=5):
+    """A bone bent through these points (a rib, a jaw), thinning to its far end."""
+    points = [Vector(p) for p in points]
+    for k, (a, c) in enumerate(zip(points, points[1:])):
+        r0 = thick * (1.0 - (1.0 - taper) * k / (len(points) - 1))
+        r1 = thick * (1.0 - (1.0 - taper) * (k + 1) / (len(points) - 1))
+        pole(b, "bone", a, c, r0, r1, sides=sides)
+
+
+def _skull(b, at, turn):
+    """A skull lying where it rolled: the brain-pan, the cheeks and upper jaw under it, the two
+    sockets and the hole of the nose dark, its teeth. turn lays it over; unturned it stands on its
+    jaw, facing -y."""
+    at = Vector(at)
+
+    def put(p):
+        return at + turn @ Vector(p)
+
+    turned(b, "bone", [(0.045, 0.062), (0.082, 0.085), (0.094, 0.13), (0.09, 0.175), (0.066, 0.212), (0.03, 0.228), (0.004, 0.232)], at, 14, turn, squash=(0.84, 1.08), lump=0.015)
+    turned(b, "bone", [(0.034, 0.0), (0.05, 0.012), (0.062, 0.05), (0.07, 0.075), (0.05, 0.085)], put((0.0, -0.022, 0.0)), 12, turn, squash=(0.92, 1.0), lump=0.02)
+    out = turn @ rot("X", 90.0)
+    for side in (-1, 1):
+        turned(b, "socket", [(0.021, 0.0), (0.019, 0.004)], put((side * 0.031, -0.086, 0.118)), 9, out, squash=(1.0, 0.9))
+        turned(b, "bone", [(0.027, 0.0), (0.024, 0.006), (0.021, 0.006)], put((side * 0.031, -0.082, 0.118)), 9, out, squash=(1.0, 0.9), caps=False)   # the socket's rim
+    turned(b, "socket", [(0.004, 0.0), (0.013, 0.02), (0.002, 0.034)], put((0.0, -0.088, 0.066)), 5, turn, squash=(1.0, 0.3))
+    for k in range(7):   # the upper teeth, round the front of the jaw
+        about = math.radians(-90.0 + (k - 3) * 17.0)
+        b.box("bone", (0.008, 0.006, 0.011), put((0.047 * math.cos(about), -0.022 + 0.05 * math.sin(about), -0.003)), turn @ rot("Z", math.degrees(about) + 90.0))
+
+
 def remains(b):
-    """What is left of a man the crows and a winter have had: a skull, ribs standing from the
-    dirt, long bones lying, rags of what he wore."""
-    sheet(b, "sack", [[(-0.3, -0.5, 0.012), (0.05, -0.55, 0.03), (0.32, -0.45, 0.012)], [(-0.34, 0.0, 0.015), (0.0, 0.02, 0.06), (0.3, 0.05, 0.012)],
-                      [(-0.25, 0.4, 0.012), (0.04, 0.45, 0.03), (0.27, 0.36, 0.012)]])
-    skull = rot("Z", 25.0) @ rot("X", -70.0)
-    turned(b, "bone", [(0.03, 0.0), (0.075, 0.03), (0.092, 0.09), (0.08, 0.16), (0.04, 0.2), (0.005, 0.21)], (0.03, 0.58, 0.065), 10, skull, squash=(0.85, 1.0))
-    b.box("bone", (0.09, 0.07, 0.035), (0.045, 0.52, 0.03), rot("Z", 25.0))
-    spine = [(0.0, 0.42 - 0.085 * k, 0.03) for k in range(9)]
+    """What is left of a man the crows and a winter have had, on the darker earth he rotted into:
+    his skull rolled to one side and his jaw fallen from it, the ribs of one side still standing
+    and the other's lying, his spine and hips, the long bones of his arms and legs with the small
+    ones of his hands and feet scattered at their ends, and the rags of what he wore."""
+    turned(b, "mound", [(0.5, 0.0), (0.42, 0.01), (0.25, 0.017), (0.0, 0.02)], (0.02, -0.25, 0.0), 22, squash=(0.8, 1.8), lump=0.05)
+    up = 0.022   # everything lies on that earth
+    for x0, y0, lean in ((-0.3, 0.42, 4.0), (-0.24, -0.3, -9.0)):   # two rags, each one whole tile of the picture, lying nearly flat
+        lay = rot("Z", lean)
+        sheet(b, "rag", [[Vector((x0, y0, up + 0.006)) + lay @ Vector((0.31 * i, -0.31 * k, 0.03 * (i == 1) * (k < 2) + b.rng.uniform(0.0, 0.006))) for i in range(3)] for k in range(3)])
+    _skull(b, (0.07, 0.6, up + 0.075), rot("Z", 38.0) @ rot("X", -72.0) @ rot("Z", 20.0))
+    jaw = [(0.2 + 0.062 * math.cos(math.radians(d)), 0.5 + 0.075 * math.sin(math.radians(d)), up + 0.012 + (0.02 if abs(d - 100) > 80 else 0.0)) for d in range(-10, 211, 22)]
+    _arc(b, jaw, 0.009, taper=1.0)
+    for d in range(30, 171, 20):   # its teeth
+        b.box("bone", (0.007, 0.006, 0.01), (0.2 + 0.062 * math.cos(math.radians(d)), 0.5 + 0.075 * math.sin(math.radians(d)), up + 0.024), rot("Z", d))
+    spine = [(b.rng.uniform(-0.008, 0.008), 0.46 - 0.056 * k, up + 0.03) for k in range(14)]
     for k, p in enumerate(spine):
-        b.box("bone", (0.04, 0.05, 0.035), p, rot("Z", b.rng.uniform(-8, 8)))
-        if 1 <= k <= 5:
-            for side in (-1, 1):   # each rib an arc of three short lengths, standing out of the dirt
-                reach = 0.17 - 0.012 * abs(k - 3)
-                pts = [Vector(p), Vector((side * reach * 0.6, p[1], 0.11)), Vector((side * reach, p[1] - 0.02, 0.08)), Vector((side * reach * 0.95, p[1] - 0.03, 0.0))]
-                for a, c in zip(pts, pts[1:]):
-                    pole(b, "bone", a, c, 0.009, sides=5)
-    b.box("bone", (0.26, 0.11, 0.05), (0.0, -0.36, 0.03), rot("Z", 5.0))   # the hips
-    for a, c in (((-0.1, -0.4, 0.03), (-0.2, -0.82, 0.025)), ((-0.2, -0.84, 0.025), (-0.16, -1.24, 0.02)), ((0.1, -0.4, 0.03), (0.3, -0.78, 0.025)),
-                 ((0.31, -0.8, 0.025), (0.5, -1.12, 0.02)), ((-0.2, 0.34, 0.03), (-0.42, 0.1, 0.02)), ((0.2, 0.34, 0.03), (0.36, 0.62, 0.02))):
-        pole(b, "bone", a, c, 0.017, 0.014, sides=6)
-        for end in (a, c):
-            turned(b, "bone", [(0.01, -0.02), (0.024, 0.0), (0.01, 0.02)], end, 6)
+        turned(b, "bone", [(0.014, 0.0), (0.023, 0.006), (0.023, 0.03), (0.014, 0.036)], Vector(p) + Vector((0, 0.018, 0)), 7, rot("X", 90.0) @ rot("Y", b.rng.uniform(-10, 10)), lump=0.05)
+        b.box("bone", (0.012, 0.03, 0.03), (p[0], p[1], p[2] + 0.024), rot("X", -25.0))   # the spur on its back
+    for k in range(7):
+        root = Vector(spine[1 + k])
+        reach = 0.165 - 0.011 * abs(k - 3)
+        standing = [root + Vector((reach * math.sin(t), -0.03 * t, (0.13 - 0.008 * k) * (1.0 - math.cos(t)) / 2.0 * (1.6 if t < 2.0 else 1.6 - 0.25 * (t - 2.0)))) for t in (0.0, 0.45, 0.9, 1.35, 1.8, 2.25, 2.6)]
+        _arc(b, standing, 0.0085, taper=0.55)
+        lying = [root + Vector((-reach * 1.08 * math.sin(t), -0.05 - 0.085 * (1.0 - math.cos(t)) - 0.01 * k, -0.012 + b.rng.uniform(0.0, 0.006))) for t in (0.0, 0.45, 0.9, 1.35, 1.8, 2.25)]
+        _arc(b, [root] + lying[1:], 0.0085, taper=0.55)
+    b.box("bone", (0.035, 0.15, 0.012), (0.05, 0.2, up + 0.14), rot("Z", -8.0) @ rot("Y", 20.0))   # the breastbone, still on the standing ribs
+    for side in (-1, 1):
+        _bone(b, (side * 0.02, 0.4, up + 0.04), (side * 0.2, 0.44 - 0.02 * side, up + 0.03), 0.007, knob=1.3, sides=5)   # the collarbones
+        b.box("bone", (0.1, 0.13, 0.008), (side * 0.15, 0.3, up + 0.012), rot("Z", side * 22.0))   # the shoulder blades, under all
+        turned(b, "bone", [(0.02, 0.0), (0.07, 0.01), (0.085, 0.04), (0.07, 0.075), (0.035, 0.09)], (side * 0.07, -0.33, up + 0.02), 9, rot("Z", side * 25.0) @ rot("Y", side * 74.0), squash=(1.0, 0.22), lump=0.03)   # a hip bone, a shallow wing
+    b.box("bone", (0.075, 0.1, 0.04), (0.0, -0.37, up + 0.03), rot("X", 12.0))   # the sacrum between the hip bones
+    limbs = (((-0.11, -0.42), (-0.2, -0.84), (-0.17, -1.24), -1), ((0.11, -0.42), (0.3, -0.8), (0.5, -1.13), 1))
+    for hip, knee, ankle, side in limbs:
+        _bone(b, (hip[0], hip[1], up + 0.035), (knee[0], knee[1], up + 0.026), 0.016)
+        b.box("bone", (0.04, 0.045, 0.02), (knee[0] + 0.03 * side, knee[1] + 0.04, up + 0.012), rot("Z", 30.0))   # the kneecap, fallen beside
+        _bone(b, (knee[0], knee[1] - 0.025, up + 0.024), (ankle[0], ankle[1], up + 0.02), 0.013)
+        _bone(b, (knee[0] + 0.03 * side, knee[1] - 0.035, up + 0.016), (ankle[0] + 0.028 * side, ankle[1] + 0.01, up + 0.014), 0.0065, knob=1.3, sides=5)
+        for toe in range(5):
+            away = math.radians(-90.0 + side * 25.0 + (toe - 2) * 16.0 + b.rng.uniform(-8, 8))
+            start = Vector((ankle[0], ankle[1] - 0.03, up + 0.012)) + Vector((math.cos(away), math.sin(away), 0.0)) * b.rng.uniform(0.02, 0.05)
+            _bone(b, start, start + Vector((math.cos(away), math.sin(away), 0.0)) * b.rng.uniform(0.07, 0.1), 0.0055, knob=1.4, sides=5)
+    arms = (((-0.21, 0.42), (-0.42, 0.14), (-0.36, -0.14), -1), ((0.21, 0.4), (0.4, 0.62), (0.62, 0.48), 1))
+    for shoulder, elbow, wrist, side in arms:
+        _bone(b, (shoulder[0], shoulder[1], up + 0.03), (elbow[0], elbow[1], up + 0.022), 0.0125)
+        _bone(b, (elbow[0], elbow[1], up + 0.02), (wrist[0], wrist[1], up + 0.016), 0.0085, knob=1.4, sides=5)
+        _bone(b, (elbow[0] + 0.022, elbow[1] + 0.012, up + 0.014), (wrist[0] + 0.02, wrist[1] + 0.014, up + 0.012), 0.007, knob=1.3, sides=5)
+        heading = (Vector((wrist[0], wrist[1], 0.0)) - Vector((elbow[0], elbow[1], 0.0))).normalized()
+        for finger in range(5):
+            spread = Matrix.Rotation(math.radians((finger - 2) * 15.0 + b.rng.uniform(-10, 10)), 3, "Z") @ heading
+            start = Vector((wrist[0], wrist[1], up + 0.01)) + spread * b.rng.uniform(0.02, 0.045)
+            _bone(b, start, start + spread * b.rng.uniform(0.05, 0.085), 0.0045, knob=1.4, sides=5)
+
+
+def bloodstain(b):
+    """The blood under a dead man: a pool a metre across, lying on the ground."""
+    sheet(b, "blood", [[(-0.5, 0.5, 0.012), (0.5, 0.5, 0.012)], [(-0.5, -0.5, 0.012), (0.5, -0.5, 0.012)]])
 
 
 def woodpile(b):
@@ -614,6 +758,7 @@ GOODS = {
     "cache": (cache, 71),
     "satchel": (satchel, 73),
     "remains": (remains, 79),
+    "bloodstain": (bloodstain, 151),
     "woodpile": (woodpile, 83),
     "herbs": (herbs, 89),
     "gallows": (gallows, 97),

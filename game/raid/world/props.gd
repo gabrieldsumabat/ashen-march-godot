@@ -5,6 +5,7 @@ extends RefCounted
 ## and tables a photographed model (PropPieces says which).
 
 const LAIN := "fm/ease_fall_back"   # how a dead man by the road lies: as one felled from in front
+const DEAD_PALLOR := Color(0.74, 0.78, 0.76)   # what a day dead does to the colour of his skin
 
 static var _model_mats := {}
 
@@ -64,7 +65,12 @@ static func _fallen_man(parent: Node3D, xf: Transform3D) -> void:
 		if part is MeshInstance3D:
 			part.visible = false
 	var dresser := Dresser.new(skel)
-	dresser.be(ManLook.of(hash(xf.origin)))
+	var his := ManLook.of(hash(xf.origin))
+	his.tone = (his.tone as Color) * DEAD_PALLOR
+	dresser.be(his)
+	var stain := ForgedPiece.make(Fx.POOL_PIECE)
+	stain.transform = xf * Transform3D(Basis(Vector3.UP, 1.1), Vector3(0.1, 0, 0.2))
+	parent.add_child(stain)
 	dresser.wear(WornLook.of({}, ""))
 	root.transform = xf
 	parent.add_child(root)

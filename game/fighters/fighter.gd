@@ -388,6 +388,8 @@ func _die(from: Fighter) -> void:
 	dead = true
 	guard_up = false
 	say("Dead")
+	if is_inside_tree():
+		Fx.pool(get_parent(), global_position + global_transform.basis.z * Fx.POOL_BEHIND)   # under his back: he falls away from the blow
 	on_death(from)
 	died.emit(self)
 

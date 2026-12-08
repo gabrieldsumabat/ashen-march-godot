@@ -3,6 +3,11 @@ extends RefCounted
 ## Impact effects: blood spurts, the sounds of blows (laid together from the bank: Sounds), and
 ## the flare along an enemy's weapon that tells you a heavy is coming.
 
+const POOL_PIECE := "bloodstain"    # forge/goods.py
+const POOL_ACROSS := [0.85, 1.25]   # metres, the least and the most
+const POOL_BEGINS := 0.25           # of its full size, as he hits the ground
+const POOL_SPREADS := 6.0           # seconds to spread
+const POOL_BEHIND := 0.6            # metres behind where a man stood that his body comes to lie
 const SPARK_LIGHT := 5.0     # the flash a blow on a guard throws: its energy,
 const SPARK_REACH := 7.0     # how far it carries, metres,
 const SPARK_LASTS := 0.22    # and how long it takes to die, seconds
@@ -21,6 +26,19 @@ const BANK := {
 ## Blows that men near by hear, and come to look (RaiderSenses.hear).
 const NOISY := ["flesh", "on_mail", "on_plate", "clang", "knock"]
 const FIGHT_REACH := 50.0      # metres a fight is heard (falling away with distance: Sounds.UNIT_SHARE)
+
+
+## The blood that runs out of a man where he falls: a pool on the ground at his feet, spreading
+## for a few seconds, turned and sized by where he lies so no two are alike.
+static func pool(parent: Node, at: Vector3) -> void:
+	var stain := ForgedPiece.make(POOL_PIECE)
+	parent.add_child(stain)
+	var roll := absi(hash(at))
+	stain.global_position = at
+	stain.rotation.y = TAU * float(roll % 360) / 360.0
+	var full := Vector3.ONE * (POOL_ACROSS[0] + (POOL_ACROSS[1] - POOL_ACROSS[0]) * float(roll % 7) / 6.0)
+	stain.scale = full * POOL_BEGINS
+	stain.create_tween().tween_property(stain, "scale", full, POOL_SPREADS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void:

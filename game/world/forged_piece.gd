@@ -17,6 +17,7 @@ static var _scattered := {}  # piece -> [[its mesh ready to draw, where it sits 
 ## meshes Godot makes for far-off things leave ghost shapes on a gable seen from twenty paces.
 ## A tree carries its leaves and needles as cards of a picture with holes (forge/tree.py): those
 ## are cut out along the holes and seen from both sides.
+## So is any other picture with holes, in a material named "..._cut" (a rotted rag).
 ## Its hung parts are made doors (Door), which open when used. solid: it also stops whoever
 ## walks into it, wall for wall and stone for stone; leaves stop no one, nor does what lies loose
 ## on a floor (a part named LOOSE: a burnt roof's fallen timbers), which a man walks through
@@ -49,7 +50,8 @@ static func make(piece: String, solid := false) -> Node3D:
 static func _drawn(mesh: Mesh, surface: int) -> Material:
 	var from := mesh.surface_get_material(surface)
 	var weathered: bool = (mesh.surface_get_format(surface) & Mesh.ARRAY_FORMAT_COLOR) != 0
-	if not (weathered or _is_leaves(from)) or not from is BaseMaterial3D:
+	var holed := _is_cut(from)
+	if not (weathered or holed or _is_leaves(from)) or not from is BaseMaterial3D:
 		return from
 	var key := [from, weathered]
 	if not _looks.has(key):
@@ -61,8 +63,18 @@ static func _drawn(mesh: Mesh, surface: int) -> Material:
 			look.cull_mode = BaseMaterial3D.CULL_DISABLED
 			look.backlight_enabled = true
 			look.backlight = Color(0.25, 0.3, 0.12)
+		elif holed:
+			look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			look.alpha_scissor_threshold = 0.4
+			look.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_looks[key] = look
 	return _looks[key]
+
+
+## A picture with holes that is not leaves (a rotted rag): the forge names it "..._cut", as it
+## does what people wear (WornMesh).
+static func _is_cut(material: Material) -> bool:
+	return material != null and str(material.resource_name).get_slice(".", 0).ends_with("_cut")
 
 
 static func _is_leaves(material: Material) -> bool:
