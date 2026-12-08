@@ -213,6 +213,11 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
 - **Things searched (2026-12-08, not yet reviewed by the user):** every prop's iron is wrought iron
   with the hammer's marks and rust in it (`goods._wrought_iron`), where it was a black shape; straps
   are nailed on; the courier's satchel is a buckled bag with bound seams and a trailing strap.
+- **Put right 2026-12-08:** `lamellar_coat` and `plate_harness` had not been forged again since mail
+  skirts were slit for the legs (a leg came through the skirt in any wide stance): when a shared
+  part of the forge changes (`mail_shirt`, `tabard`, `fauld`, `hood`), forge every piece that uses
+  it again. A harness's and a breastplate's waist hoops hang from the hips as three hard rings;
+  skinned point by point they cut through each other as he moved.
 - **Reviewed by the user:** most of the wardrobe and the beards (said 2026-12-07; which pieces
   are left was not said). `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in
   `shots/wardrobe/`.

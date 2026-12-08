@@ -398,11 +398,18 @@ class Smith:
 
     def fauld(self):
         """Three steel hoops below the cuirass, each lapped over the next."""
+        material, metres = self.stuff("steel")
         hoops = []
-        for k in range(3):
+        for k in range(3):   # each hangs from the hips as one hard ring: skinned point by point the three cut through each other as he moved
             high = 1.085 - 0.062 * k
-            rows = [self.out.ring(z, extra) for z, extra in ((high, 0.04 + 0.008 * k), (high - 0.02, 0.046 + 0.008 * k), (high - 0.07, 0.056 + 0.008 * k))]
-            hoops.append(self.loft("fauld", rows, "steel", hangs=True, stiff=True))
+            flare = 0.011 * k
+            rows = [self.out.ring(z, extra, count=64) for z, extra in ((high, 0.04 + flare), (high - 0.012, 0.047 + flare), (high - 0.04, 0.055 + flare), (high - 0.07, 0.064 + flare), (high - 0.076, 0.06 + flare))]
+            hoop = cloth.loft("fauld", rows, closed=True)
+            cloth.rigid(hoop, "pelvis")
+            cloth.thicken(hoop, 0.004)
+            cloth.scale_uv(hoop, metres)
+            cloth.dress(hoop, material)
+            hoops.append(hoop)
         return hoops
 
     def pauldrons(self):
