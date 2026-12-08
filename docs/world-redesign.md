@@ -619,7 +619,9 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 
 - **Decided:** each side has a **base on the map**, with a man in it who trades and gives you the
   side's quest. You deal with him there, in a raid, in person. Nothing of it is done at camp.
-- **Decided:** **one step of a side's quest each raid.**
+- **Decided:** **one quest completed each raid.** A side's quests come one after another, and what
+  this section first called a "step" is one of those quests (the user, 2026-12-08: "By step we
+  mean quest completion").
 - **Decided in outline** (the user liked the list of 2026-12-08; every detail below is Proposed):
   the war is a siege that moves in stages and ends; it spills out of the abbey onto the map; the
   casket is a thing you carry; each side has a named commander; how it ends changes the map.
@@ -647,24 +649,30 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 - **Proposed:** names. "Preceptor" is what a military order calls the head of a house; a dragoman
   was an interpreter and go-between. The men's own names are the user's to give.
 
-### One step each raid
+### One quest each raid
 
-- **Proposed:** a step is **taken from the man and handed in to the man**, at his base. Handing one
-  in, he tells you the next, and will not hear of it again that day: the next can be handed in on
-  a later raid at the soonest. Work toward it may begin at once (a kill counts, a thing found
-  counts).
-- **Proposed:** a step counts the moment it is handed in. What he pays you goes into your pack and
-  has to be carried home like anything else.
-- **Proposed:** six steps a side, so a side's quest is six raids at the least.
-- **Proposed:** steps marked ◆ move the siege a stage for that side (below).
-- **Proposed:** the two quests can both be begun. Each one's third step sends you to rob the
-  other's base, which turns that side hostile. That is where you choose; nothing else locks it.
-- **Proposed:** no prisoners to free in either quest, to keep the rule that only traders are ever
+- **Decided (2026-12-08):** "You should be forced to visit their camp to get the quest and hand it
+  in." A quest is **taken from the man and handed in to the man**, at his base, in a raid.
+- **Decided (2026-12-08):** "A step is completed only if you succeed and make it back to the quest
+  giver." Doing what it asks is not enough: it is done when you stand before him again with it
+  done. Fall on the way back and it is not done. *Read as:* it counts at that moment, whether or
+  not you then get home to the cellar; what he pays you is in your pack and has to be carried home.
+- **Proposed:** handing one in, he tells you the next, and will not hear of it again that day: the
+  next can be handed in on a later raid at the soonest. Work toward it may begin at once (a kill
+  counts, a thing found counts).
+- **Decided (2026-12-08):** in co-op the quests are **the host's**: they are tracked for the host
+  and not for the partners. *Proposed:* a partner's kills and finds count toward the host's quest,
+  and only the host can take one or hand one in.
+- **Proposed:** six quests a side, so a side's chain is six raids at the least.
+- **Proposed:** quests marked ◆ move the siege a stage for that side (below).
+- **Proposed:** both chains can be begun. The third quest of each sends you to rob the other's
+  base, which turns that side hostile. That is where you choose; nothing else locks it.
+- **Proposed:** no prisoners to free in either chain, to keep the rule that only traders are ever
   held captive.
 
-**The Order's steps** (from the cellarer):
+**The Order's quests** (from the cellarer):
 
-| # | Step | What it asks | Kind |
+| # | Quest | What it asks | Kind |
 |---|---|---|---|
 | 1 | Bread for the Brothers | six portions of food found that raid, brought to the abbey | hand, at the base |
 | 2 | The Pickets | four of the Sultan's men killed | kill |
@@ -673,9 +681,9 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 | 5 | The Hiding Place | the casket fetched from where the Order hid it, and brought to the Preceptor | hand, found |
 | 6 | The Sortie ◆ | the Order comes out against the camp, you with it: the Emir killed | kill_boss |
 
-**The Sultan's steps** (from the dragoman):
+**The Sultan's quests** (from the dragoman):
 
-| # | Step | What it asks | Kind |
+| # | Quest | What it asks | Kind |
 |---|---|---|---|
 | 1 | A Stranger's Gift | bandages and honey for their wounded, brought to the camp | hand, at the base |
 | 2 | The Foragers | four of the Order's men killed | kill |
@@ -687,7 +695,7 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
 ### Trading in a raid
 
 - **Proposed:** each man barters his own side's goods, for what is in your pack. What you buy goes
-  into your pack. His stock grows with each step you hand in, as a camp trader's does with his works.
+  into your pack. His stock grows with each quest you hand in, as a camp trader's does with his works.
 
   | Man | Sells | Besides |
   |---|---|---|
@@ -711,10 +719,10 @@ One number for the whole war, in place of `ChurchWar.power`. It starts at 2.
 | 4 | the outer court | the gate is broken; barn, stores and the cellarer's house are fought over | the cellarer moves into the church; the outer court's stores are stripped |
 | 5 | the cloister | the Order holds only the church | the Order sends nobody out |
 
-- **Proposed: what moves it.** Your ◆ steps, a stage each. The day's fight, fought on the map as
+- **Proposed: what moves it.** Your ◆ quests, a stage each. The day's fight, fought on the map as
   now: a side that wins it two raids running gains a stage. A commander killed costs his side a
   stage. Nothing moves it overnight: the hidden dice (`REVERT`, `LEAN`) go.
-- **Proposed: it does not end without you.** It stops at 1 and at 5 until a quest's last step.
+- **Proposed: it does not end without you.** It stops at 1 and at 5 until the last quest of a chain.
 - **Proposed:** each stage shows on the ground: the pickets' fires on the abbey road at 3, the
   broken gate at 4, barricades in the cloister at 5, the camp's fence down at 1.
 - **Proposed:** the cart's frame stays in the abbey's barn whatever stage it is; those who strip a
@@ -731,24 +739,28 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 
 - **Proposed:** both compete with you for those places' loot, and what a party carries home you can
   take off it on the road.
-- **Proposed:** the two sides fight only each other and, by your standing, you (as now,
-  `FactionDb.will_quarrel`).
+- **Decided (2026-12-08):** the Duke fights neither side: "he only cares about the bandits." His
+  patrols and the two sides' men pass each other by.
+- **Proposed:** the bandits leave both sides be as well, as now: the two sides fight only each
+  other and, by your standing, you (`FactionDb.will_quarrel`).
 
 ### The casket
 
 - **Proposed:** it is no longer in the abbey church's chest. The Order has **hidden it** in one of
   several places, rolled once for a campaign (the hermit's cell, the parish church, the lime kiln,
-  the tithe barn's undercroft). Each quest's fifth step tells you which.
+  the tithe barn's undercroft). The fifth quest of each chain tells you which.
 - **Proposed:** it is a real load: about 9 kg and 3 × 2 in the pack (2 × 1 and 2 kg today).
 - **Proposed:** while you carry it, every man of the side you are not carrying it for comes for you
   on sight.
-- **Proposed: three ways it ends:**
+- **Decided (2026-12-08):** you may keep it. Taking it down to the cellar "just lets them store it
+  long term and no other consequences": it lies in the stash like anything else, neither side
+  holds it against you, and the war goes on until you carry it out again to one of them.
+- **Proposed: two ways it ends:**
 
   | You | The war | The map after |
   |---|---|---|
   | bring it to the Emir | the Sultan's errand is done; the camp thins over three days and is gone | the dragoman goes with them; the Order stays in the abbey, hostile to you |
   | bring it to the Preceptor and fight in the sortie | the camp is stormed and burnt | the camp is a ruin to loot once; the abbey is a haven: the cellarer's best stock, the infirmarer, the garrison at your back |
-  | carry it home | neither side forgives it | both hunt you on sight for the rest of the campaign; both bases are shut to you |
 
 ### The commanders
 
@@ -765,7 +777,7 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 |---|---|
 | `ChurchWar.power`, a number a map that drifts to even | one stage, 1 to 5, moved only in raids |
 | `RaidChurch`: a holder at the church, an assault partway, both leave | garrisons at both bases, the day's fight where the stage puts it, an errand party a side |
-| `Standing`: kills, an errand of three kills, relics, the casket | kept, the errand of three kills dropped: the steps raise it instead |
+| `Standing`: kills, an errand of three kills, relics, the casket | kept, the errand of three kills dropped: the quests raise it instead |
 | Brother Anselm (`ChurchService`): carries relics and the casket to either side | he tells you where you stand, still carries relics, and takes a blood price to mend a hostile standing once; the casket goes by your own hand |
 | `a_ledger` (Anselm) teaches the two sides | it sends you to both bases to meet their men |
 | Dunmere's parish church | an ordinary loot place, and one the casket may be hidden in |
@@ -774,14 +786,13 @@ Each side sends one party out a raid besides the day's fight, with an errand, as
 ### Left for later
 
 A burial truce after the day's fight; the crows coming for the dead; errands for you beyond the
-steps (a message through the lines); giving the casket to the Duke.
+quests (a message through the lines).
 
 ### Open
 
-1. One step a raid for each side, or one a raid in all?
-2. Does a step count when it is handed in, or only if you get home alive that raid?
-3. What is in the casket, and what is it worth to keep?
-4. If the Sultan's men win and go, does the Order stay in the abbey, or is it sacked and left
+1. One quest a raid for each side, or one a raid in all?
+2. If the Sultan's men win and go, does the Order stay in the abbey, or is it sacked and left
    empty (or taken by a band as a fifth hold)?
-5. Do the Duke's patrols and the bandits fight the two sides, or leave them be as now?
-6. In co-op, does a step handed in by one count for all?
+3. The two men's titles: "cellarer" (the monk who keeps a house's stores) and "dragoman" (an
+   interpreter and go-between) were unfamiliar to the user. Plainer: the Order's **quartermaster**
+   and the Emir's **interpreter**.
