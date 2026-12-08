@@ -13,6 +13,14 @@ const BENCH_LEVEL := 1
 ## What mending a piece worn right through takes.
 const STUFF := {
 	"coif": {"cloth": 2},
+	"straw_hat": {"cloth": 1},
+	"wool_hood": {"cloth": 1},
+	"leg_wraps": {"cloth": 1},
+	"padded_jack": {"cloth": 3},
+	"leather_greaves": {"leather": 2},
+	"skull_cap": {"iron_ingot": 1},
+	"mail_coif": {"iron_ingot": 1, "nails": 2},
+	"breastplate": {"iron_ingot": 3, "charcoal": 2, "leather": 1},
 	"padded_chausses": {"cloth": 3},
 	"gambeson": {"cloth": 4},
 	"leather_jack": {"leather": 2},

@@ -8,6 +8,7 @@ extends SceneTree
 ## assets/ui/items/<item id>.png at PX pixels to a cell of the grid. ItemPictures draws these
 ## where one exists, and an icon for everything else.
 ##   godot --path . -s tools/bake_item_pictures.gd          (needs a window: it renders)
+##   ... -- --only=mail_coif,straw_hat                    (only these items' pictures)
 ## Run it again when a model or an item's size in the grid changes, then --import.
 
 const PX := 128            # pixels to a cell
@@ -29,7 +30,10 @@ func _run() -> void:
 	var weapons: Dictionary = (load("res://game/gear/weapons.gd") as GDScript).get_script_constant_map().ALL
 	var props: GDScript = load("res://tools/item_props.gd")
 	var made := 0
+	var only := Args.list("--only")
 	for id: String in ItemDb.ITEMS:
+		if not only.is_empty() and not only.has(id):
+			continue
 		var def: Dictionary = ItemDb.ITEMS[id]
 		var thing: Node3D = null
 		match str(def.get("cat", "")):

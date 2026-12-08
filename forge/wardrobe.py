@@ -122,6 +122,8 @@ class Smith:
         if key == "reeds":
             colour, normal = textures.reeds(key)
             return cloth.material("reeds_cut", colour, normal, roughness=0.9), 0.3
+        if key == "straw":
+            return cloth_of(textures.cloth_photo, "rough_linen", (0.66, 0.53, 0.25), 0.07, roughness=0.9)
         if key == "wool_black":
             return cloth_of(textures.cloth_photo, "caban", (0.035, 0.035, 0.04), 0.3, roughness=0.95)
         if key == "wood":
@@ -747,7 +749,50 @@ def turban_helm(s):
     return s.hood("mail") + [helm, wrap]
 
 
+def mail_coif(s):
+    """A hood of mail and nothing over it: the head, the neck and the shoulders."""
+    return s.hood("mail")
+
+
+def skull_cap(s):
+    """A round iron cap, no more than a bowl beaten to the head, on a padded coif."""
+    rim = s.top - 0.072
+    cap = s.lathe("skull_cap", [(0.106, rim), (0.109, rim + 0.012), (0.108, rim + 0.036), (0.101, rim + 0.062), (0.086, rim + 0.084), (0.062, rim + 0.1), (0.032, rim + 0.109), (0.0, rim + 0.112)], "steel")
+    band = s.lathe("skull_band", [(0.111, rim - 0.004), (0.113, rim + 0.008), (0.1095, rim + 0.018)], "black_steel")
+    return s.hood("quilt_linen", ease=0.014) + [cap, band] + _rivets(s, 0.1135, rim + 0.007, 6, "steel")
+
+
+def straw_hat(s):
+    """A field hand's hat of plaited straw, wide in the brim, over the linen coif he ties under it."""
+    brim = s.top - 0.058   # the eyes clear under it
+    hat = s.lathe("straw_hat", [(0.2, brim - 0.008), (0.196, brim - 0.003), (0.16, brim + 0.001), (0.116, brim + 0.004), (0.11, brim + 0.03), (0.104, brim + 0.064),
+                                (0.08, brim + 0.09), (0.04, brim + 0.1), (0.0, brim + 0.102)], "straw")
+    cloth.thicken(hat, 0.004)
+    cloth.dress(hat, s.stuff("straw")[0])
+    cord = s.lathe("hat_cord", [(0.113, brim + 0.006), (0.116, brim + 0.014), (0.112, brim + 0.022)], "linen_rope")
+    return s.hood("linen_shirt", ease=0.012) + [hat, cord]
+
+
+def wool_hood(s):
+    """A countryman's hood of brown wool, its mantle on his shoulders and its point hanging behind."""
+    point = s.block("hood_point", Vector((0.0, s.head_y + 0.128, s.top - 0.17)), (0.034, 0.028, 0.17), "wool_brown", bone="Head",
+                    turn=Matrix.Rotation(math.radians(-8), 3, "X"), bevel=0.45)
+    return s.hood("wool_brown", ease=0.02) + [point]
+
+
 # ---------------------------------------------------------------------- the body pieces
+
+def padded_jack(s):
+    """A short quilted jack to the hip, dark with use, its sleeves to the elbow over a shirt's."""
+    sleeves = s.shell("shirt_sleeves", lambda region, c: region in ("upper_arms", "forearms"), 0.008, "linen_shirt")
+    return [sleeves] + s.coat("padded_jack", "quilt_dark", 0.019, 0.84, _coat_ease(0.028, 0.02), sleeves="short") + s.belt()
+
+
+def breastplate(s):
+    """A breast and back of steel and its fauld of hoops over a dark arming coat: a harness's body
+    without its arms."""
+    return s.coat("arming_coat", "quilt_dark", 0.012, 0.68, _coat_ease(0.02, 0.03), folds=0.01) + [s.cuirass()] + s.fauld()
+
 
 def _tunic(stuff):
     def make(s):
@@ -1132,6 +1177,40 @@ def _leg_wraps(s, heights=(0.37, 0.42, 0.47, 0.52)):
     return parts
 
 
+def _close_below_the_knee(z):
+    """A trouser leg bound in under wraps: its own fullness above the knee, close to the leg below."""
+    return min(_trouser_ease(z), 0.014) if z < 0.54 else _trouser_ease(z)
+
+
+def leg_wraps(s):
+    """A poor man's legs: his trousers bound close from ankle to knee in strips of cloth, low shoes."""
+    return [s.seat("wool_brown")] + s.trouser_legs("wool_brown", _close_below_the_knee, bottom=0.16) + [s.boots(top=0.2)] + _leg_wraps(s, heights=(0.24, 0.29, 0.34, 0.39, 0.44, 0.49))
+
+
+def leather_greaves(s):
+    """Hide boiled hard round each shin from the ankle to below the knee, four strips of iron
+    riveted down its front, over close hose and boots."""
+    parts = [s.seat("wool_brown")] + s.trouser_legs("wool_brown", _legging_ease, bottom=0.14) + [s.boots(top=0.2)]
+    material, metres = s.stuff("leather_jack")
+    for sign, tag in ((1.0, "l"), (-1.0, "r")):
+        leg = cloth.points_of(s.man, s.game, ("thighs", "calves"))
+        leg = leg[leg[:, 0] * sign > 0.0]
+        axis = (sign * cloth.LEG_X, cloth.BODY_Y)
+        rows = [cloth.ring_at(leg, z, axis, ease, count=24) for z, ease in ((0.47, 0.03), (0.462, 0.036), (0.4, 0.036), (0.3, 0.034), (0.208, 0.034), (0.2, 0.028))]
+        greave = cloth.loft("leather_greave", rows, closed=True, straight=True)
+        cloth.rigid(greave, "calf_" + tag)
+        cloth.thicken(greave, 0.004)
+        cloth.scale_uv(greave, metres)
+        cloth.dress(greave, material)
+        parts.append(greave)
+        high, low = cloth.ring_at(leg, 0.445, axis, 0.04, count=24), cloth.ring_at(leg, 0.225, axis, 0.038, count=24)
+        for i in (16, 17, 18, 19):   # the four directions nearest straight ahead
+            lean = (high[i] - low[i]).normalized()
+            turn = Vector((0, 0, 1)).rotation_difference(lean).to_matrix() @ Matrix.Rotation(2 * math.pi * (i + 0.5) / 24 - 1.5 * math.pi, 3, "Z")
+            parts.append(s.block("greave_splint", (high[i] + low[i]) / 2.0, (0.013, 0.005, (high[i] - low[i]).length), "black_steel", bone="calf_" + tag, turn=turn, bevel=0.3))
+    return parts
+
+
 def hose_boots(s):
     return [s.seat("wool_stripe")] + s.trouser_legs("wool_stripe", _trouser_ease) + [s.boots()] + _leg_wraps(s)
 
@@ -1192,6 +1271,14 @@ PIECES = {
     "gown_ysolde": ("body", gown_ysolde),
     "habit": ("body", habit),
     "smith_apron": ("body", smith_apron),
+    "mail_coif": ("head", mail_coif),
+    "skull_cap": ("head", skull_cap),
+    "straw_hat": ("head", straw_hat),
+    "wool_hood": ("head", wool_hood),
+    "padded_jack": ("body", padded_jack),
+    "breastplate": ("body", breastplate),
+    "leg_wraps": ("legs", leg_wraps),
+    "leather_greaves": ("legs", leather_greaves),
     "circlet_crude": ("head", circlet_crude),
     "apron_butcher": ("apron", apron_butcher),
     "mail_tabard_sergeant": ("body", mail_tabard_sergeant),
