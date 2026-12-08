@@ -335,3 +335,91 @@ def hair_strands(name, rgb, cover):
     img.pixels = np.concatenate([np.clip(colour, 0, 1), alpha[..., None]], axis=-1).astype(np.float32).ravel()
     img.pack()
     return img, _image(name + "_n", _normal_from(height, 1.2), "Non-Color")
+
+
+# ------------------------------------------------------------------ what marks a gang's boss
+
+def _cut_image(name, rgb, alpha):
+    """A picture with holes in it (the game cuts them out: a material named *_cut)."""
+    h, w, _ = rgb.shape
+    img = bpy.data.images.new(name, w, h, alpha=True)
+    img.pixels = np.concatenate([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)[..., None]], axis=-1).astype(np.float32).ravel()
+    img.pack()
+    return img
+
+
+def bloodied_leather(name, rgb, metres=0.7):
+    """A slaughterman's leather: stained dark with old blood in pools and runs, spattered between
+    them. One tile is the whole apron, so no stain is seen twice."""
+    size = 1024
+    light = np.tile(_light_of("brown_leather_diff.jpg"), (2, 2)) ** 1.5
+    pools = _soft_noise(size, grain=5.0, seed=41)
+    runs = _soft_noise(size, grain=14.0, seed=42, long=3.0).T   # drawn out down the leather
+    spatter = _soft_noise(size, grain=70.0, seed=43)
+    stain = np.clip((0.65 * pools + 0.35 * runs - 0.5) * 9.0, 0.0, 1.0)
+    stain = np.maximum(stain, np.clip((spatter - 0.7) * 12.0, 0.0, 1.0) * np.clip((pools - 0.35) * 4.0, 0.0, 1.0))
+    old = np.array((0.16, 0.012, 0.012))[None, None, :] * (0.7 + 0.6 * _soft_noise(size, grain=20.0, seed=44))[..., None]
+    colour = (np.array(rgb)[None, None, :] * (1.0 - stain[..., None]) + old * stain[..., None]) * light[..., None]
+    relief = np.tile(_photo("brown_leather_nor_gl.jpg"), (2, 2, 1))
+    return _image(name, colour, "sRGB"), _image(name + "_n", relief, "Non-Color"), metres
+
+
+def faded(colour_image, name, by=0.5, seed=51):
+    """A picture of cloth long in the sun and the rain: washed toward grey, in patches, and worn
+    thin and dark at its hem."""
+    w, h = colour_image.size
+    rgb = np.array(colour_image.pixels[:], dtype=np.float32).reshape(h, w, 4)[..., :3]
+    grey = rgb.mean(axis=-1, keepdims=True)
+    patch = _soft_noise(h, grain=6.0, seed=seed)[..., None]
+    wash = by * (0.55 + 0.9 * patch)
+    out = rgb * (1.0 - wash) + (0.55 * grey + 0.2) * wash
+    v = ((np.arange(h) + 0.5) / h)[:, None, None]
+    grime = np.clip((0.22 - v) / 0.22, 0.0, 1.0) * (0.4 + 0.6 * _soft_noise(h, grain=12.0, seed=seed + 1)[..., None])
+    out = out * (1.0 - 0.55 * grime) + np.array((0.1, 0.08, 0.06))[None, None, :] * 0.55 * grime
+    return _image(name, out, "sRGB")
+
+
+def feather(name="feather"):
+    """One crow's feather, its quill at the bottom of the picture: black with a blue sheen down the
+    vane, the barbs parting here and there at its edge. Returns (colour with holes, normal)."""
+    h, w = 512, 256
+    u = ((np.arange(w) + 0.5) / w)[None, :] * np.ones((h, 1))
+    v = ((np.arange(h) + 0.5) / h)[:, None] * np.ones((1, w))
+    off = np.abs(u - 0.5)
+    half = 0.44 * np.sin(np.pi * np.clip(v, 0.0, 1.0) ** 0.75) ** 0.7 * np.where(v < 0.12, v / 0.12 * 0.4, 1.0)
+    barbs = np.sin((v * 90.0 + off * 110.0) * np.pi) * 0.5 + 0.5   # they sweep back from the quill
+    splits = _soft_noise(512, grain=40.0, seed=61)[:, :w]
+    half = half * np.where((splits > 0.72) & (off > 0.5 * half), 0.6, 1.0)
+    alpha = np.clip((half - off) * 60.0, 0.0, 1.0)
+    quill = np.clip((0.022 * (1.1 - v) - off) * 200.0, 0.0, 1.0)
+    alpha = np.maximum(alpha, quill * (v < 0.9))
+    sheen = np.array((0.02, 0.024, 0.04))[None, None, :] * (0.55 + 0.9 * barbs[..., None]) * (0.7 + 0.6 * (1.0 - off / 0.44)[..., None])
+    colour = sheen * (1.0 - quill[..., None]) + np.array((0.2, 0.18, 0.15))[None, None, :] * quill[..., None]
+    height = 0.6 * barbs + 0.4 * quill
+    return _cut_image(name, colour, alpha), _image(name + "_n", _normal_from(height, 2.0), "Non-Color")
+
+
+def reeds(name="reeds", rgb=(0.42, 0.37, 0.2)):
+    """A thatch of fen reeds hung by their heads: whole at the top of the picture, coming apart
+    into single ragged stalks toward the bottom. Returns (colour with holes, normal)."""
+    stalks = _soft_noise(512, grain=9.0, seed=71, long=0.11)
+    clumps = _soft_noise(512, grain=5.0, seed=72)
+    v = ((np.arange(512) + 0.5) / 512)[:, None]
+    thick = 0.75 * stalks + 0.25 * _soft_noise(512, grain=16.0, seed=73, long=0.3)
+    gone = 0.72 * np.clip(1.0 - v * 1.5, 0.0, 1.0) ** 0.8
+    alpha = np.clip((thick - gone) * 14.0 + 0.5, 0.0, 1.0)
+    dry = np.array(rgb)[None, None, :] * (0.55 + 0.95 * stalks[..., None]) * (0.8 + 0.4 * clumps[..., None])
+    rot = np.array((0.16, 0.15, 0.09))[None, None, :]
+    damp = (np.clip(1.0 - v * 2.2, 0.0, 1.0) * 0.6)[..., None]   # dark and wet toward the hem
+    return _cut_image(name, dry * (1.0 - damp) + rot * damp, alpha), _image(name + "_n", _normal_from(stalks, 3.0), "Non-Color")
+
+
+def iron_crude(name="iron_crude"):
+    """Iron beaten out cold by a man who is no smith: dark, pitted, rust in its hollows."""
+    dents = _soft_noise(512, grain=14.0, seed=81)
+    pits = _soft_noise(512, grain=60.0, seed=82)
+    rust = np.clip((_soft_noise(512, grain=8.0, seed=83) - 0.5) * 5.0, 0.0, 1.0)[..., None]
+    iron = np.array((0.2, 0.19, 0.19))[None, None, :] * (0.6 + 0.8 * dents[..., None])
+    colour = iron * (1.0 - 0.6 * rust) + np.array((0.25, 0.1, 0.04))[None, None, :] * 0.6 * rust
+    colour = colour * np.where(pits > 0.7, 0.6, 1.0)[..., None]
+    return (*_pair(name, colour, 0.7 * dents + 0.3 * pits, 5.0), 0.12)

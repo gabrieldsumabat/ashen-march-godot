@@ -122,3 +122,22 @@ func when_the_butcher_takes_the_field_then_he_has_more_breath_and_gets_it_back_t
 	expect_near(r.stamina, 150.0, 0.01)
 	expect_near(r.breath_back_mult, 2.0, 0.001)
 	r.free()
+
+
+func when_a_gang_has_a_boss_then_he_wears_a_piece_that_is_forged_and_that_no_man_of_his_does() -> void:
+	for style: String in GangLeaders.LEADERS:
+		var own := GangLeaders.wears(style)
+		expect_eq(own.size(), 1, style)
+		for slot: String in own:
+			var piece := str(own[slot])
+			expect(WornDb.PIECES.has(piece), piece)
+			expect_eq(str(WornDb.PIECES[piece].slot), slot, piece)
+			expect(FileAccess.file_exists("res://assets/people/%s.glb" % piece), piece + " is forged")
+			expect(not WornDb.MARKS.values().has(piece), piece)
+	expect(GangLeaders.wears("no such gang").is_empty())
+
+
+func when_a_boss_is_drawn_then_the_king_looms_and_the_carrion_lord_is_slight() -> void:
+	expect_near(GangLeaders.drawn_size("rabble"), 1.125, 0.001)
+	expect_near(GangLeaders.drawn_size("crows"), 0.9, 0.001)
+	expect_near(GangLeaders.drawn_size("deserters"), 1.0, 0.001)

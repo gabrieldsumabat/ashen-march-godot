@@ -46,7 +46,7 @@ func spawn_wave() -> void:
 
 
 ## So many men of the flags' gang or faction, each kind in turn, in a row facing you with no one
-## to fight: what a party of them looks like, man by man.
+## to fight: what a party of them looks like, man by man. With --boss the first is the gang's boss.
 func muster(count: int) -> void:
 	var o := arena.opts
 	var kinds: Array = GangStyles.style(o.style).get("kits", {}).keys() if o.style != "" else UnitKits.FACTION_KITS.get(o.faction, {}).keys()
@@ -56,14 +56,20 @@ func muster(count: int) -> void:
 	var you := arena.player.global_position
 	var ahead := Vector3(-sin(arena.player.yaw), 0, -cos(arena.player.yaw))
 	for i in count:
+		var leads := o.boss and i == 0 and o.style != ""
 		var r := _armed(str(kinds[i % kinds.size()]), i)
+		if leads:   # the gang's own boss, armed and dressed as Muster does it
+			r.kit = UnitKits.roll(r.kind, Dice.new(i), GangStyles.kit_for(o.style, r.kind).merged(GangLeaders.way_of(o.style, LeaderRank.BOSS).get("kit", {}), true))
+			r.display_name = GangLeaders.called(o.style)
 		r.target = null
 		arena.add_child(r)
 		if o.style != "":
-			r.dress_as(str(GangStyles.style(o.style).get("mark", "")), GangStyles.colour(o.style).lightened(LIGHTEN_GANG_COLOUR), false)
+			Muster.look(r, FactionDb.BANDITS, o.style, leads)
 		var at := you + ahead * MUSTER_AHEAD + ahead.cross(Vector3.UP) * (i - (count - 1) * 0.5) * MUSTER_APART
 		r.global_position = arena.ground(at.x, at.z) + Vector3(0, 0.1, 0)
 		r.look_at(Vector3(you.x, r.global_position.y, you.z))
+		if o.backs:
+			r.rotate_y(PI)
 
 
 func _kinds() -> Array:

@@ -2,12 +2,15 @@ class_name WornDb
 extends RefCounted
 ## The forged pieces people wear (assets/people/<piece>.glb, made by forge/wardrobe.py) and which
 ## items show as which piece. One piece a slot: a layered look (mail under a tabard) is one piece.
-##   slot:   head, body or legs; "sash" for the sash of a man's side, "bonds" for a captive's rope
+##   slot:   head, body or legs; "sash" for the sash of a man's side, "bonds" for a captive's rope,
+##           "apron" and "cloak" for what a gang's boss wears over his coat (GangLeaders "wears")
 ##   hides:  the body regions under it (BodyRegions), so skin never shows through
 ##   hair:   false if it covers the hair (and with it a beard, unless "beard" says otherwise)
 ##   livery: it carries its side's colours itself, so no sash goes over it
 ##   dyed:   forged pale and dyed by the game in the wearer's colour (his gang's, his side's)
 ##   cloth:  plain cloth that a man with a colour of his own (a gang boss) wears dyed in it
+
+const OVER_SLOTS := ["sash", "bonds", "apron", "cloak"]   # what goes on over the three a man is dressed in (WornLook.SLOTS)
 
 const _COAT := ["torso", "upper_arms", "hips"]
 const _SLEEVED := ["torso", "upper_arms", "forearms", "hips"]
@@ -51,6 +54,12 @@ const PIECES := {
 	"padded_chausses": {"slot": "legs", "hides": _LEGS, "cloth": true},
 	"mail_chausses": {"slot": "legs", "hides": _LEGS},
 	"plate_greaves": {"slot": "legs", "hides": _LEGS},
+	"circlet_crude": {"slot": "head", "hides": []},
+	"hood_crow": {"slot": "head", "hides": [], "hair": false},
+	"scarf_long": {"slot": "head", "hides": [], "cloth": true, "beard": false},
+	"mail_tabard_sergeant": {"slot": "body", "hides": _COAT, "livery": true},
+	"apron_butcher": {"slot": "apron", "hides": []},
+	"cloak_reeds": {"slot": "cloak", "hides": []},
 	"sash": {"slot": "sash", "hides": [], "dyed": true},
 	"rope_bonds": {"slot": "bonds", "hides": []},
 }

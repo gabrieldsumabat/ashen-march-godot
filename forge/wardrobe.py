@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -98,6 +99,8 @@ class Smith:
         if key == "dark":   # what is seen through a slit or a hole
             colour, normal, metres = textures.steel(key, rgb=(0.012, 0.012, 0.012))
             return cloth.material(key + "_open", colour, None, metallic=0.0, roughness=1.0), metres
+        if key == "leather_bloodied":
+            return cloth_of(textures.bloodied_leather, (0.23, 0.14, 0.08), roughness=0.6)
         if key.startswith("leather_"):
             rgb = {"leather_belt": (0.15, 0.09, 0.055), "leather_boot": (0.2, 0.13, 0.08), "leather_glove": (0.27, 0.17, 0.1),
                    "leather_jack": (0.23, 0.14, 0.08)}[key]
@@ -110,6 +113,17 @@ class Smith:
             return cloth_of(textures.cloth_photo, "rough_linen", rgb, 0.25, roughness=0.95)
         if key == "wool_habit":
             return cloth_of(textures.cloth_photo, "caban", (0.12, 0.1, 0.08), 0.3, roughness=0.95)
+        if key == "iron_crude":
+            colour, normal, metres = textures.iron_crude(key)
+            return cloth.material(key + "_open", colour, normal, metallic=0.6, roughness=0.6), metres
+        if key == "feather":
+            colour, normal = textures.feather(key)
+            return cloth.material("feather_cut", colour, normal, roughness=0.85), None
+        if key == "reeds":
+            colour, normal = textures.reeds(key)
+            return cloth.material("reeds_cut", colour, normal, roughness=0.9), 0.3
+        if key == "wool_black":
+            return cloth_of(textures.cloth_photo, "caban", (0.035, 0.035, 0.04), 0.3, roughness=0.95)
         if key == "wood":
             return cloth_of(textures.leather_photo, (0.3, 0.2, 0.1), roughness=0.8)
         if key == "wool_brown":
@@ -125,10 +139,13 @@ class Smith:
             return cloth_of(textures.riveted, (0.3, 0.09, 0.07), roughness=0.8)
         raise KeyError(key)
 
-    def arms(self, key, left, right, charge_rgb, mask, box):
-        """A coat's linen with its arms painted on: a picture, not a tile."""
+    def arms(self, key, left, right, charge_rgb, mask, box, fade=0.0):
+        """A coat's linen with its arms painted on: a picture, not a tile. fade: how far years of
+        weather have washed it out."""
         if key not in self._made:
             colour, normal = textures.arms_charged(key, "rough_linen", left, right, charge_rgb, mask, box)
+            if fade > 0.0:
+                colour = textures.faded(colour, key + "_faded", fade)
             self._made[key] = (cloth.material(key + "_open", colour, normal, roughness=0.95), None)
         return self._made[key][0]
 
@@ -213,11 +230,7 @@ class Smith:
         rows = [drawn_in(0.12, top + ease), drawn_in(0.5, top + ease - 0.004), drawn_in(0.85, top + ease - 0.014)]
         rows += [cloth.ring_at(self.skull if z > chin + 0.07 else self.jaw, z, axis, ease) for z in _steps(top - 0.03, chin, 0.02)]
         under = [Vector((p.x, p.y, _under_chin(chin, _ahead(i)))) for i, p in enumerate(cloth.ring_at(self.jaw, chin - 0.012, axis, ease))]
-        reach = cloth.envelope(self.neck, THROAT, TRUNK, band=0.012)
-        throat = []
-        for i in range(48):   # lower in front, where it passes beneath the chin
-            a = 2 * math.pi * (i + 0.5) / 48
-            throat.append(Vector((TRUNK[0] + (reach[i] + MANTLE_OFF) * math.cos(a), TRUNK[1] + (reach[i] + MANTLE_OFF) * math.sin(a), _throat(_ahead(i)))))
+        throat = self.throat()
         rows += [under, throat]
         if helmed:   # under a helm that covers the whole head only its neck is seen, and the rest would show through the steel
             rows = rows[-5:]
@@ -251,6 +264,16 @@ class Smith:
             cloth.thicken(part, 0.004)
             cloth.dress(part, material)
         return [hood, mantle]
+
+    def throat(self):
+        """The ring round the base of the neck where a hood widens into its mantle, and a cape
+        begins: lower in front, where it passes beneath the chin."""
+        reach = cloth.envelope(self.neck, THROAT, TRUNK, band=0.012)
+        ring = []
+        for i in range(48):
+            a = 2 * math.pi * (i + 0.5) / 48
+            ring.append(Vector((TRUNK[0] + (reach[i] + MANTLE_OFF) * math.cos(a), TRUNK[1] + (reach[i] + MANTLE_OFF) * math.sin(a), _throat(_ahead(i)))))
+        return ring
 
     def _mantle_rows(self, throat, reach=MANTLE_REACH, count=6):
         """The rings of a mantle below a hood's throat ring. In each direction round the neck it is
@@ -889,18 +912,166 @@ def rope_bonds(s):
     return [s.shell("bonds", lambda region, c: region in ("forearms", "hands") and wrist - 0.05 < abs(c.x) < wrist + 0.012, 0.008, "linen_rope", smooth=1)]
 
 
+# ---------------------------------------------------------------------- what marks a gang's boss
+
+def _round_trunk(i):
+    """A turn that sets a flat thing against the body in a direction round it (of 48), its face outward."""
+    return Matrix.Rotation(2 * math.pi * (i + 0.5) / 48 - 1.5 * math.pi, 3, "Z")
+
+
+def _cards(name, quads, material):
+    """Flat cards, each a picture stood on its foot: (foot, tip, half its width as a vector). One
+    object, the picture's bottom at each foot."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("uv")
+    for foot, tip, half in quads:
+        middle = (foot + tip) / 2.0 + half.cross(tip - foot).normalized() * 0.012   # bowed a little, as a feather or a stalk is
+        rows = [[bm.verts.new(at - half * wide), bm.verts.new(at + half * wide)] for at, wide in ((foot, 0.8), (middle, 1.0), (tip, 0.8))]
+        for j in range(2):
+            face = bm.faces.new((rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0]))
+            for loop, corner in zip(face.loops, ((0.0, j / 2.0), (1.0, j / 2.0), (1.0, (j + 1) / 2.0), (0.0, (j + 1) / 2.0))):
+                loop[uv].uv = corner
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    cloth.dress(obj, material)
+    return obj
+
+
+def _hung_uv(part, across):
+    """A loft's UVs (metres: u round it, v down it) made a hanging picture's: the picture's top at
+    the loft's first ring and its bottom at the hem, 'across' metres wide."""
+    layer = part.data.uv_layers[0].data
+    deep = max(uv.uv.y for uv in layer)
+    for uv in layer:
+        uv.uv = (uv.uv.x / across, 1.0 - uv.uv.y / deep)
+
+
+def circlet_crude(s):
+    """The King of the Ditch's crown: a band of iron beaten out cold, uneven points hammered up
+    from it. It sits on his hair."""
+    brow = s.top - 0.066
+    axis = (0.0, s.head_y)
+    band = _round_the_head(s, "circlet", ((brow + 0.017, 0.012), (brow + 0.015, 0.019), (brow - 0.013, 0.019), (brow - 0.015, 0.012)), stuff="iron_crude", thick=0.005)
+    rim = cloth.ring_at(s.skull, brow + 0.016, axis, 0.0175)
+    parts = [band]
+    for i, size in ((AHEAD, 0.05), (AHEAD - 5, 0.036), (AHEAD + 5, 0.04), (AHEAD - 10, 0.03), (AHEAD + 10, 0.034), (AHEAD - 16, 0.026), (AHEAD + 15, 0.03)):
+        point = _round_trunk(i % 48) @ Matrix.Rotation(math.radians(45), 3, "Y")   # a square stood on its corner: its top half is the point
+        parts.append(s.block("circlet_point", rim[i % 48], (size, 0.005, size), "iron_crude", bone="Head", turn=point, bevel=0.3))
+    return parts
+
+
+def apron_butcher(s):
+    """The Butcher's apron: a slaughterman's leather from breast to knee over his coat of plates,
+    dark with old blood."""
+    return _apron(s, "leather_bloodied", top=1.38, hem=0.6, half=7, out=0.024)
+
+
+def chevron():
+    """A chevron, its point up: the Sergeant's old company's charge."""
+    axis = (np.arange(256) + 0.5) / 256
+    x, y = np.meshgrid(axis, axis)
+    line = 0.74 - 1.05 * np.abs(x - 0.5)
+    return (y < line) & (y > line - 0.2)
+
+
+def mail_tabard_sergeant(s):
+    """The Sergeant's mail under the tabard of the company he deserted: its blue and white washed
+    out by years of weather, its hem dark with the road."""
+    linen = s.arms("arms_sergeant", (0.07, 0.15, 0.42), (0.6, 0.58, 0.5), (0.5, 0.36, 0.08), chevron(), (0.3, 0.56, 0.7, 0.94), fade=0.75)
+    return s.mail_shirt() + s.tabard(linen) + s.sword_belt()
+
+
+def hood_crow(s):
+    """The Carrion Lord's hood: black wool, its mantle hung with crows' feathers in two rows and a
+    crest of them swept back over the crown."""
+    hood, mantle = s.hood("wool_black", ease=0.02)
+    feather = s.stuff("feather")[0]
+    points = np.array([v.co for v in mantle.data.vertices])
+    turn = np.arctan2(points[:, 1] - TRUNK[1], points[:, 0] - TRUNK[0])
+    quads = []
+    for row, (count, start, end, wide, lift) in enumerate(((24, 0.3, 1.32, 0.036, 0.008), (20, -0.04, 0.78, 0.032, 0.016))):
+        for k in range(count):
+            a = 2 * math.pi * (k + 0.5 * row) / count - math.pi
+            near = points[np.abs((turn - a + math.pi) % (2 * math.pi) - math.pi) < 0.09]
+            top, hem = Vector(near[near[:, 2].argmax()]), Vector(near[near[:, 2].argmin()])
+            out = Vector((math.cos(a), math.sin(a), 0.5)).normalized()
+            foot = top.lerp(hem, start) + out * lift
+            tip = top.lerp(hem, end) + out * (lift + 0.012)
+            quads.append((foot, tip, (tip - foot).cross(out).normalized() * wide))
+    ruff = _cards("feather_ruff", quads, feather)
+    cloth.weights_from_body(ruff, s.man)
+    cloth.follow(ruff, CHEST_BONE, _on_the_chest)
+    crest = []
+    for k in range(7):
+        side = (k - 3) / 3.0
+        foot = Vector((0.05 * side, s.head_y - 0.085 + 0.02 * abs(side), s.top + 0.012 - 0.02 * side * side))
+        tip = foot + Vector((0.035 * side, 0.2 - 0.04 * abs(side), 0.05 - 0.02 * abs(side)))
+        crest.append((foot, tip, Vector((0.028, 0.0, 0.0))))
+    plume = _cards("feather_crest", crest, feather)
+    cloth.rigid(plume, "Head")
+    return [hood, mantle, ruff, plume]
+
+
+def cloak_reeds(s):
+    """The Fen Warden's cloak: fen reeds bound by their heads into a cape over the shoulders and
+    three courses down the back, each over the one below as thatch is laid, ragged at every hem."""
+    material, across = s.stuff("reeds")
+    throat = s.throat()
+    cape = cloth.loft("reed_cape", [throat] + s._mantle_rows(throat, reach=0.31), closed=True, straight=True)
+    cloth.weights_from_body(cape, s.man)
+    cloth.follow(cape, CHEST_BONE, _on_the_chest)
+    parts = [cape]
+    for course in range(3):
+        top = 1.34 - 0.2 * course
+        rows = [s.out.ring(z, 0.058 + 0.11 * (top - z), span=(BEHIND - 10, BEHIND + 10)) for z in _steps(top, top - 0.32, 0.04)]
+        hung = cloth.loft("reed_course", rows, closed=False)
+        cloth.weights_from_body(hung, s.man, hang=HANG, hang_below=0.93, mid_blend=0.035)
+        parts.append(hung)
+    for part in parts:
+        _hung_uv(part, across)
+        cloth.dress(part, material)
+    return parts
+
+
+def scarf_long(s):
+    """The Quick Knife's scarf: over his nose and mouth as his men wear theirs, its two ends left
+    long down his back. Pale: the game dyes it his own colour."""
+    high = s.top - 0.148
+    bands = [(high, 0.006)] + [(z, 0.012) for z in _steps(high - 0.012, s.chin - 0.012, 0.02)] + [(s.chin - 0.03, 0.008)]
+    scarf = _round_the_head(s, "scarf", bands, points=s.jaw)
+    back = cloth.ring_at(s.jaw, high - 0.03, (0.0, s.head_y), 0.026)[BEHIND]
+    parts = [scarf, s.block("scarf_knot", back, (0.055, 0.04, 0.045), "linen_pale", bone="Head", bevel=0.4)]
+    material, metres = s.stuff("linen_pale")
+    for k, length in enumerate((0.58, 0.44)):
+        at = BEHIND - 2 + 2 * k
+        rows = [[Vector((p.x, p.y, z)) for p in s.out.ring(min(z, 1.5), 0.05 + 0.006 * k + 0.02 * max(0.0, z - 1.5) / 0.1, span=(at, at + 2))]
+                for z in _steps(back.z, back.z - length, 0.04)]
+        end = cloth.loft("scarf_end", rows, closed=False)
+        cloth.weights_from_body(end, s.man)
+        cloth.follow(end, "Head", lambda p, top=back.z: max(0.0, 1.0 - (top - p.z) / 0.1))
+        cloth.thicken(end, 0.004)
+        cloth.scale_uv(end, metres)
+        cloth.dress(end, material)
+        parts.append(end)
+    return parts
+
+
 # ---------------------------------------------------------------------- what the traders wear
 
-def _apron(s, stuff, top=1.36, hem=0.8, half=5):
-    """An apron: a panel down the front from the breast to the thigh, tied at the waist."""
-    rows = [s.out.ring(z, 0.034 if z > 1.0 else 0.05 + 0.1 * (1.0 - z), span=(AHEAD - half, AHEAD + half)) for z in _steps(top, hem, 0.04)]
+def _apron(s, stuff, top=1.36, hem=0.8, half=5, out=0.0):
+    """An apron: a panel down the front from the breast to the thigh, tied at the waist. out:
+    metres further off the body than over a gown (over a coat of plates)."""
+    rows = [s.out.ring(z, out + (0.034 if z > 1.0 else 0.05 + 0.1 * (1.0 - z)), span=(AHEAD - half, AHEAD + half)) for z in _steps(top, hem, 0.04)]
     material, metres = s.stuff(stuff)
     panel = cloth.loft("apron", rows, closed=False)
     cloth.weights_from_body(panel, s.man, hang=HANG, hang_below=0.93, mid_blend=0.035)
     cloth.thicken(panel, 0.004)
     cloth.scale_uv(panel, metres)
     cloth.dress(panel, material)
-    ties = s.loft("apron_ties", [s.out.ring(z, 0.036) for z in (1.075, 1.045)], stuff)
+    ties = s.loft("apron_ties", [s.out.ring(z, 0.036 + out) for z in (1.075, 1.045)], stuff)
     return [panel, ties]
 
 
@@ -1021,11 +1192,17 @@ PIECES = {
     "gown_ysolde": ("body", gown_ysolde),
     "habit": ("body", habit),
     "smith_apron": ("body", smith_apron),
+    "circlet_crude": ("head", circlet_crude),
+    "apron_butcher": ("apron", apron_butcher),
+    "mail_tabard_sergeant": ("body", mail_tabard_sergeant),
+    "hood_crow": ("head", hood_crow),
+    "cloak_reeds": ("cloak", cloak_reeds),
+    "scarf_long": ("head", scarf_long),
     "sash": ("sash", sash),
     "rope_bonds": ("bonds", rope_bonds),
 }
 # The road is on his boots and his hem: (colour, none above, most below, how much).
-DIRT = {"head": None, "body": (MUD, 0.98, 0.52, 0.85), "legs": (MUD, 0.62, 0.05, 0.8)}
+DIRT = {"head": None, "body": (MUD, 0.98, 0.52, 0.85), "legs": (MUD, 0.62, 0.05, 0.8), "cloak": (MUD, 0.9, 0.5, 0.6)}
 
 
 def main(out_dir, only):

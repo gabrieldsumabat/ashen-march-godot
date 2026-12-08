@@ -115,7 +115,8 @@ static func _take(r: Raider, numbers: Dictionary) -> void:
 ## What marks a man as his side's: his gang's mark on a bare head and the sash of his side (his
 ## gang's colour for bandits), unless his coat is his side's livery. His side's own clothes and
 ## coats are his already (WornDb: the Order's surcoat, a Mamluk's turban). A gang's boss wears his
-## own colour (GangLeaders.colour) on his plain cloth, and carries it as "boss_colour" for the HUD.
+## own colour (GangLeaders.colour) on his plain cloth, and carries it as "boss_colour" for the HUD;
+## he wears the piece that is his alone (GangLeaders.wears) and is drawn at his own size.
 static func look(r: Raider, faction: String, style: String, boss := false) -> void:
 	if style == "":
 		r.dress_as("", Palette.faction(faction))
@@ -123,4 +124,7 @@ static func look(r: Raider, faction: String, style: String, boss := false) -> vo
 	var own := GangLeaders.colour(style) if boss else Color(0, 0, 0, 0)
 	if own.a > 0.0:
 		r.set_meta("boss_colour", own)
-	r.dress_as(str(GangStyles.style(style).get("mark", "")), GangStyles.colour(style).lightened(0.08), true, own if own.a > 0.0 else Color.WHITE)
+	r.dress_as(str(GangStyles.style(style).get("mark", "")), GangStyles.colour(style).lightened(0.08), true, own if own.a > 0.0 else Color.WHITE,
+			GangLeaders.wears(style) if boss else {})
+	if boss:
+		r.outfit.stand_tall(GangLeaders.drawn_size(style))

@@ -194,12 +194,10 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
 ## Not done, and not checked
 
 - **Not played by hand since the conversion:** stripping a body in a real raid; co-op (doors are
-  not shared between players); a raider knocked down getting up; a spear in both hands (no kit
-  rolls a spear; only co-op avatars and `--wear=spear`); walking the arena's wood.
-- **Not yet reviewed by the user:** `sash`, the marks (`mark_hood`, `mark_band`, `mark_cap`,
-  `mark_scarf`), `turban`, `gambeson_order`, `brigandine_order`, `wimple`, `gown_maud`,
-  `headscarf`, `gown_ysolde`, `habit`, `smith_apron`, `rope_bonds` and the beards.
-  `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in `shots/wardrobe/`.
+  not shared between players); a raider knocked down getting up; walking the arena's wood.
+- **Reviewed by the user:** most of the wardrobe and the beards (said 2026-12-07; which pieces
+  are left was not said). `sh tools/wardrobe_sheet.sh <piece>` makes a piece's pictures in
+  `shots/wardrobe/`.
 - **Weak:** hair and beards are cut-out cards (edges softened by alpha-to-coverage, beards thinned
   toward their edge); the firs are flat cards; the
   wrecked cart reads as a box on end; nothing sways; no stitching on hems; `beard_goatee` (ours) lies
@@ -208,22 +206,21 @@ Add `--shot=out.png --wait=40` to any of them for a capture (`tools/shot.gd`).
   `hair_messy` has stray strands;
   Maud and Ysolde wear clothes cut on the man's shape; a spear beside a shield is
   carried point-up like a sword; a shield push lowers the shield.
-- **Unbuilt:** the abbey and the hold, to be made as villages like Dunmere.
 - **To do (the user, 2026-12-04):**
-  - **The gang bosses' signature looks.** For now a boss is marked only by colour (GangLeaders
-    "colour"): his plain cloth dyed in it, his name in it, the leaf his wounds are drawn on
-    stained with it. Each still wants a piece of his own:
-    - King of the Ditch: a crude iron circlet;
-    - the Butcher: a bloodied apron over his brigandine;
-    - the Sergeant: his old company's faded tabard;
-    - the Carrion Lord: a crow-feather hood;
-    - the Fen Warden: a ragged reed cloak;
-    - the Quick Knife: a long scarf.
-    Each boss should also be drawn at his body's size (the King big, the Carrion Lord slight): a
-    leader's "size" is still his health only.
+  - **The gang bosses' signature looks:** built 2026-12-07, not yet reviewed by the user. Each boss
+    wears a piece no man of his does (GangLeaders "wears", WornLook's "own"; `forge/wardrobe.py`,
+    "what marks a gang's boss") besides his own colour, and is drawn at his own size
+    (`GangLeaders.drawn_size`: the King of the Ditch looms, the Carrion Lord is slight):
+    - King of the Ditch: `circlet_crude`, a crude iron circlet, on a bare head in place of the cap;
+    - the Butcher: `apron_butcher`, a bloodied leather apron over his brigandine;
+    - the Sergeant: `mail_tabard_sergeant`, his old company's faded tabard over his mail;
+    - the Carrion Lord: `hood_crow`, a black hood hung with crows' feathers;
+    - the Fen Warden: `cloak_reeds`, a ragged cape and back-cloth of fen reeds;
+    - the Quick Knife: `scarf_long`, his gang's scarf with its ends long down his back.
+    Pictures: `shots/bosses/` (`arena.tscn -- --style=<gang> --boss --muster=3 [--backs]`).
   - **More faces and hair:** built 2026-12-07 (ManLook: ten faces, nine haircuts (six from the community's
     *Hair 01*) with balding and bald, six beards (five from the MakeHuman community packs in `assets/makehuman_src/packs_more`),
-    six pairs of brows, four skins, nine colours), awaiting the user's review of `shots/faces/`.
+    six pairs of brows, four skins, nine colours), reviewed by the user as stills and in the game 2026-12-07.
   - **The graphics generally need fixing** (the user): the work starts from the weak points
     listed above.
 - **Budgets were never measured:** the body is 27k triangles against a first guess of 14k; the

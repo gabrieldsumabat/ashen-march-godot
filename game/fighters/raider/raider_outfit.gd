@@ -20,6 +20,8 @@ var mark := ""                 # his gang's mark, worn on a bare head (WornDb.MA
 var dye := Color.WHITE         # the colour of his gang's mark and of his side's sash
 var sashed := false            # he wears that sash, unless his coat carries his side's colours itself
 var cloth := Color.WHITE       # the colour of his plain cloth: a gang boss's own (GangLeaders.colour), else undyed
+var own := {}                  # slot -> piece: what is his alone, a gang boss's (GangLeaders.wears)
+var _scale := 1.0              # how big his kind is drawn, before stand_tall
 var _wore: Array = []          # the slots of the kit he was given: stripped of it he is bare, not in his kind's usual
 
 
@@ -36,6 +38,7 @@ func build(scale: float) -> void:
 	man.skel = built[1]
 	man.ap = built[2]
 	man.model.rotation.y = PI  # the models face +Z, we face -Z
+	_scale = scale
 	man.model.scale = Vector3.ONE * scale
 	man.add_child(man.model)
 	dresser = Dresser.new(man.skel)
@@ -47,7 +50,7 @@ func build(scale: float) -> void:
 ## Dresses him again in what his kit now holds: called when his looks are settled (dress_as) and
 ## when something is taken off his body.
 func redress() -> void:
-	look = WornLook.of(_worn_ids(), man.side, mark, sashed)
+	look = WornLook.of(_worn_ids(), man.side, mark, sashed, own)
 	dresser.wear(look, dye, cloth)
 	if man.sword:
 		man.sword.visible = man.kit.has("weapon") or not _wore.has("weapon")
@@ -67,13 +70,20 @@ func strip_to(gear: Dictionary) -> void:
 
 ## His gang's mark on a bare head and, if he is to wear one, the sash of his side, both in this
 ## colour.
-func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE) -> void:
+func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE, own_pieces := {}) -> void:
+	own = own_pieces
 	dresser.be(ManLook.of(man.speaker))   # his own face, hair and beard, the same wherever he is seen
 	mark = gang_mark
 	dye = colour
 	sashed = with_sash
 	cloth = own_cloth
 	redress()
+
+
+## Drawn this many times his kind's size (a gang's boss: GangLeaders.drawn_size). What he stands in
+## and how far he reaches stay his kind's.
+func stand_tall(times: float) -> void:
+	man.model.scale = Vector3.ONE * _scale * times
 
 
 ## What he wears, as slot -> item id: his kit, or if he was never given one what his kind usually
