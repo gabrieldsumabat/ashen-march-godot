@@ -16,6 +16,7 @@ const FLAME_SIZE := 2.2
 var scene: RaidScene
 var men := {}                  # side -> WarMan
 var talk: WarTalk
+var _targets: Array[Dictionary] = []   # what of the war E would act on, as things now stand (_mark_targets)
 var _heaps := 0
 var _stores_at := Vector3.INF
 
@@ -46,13 +47,13 @@ func place() -> void:
 		man.global_position = scene.ground(at.x, at.y)
 		var middle: Vector2 = MapDb.zone_in(scene.raid.map, str(part().base(side).zone)).pos
 		man.face(scene.ground(middle.x, middle.y))
-		man.deals(war().deals(side))
 		men[side] = man
 	var stores: Node3D = scene.world.dress.named.get(STORES) if scene.world and scene.world.dress else null
 	if stores:
 		_stores_at = stores.global_position
 		if STORES in war().fired:
 			_char_the_stores(false)
+	_mark_targets()
 
 
 ## The screen he speaks through, once the raid's screens are up.
@@ -74,17 +75,24 @@ func talking() -> bool:
 
 # ------------------------------------------------------------------ what E finds
 
-## What of the war E would act on from here, each {"kind", "id", "label", "colour", "at"}.
+## What of the war E would act on, each {"kind", "id", "label", "colour", "at"}. Asked every frame:
+## the list is made only when the war moves (_mark_targets).
 func targets() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	return _targets
+
+
+## The men who will deal with you and the store tent if a quest wants it burnt, and each man's pip.
+func _mark_targets() -> void:
+	_targets = []
 	if part() == null or part().war == null or (scene.sync and not scene.sync.host):
-		return out
+		return
 	for side: String in men:
+		var man: WarMan = men[side]
+		man.deals(war().deals(side))
 		if war().deals(side):
-			out.append({"kind": "warman", "id": side, "label": "Speak with %s" % HolyWar.MEN[side], "colour": Palette.GOLD, "at": (men[side] as WarMan).global_position + SPEAK_AIM})
+			_targets.append({"kind": "warman", "id": side, "label": "Speak with %s" % HolyWar.MEN[side], "colour": Palette.GOLD, "at": man.global_position + SPEAK_AIM})
 	if _may_burn():
-		out.append({"kind": "burn", "id": STORES, "label": "Set the stores alight", "colour": Palette.EMBER, "at": _stores_at + STORES_AIM, "reach": STORES_REACH})
-	return out
+		_targets.append({"kind": "burn", "id": STORES, "label": "Set the stores alight", "colour": Palette.EMBER, "at": _stores_at + STORES_AIM, "reach": STORES_REACH})
 
 
 func act(target: Dictionary) -> void:
@@ -178,27 +186,22 @@ func _lay_heap(items: Array[Item]) -> void:
 	scene.searching.add_prop(c)
 
 
-## The war has moved in your hands: the men's pips, what your quests want marked, what lies where,
-## how each side's men look on you, and your kit as you now wear it.
+## The war has moved in your hands: who will deal with you, what your quests want marked, what
+## lies where, and your kit as you now wear it. (How each side's men look on you is the director's
+## to tell them: RaidWar.stances_changed.)
 func _things_changed() -> void:
-	for side: String in men:
-		(men[side] as WarMan).deals(war().deals(side))
+	_mark_targets()
 	WarPlaces.lay(scene.raid, war(), scene.camp.owned)
 	scene.wanted = wanted(scene.camp)
 	scene.searching.refresh_props()
 	scene.kit.refresh_gear()
-	if scene.bridge:
-		scene.bridge.take_stances()
 
 
 ## What the camp's quests want marked, and the war's: the things its quests in hand send you for.
 static func wanted(camp: Campaign) -> Dictionary:
 	var out: Dictionary = camp.quests.wanted(camp)
-	for side: String in HolyWar.SIDES:
-		if camp.war.has_taken(side):
-			for o: Dictionary in camp.war.quest(side).objectives:
-				if o.kind == "hand":
-					out[str(o.item)] = true
+	for asked: Array in camp.war.in_hand("hand"):
+		out[str(asked[1].item)] = true
 	return out
 
 
@@ -207,17 +210,13 @@ static func wanted(camp: Campaign) -> Dictionary:
 func _may_burn() -> bool:
 	if _stores_at == Vector3.INF or STORES in war().fired:
 		return false
-	for side: String in HolyWar.SIDES:
-		if war().has_taken(side):
-			for o: Dictionary in war().quest(side).objectives:
-				if o.kind == "burn" and str(o.place) == STORES:
-					return true
-	return false
+	return war().in_hand("burn").any(func(asked: Array) -> bool: return str(asked[1].place) == STORES)
 
 
 func _burn() -> void:
 	war().burned(STORES)
 	_char_the_stores(true)
+	_mark_targets()
 	scene.director.say("The Sultan's stores are burning. Every man in the camp will know whose hand it was.", "threat", FactionDb.MAMLUKS)
 	scene.director.hear(Vector2(_stores_at.x, _stores_at.z), "fight")
 
@@ -245,5 +244,5 @@ func _char_the_stores(alight: bool) -> void:
 func each_second() -> void:
 	if part() == null or part().war == null or (scene.sync and not scene.sync.host):
 		return
-	if int(WarDealing.carried(scene.camp.loadout).get(WarQuests.CASKET, 0)) > 0:
+	if WarDealing.carries(scene.camp.loadout, WarQuests.CASKET) > 0:
 		part().casket_carried(scene.player.map_pos())

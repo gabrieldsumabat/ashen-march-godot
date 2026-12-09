@@ -74,25 +74,6 @@ static func at(side: String, index: int) -> Dictionary:
 	return quests[index] if index >= 0 and index < quests.size() else {}
 
 
-static func find(quest_id: String) -> Dictionary:
-	for side in CHAINS:
-		for q: Dictionary in CHAINS[side]:
-			if q.id == quest_id:
-				return q
-	return {}
-
-
 ## The side a quest is done against: the other one.
 static func against(side: String) -> String:
 	return FactionDb.MAMLUKS if side == FactionDb.THE_ORDER else FactionDb.THE_ORDER
-
-
-## Every item a war quest asks you to fetch from somewhere: the raid puts each where it lies.
-static func fetched_items() -> Array[String]:
-	var out: Array[String] = []
-	for side in CHAINS:
-		for q: Dictionary in CHAINS[side]:
-			for o: Dictionary in q.objectives:
-				if o.kind == "hand" and bool(o.get("found", false)) and not str(o.item) in out:
-					out.append(str(o.item))
-	return out

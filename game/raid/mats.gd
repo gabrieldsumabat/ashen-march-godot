@@ -78,6 +78,20 @@ static func mote(parent: Node3D, height: float, col: Color, across := 0.16) -> M
 	return mi
 
 
+## A name that floats over someone, turned always to whoever looks.
+static func name_tag(parent: Node3D, text: String, height: float, col: Color) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = Vector3(0, height, 0)
+	label.font_size = 40
+	label.pixel_size = 0.005
+	label.outline_size = 8
+	label.modulate = col
+	parent.add_child(label)
+	return label
+
+
 ## A small floating diamond over something you can use, in the colour of what it offers.
 static func pip(parent: Node3D, height: float, col: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

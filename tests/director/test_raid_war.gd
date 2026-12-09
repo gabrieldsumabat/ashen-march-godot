@@ -366,10 +366,9 @@ func when_the_kill_quest_is_taken_in_the_raid_then_your_blows_land_on_the_other_
 	you.team = "player"
 	for r: Raider in men[SULTAN] + men[ORDER]:
 		expect(you.spares(r), "before you choose, a swing passes through either side's men")
+	d.war.stances_changed.connect(bridge.take_stances)   # as the bridge does when it is set up
 	war.take(ORDER)
 	d.war.quest_taken(ORDER)
-	expect(d.war.stances_moved, "the scene is to tell the men")
-	bridge.take_stances()
 	for r: Raider in men[SULTAN]:
 		expect_false(you.spares(r), "the Sultan's men can be struck from the moment the quest is taken")
 	for r: Raider in men[ORDER]:

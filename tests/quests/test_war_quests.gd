@@ -32,12 +32,4 @@ func when_quests_are_listed_then_every_id_and_name_is_its_own() -> void:
 		for q: Dictionary in WarQuests.chain(side):
 			expect(not ids.has(q.id), str(q.id))
 			ids[q.id] = true
-			expect_eq(WarQuests.find(q.id).name, q.name)
 			expect(str(q.text).length() > 40, "%s has its giver's words" % q.id)
-	expect(WarQuests.find("nothing").is_empty())
-
-
-func when_things_to_fetch_are_listed_then_the_casket_is_not_among_them() -> void:
-	var fetched := WarQuests.fetched_items()
-	expect_eq(fetched.size(), 3)
-	expect(not WarQuests.CASKET in fetched, "it has its own rule: on the map only while its quest is in hand")

@@ -22,7 +22,6 @@ const PICTURE := Vector2(640, 360)
 const GOODS_HIGH := 132.0      # his goods are a short list that scrolls, so the talk never outgrows the screen
 const GOODS_ROW := 44.0
 const BUTTON := Vector2(170, 42)
-const TITLES := {FactionDb.THE_ORDER: "The Order's quartermaster", FactionDb.MAMLUKS: "The Emir's dragoman"}
 
 var side := ""
 var _box: VBoxContainer
@@ -42,7 +41,7 @@ func open(of_side: String, war: HolyWar, kit: Loadout, said := "") -> void:
 	add_child(modal)
 	_box = UiKit.vbox(UiSpace.ROOMY)
 	modal.panel.add_child(_box)
-	_box.add_child(UiKit.label(TITLES[side], TextSize.FINE, Palette.faction(side)))
+	_box.add_child(UiKit.label(Wording.sentence(HolyWar.MEN[side]), TextSize.FINE, Palette.faction(side)))
 	if said != "":
 		_box.add_child(UiKit.label(said, TextSize.SMALL, Palette.GOOD, true))
 	if war.owes_gear() and war.casket_with == side:
@@ -59,9 +58,9 @@ func open(of_side: String, war: HolyWar, kit: Loadout, said := "") -> void:
 		_buttons([["Leave", Palette.BORDER, close]])
 	elif war.has_taken(side):
 		var q := war.quest(side)
-		var done := WarDealing.ready(war, side, kit)
-		_page(str(q.window), str(q.name), str(q.text), _asks(q, WarDealing.progress(war, side, kit)), "")
-		if done:
+		var progress := WarDealing.progress(war, side, kit)
+		_page(str(q.window), str(q.name), str(q.text), _asks(q, progress), "")
+		if progress.all(func(p: Array) -> bool: return p[0] >= p[1]):
 			_buttons([["Hand it in", Palette.GOLD, func() -> void: hand_in_asked.emit(side)], ["Leave", Palette.BORDER, close]])
 		else:
 			_buttons([["Leave", Palette.BORDER, close]])

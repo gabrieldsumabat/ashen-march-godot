@@ -40,26 +40,34 @@ static func carried(kit: Loadout, found_only := false) -> Dictionary:
 	return out
 
 
-## The portions of food you carry.
-static func portions(kit: Loadout) -> int:
+## How many of one thing you carry.
+static func carries(kit: Loadout, item_id: String) -> int:
 	var n := 0
 	for g in kit.all_grids():
-		for it in g.items():
-			n += int(it.def().get("portions", 0)) * it.count
+		n += g.count(item_id)
 	return n
+
+
+## The portions of food you carry.
+static func portions(kit: Loadout) -> int:
+	var n := 0.0
+	for g in kit.all_grids():
+		for it in g.items():
+			n += Campaign.portions_in(it)
+	return int(n)
 
 
 ## Whether the quest in your hand from a side is done, with what you carry.
 static func ready(war: HolyWar, side: String, kit: Loadout) -> bool:
-	return war.ready(side, carried(kit), carried(kit, true), portions(kit))
+	return war.has_taken(side) and progress(war, side, kit).all(func(p: Array) -> bool: return p[0] >= p[1])
 
 
 ## How far each objective of the quest in your hand has got: [[done, of], ...] in their order.
 static func progress(war: HolyWar, side: String, kit: Loadout) -> Array:
-	var out := []
-	for o: Dictionary in war.quest(side).objectives:
-		out.append(war.progress(side, o, carried(kit), carried(kit, true), portions(kit)))
-	return out
+	var have := carried(kit)
+	var found := carried(kit, true)
+	var food := portions(kit)
+	return (war.quest(side).objectives as Array).map(func(o: Dictionary) -> Array: return war.progress(side, o, have, found, food))
 
 
 ## You hand the quest in: what it asks for leaves your pack, and his pay comes into it.

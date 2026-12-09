@@ -141,17 +141,27 @@ func skip_to(of_side: String, index: int) -> void:
 	take(of_side)
 
 
+## What the quests in your hand ask of one kind ("hand", "kill", "kill_boss", "burn", "food"):
+## each [side, objective].
+func in_hand(kind: String) -> Array:
+	var out := []
+	for s: String in SIDES:
+		if has_taken(s):
+			for o: Dictionary in quest(s).objectives:
+				if o.kind == kind:
+					out.append([s, o])
+	return out
+
+
 ## A man fell to you or yours in a raid: it counts toward any quest in your hand that wants him
 ## dead, by his side or by his name (a boss).
 func killed(faction: String, boss := "") -> void:
-	for s: String in SIDES:
-		if not has_taken(s):
-			continue
-		for o: Dictionary in quest(s).objectives:
-			if o.kind == "kill" and str(o.get("faction", "")) == faction:
-				kills[s] = int(kills[s]) + 1
-			elif o.kind == "kill_boss" and boss != "" and str(o.boss) == boss:
-				_did(s, "boss:" + boss)
+	for asked: Array in in_hand("kill"):
+		if str(asked[1].get("faction", "")) == faction:
+			kills[asked[0]] = int(kills[asked[0]]) + 1
+	for asked: Array in in_hand("kill_boss"):
+		if boss != "" and str(asked[1].boss) == boss:
+			_did(asked[0], "boss:" + boss)
 
 
 ## A commander is dead, by anyone's hand: he does not come back.
@@ -164,11 +174,9 @@ func fell(boss: String) -> void:
 func burned(place: String) -> void:
 	if not place in fired:
 		fired.append(place)
-	for s: String in SIDES:
-		if has_taken(s):
-			for o: Dictionary in quest(s).objectives:
-				if o.kind == "burn" and str(o.place) == place:
-					_did(s, "burn:" + place)
+	for asked: Array in in_hand("burn"):
+		if str(asked[1].place) == place:
+			_did(asked[0], "burn:" + place)
 
 
 func _did(of_side: String, deed: String) -> void:

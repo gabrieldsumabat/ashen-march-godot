@@ -14,13 +14,10 @@ const STANDS := "fm/ease_stand"
 const NAMES := {FactionDb.THE_ORDER: "The Quartermaster", FactionDb.MAMLUKS: "The Dragoman"}
 const LOOKS := {FactionDb.THE_ORDER: 4107, FactionDb.MAMLUKS: 9133}   # the face each has (ManLook.of)
 
-var side := ""
 var _pip: MeshInstance3D
-var _label: Label3D
 
 
-func build(of_side: String) -> void:
-	side = of_side
+func build(side: String) -> void:
 	var built := CharacterModel.build()
 	var body: Node3D = built[0]
 	body.rotation.y = PI   # the models face +Z; we face -Z
@@ -33,15 +30,7 @@ func build(of_side: String) -> void:
 	if ap.has_animation(idle):
 		ap.play(idle)
 	_pip = Mats.pip(self, 2.05, Palette.GOLD)
-	_label = Label3D.new()
-	_label.text = NAMES[side]
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position = Vector3(0, 1.9, 0)
-	_label.font_size = 40
-	_label.pixel_size = 0.005
-	_label.outline_size = 8
-	_label.modulate = Palette.faction(side)
-	add_child(_label)
+	Mats.name_tag(self, NAMES[side], 1.9, Palette.faction(side))
 
 
 ## He turns to face a point on the ground.

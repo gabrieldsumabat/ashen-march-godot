@@ -17,14 +17,10 @@ const HIDDEN_IN := ["cache", "altar", "chest", "coffer", "desk", "sack", "crate"
 ## the ids of the containers it put something in.
 static func lay(raid: RaidState, war: HolyWar, kept: Callable) -> Array[String]:
 	var into: Array[String] = []
-	for side: String in HolyWar.SIDES:
-		if not war.has_taken(side):
-			continue
-		for o: Dictionary in war.quest(side).objectives:
-			if o.kind != "hand" or not LIES_IN.has(str(o.item)):
-				continue
-			if _put(raid, str(o.item), raid.container(LIES_IN[o.item]), kept):
-				into.append(LIES_IN[o.item])
+	for asked: Array in war.in_hand("hand"):
+		var item := str(asked[1].item)
+		if LIES_IN.has(item) and _put(raid, item, raid.container(LIES_IN[item]), kept):
+			into.append(LIES_IN[item])
 	if war.casket_sought():
 		var hide := hiding_container(raid, war.hiding_place)
 		if _put(raid, WarQuests.CASKET, hide, kept):

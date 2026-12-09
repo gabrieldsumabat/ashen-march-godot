@@ -1,5 +1,7 @@
 class_name RaidWar
 extends RaidPart
+
+signal stances_changed         # how a side stands to you has changed: the scene tells its men (WarbandBridge.take_stances)
 ## The holy war in a raid (HolyWar): the Order of the White Hart in St Osyth's Abbey and the
 ## Sultan's men in their camp on the heath, each a base on the map (MapDb "war").
 ##   - Each side still here keeps its base: a party at its gate and its commander with his guard,
@@ -31,7 +33,6 @@ const DEFENDS_WITHIN := 90.0   # how far from where an assault falls a party sti
 var war: HolyWar = null        # the campaign's war; null: neither side is on the map
 var assault_on := ""           # the side whose base is come against
 var assault_done := false
-var stances_moved := false     # how a side stands to you has changed in the raid: the scene tells its men (WarbandBridge.take_stances)
 var _keepers := {}             # side -> the parties that keep its base (gate guard, commander)
 var _leaders := {}             # side -> its commander's party
 var _attackers: Array[Warband] = []
@@ -73,7 +74,7 @@ func take_stances() -> void:
 	d.lets_be = HolyWar.SIDES.filter(func(s: String) -> bool: return war.deals(s))
 	d.sworn = HolyWar.SIDES.filter(func(s: String) -> bool: return war.stance(s) == HolyWar.YOURS)
 	d.hostile = HolyWar.SIDES.filter(func(s: String) -> bool: return war.stance(s) == HolyWar.ENEMY)
-	stances_moved = true
+	stances_changed.emit()
 
 
 func step() -> void:
@@ -85,8 +86,13 @@ func step() -> void:
 
 ## The ground a side's men keep to: its base, a little past its zone. {} with no base.
 func ground(side: String) -> Dictionary:
-	var z := MapDb.zone_in(d.raid.map, str(base(side).get("zone", "")))
+	var z := zone(side)
 	return {} if z.is_empty() else {"pos": z.pos, "radius": float(z.radius) + BASE_REACH}
+
+
+## The zone of the map a side's base is, or {}.
+func zone(side: String) -> Dictionary:
+	return MapDb.zone_in(d.raid.map, str(base(side).get("zone", "")))
 
 
 ## Whether two hostile parties that meet come to blows. The two sides fight each other; nobody
@@ -125,13 +131,28 @@ func _keep_the_base(side: String) -> void:
 func _posted(b: Warband, side: String, post: Vector2) -> void:
 	b.adopt(StrategyBook.HOLD_POST, tactic_of(side))
 	b.morale = 0.0
+	_sets_out_from(b, side)
 	b.post = post
 	b.pos = post
 	b.ground = ground(side)
-	b.home = base(side).way_pos
-	b.home_name = str(MapDb.zone_in(d.raid.map, str(base(side).zone)).get("name", ""))
 	d.add(b)
 	(_keepers[side] as Array).append(b)
+
+
+## A party of a side stands at the way out of its base, which is where it comes home to.
+func _sets_out_from(b: Warband, side: String) -> void:
+	b.home = base(side).way_pos
+	b.home_name = str(zone(side).get("name", ""))
+	b.pos = b.home
+
+
+## A party gives up its own ground and comes against a place, to the last man.
+func _comes_against(b: Warband, home: Vector2) -> void:
+	b.ground = {}
+	b.home = home
+	b.morale = 0.0
+	b.aggression = Aggression.SAVAGE
+	b.adopt(StrategyBook.ASSAULT, tactic_of(b.faction))
 
 
 ## A party under one of a side's named men (FactionDb.BOSSES), or the side's plain party if he
@@ -171,9 +192,7 @@ func _send_errand(side: String, led_by := "") -> Warband:
 	b.adopt(StrategyBook.SCAVENGE, tactic_of(side))
 	b.morale = 0.0
 	b.want = ERRANDS[side]
-	b.home = base(side).way_pos
-	b.home_name = str(MapDb.zone_in(d.raid.map, str(base(side).zone)).get("name", ""))
-	b.pos = b.home
+	_sets_out_from(b, side)
 	d.add(b)
 	return b
 
@@ -229,8 +248,7 @@ func _sent_after_it(side: String) -> Warband:
 	b.morale = 0.0
 	b.aggression = Aggression.SAVAGE
 	b.hunt_point = _casket_at
-	b.home = base(side).way_pos
-	b.pos = b.home
+	_sets_out_from(b, side)
 	d.add(b)
 	d.new_bands.append(b)
 	return b
@@ -295,11 +313,7 @@ func _fresh(side: String) -> Warband:
 func _falls_on(b: Warband) -> void:
 	if b == null or b in _attackers:
 		return
-	b.ground = {}
-	b.home = Vector2.INF
-	b.morale = 0.0
-	b.aggression = Aggression.SAVAGE
-	b.adopt(StrategyBook.ASSAULT, tactic_of(b.faction))
+	_comes_against(b, Vector2.INF)
 	_attackers.append(b)
 
 
@@ -350,11 +364,7 @@ func _march_on_the_castle(side: String) -> void:
 			d.add(b)
 			going.append(b)
 	for b in going:
-		b.ground = {}
-		b.home = from
-		b.morale = 0.0
-		b.aggression = Aggression.SAVAGE
-		b.adopt(StrategyBook.ASSAULT, tactic_of(side))
+		_comes_against(b, from)
 		_marching.append(b)
 	d.say("%s are setting out for the castle. Go with them." % Wording.sentence(HolyWar.name_of(side)), "good", side)
 

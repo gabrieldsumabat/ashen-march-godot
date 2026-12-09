@@ -9,6 +9,7 @@ const KIND := "assault"
 const RALLY_FROM := 30.0       # metres from the place they gather
 const RALLY_WAIT := 8.0        # seconds they take to form up
 const CLOSE := 10.0            # this near the holders, it comes to blows
+const TOLD_WITHIN := 60.0      # a player this near hears that they are forming up
 
 
 func _init() -> void:
@@ -31,7 +32,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if band.work < RALLY_WAIT:
 		band.work += RaidDirector.STEP
 		if band.work >= RALLY_WAIT:
-			if dir.near_player(band.pos, 60.0):
+			if dir.near_player(band.pos, TOLD_WITHIN):
 				dir.say("%s are forming up in sight of %s." % [band.called(), dir.war.aim_name(band)], "threat", band.faction)
 			band.send(church, Warband.HURRY)
 		return

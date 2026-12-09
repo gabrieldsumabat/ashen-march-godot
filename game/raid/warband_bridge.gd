@@ -63,6 +63,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	alarms = BridgeAlarms.new(self)
 	deaths = BridgeDeaths.new(self)
 	chatter = BridgeChatter.new(self)
+	director.war.stances_changed.connect(take_stances)
 	Raider.tokens.clear()
 	Raider.max_attackers = 1
 	RaiderBlows.forget_learned()
@@ -231,9 +232,6 @@ func _frame(dt: float) -> void:
 		mind_the_range()
 		scene.perf.lap("who has bodies")
 		fights.sworn_help()
-		if director.war.stances_moved:   # a side has turned on you, or to you, since the men were last told
-			director.war.stances_moved = false
-			take_stances()
 		if players.size() > 1:
 			fights.mind_the_nearest()
 		scene.perf.lap("sworn help")

@@ -54,15 +54,7 @@ func build(c: Dictionary, wanted: bool) -> void:
 	_rock.tween_property(_body, "rotation:x", -0.02, 1.6).set_trans(Tween.TRANS_SINE)
 	_call_t = randf_range(CALL_EVERY.x, CALL_EVERY.y) * 0.5
 	_pip = Mats.pip(self, 1.35, Palette.GOLD if wanted else Palette.COLD)
-	var label := Label3D.new()
-	label.text = captive_name
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0, 1.65, 0)
-	label.font_size = 40
-	label.pixel_size = 0.005
-	label.outline_size = 8
-	label.modulate = Palette.GOLD if wanted else Palette.COLD
-	add_child(label)
+	Mats.name_tag(self, captive_name, 1.65, Palette.GOLD if wanted else Palette.COLD)
 
 
 ## route: waypoints round walls and trees on the ground, ending at the way out.
