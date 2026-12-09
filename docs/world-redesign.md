@@ -631,7 +631,8 @@ after the clash, and the Gilded Casket is settled at camp through Brother Anselm
   comes against that base with its full strength**: the final challenge. Then both sides leave
   the map.
 - **Decided:** the side you helped gives you a set of its gear and offers to go up against the
-  castle with you. After both are gone, bandits take both bases and the Bandit King's quests begin.
+  castle with you. After both are gone, bandits take the abbey as a hold, the camp is left
+  abandoned, and the Bandit King's quests begin.
 
 ### The two bases
 
@@ -829,16 +830,19 @@ Each side sends one party out a raid with an errand, as a bandit party has.
 - **Proposed: the offer** is taken from the commander at his base, in a raid, like everything else
   of theirs. It stands until you take it: he does not withdraw it and his side does not leave
   before.
-- **Proposed: taken,** a party of that side's best (the Order's knight, two men-at-arms and a
-  halberdier; a royal mamluk and four halqa) sets out with you from the base that raid, goes up
-  the castle road and fights at your side against the garrison. They take their share of the
-  castle's goods; quest pieces (the cart's iron fittings, in the castle smithy) are left for you.
+- **Decided (2026-12-08):** it is "just a one time large assault group to help the player take
+  the castle." Whether the raid succeeds or fails changes nothing that comes after.
+- **Proposed: taken,** the group sets out with you from the base that raid, goes up the castle
+  road and fights at your side against the garrison. *Proposed size:* the side's full strength,
+  as in the final assault: its commander with his guard and three parties (a party is the Order's
+  knight, two men-at-arms and a halberdier, or a royal mamluk and four halqa). They take their
+  share of the castle's goods; quest pieces (the cart's iron fittings, in the castle smithy) are
+  left for you.
 - **Proposed: from then on,** for as long as that side is still on the map, the Duke's patrols
   and its men fight on sight, and the Duke sends patrols against its base as he does against a
   hold. It cannot be taken back.
-- **Proposed: it is one raid's help,** and the last thing that side does here. Whether the castle
-  falls to you that raid or not, the side leaves the map afterward like the other. A raid that
-  fails is what the Bandit King's chain is for.
+- **Proposed:** it is the last thing that side does here: after that raid it leaves the map like
+  the other, however the raid went.
 - **Proposed:** the quartermaster and the dragoman go with their sides, so their trade ends when
   their side leaves.
 
@@ -848,12 +852,19 @@ Each side sends one party out a raid with an errand, as a bandit party has.
 > king to give the player a second chance at the castle if they failed earlier." (the user,
 > 2026-12-08)
 
-- **Decided:** with the Order and the Sultan's men both gone, bandits take the abbey and the camp.
-- **Decided:** a new quest chain, **The Bandit King**, begins then. It is a second chance at the
-  castle for a player whose raid on it failed.
+- **Decided:** a new quest chain, **The Bandit King**, begins once the Order and the Sultan's men
+  are both gone. It is another go at the castle.
+- **Decided (2026-12-08):** "If the raid on the castle succeeds, the Bandit King will still
+  spawn." The chain begins however the castle raid went.
+- **Decided (2026-12-08):** "The Abbey will be a hold with a higher income than the rest and the
+  Camp becomes abandoned." Bandits take the abbey only (this takes back "bandits will take both").
+- **Proposed:** the abbey earns 600 every 10 minutes, against the four holds' 200 to 500. It is a
+  hold like the others in every other way: a leader, a bank, parties sent out, a hoard.
+- **Proposed:** the camp is left as the Sultan's men struck it: the ditch, the stakes, cold
+  fires, a few things left behind. Nobody holds it; it is an ordinary loot place.
 - The chain itself is not designed yet. What follows is a first sketch, all Proposed:
-  - The Bandit King is one lord over the bands, with his seat in the abbey church and his men in
-    the camp. The four holds answer to him or defy him, each by its leader.
+  - The Bandit King is the abbey's leader, one lord over the bands, with his seat in the abbey
+    church. The four holds answer to him or defy him, each by its leader.
   - He is dealt with as the two sides were: a man of his at the abbey gives the quests and
     barters, in a raid, in person.
   - The quests have you bring the holds to heel for him (a leader won over or killed, a hoard
@@ -891,9 +902,3 @@ beyond the quests (a message through the lines).
 
 1. If you fall in the final assault: does it come again on your next raid until it is beaten, or
    is it fought once and the base taken to have held?
-2. If the raid on the castle with the winning side succeeds, does the Bandit King's chain still
-   begin, or only when it failed?
-3. Are the abbey and the camp, once the bandits have them, holds like the other four (a leader,
-   a bank, parties sent out), or the Bandit King's own and nothing else?
-4. What counts as the castle raid failing: you falling, the side's party beaten, or coming away
-   without the cart's iron fittings?
