@@ -328,3 +328,11 @@ func when_a_side_has_agreed_to_the_castle_then_its_whole_strength_sets_out_and_t
 	expect(d.war.may_fall_out(order[0], duke))
 	expect(_of(d, SULTAN).is_empty(), "the other side went after the assault")
 	expect(d.war.defender(order[0]) != null, "the garrison stands in their way")
+
+
+func when_the_named_man_has_fallen_for_his_quest_then_he_does_not_lead_again_before_it_is_handed_in() -> void:
+	var war := HolyWar.new()
+	war.skip_to(SULTAN, 4)
+	war.killed(ORDER, "order_marshal")
+	var d := _director(war)
+	expect_eq(_abroad(d, ORDER)[0].boss_id, "", "the quest is done but for the handing in")

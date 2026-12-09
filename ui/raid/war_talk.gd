@@ -111,7 +111,7 @@ static func _asks(q: Dictionary, progress: Array) -> Array:
 			"food":
 				text = "%d portions of food, out of your pack" % int(o.n)
 			"hand":
-				text = "%s%s%s" % ["%d × " % int(o.n) if int(o.get("n", 1)) > 1 else "", ItemDb.display_name(str(o.item)), ", found this raid" if o.get("found", false) else ""]
+				text = "%s%s%s" % ["%d × " % int(o.n) if int(o.get("n", 1)) > 1 else "", ItemDb.display_name(str(o.item)), ", found up here" if o.get("found", false) else ""]
 			"kill":
 				text = "%d of %s killed" % [int(o.n), HolyWar.name_of(str(o.faction))]
 			"kill_boss":

@@ -31,6 +31,7 @@ const DEFENDS_WITHIN := 90.0   # how far from where an assault falls a party sti
 var war: HolyWar = null        # the campaign's war; null: neither side is on the map
 var assault_on := ""           # the side whose base is come against
 var assault_done := false
+var stances_moved := false     # how a side stands to you has changed in the raid: the scene tells its men (WarbandBridge.take_stances)
 var _keepers := {}             # side -> the parties that keep its base (gate guard, commander)
 var _leaders := {}             # side -> its commander's party
 var _attackers: Array[Warband] = []
@@ -72,6 +73,7 @@ func take_stances() -> void:
 	d.lets_be = HolyWar.SIDES.filter(func(s: String) -> bool: return war.deals(s))
 	d.sworn = HolyWar.SIDES.filter(func(s: String) -> bool: return war.stance(s) == HolyWar.YOURS)
 	d.hostile = HolyWar.SIDES.filter(func(s: String) -> bool: return war.stance(s) == HolyWar.ENEMY)
+	stances_moved = true
 
 
 func step() -> void:
@@ -150,13 +152,13 @@ func _led_party(side: String, boss: String, fallen: Array) -> Warband:
 # ------------------------------------------------------------------ errands
 
 ## The named man who leads a side's errand party, while the other side's quest for him is in your
-## hand: "" otherwise.
+## hand and he has not yet fallen for it: "" otherwise.
 func _wanted_leader(side: String) -> String:
 	var other := HolyWar.rival(side)
 	if not war.has_taken(other):
 		return ""
 	for o: Dictionary in war.quest(other).objectives:
-		if o.kind == "kill_boss" and str(o.boss) == ERRAND_LEADERS[side]:
+		if o.kind == "kill_boss" and str(o.boss) == ERRAND_LEADERS[side] and not ("boss:" + str(o.boss)) in war.deeds[other]:
 			return str(o.boss)
 	return ""
 
