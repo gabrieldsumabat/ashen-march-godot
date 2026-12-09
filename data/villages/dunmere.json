@@ -150,6 +150,8 @@
 		"garrison_gate": [46, -79.5],
 		"garrison_inner": [41, -98.5],
 		"garrison_keep": [43.2, -126.5],
+		"abbey": [103.5, 16],
+		"abbey_house": [105, -0.5],
 		"abbey_gate": [64, -3.4],
 		"abbey_court": [80, 3.5],
 		"preceptor": [105, 7],

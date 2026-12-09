@@ -131,3 +131,16 @@ func when_a_raid_is_applied_then_you_are_no_longer_in_the_ruins_and_the_outcome_
 	c.apply_raid_result(_result(RaidOutcome.EXTRACTED))
 	expect_false(c.in_raid)
 	expect_eq(c.last_outcome, RaidOutcome.EXTRACTED)
+
+
+func when_both_sides_have_left_then_the_abbey_is_opened_to_the_bandits() -> void:
+	var c := _camp()
+	c.war.skip_to(FactionDb.MAMLUKS, WarQuests.CASKET_QUEST)
+	c.war.hand_in(FactionDb.MAMLUKS)
+	c.apply_raid_result(_result(RaidOutcome.EXTRACTED))
+	expect_false(Gangs.KINGS_HOLD in c.world.gangs.holds(), "your side is still here")
+	c.war.give_gear()
+	c.war.agree_to_castle()
+	c.apply_raid_result(_result(RaidOutcome.EXTRACTED))
+	expect(c.war.over())
+	expect(Gangs.KINGS_HOLD in c.world.gangs.holds())

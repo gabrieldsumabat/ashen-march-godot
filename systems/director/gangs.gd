@@ -16,7 +16,12 @@ extends RefCounted
 ## (HallBosses).
 
 const HOLDS := ["rock_woods", "forest_camp", "outpost", "refugee_camp"]
-const HOLD_NAMES := {"rock_woods": "Rock Woods", "forest_camp": "the Forest Camp", "outpost": "the Fortified Outpost", "refugee_camp": "the Refugee Camp"}
+const HOLD_NAMES := {"rock_woods": "Rock Woods", "forest_camp": "the Forest Camp", "outpost": "the Fortified Outpost", "refugee_camp": "the Refugee Camp",
+	"abbey": "St Osyth's Abbey"}
+## The hold the bandits take once the holy war's two sides have left it (the user, 2026-12-08), and
+## what the leader of the band that takes it is called.
+const KINGS_HOLD := "abbey"
+const KING := "The Bandit King"
 const CLASH_CHANCE := 0.3          # a night that two bands with a grudge meet off the map
 const RECRUIT_CHANCE := 0.25       # a night a band short of lieutenants finds one
 const MEN_PER_RENOWN := 3          # men a band loses for each renown it loses
@@ -26,6 +31,7 @@ const BLEEDS_ABOVE := 10           # a band bigger than this loses a little each
 var list: Array[Gang] = []
 var next_id := 1
 var used := {}                     # every leader's and lieutenant's name so far: never given twice
+var opened: Array[String] = []     # holds that have come to be held besides the four (open_hold)
 
 
 static func fresh(dice: Dice) -> Gangs:
@@ -40,6 +46,20 @@ func setup(dice: Dice) -> void:
 	used = {}
 	for hold: String in HOLDS:
 		_make(_free_style(dice), dice, hold)
+
+
+## Every hold a band keeps: the four, and any opened since.
+func holds() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(HOLDS)
+	out.append_array(opened)
+	return out
+
+
+## A place becomes a hold: a band moves into it with the next night (advance_day).
+func open_hold(hold: String) -> void:
+	if not hold in HOLDS and not hold in opened:
+		opened.append(hold)
 
 
 func gang(gang_id: int) -> Gang:
@@ -151,10 +171,14 @@ func advance_day(dice: Dice) -> Array[String]:
 
 ## Every hold has its band: one with none (an old save's, standing empty) gets a new one.
 func _fill_the_holds(dice: Dice, lines: Array[String]) -> void:
-	for hold: String in HOLDS:
+	for hold: String in holds():
 		if at_hold(hold) == null:
 			var g := _make(_free_style(dice), dice, hold)
-			lines.append("A new band has moved into %s: %s, under %s." % [hold_name(hold), g.called(), g.boss])
+			if hold == KINGS_HOLD:
+				g.boss = KING
+				lines.append("%s is the bandits' now: %s have moved in, and the man who leads them calls himself the Bandit King." % [hold_name(hold), g.called()])
+			else:
+				lines.append("A new band has moved into %s: %s, under %s." % [hold_name(hold), g.called(), g.boss])
 
 
 ## One feud, at most, comes to blows each night: the stronger gang usually wins, and the loser's
@@ -215,7 +239,7 @@ func _new_name(dice: Dice) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"list": list.map(func(g: Gang) -> Dictionary: return g.to_dict()), "next": next_id, "used": used.keys()}
+	return {"list": list.map(func(g: Gang) -> Dictionary: return g.to_dict()), "next": next_id, "used": used.keys(), "opened": opened.duplicate()}
 
 
 ## Old saves have no gangs: they get a fresh set. A save from before the holds had Black Tom's gang
@@ -223,6 +247,7 @@ func to_dict() -> Dictionary:
 ## take the holds in order. A hold a save left empty gets a new band.
 func load_from(d: Dictionary, dice: Dice) -> void:
 	list.clear()
+	opened.assign(SaveRead.array_at(d, "opened").map(func(v: Variant) -> String: return str(v)).filter(func(h: String) -> bool: return HOLD_NAMES.has(h) and not h in HOLDS))
 	for gd in SaveRead.array_at(d, "list"):
 		if gd is Dictionary and not HallBosses.is_named(str((gd as Dictionary).get("boss", ""))):
 			list.append(Gang.from_dict(gd))
@@ -249,11 +274,11 @@ func load_from(d: Dictionary, dice: Dice) -> void:
 func _seat_at_holds() -> void:
 	var taken := {}
 	for g in list.duplicate():
-		if g.hold in HOLDS and not taken.has(g.hold):
+		if g.hold in holds() and not taken.has(g.hold):
 			taken[g.hold] = true
 			continue
 		g.hold = ""
-		for hold: String in HOLDS:
+		for hold: String in holds():
 			if not taken.has(hold):
 				g.hold = hold
 				taken[hold] = true

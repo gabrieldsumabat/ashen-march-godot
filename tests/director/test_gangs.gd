@@ -218,3 +218,31 @@ func when_a_gang_save_has_a_junk_value_then_the_rest_still_loads() -> void:
 	expect(gangs.list.all(func(g: Gang) -> bool: return g == gangs.list[0] or g.id > 4), "the next ids follow the gang's")
 	gangs.load_from({"list": 5}, Dice.new(9))
 	expect(not gangs.list.is_empty(), "a junk list is as an old save: fresh gangs")
+
+
+func when_the_abbey_is_opened_as_a_hold_then_a_band_takes_it_under_the_bandit_king() -> void:
+	var gangs := Gangs.fresh(Dice.new(4))
+	expect(gangs.at_hold(Gangs.KINGS_HOLD) == null, "it is no band's while the holy war lasts")
+	gangs.open_hold(Gangs.KINGS_HOLD)
+	gangs.open_hold(Gangs.KINGS_HOLD)
+	expect_eq(gangs.holds().size(), Gangs.HOLDS.size() + 1)
+	var news := gangs.advance_day(Dice.new(5))
+	var kings := gangs.at_hold(Gangs.KINGS_HOLD)
+	expect(kings != null)
+	if kings:
+		expect_eq(kings.boss, Gangs.KING)
+	expect(news.any(func(l: String) -> bool: return l.contains("Bandit King")), str(news))
+	var back := Gangs.new()
+	back.load_from(JSON.parse_string(JSON.stringify(gangs.to_dict())), Dice.new(1))
+	expect(back.at_hold(Gangs.KINGS_HOLD) != null, "and keeps it through a save")
+	expect_eq(back.holds().size(), Gangs.HOLDS.size() + 1)
+
+
+func when_the_abbeys_hold_is_read_off_the_map_then_it_is_richer_than_the_four_and_its_leader_sits_in_the_church() -> void:
+	var map := MapDb.get_map("dunmere")
+	var abbey := MapDb.hold_in(map, Gangs.KINGS_HOLD)
+	expect_eq(int(abbey.income), 600)
+	for hold: Dictionary in map.holds:
+		if str(hold.id) != Gangs.KINGS_HOLD:
+			expect(int(hold.income) < int(abbey.income), str(hold.id))
+	expect((abbey.house as Vector2).distance_to(MapDb.zone_in(map, "abbey_church").pos) < 16.0)

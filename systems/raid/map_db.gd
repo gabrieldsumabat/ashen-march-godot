@@ -57,6 +57,7 @@ const MAPS := {
 			{"id": "forest_camp", "name": "the Forest Camp", "income": 300},
 			{"id": "outpost", "name": "the Fortified Outpost", "income": 500},
 			{"id": "refugee_camp", "name": "the Refugee Camp", "income": 200},
+			{"id": "abbey", "name": "St Osyth's Abbey", "income": 600, "after_war": true},   # once the holy war's two sides have left it (Gangs.open_hold): richer than the four
 		],
 		"castle": {"zone": "castle", "gate": "castle_gate", "ward": "castle_ward", "garrison": ["garrison_gate", "garrison_inner", "garrison_keep"]},
 		"host_holds": ["mayor", "west_bar", "church", "tithe_barn", "smithy", "mill", "inn"],   # the places worth most, which the Duke's guards keep, the first first

@@ -80,6 +80,8 @@ func when_black_tom_is_placed_then_he_holds_the_reeves_hall() -> void:
 func when_a_store_stands_in_a_hold_then_it_is_the_holds_own_and_no_party_loots_it() -> void:
 	var map := MapDb.get_map("dunmere")
 	for hold: Dictionary in map.holds:
+		if hold.get("after_war", false):
+			continue   # the abbey is no band's until the holy war is over: its stores are the abbey's
 		var zone := MapDb.zone_in(map, str(hold.id))
 		for c: Dictionary in map.containers:
 			if (c.pos as Vector2).distance_to(zone.pos) <= float(zone.radius):

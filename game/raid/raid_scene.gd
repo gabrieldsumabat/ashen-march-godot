@@ -201,7 +201,7 @@ func _open_arena() -> void:
 
 ## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
 ## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --war=order:3
-## (or mamluks:5, or open): the holy war's two sides are on the map and you are that far into that
+## (or mamluks:5, or open, or over): the holy war's two sides are on the map and you are that far into that
 ## side's quests, the next in your hand (order:3:offered: not yet taken; order:6:assault: the casket
 ## just handed in; order:6:owed: the assault beaten; order:6:castle: the kit given and a raid gone by); --notice=N: the Host knows
 ## you this well (0..100); --breaks=N: you have broken through N times; --gang-respawn=S: a gang party gone is followed in about
@@ -222,6 +222,10 @@ func _roll_own_raid() -> void:
 		var far := Args.text("--war").split(":")
 		if far[0] in HolyWar.SIDES:
 			_war_as_far_as(far[0], int(far[1]) if far.size() > 1 else 0, far[2] if far.size() > 2 else "")
+		elif far[0] == "over":   # both sides gone: the camp struck, the abbey the bandits'
+			camp.war.gone.assign(HolyWar.SIDES)
+			camp.world.gangs.open_hold(Gangs.KINGS_HOLD)
+			camp.world.gangs.advance_day(Dice.new(1))
 	if Args.has("--arena"):
 		options.sandbox = true
 		options.minutes = ARENA_MINUTES

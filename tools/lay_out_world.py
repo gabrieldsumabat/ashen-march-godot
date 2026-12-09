@@ -267,7 +267,7 @@ def abbey():
     outside(s, "herbpatch", (130.5, 30))
     outside(s, "remains", (84, 2.5))
     outside(s, "woodpile", (86.5, 38))
-    places.update({"abbey_gate": [64, -3.4], "abbey_court": [80, 3.5], "preceptor": [105, 7], "quartermaster": [95.6, 14.2]})
+    places.update({"abbey": [103.5, 16], "abbey_house": [105, -0.5], "abbey_gate": [64, -3.4], "abbey_court": [80, 3.5], "preceptor": [105, 7], "quartermaster": [95.6, 14.2]})
 
 
 # ---------------------------------------------------------------------- the Sultan's camp

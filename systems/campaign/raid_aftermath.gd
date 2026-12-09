@@ -70,6 +70,8 @@ static func _war_moves(c: Campaign) -> Array[String]:
 	var lines := c.war.after_raid()
 	for line in lines:
 		c.chronicle.add(c.day, line, "church", c)
+	if c.war.over():
+		c.world.gangs.open_hold(Gangs.KINGS_HOLD)   # the abbey is the bandits' from the next night
 	return lines
 
 
