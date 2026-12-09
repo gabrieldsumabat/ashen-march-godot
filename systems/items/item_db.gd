@@ -180,7 +180,10 @@ const ITEMS := {
 	# ---------------------------------------------------------------- quest items
 	"tithe_ledger": {"name": "Tithe Ledger", "cat": "quest", "w": 1, "h": 2, "value": 150, "weight": 0.6, "quest": true, "desc": "Who owed what in Dunmere. Proof of whose land this is."},
 	"company_colours": {"name": "Grey Company Colours", "cat": "quest", "w": 2, "h": 1, "value": 80, "weight": 0.8, "quest": true, "desc": "Your company's banner, taken as a trophy."},
-	"gilded_casket": {"name": "The Gilded Casket", "cat": "quest", "w": 2, "h": 1, "value": 0, "weight": 2.0, "quest": true, "desc": "Gilt and enamel, sealed with the White Hart. The Sultan's men crossed half the world for what is in it. Brother Anselm can see it to either side."},
+	"gilded_casket": {"name": "The Gilded Casket", "cat": "quest", "w": 3, "h": 2, "value": 0, "weight": 9.0, "quest": true, "desc": "Gilt and enamel over oak, sealed with the White Hart, and heavier than it looks. The Sultan's men crossed half the world for what is in it. Whoever you are not carrying it to will come for it."},
+	"emir_standard": {"name": "The Emir's Standard", "cat": "quest", "w": 1, "h": 3, "value": 0, "weight": 1.8, "quest": true, "desc": "Yellow silk on a short lance, a line of script worked along it in black. It stood before the Emir's pavilion, and his men would rather die than see it carried off."},
+	"abbey_keys": {"name": "Keys of St Osyth", "cat": "quest", "w": 1, "h": 1, "value": 0, "weight": 0.4, "quest": true, "desc": "A ring of iron keys, one for every door in the abbey. The Order's quartermaster kept it in his house by the stores."},
+	"sacristans_book": {"name": "The Sacristan's Book", "cat": "quest", "w": 1, "h": 2, "value": 0, "weight": 0.7, "quest": true, "desc": "Every cope, candlestick and relic of St Osyth's, entered in a careful hand. The last entry is a casket, and where it was taken the night the Order came."},
 	"tom_seal": {"name": "Black Tom's Seal", "cat": "quest", "w": 1, "h": 1, "value": 200, "weight": 0.1, "quest": true, "desc": "Proof the bandit captain is dead."},
 	"cart_axle": {"name": "Cart Axle", "cat": "quest", "w": 4, "h": 1, "value": 0, "weight": 14.0, "quest": true, "desc": "A seasoned ash axle with its iron arms. The quarrymen of Rock Woods kept a spare in their sheds, and the band there has not burnt it yet."},
 	"cart_wheels": {"name": "Pair of Cart Wheels", "cat": "quest", "w": 3, "h": 3, "value": 0, "weight": 18.0, "quest": true, "desc": "Two iron-shod wheels, lashed together. Taken off a wagon by the band at the Fortified Outpost."},
@@ -190,7 +193,7 @@ const ITEMS := {
 	# ---------------------------------------------------------------- keys
 	"reeve_key": {"name": "Reeve's Key", "cat": "key", "w": 1, "h": 1, "value": 90, "weight": 0.05, "desc": "Opens the strongroom of the Reeve's Hall. Good for one turn: it stays in the lock."},
 	"undercroft_key": {"name": "Undercroft Key", "cat": "key", "w": 1, "h": 1, "value": 70, "weight": 0.05, "desc": "Opens the undercroft by the tithe barn, and the tunnel beyond. Good for one turn: it stays in the lock."},
-	"sacristy_key": {"name": "Sacristy Key", "cat": "key", "w": 1, "h": 1, "value": 180, "weight": 0.05, "desc": "Opens the sacristy of the abbey church. Good for one turn: it stays in the lock."},
+	"sacristy_key": {"name": "Sacristy Key", "cat": "key", "w": 1, "h": 1, "value": 180, "weight": 0.05, "desc": "Opens the sacristy beside the abbey church. Good for one turn: it stays in the lock."},
 	"postern_key": {"name": "Postern Key", "cat": "key", "w": 1, "h": 1, "value": 260, "weight": 0.05, "desc": "Opens the postern gate of the Hold. Good for one turn: it stays in the lock."},
 }
 

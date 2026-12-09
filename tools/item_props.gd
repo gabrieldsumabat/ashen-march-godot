@@ -23,6 +23,7 @@ const BARK := Color(0.24, 0.16, 0.1)
 const STONE := Color(0.27, 0.27, 0.26)
 const ENAMEL := Color(0.05, 0.1, 0.3)
 const GREY_CLOTH := Color(0.25, 0.265, 0.28)
+const SAFFRON := Color(0.62, 0.42, 0.06)
 
 static var _made := {}
 
@@ -124,6 +125,34 @@ static func make(id: String) -> Node3D:
 			for x: float in [-0.095, 0.095]:
 				for z: float in [-0.045, 0.045]:
 					_ball(thing, Vector3.ONE * 0.012, Vector3(x, 0.008, z), _brass())
+		"emir_standard":
+			stood = true
+			_cyl(thing, 0.008, 0.008, 0.44, Vector3(-0.1, 0.02, 0), _wood())
+			_ball(thing, Vector3(0.014, 0.034, 0.014), Vector3(-0.1, 0.255, 0), _brass())
+			_box(thing, Vector3(0.2, 0.26, 0.006), Vector3(0.006, 0.09, 0), _cloth(SAFFRON))
+			for up: float in [0.17, 0.01]:
+				_box(thing, Vector3(0.2, 0.014, 0.008), Vector3(0.006, up, 0), _cloth(INK))
+			for k in 5:
+				_box(thing, Vector3(0.022 + (k % 2) * 0.012, 0.036, 0.008), Vector3(-0.066 + k * 0.036, 0.09, 0), _cloth(INK), Vector3(0, 0, 0.5 - (k % 3) * 0.45))
+			for k in 4:
+				_box(thing, Vector3(0.036, 0.05, 0.006), Vector3(-0.07 + k * 0.05, -0.062, 0), _cloth(SAFFRON.darkened(0.25)))
+		"abbey_keys":
+			_ring(thing, 0.04, 0.046, Vector3.ZERO, _iron())
+			for k in 5:
+				var hung := Node3D.new()
+				hung.position = Vector3(-0.034 + k * 0.017, 0.0, 0.04)
+				hung.rotation = Vector3(0, PI / 2 + (k - 2) * 0.24, 0)
+				thing.add_child(hung)
+				_key(hung, _iron(), 0.05 + (k % 3) * 0.012, ["ring", "trefoil", "lozenge"][k % 3], 2 + k % 2, Vector3(0.03, 0, 0))
+		"sacristans_book":
+			stood = true
+			_box(thing, Vector3(0.14, 0.2, 0.05), Vector3.ZERO, _plain(Color(0.2, 0.05, 0.05), 0.7))
+			_box(thing, Vector3(0.13, 0.188, 0.042), Vector3(0.006, 0, 0), _plain(PARCHMENT, 0.9))
+			for up: float in [-0.07, 0.07]:
+				_box(thing, Vector3(0.146, 0.012, 0.054), Vector3(0, up, 0), _brass())
+			_box(thing, Vector3(0.012, 0.1, 0.006), Vector3(0, 0, 0.027), _brass())
+			_box(thing, Vector3(0.06, 0.012, 0.006), Vector3(0, 0.02, 0.027), _brass())
+			_box(thing, Vector3(0.012, 0.03, 0.012), Vector3(0.064, 0, 0.02), _brass())
 		"tom_seal":
 			_cyl(thing, 0.036, 0.04, 0.01, Vector3.ZERO, _plain(WAX, 0.45))
 			_ring(thing, 0.026, 0.032, Vector3(0, 0.006, 0), _plain(WAX.lightened(0.08), 0.45))
