@@ -23,12 +23,15 @@ var T := TileLayout.TILE  # the layout's own tile, metres
 var dress: VillageDress   # the forged village, if the map is one
 var village: VillagePlan  # and its plan
 var solids: WorldSolids
+var without: Array = []
 var containers: WorldContainers
 var horizon: WorldHorizon
 
 
-static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: RandomNumberGenerator) -> TileWorld:
+## without: the sides that have left the map (HolyWar): what was theirs does not stand.
+static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: RandomNumberGenerator, without: Array = []) -> TileWorld:
 	var w := TileWorld.new()
+	w.without = without
 	w.scene = scene
 	w.layout = layout
 	w.map = map
@@ -49,7 +52,7 @@ static func build(scene: Node3D, layout: TileLayout, map: Dictionary, rng: Rando
 	WorldGround.new(w).lay()
 	LongWork.breathe()
 	if village:
-		w.dress = VillageDress.build(scene, village, true, true)
+		w.dress = VillageDress.build(scene, village, true, true, without)
 		w.dress.ground_bodies = [w.floor_body.get_rid()]
 		w.dress.stand_signs(village, w._named_places())
 		w.solids.collide_deep_water()
@@ -121,6 +124,8 @@ func _props() -> void:
 		Props.add(scene, str(p.type), xf, rng, flames)
 		solids.block(str(p.type), at)
 	for f in layout.data.get("fires", []):
+		if str(f.get("of", "")) in without:
+			continue
 		var at := layout.to_world(Vector2(float(f.x), float(f.y)))
 		Props.add(scene, str(f.kind), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), land.on_the_ground(at)), rng, flames)
 		solids.block(str(f.kind), at)

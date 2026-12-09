@@ -100,6 +100,21 @@ def palisade(b, long=PALISADE_LONG):
         b.box("planks", (long, 0.07, 0.2), (0.0, 0.17, z), grain=0, rough=0.6)
 
 
+def stakes(b, long=PALISADE_LONG):
+    """A length of a field camp's fence (four metres, whole): sharpened stakes driven through a
+    rail at a slant, one leaning out and the next leaning in, so that neither side can be rushed."""
+    count = max(2, round(long * 2.5))
+    b.box("timber", (long, 0.14, 0.14), (0.0, 0.0, 0.62), grain=0, rough=1.0)
+    for k in range(count):
+        x = -long / 2.0 + long * (k + 0.5) / count
+        way = 1.0 if k % 2 == 0 else -1.0
+        lean = way * (38.0 + b.rng.uniform(-5.0, 5.0))
+        tall = 1.9 + b.rng.uniform(-0.15, 0.2)
+        turn = Matrix.Rotation(math.radians(lean), 3, "X")
+        b.box("timber", (0.1, 0.1, tall), turn @ Vector((0.0, 0.0, 0.1)) + Vector((x, 0.0, 0.62)), turn, grain=2, rough=2.0)
+        b.box("timber", (0.07, 0.07, 0.2), turn @ Vector((0.0, 0.0, tall / 2.0 + 0.16)) + Vector((x, 0.0, 0.62)), turn @ Matrix.Rotation(math.radians(45), 3, "Z"), grain=2)
+
+
 def palisade_tower(b):
     """A timber corner tower of a stockade: boarded to the fighting floor, a breast-high wall of
     planks round it, a thatched cap on four posts."""
@@ -291,6 +306,9 @@ WORKS = {
     "curtain_tower": (curtain_tower, 203),
     "round_tower": (round_tower, 205),
     "palisade": (palisade, 207),
+    "stakes": (stakes, 253),
+    "stakes_half": (lambda b: stakes(b, PALISADE_LONG / 2.0), 257),
+    "stakes_quarter": (lambda b: stakes(b, PALISADE_LONG / 4.0), 259),
     "palisade_tower": (palisade_tower, 209),
     "yard_wall": (yard_wall, 211),
     "precinct_wall": (precinct_wall, 213),

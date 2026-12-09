@@ -30,9 +30,9 @@ func _the_village(plan: VillagePlan) -> Array[Dictionary]:
 	return out
 
 
-func when_dunmere_is_read_then_the_village_keeps_its_twenty_five_buildings_among_the_lands_seventy_two() -> void:
+func when_dunmere_is_read_then_the_village_keeps_its_twenty_five_buildings_among_the_lands_seventy_three() -> void:
 	var plan := VillagePlan.load_plan("dunmere")
-	expect_eq(plan.buildings.size(), 72)
+	expect_eq(plan.buildings.size(), 73)
 	expect_eq(_the_village(plan).size(), 25)
 
 

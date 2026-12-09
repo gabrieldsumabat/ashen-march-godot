@@ -12,6 +12,7 @@ var pieces: Node3D        # everything stood up, under one node
 var _leaves := {}         # Door -> the cells of the walk grid its leaf shuts, standing open
 var _ways: Array = []     # the line walked through every doorway (VillagePlan.ways_through)
 var land := Relief.new()  # the lie of the land it stands on
+var named := {}          # a prop the plan gave a name -> its node (the raid finds the Sultan's store tent by it)
 var ground_bodies: Array[RID] = []   # the bodies that are the ground itself: no probe takes the slope of a hill for a thing in the way
 
 const PROBE_BAND := Vector2(0.12, 1.6)   # what stands between these heights over the ground stops a man, m (a body cannot step over a thing a hand high)
@@ -27,8 +28,9 @@ const DOOR_ROOM := 0.2                   # and this far either side of its middl
 
 ## solid: walls, trunks and props stop whoever walks into them. sunk: buildings are set down
 ## into the ground by SUNK (for a walker with no legs to climb a doorstep). Everything stands at
-## the height of the land under its middle (Relief).
-static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> VillageDress:
+## the height of the land under its middle (Relief). without: sides that have left the map
+## (HolyWar): what was theirs (a prop's "of") is not stood up.
+static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool, without: Array = []) -> VillageDress:
 	var dress := VillageDress.new()
 	dress.land = plan.relief
 	dress.pieces = Node3D.new()
@@ -46,7 +48,8 @@ static func build(scene: Node3D, plan: VillagePlan, solid: bool, sunk: bool) -> 
 			dress.doors.append(door)
 		LongWork.breathe()
 	for thing: Dictionary in plan.trees() + plan.scrub() + plan.fence_lengths() + plan.wall_lengths() + plan.props() + plan.bridges():
-		dress._set_down(thing, solid)
+		if str(thing.get("of", "")) == "" or not str(thing.of) in without:
+			dress._set_down(thing, solid)
 	return dress
 
 
@@ -73,6 +76,8 @@ func _set_down(thing: Dictionary, solid: bool) -> void:
 	made.rotation.y = float(thing.turn)
 	made.scale = Vector3.ONE * float(thing.get("scale", 1.0))
 	pieces.add_child(made)
+	if str(thing.get("name", "")) != "":
+		named[str(thing.name)] = made
 
 
 ## The shut door nearest a place within reach, or null.

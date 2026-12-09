@@ -4,14 +4,15 @@ extends RefCounted
 ## 2026-12-06: "loot closer to the castle should be better and loot further from the castle should
 ## be worse"). One number from each container's distance to the castle gate: 1 within RICH_WITHIN,
 ## falling off evenly to 0 at POOR_FROM and beyond. A container's own table stays; the number
-## shifts it toward its better or its worse rolls (LootRoller). The bandits' holds are left out: a
-## hold's loot is its own, wherever it stands.
+## shifts it toward its better or its worse rolls (LootRoller). The bandits' holds and the Sultan's
+## camp are left out: what they hold is their own, wherever they stand.
 
 const RICH_WITHIN := 80.0
 const POOR_FROM := 200.0
 const NONE := -1.0             # no quality: the table as it is (a hold's stores, the dead, a map with no castle)
 const BANDS := [[80.0, "rich"], [120.0, "good"], [160.0, "fair"]]   # under so many metres from the gate; beyond the last, "poor"
-const HOLD := "hold"           # the kind of place (LootTables.PLACES) the rule leaves out
+const HOLD := "hold"           # a kind of place (LootTables.PLACES) the rule leaves out
+const LEFT_OUT := [HOLD, "warcamp"]
 
 
 ## The quality of what lies this far from the castle gate, 0 (poor) to 1 (rich).
@@ -31,6 +32,6 @@ static func band(metres: float) -> String:
 ## NONE in a bandits' hold, and on a map with no castle.
 static func of(map: Dictionary, place: String, pos: Vector2) -> float:
 	var castle: Dictionary = map.get("castle", {})
-	if place == HOLD or not castle.has("gate_pos"):
+	if place in LEFT_OUT or not castle.has("gate_pos"):
 		return NONE
 	return at(pos.distance_to(castle.gate_pos))

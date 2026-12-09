@@ -12,7 +12,7 @@ const TRUNK := 0.45       # how much of a tree stops a man
 const PROP_REACH := {"well": 1.3, "cart": 1.2, "cart_wreck": 1.4, "rubble_a": 1.4, "rubble_b": 1.5, "clamp": 2.0, "windmill": 4.7,
 	"palisade_tower": 1.9}
 const PROP_WALLS := {"curtain_tower": 2.9, "round_tower": 2.7, "kiln": 2.1}   # props that are walls: they stop sight as well as a man
-const WALL_TILES := {"curtain": TileLayout.STONE_WALL, "palisade": TileLayout.TIMBER_WALL, "yard": TileLayout.STONE_WALL,
+const WALL_TILES := {"curtain": TileLayout.STONE_WALL, "palisade": TileLayout.TIMBER_WALL, "stakes": TileLayout.LOW_WALL, "yard": TileLayout.STONE_WALL,
 	"precinct": TileLayout.STONE_WALL, "rock": TileLayout.ROCK, "spoil": TileLayout.ROCK}
 
 
@@ -47,7 +47,7 @@ static func build(plan: VillagePlan) -> TileLayout:
 		layout.data.props.append({"type": prop.type, "x": t.x, "y": t.y, "rot": prop.turn})
 	for fire: Dictionary in plan.fires:
 		var t := _tile_units(layout, fire.at)
-		layout.data.fires.append({"kind": fire.kind, "x": t.x, "y": t.y})
+		layout.data.fires.append({"kind": fire.kind, "x": t.x, "y": t.y, "of": fire.of})
 	return layout
 
 

@@ -81,16 +81,26 @@ def zone(site, name, at, radius, glade=0.0, patrol=True):
     out["zones"].append(z)
 
 
-def prop(site, piece, at, turn=0, model=False):
-    out["props"].append({"model" if model else "piece": piece, "at": [r(at[0]), r(at[1])], "turn": turn, "site": site})
+def prop(site, piece, at, turn=0, model=False, of=None, name=None):
+    """of: the side whose thing it is, gone from the map when that side goes (HolyWar). name: what
+    the raid finds it by."""
+    p = {"model" if model else "piece": piece, "at": [r(at[0]), r(at[1])], "turn": turn, "site": site}
+    if of:
+        p["of"] = of
+    if name:
+        p["name"] = name
+    out["props"].append(p)
 
 
 def old_prop(site, kind, at, turn=0):
     out["old_props"].append({"type": kind, "at": [r(at[0]), r(at[1])], "turn": turn, "site": site})
 
 
-def fire(site, kind, at):
-    out["fires"].append({"kind": kind, "at": [r(at[0]), r(at[1])], "site": site})
+def fire(site, kind, at, of=None):
+    f = {"kind": kind, "at": [r(at[0]), r(at[1])], "site": site}
+    if of:
+        f["of"] = of
+    out["fires"].append(f)
 
 
 def inside(site, kind, bid, spot):
@@ -133,6 +143,7 @@ def roads():
     road("roads", "the combe track", 1.8, [(116, -21), (112.5, -30.6), (106, -43.6), (106, -50)])
     road("roads", "the farm lane", 2.0, [(4.5, 80), (18.5, 71.6), (31.1, 66.3)])
     road("roads", "the farm gate", 1.8, [(31.1, 66.3), (31.1, 80)])
+    road("roads", "the camp track", 2.0, [(61, -6), (63.5, 20), (66, 42), (74, 50.5), (88, 53), (100, 55), (100, 70)])   # round the abbey's wall, and square to the camp's ditch
     places.update({"west_road": [-145, 10.4], "heath_road": [145, -23.6], "north_road": [9.6, -145], "south_road": [4.2, 97]})
 
 
@@ -219,10 +230,11 @@ def abbey():
     building(s, "store", "abbey_stores", "abbey", (90, 22.5), (97, 22.5))
     building(s, "barn", "abbey_barn", "barn", (78.5, 31), (88, 31))
     building(s, "stone_house", "abbey_infirmary", "infirmary", (103.6, 37), (103.6, 30))
+    building(s, "stone_house", "sacristy", "chapel", (124.5, -1.5), (124.5, 8))   # kept locked: the sacristan's book is in it (MapDb "locks")
     zone("abbey_church", "The Abbey Church", (105, 10.5), 12, patrol=False)   # the cloister before its doors: where its holders stand and the fight is fought
     zone(s, "St Osyth's Abbey", (103.5, 18), 37, glade=40, patrol=False)
     prop(s, "well", (97.5, 17.5), 10)
-    prop(s, "cross", (127, 2), 0)
+    prop(s, "cross", (133.5, 3), 0)
     for k in range(6):
         prop(s, "grave", (127 + 2.2 * (k % 3), 8 + 3.2 * (k // 3)), 90 + (k * 7) % 11 - 5)
     for at in ((74.5, -5.4), (74.5, -0.2), (112.2, 5.4), (114.6, 5.4)):
@@ -248,12 +260,45 @@ def abbey():
     inside(s, "medchest", "abbey_infirmary", (0.86, 0.8))
     inside(s, "medchest", "abbey_infirmary", (0.86, -0.7))
     inside(s, "chest", "abbey_infirmary", (-0.7, -0.8))
+    inside(s, "desk", "sacristy", (-0.7, -0.75))
+    inside(s, "chest", "sacristy", (0.75, -0.75))
     outside(s, "herbpatch", (100, 12))
     outside(s, "herbpatch", (110, 18))
     outside(s, "herbpatch", (130.5, 30))
     outside(s, "remains", (84, 2.5))
     outside(s, "woodpile", (86.5, 38))
-    places.update({"abbey_gate": [64, -3.4]})
+    places.update({"abbey_gate": [64, -3.4], "abbey_court": [80, 3.5], "preceptor": [105, 7], "quartermaster": [95.6, 14.2]})
+
+
+# ---------------------------------------------------------------------- the Sultan's camp
+
+def sultan_camp():
+    """The Sultan's men's camp on the heath south of the abbey: a ring ditch, a fence of stakes inside
+    it with one way in, facing the abbey; tents round a fire, the store tent, the Emir's pavilion
+    and his standard before it. What is theirs ("of") goes when they go."""
+    s = "sultan_lines"   # not "_camp": a camp is a place the Duke's guards make for
+    side = "mamluks"
+    x, y = 100.0, 79.0
+    moat = ring(x, y, 19, 19, 24)
+    ditch(s, 3.0, moat + [moat[0]])
+    wall(s, "stakes", ring(x, y, 14.5, 14.5, 8), closed=True)
+    zone(s, "The Sultan's Camp", (x, y), 21, glade=23, patrol=False)
+    prop(s, "pavilion", (x, y + 9), 180, of=side)
+    prop(s, "standard", (x - 2.4, y + 5.2), 180, of=side)
+    prop(s, "store_tent", (x - 9.6, y + 1), 90, of=side, name="sultan_stores")
+    for at, turn in (((x + 8.5, y - 6), 250), ((x + 10.5, y + 1.5), 270), ((x + 8, y + 8.5), 300), ((x - 8, y + 9), 60), ((x - 8.5, y - 7), 110), ((x + 5.5, y - 10.5), 200)):
+        prop(s, "tent", at, turn, of=side)
+    fire(s, "fire", (x, y - 1), of=side)
+    fire(s, "brazier", (x - 1.9, y - 13), of=side)
+    fire(s, "brazier", (x + 1.9, y - 13), of=side)
+    outside(s, "coffer", (x + 2.3, y + 5.6))
+    outside(s, "rack", (x + 6, y - 2.5))
+    outside(s, "medchest", (x + 6.5, y + 5))
+    outside(s, "crate", (x - 9.5, y + 5.5))
+    outside(s, "sack", (x - 10.5, y - 3.5))
+    outside(s, "barrel", (x - 5.5, y + 6))
+    outside(s, "chest", (x + 4.5, y - 7))
+    places.update({"sultan_lines": [x, y - 1.5], "sultan_gate": [x, y - 12], "emir": [x, y + 4.6], "dragoman": [x - 6.2, y + 1], "sultan_stores": [x - 9.6, y + 1]})
 
 
 # ---------------------------------------------------------------------- the four holds
@@ -594,7 +639,7 @@ def lay():
     for c in laid["containers"]:
         if "at" in c and tuple(c["at"]) in moved:
             c["at"] = moved[tuple(c["at"])]
-    for build in (roads, castle, abbey, rock_woods, forest_camp, outpost, refugee_camp, mayor, inn, west_bar, lodge, burners, hermit,
+    for build in (roads, castle, abbey, sultan_camp, rock_woods, forest_camp, outpost, refugee_camp, mayor, inn, west_bar, lodge, burners, hermit,
                   sheepfold, lime_kiln, windmill, farm, wagons, cellar, woods):
         build()
     for key in out:

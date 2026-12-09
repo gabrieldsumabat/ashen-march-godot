@@ -12,9 +12,9 @@ func _container(id: String) -> Dictionary:
 
 
 func when_dunmere_is_built_from_its_village_then_it_has_the_villages_places() -> void:
-	expect_eq(map.containers.size(), 265)
-	expect_eq(map.zones.size(), 25)
-	expect_eq(map.buildings.size(), 72)
+	expect_eq(map.containers.size(), 274)
+	expect_eq(map.zones.size(), 26)
+	expect_eq(map.buildings.size(), 73)
 	expect_near(float(map.half_size), 150.0, 0.001)
 	expect_eq(map.bounds, Rect2(-150, -150, 300, 252))
 
@@ -30,6 +30,18 @@ func when_quest_items_are_placed_then_each_lies_in_its_container() -> void:
 	expect_has(_container("undercroft_chest").get("extra", []), "tithe_ledger")
 	expect_has(_container("smithy_toolbox").get("extra", []), "tongs")
 	expect_has(_container("wild_courier").get("extra", []), "route_map")
+
+
+func when_the_war_has_not_come_to_it_then_the_casket_lies_in_no_container() -> void:
+	for c: Dictionary in map.containers:
+		expect_lacks(c.get("extra", []), WarQuests.CASKET, str(c.id))
+
+
+func when_the_sultans_camp_is_built_then_it_keeps_its_own_goods_and_the_sacristy_is_locked() -> void:
+	expect_eq(str(_container("sultan_lines_coffer").place), "warcamp")
+	expect_eq(LootQuality.of(map, "warcamp", _container("sultan_lines_coffer").pos), LootQuality.NONE, "left out of the rule, like a hold")
+	expect_eq(_container("sacristy_chest").get("lock", ""), "sacristy_key")
+	expect_eq(_container("abbey_church_chest").get("lock", ""), "", "the church itself stands open")
 
 
 func when_a_container_stands_in_a_locked_room_then_it_needs_that_rooms_key() -> void:

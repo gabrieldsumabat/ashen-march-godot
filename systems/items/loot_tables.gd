@@ -61,6 +61,8 @@ const PLACES := {
 		["leather", 1.5], ["whetstone", 1], ["bandage", 1.5, 1, 2], ["rope", 1]]},
 	"abbey": {"name": "the abbey", "keeps": [["ale", 2.5, 1, 2], ["grain", 2.5], ["dried_fish", 2.5, 1, 3], ["cheese", 2], ["bread", 2, 1, 2], ["honey", 1],
 		["herbs", 1.5, 1, 2], ["bandage", 1.5, 1, 2], ["salve", 1.2], ["candlestick", 1], ["psalter", 0.3], ["tallow", 2, 1, 3], ["cloth", 1.5, 1, 2]]},
+	"warcamp": {"name": "the Sultan's camp", "keeps": [["dried_fish", 2, 1, 2], ["bread", 2, 1, 2], ["honey", 1.5], ["spice", 1], ["bandage", 2, 1, 2], ["salve", 1.5],
+		["tincture", 0.5], ["leather", 1], ["whetstone", 1], ["coin", 2, 4, 18]]},
 	"hold": {"name": "the bandits' holds", "keeps": [["salt_pork", 2], ["bread", 2, 1, 2], ["ale", 1.5], ["bandage", 2, 1, 2], ["salve", 1.5], ["ligature", 1],
 		["leather", 1], ["rope", 1], ["whetstone", 1], ["coin", 2, 3, 15]]},
 	"inn": {"name": "the inn", "keeps": [["ale", 4, 1, 2], ["bread", 2.5, 1, 2], ["cheese", 2], ["salt_pork", 2], ["apple", 1.5, 1, 3], ["coin", 2.5, 3, 14],

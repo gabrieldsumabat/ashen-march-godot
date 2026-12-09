@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import house
 
-SMOOTH = ("sack", "hay", "mound", "bone", "rag", "socket", "hide", "strap", "round", "rope", "canvas", "bark", "lump", "char", "wrought", "ash")   # shaded round, not flat
+SMOOTH = ("sack", "hay", "mound", "bone", "rag", "socket", "hide", "strap", "round", "rope", "canvas", "bark", "lump", "char", "wrought", "ash", "saffron", "scarlet")   # shaded round, not flat
 
 
 # ---------------------------------------------------------------------- materials
@@ -37,6 +37,8 @@ def materials():
     stuff["sack"] = cloth("sack", (0.46, 0.39, 0.27), 0.5)
     stuff["rope"] = cloth("rope", (0.42, 0.35, 0.22), 0.15)
     stuff["red"] = cloth("red", (0.4, 0.09, 0.07))
+    stuff["saffron"] = cloth("saffron", (0.66, 0.46, 0.1), 0.8)   # the Sultan's men's colours: their pavilion and their standard
+    stuff["scarlet"] = (stuff["red"][0], 0.8)
     stuff["leather"] = (house._material("leather", house._image("leather", house._photo("brown_leather_diff.jpg") * 0.75),
                                         house._image("leather_n", house._relief(house._photo("brown_leather_disp.jpg").mean(axis=-1), 3.0), "Non-Color"), 0.7), 0.6)
     stuff["bone"] = _old_bone()
@@ -726,6 +728,135 @@ def tent(b):
     b.box("sack", (1.7, 0.7, 0.04), (0.1, -0.35, 0.02), rot("Z", -3.0))
 
 
+def _round(k, panels, r, z):
+    """A point on a round tent: k panels round from its door, r out, z up. The door looks to -y."""
+    about = -math.pi / 2.0 + math.tau * (k - 1.0) / panels
+    return (math.cos(about) * r, math.sin(about) * r, z)
+
+
+def pavilion(b):
+    """The Emir's pavilion: a round tent of saffron and scarlet gores on one tall pole, its roof
+    sagging to a scalloped valance, its wall hung from the eave and guyed out all round, the two
+    gores before the door drawn aside. A carpet and a low divan inside."""
+    radius, wall, peak, panels = 2.6, 1.95, 4.4, 16
+    pole(b, "round", (0, 0, 0), (0, 0, peak + 0.5), 0.06, 0.04)
+    turned(b, "brass", [(0.03, 0.0), (0.08, 0.06), (0.05, 0.14), (0.02, 0.2), (0.012, 0.34)], (0, 0, peak + 0.5), 8)
+    sheet(b, "saffron", [[(0.0, 0.0, peak + 0.42), (0.42, 0.02, peak + 0.38), (0.8, -0.03, peak + 0.33)],
+        [(0.0, 0.0, peak + 0.22), (0.4, 0.03, peak + 0.21), (0.78, 0.0, peak + 0.24)]])
+    for k in range(panels):
+        gore, other = ("saffron", "scarlet") if k % 2 == 0 else ("scarlet", "saffron")
+        rows = []
+        for j in range(7):   # a gore of the roof: taut at the pole, sagging toward the eave
+            t = j / 6.0
+            r = 0.05 + (radius + 0.14) * t
+            z = peak - (peak - wall - 0.04) * t - 0.2 * math.sin(math.pi * t)
+            rows.append([_round(k + s, panels, r, z - 0.03 * math.sin(math.pi * s) * t) for s in (0.0, 0.5, 1.0)])
+        sheet(b, gore, rows)
+        hem = [[_round(k + s, panels, radius + 0.15, wall + 0.03) for s in (0.0, 0.25, 0.5, 0.75, 1.0)],
+            [_round(k + s, panels, radius + 0.17, wall - 0.16 - 0.14 * math.sin(math.pi * s)) for s in (0.0, 0.25, 0.5, 0.75, 1.0)]]
+        sheet(b, other, hem)
+        if k not in (0, 1):
+            sheet(b, gore, [[_round(k + s, panels, radius, wall) for s in (0.0, 0.5, 1.0)],
+                [_round(k + s, panels, radius + 0.04 + 0.03 * math.sin(math.pi * s), wall * 0.5) for s in (0.0, 0.5, 1.0)],
+                [_round(k + s, panels, radius + 0.03, 0.0) for s in (0.0, 0.5, 1.0)]])
+        else:   # a door gore, gathered to its own side and tied there
+            side = 0.0 if k == 0 else 1.0
+            sheet(b, gore, [[_round(k + s, panels, radius, wall) for s in (0.0, 0.5, 1.0)],
+                [_round(k + side + (s - side) * 0.3, panels, radius + 0.06, wall * 0.5) for s in (0.0, 0.5, 1.0)],
+                [_round(k + side + (s - side) * 0.16, panels, radius + 0.1, 0.0) for s in (0.0, 0.5, 1.0)]])
+        pole(b, "round", _round(k, panels, radius, 0.0), _round(k, panels, radius, wall + 0.02), 0.025, 0.02, sides=6)
+        if k % 2 == 0:
+            pole(b, "rope", _round(k, panels, radius + 0.14, wall), _round(k, panels, radius + 1.5, 0.06), 0.008, sides=4)
+            pole(b, "round", _round(k, panels, radius + 1.44, 0.2), _round(k, panels, radius + 1.54, -0.02), 0.018, sides=5)
+    turned(b, "scarlet", [(radius - 0.25, 0.0), (radius - 0.25, 0.02)], (0, 0, 0.0), 20)   # the carpet
+    b.box("planks", (1.7, 0.7, 0.3), (0.0, 1.5, 0.16), grain=0)
+    turned(b, "saffron", [(0.16, 0.0), (0.2, 0.1), (0.16, 0.6), (0.12, 0.66)], (-0.3, 1.5, 0.5), 9, rot("Y", 90.0), lump=0.05)
+    b.box("scarlet", (1.74, 0.74, 0.04), (0.0, 1.5, 0.33))
+
+
+def standard(b):
+    """The Emir's standard: a tall lance planted in the ground, a crossbar under its gilt head,
+    and a long saffron banner hung from it with a band of black script and a cut tail."""
+    tall, wide = 3.6, 0.7
+    pole(b, "round", (0, 0, 0), (0, 0, tall), 0.035, 0.028)
+    turned(b, "brass", [(0.028, 0.0), (0.06, 0.05), (0.03, 0.13), (0.012, 0.3)], (0, 0, tall), 8)
+    pole(b, "round", (-wide / 2.0 - 0.05, 0, tall - 0.12), (wide / 2.0 + 0.05, 0, tall - 0.12), 0.018, sides=6)
+    rows = []
+    for j in range(9):
+        t = j / 8.0
+        z = tall - 0.14 - 1.9 * t
+        rows.append([(-wide / 2.0 + wide * s, -0.02 - 0.05 * math.sin(t * 4.0 + s * 2.0) * t, z - (0.28 * abs(s - 0.5) * 2.0 if j == 8 else 0.0) + (0.3 if j == 8 else 0.0) * (1.0 - abs(s - 0.5) * 2.0)) for s in (0.0, 0.25, 0.5, 0.75, 1.0)])
+    sheet(b, "saffron", rows)
+    for z in (tall - 0.5, tall - 0.86):
+        b.box("char", (wide - 0.06, 0.012, 0.035), (0.0, -0.034, z))
+    for k in range(6):
+        b.box("char", (0.05 + 0.03 * (k % 2), 0.012, 0.16), (-0.25 + 0.1 * k, -0.036, tall - 0.68), rot("Y", 25.0 - 22.0 * (k % 3)))
+    turned(b, "lump", [(0.2, 0.0), (0.16, 0.1), (0.06, 0.16)], (0, 0, 0.0), 8, lump=0.15)
+
+
+def _stores(b, burnt):
+    """What an army's store tent is piled with: sacks, tubs, jars and a stack of boxes; charred and
+    fallen in if the tent has burnt."""
+    wood, cloth, jar = ("char", "char", "char") if burnt else ("planks", "sack", "lump")
+    for at, girth, tall in (((-1.3, 0.5, 0.0), 0.3, 0.62), ((-0.8, 0.85, 0.0), 0.28, 0.55), ((-1.05, 0.1, 0.0), 0.26, 0.5)):
+        _sack(b, at, girth * (0.8 if burnt else 1.0), tall * (0.5 if burnt else 1.0), stuff=cloth)
+    for at in ((0.9, 0.7, 0.0), (1.45, 0.4, 0.0)):
+        turned(b, wood, [(0.26, 0.0), (0.31, 0.3), (0.29, 0.62)] if not burnt else [(0.26, 0.0), (0.3, 0.16), (0.2, 0.24)], at, 10, caps=True)
+    for k, at in enumerate(((0.1, 0.9, 0.0), (0.35, 0.55, 0.0), (-0.2, 0.6, 0.0))):
+        turned(b, jar, [(0.07, 0.0), (0.17, 0.16), (0.19, 0.34), (0.1, 0.5), (0.07, 0.6), (0.09, 0.64)], at, 10, rot("X", 80.0 if burnt and k else 0.0), lump=0.03)
+    for k in range(3 if not burnt else 1):
+        b.box(wood, (0.7, 0.5, 0.36), (0.3 - 0.06 * k, -0.2 + 0.03 * k, 0.18 + 0.37 * k), rot("Z", 7.0 * k - 5.0), grain=0, rough=1.5)
+
+
+def store_tent(b):
+    """An army's store tent: a long canvas roof over a ridge pole on three uprights, its back and
+    ends closed, its front open under a saffron hem, the stores piled inside."""
+    long, deep, tall, eave = 4.6, 1.5, 2.5, 1.35
+    for x in (-long / 2.0, 0.0, long / 2.0):
+        pole(b, "round", (x, 0, 0.0), (x, 0, tall + 0.1), 0.045, 0.04)
+        for side in (-1, 1):
+            pole(b, "round", (x, side * deep, 0.0), (x, side * deep, eave + 0.04), 0.03, sides=6)
+    pole(b, "round", (-long / 2.0 - 0.15, 0, tall), (long / 2.0 + 0.15, 0, tall), 0.035)
+    for side in (-1, 1):
+        rows = []
+        for j in range(6):
+            t = j / 5.0
+            row = []
+            for k in range(9):
+                s = k / 8.0
+                x = (-long / 2.0 - 0.1) + (long + 0.2) * s
+                sag = 0.09 * math.sin(math.pi * t) * (0.5 + 0.5 * abs(math.sin(math.pi * 2.0 * s)))
+                row.append((x, side * (deep + 0.12) * t, tall + 0.03 - (tall - eave) * t - sag))
+            rows.append(row)
+        sheet(b, "canvas", rows if side < 0 else [r[::-1] for r in rows])
+        for k in range(5):
+            x = -long / 2.0 + long * k / 4.0
+            pole(b, "rope", (x, side * (deep + 0.1), eave), (x, side * (deep + 1.1), 0.04), 0.008, sides=4)
+            pole(b, "round", (x, side * (deep + 1.05), 0.16), (x, side * (deep + 1.14), -0.02), 0.016, sides=5)
+    sheet(b, "canvas", [[(-long / 2.0 - 0.05 + (long + 0.1) * k / 6.0, deep + 0.04, eave) for k in range(7)],
+        [(-long / 2.0 - 0.05 + (long + 0.1) * k / 6.0, deep + 0.09, 0.0) for k in range(7)]])   # the back wall
+    sheet(b, "saffron", [[(-long / 2.0 - 0.05 + (long + 0.1) * k / 12.0, -deep - 0.1, eave + 0.01) for k in range(13)],
+        [(-long / 2.0 - 0.05 + (long + 0.1) * k / 12.0, -deep - 0.12, eave - 0.14 - 0.12 * (k % 2)) for k in range(13)]])   # the front's hem
+    for end in (-1, 1):
+        x = end * (long / 2.0 + 0.06)
+        sheet(b, "canvas", [[(x, -deep * 0.02, tall - 0.03), (x, 0.0, tall - 0.03), (x, deep * 0.02, tall - 0.03)],
+            [(x, -deep, eave), (x, 0.0, eave), (x, deep, eave)], [(x, -deep, 0.0), (x, 0.0, 0.0), (x, deep, 0.0)]])
+    _stores(b, False)
+
+
+def store_tent_burnt(b):
+    """The store tent after the fire: its uprights charred and leaning, the ridge pole down across
+    what is left of the stores, ash over all of it."""
+    long, deep = 4.6, 1.5
+    turned(b, "ash", [(2.9, 0.0), (2.5, 0.05), (1.4, 0.1), (0.0, 0.12)], (0, 0, 0.0), 14, squash=(1.0, 0.72), lump=0.08, caps=False)
+    for x, lean, tall in ((-long / 2.0, 14.0, 2.0), (0.0, -9.0, 1.3), (long / 2.0, 22.0, 1.7)):
+        pole(b, "char", (x, 0, 0.0), (x + math.sin(math.radians(lean)) * tall, 0.2, math.cos(math.radians(lean)) * tall), 0.045, 0.03, lump=0.08)
+    pole(b, "char", (-long / 2.0 + 0.4, -0.5, 0.75), (long / 2.0 - 0.2, 0.4, 0.2), 0.035, lump=0.1)
+    for x, side in ((-long / 2.0, -1), (0.0, 1), (long / 2.0, -1), (-long / 2.0, 1)):
+        pole(b, "char", (x, side * deep, 0.0), (x + 0.2, side * (deep - 0.3), 0.9), 0.03, 0.02, sides=6, lump=0.1)
+    _stores(b, True)
+
+
 def anvil(b):
     """An anvil on its block: an elm butt hooped with iron, the anvil's foot, waist, face and horn."""
     turned(b, "bark", [(0.3, 0.0), (0.28, 0.5)], (0, 0, 0), 10, lump=0.04, caps=False)
@@ -826,6 +957,10 @@ GOODS = {
     "hay": (hay, 107),
     "stall": (stall, 109),
     "tent": (tent, 113),
+    "pavilion": (pavilion, 157),
+    "standard": (standard, 163),
+    "store_tent": (store_tent, 167),
+    "store_tent_burnt": (store_tent_burnt, 173),
     "anvil": (anvil, 127),
     "pell": (pell, 131),
     "brazier": (brazier, 137),

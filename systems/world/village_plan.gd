@@ -35,6 +35,7 @@ const WALL_TREES := 3.5   # nor this near a wall or the lip of a ditch
 const WALLS := {
 	"curtain": {"pieces": [["curtain", 6.0], ["curtain_half", 3.0], ["curtain_quarter", 1.5]], "reach": 0.7},
 	"palisade": {"pieces": [["palisade", 4.0], ["palisade_half", 2.0], ["palisade_quarter", 1.0]], "reach": 0.2},
+	"stakes": {"pieces": [["stakes", 4.0], ["stakes_half", 2.0], ["stakes_quarter", 1.0]], "reach": 0.55},
 	"yard": {"pieces": [["yard_wall", 4.0], ["yard_wall_half", 2.0], ["yard_wall_quarter", 1.0]], "reach": 0.25},
 	"precinct": {"pieces": [["precinct_wall", 6.0], ["precinct_wall_half", 3.0], ["precinct_wall_quarter", 1.5]], "reach": 0.35},
 	"rock": {"pieces": [["rock_face", 6.0], ["rock_face_half", 3.0]], "reach": 1.7},
@@ -61,7 +62,7 @@ var fires: Array = []                   # {kind, at}
 var stores: Array = []                  # {kind, in: a building id or "", spot or at}: what can be searched
 var scatter: Array = []                 # {of: "trees" or "scrub", centre, radius, count}
 var fences: Array = []                  # {points: PackedVector2Array, broken: the share of it down}
-var set_down: Array = []                # {piece or model, at, turn in degrees}
+var set_down: Array = []                # {piece or model, at, turn in degrees, of: the side whose it is (gone when that side goes), name}
 var buildings: Array[Dictionary] = []   # {piece, at: Vector2, turn: radians about up, size: Vector2(along, across), burnt, astride}
 var roads: Array[Dictionary] = []       # {width, points: PackedVector2Array}
 var relief := Relief.new()              # the lie of the land: flat, unless its file names hills and pits ("relief")
@@ -105,7 +106,7 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 	for op: Dictionary in laid.get("old_props", []):
 		old_props.append({"type": str(op.type), "at": _point(op.at), "turn": deg_to_rad(float(op.get("turn", 0.0)))})
 	for f: Dictionary in laid.get("fires", []):
-		fires.append({"kind": str(f.kind), "at": _point(f.at)})
+		fires.append({"kind": str(f.kind), "at": _point(f.at), "of": str(f.get("of", ""))})
 	stores = laid.get("containers", [])
 	for patch: Dictionary in laid.get("scatter", []):
 		scatter.append({"of": str(patch.of), "centre": Vector2(patch.centre[0], patch.centre[1]), "radius": float(patch.radius), "count": int(patch.count)})
@@ -116,7 +117,7 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 		fences.append({"points": line, "broken": float(f.get("broken", 0.0))})
 	for thing: Dictionary in laid.get("props", []):
 		set_down.append({"piece": str(thing.get("piece", "")), "model": str(thing.get("model", "")), "at": Vector2(thing.at[0], thing.at[1]),
-			"turn": deg_to_rad(float(thing.get("turn", 0.0)))})
+			"turn": deg_to_rad(float(thing.get("turn", 0.0))), "of": str(thing.get("of", "")), "name": str(thing.get("name", ""))})
 	for r: Dictionary in laid.roads:
 		var points := PackedVector2Array()
 		for p: Array in r.points:
