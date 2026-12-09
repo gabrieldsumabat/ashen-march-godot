@@ -164,10 +164,6 @@ func _church_sides_come(map_id: String, day: int, news: Array[String], gone: Arr
 			influence[map_id][side] = maxf(strength(map_id, side), CHURCH_SIDE_COMES)
 
 
-static func has_church(map_id: String) -> bool:
-	return not MapDb.church_zone(map_id).is_empty()
-
-
 static func _church_name(map_id: String) -> String:
 	var m := MapDb.get_map(map_id)
 	return str(m.get("church_called", Wording.mid(str(MapDb.church_zone(map_id).get("name", "the church"))) + " at " + str(m.name)))

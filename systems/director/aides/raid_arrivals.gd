@@ -1,8 +1,9 @@
 class_name RaidArrivals
 extends DirectorAide
 ## Parties that come in by the roads while the raid runs: the regular arrivals where the Duke does
-## not muster, reinforcements for a guest who drops in, and the church's sides (RaidChurch). The
-## bandits' parties set out from their holds (RaidGangs) and the Duke's from his castle (RaidHost).
+## not muster, and reinforcements for a guest who drops in. The bandits' parties set out from
+## their holds (RaidGangs), the Duke's from his castle (RaidHost) and the holy war's from their
+## bases (RaidWar).
 
 const FIRST := [80.0, 140.0]
 const GAP := [110.0, 190.0]
@@ -55,14 +56,6 @@ func step() -> void:
 func quiet_way_in() -> Dictionary:
 	var ways := quiet_ways_in()
 	return ways[0] if not ways.is_empty() else {}
-
-
-## The road the church's sides come in by (MapDb "church_road"), or any quiet one.
-func church_way_in() -> Dictionary:
-	for e in roads_in():
-		if str(e.id) == str(d.raid.map.get("church_road", "")):
-			return {"pos": e.pos, "name": e.name}
-	return quiet_way_in()
 
 
 ## Every road in clear of every player and of every party, each once, in no order ({"pos", "name"}).

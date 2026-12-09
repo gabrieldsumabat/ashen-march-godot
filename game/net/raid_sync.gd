@@ -1,6 +1,6 @@
 class_name RaidSync
 extends Node
-## A co-op raid kept in step between machines (docs/coop.md), added to the raid when Net is on.
+## A co-op raid kept in step between machines (docs/raids-and-survival.md, "Co-op"), added to the raid when Net is on.
 ## On the host: tells each guest the raid and every man standing in it, then 15 times a second where
 ## every man is and what he plays; deaths, cries, blows, the director's news, the clock and every
 ## container that changes. Each guest has a body here (an avatar, a puppet Raider) that the enemy

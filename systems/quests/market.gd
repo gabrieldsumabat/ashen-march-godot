@@ -17,7 +17,7 @@ const KINDS := [
 	["gear", "Gear", ["pack", "belt", "case"]],
 	["goods", "Materials and tools", ["mat", "tool", "valuable", "key", "quest"]],
 ]
-const SERVICE_NAMES := {"tending": "Tend your wounds", "church": "Word and relics to the church's sides",
+const SERVICE_NAMES := {"tending": "Tend your wounds", "church": "Word of the holy war's two sides",
 	"mending": "Mend your armour", "retraining": "Unlearn your talents"}
 
 

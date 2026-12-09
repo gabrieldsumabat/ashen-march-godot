@@ -113,7 +113,7 @@ const FACTIONS := {
 }
 
 const ORDER := [HOST, BANDITS, THE_ORDER, MAMLUKS]
-## The two sides that fight over the churches (the Order holds them, the Sultan's men come for its relic).
+## The two sides of the holy war (HolyWar): the Order in its abbey, the Sultan's men come for the casket it carried off.
 const CHURCH_SIDES := [THE_ORDER, MAMLUKS]
 ## Whether the church sides come to the March at all: left out while they were redone, back with their
 ## own men since (the user, 2026-12-02). A test may turn it off to see a raid without them.
@@ -141,8 +141,6 @@ const WANTS := {
 	"forage": {"label": "forage", "seeking": "food and stores", "categories": ["food", "mat"],
 		"places": ["barn", "farm", "mill", "undercroft", "burners", "kiln", "sheepfold", "wagons", "lodge", "green"]},
 	"pickings": {"label": "pickings", "seeking": "silver and medicine", "categories": ["valuable", "med"], "places": ["church", "abbey", "hall", "strongroom", "hermit", "toll", "inn"]},
-	# the Order, having beaten the Sultan's men, takes what is the church's and goes (RaidChurch)
-	"church": {"label": "the church's goods", "seeking": "the church's goods", "categories": ["valuable", "med"], "places": ["church"], "only": true},
 }
 
 const BOSSES := {

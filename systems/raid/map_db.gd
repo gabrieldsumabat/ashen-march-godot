@@ -18,7 +18,7 @@ extends RefCounted
 ##
 ## Also:
 ##   roads_in    where the roads leave the map: the Order and the Sultan's men, and a guest's
-##               reinforcements, come in by them ("church_road": the one the church's sides use)
+##               reinforcements, come in by them
 ##   holds       the bandits' holds, each {"id": its zone and its leader's place, "name", "income":
 ##               silver every RaidGangs.INCOME_EVERY of a raid}; parties set out from and come home
 ##               to "<id>_gate"
@@ -39,7 +39,6 @@ const MAPS := {
 		"church_sides_from": 5,
 		"church_zone": "abbey_church",
 		"church_called": "St Osyth's Abbey",
-		"church_road": "heath_road",
 		"war": {
 			"order": {"zone": "abbey", "gate": "abbey_court", "post": "preceptor", "way": "abbey_gate", "man": "quartermaster"},
 			"mamluks": {"zone": "sultan_lines", "gate": "sultan_gate", "post": "emir", "way": "sultan_way", "man": "dragoman"},

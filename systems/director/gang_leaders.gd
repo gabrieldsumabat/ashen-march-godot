@@ -1,7 +1,7 @@
 class_name GangLeaders
 extends RefCounted
-## Each gang's boss fits its kind (the user, 2026-12-03; docs/enemies-and-factions.md, "The gangs'
-## leaders"): his kit and his way of fighting, something that makes him dangerous and a weakness the
+## Each gang's boss fits its kind (the user, 2026-12-03; docs/enemies-and-factions.md,
+## "Leaders"): his kit and his way of fighting, something that makes him dangerous and a weakness the
 ## player can learn. Its lieutenant is a lighter version of him: the same way, half the edge.
 ## A leader's way (way_of), what Muster gives him and his party:
 ##   kit           slot -> [[item, weight]]: what he is armed and dressed in (over his style's)

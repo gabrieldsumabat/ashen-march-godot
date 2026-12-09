@@ -1,23 +1,20 @@
 # Roadmap
 
-The build order. Each step should leave the game playable. [STATUS.md](../STATUS.md) says what
-exists today.
+The build order. Each step should leave the game playable.
 
 1. **Combat slice: built.** Weapons on nine movesets, blocking, parries, the broken guard,
    shoves, six enemy types and squad tactics.
    - **Left to do:** rebuild the remaining cuts to the swing rules in [combat.md](combat.md), and
      carry over the limb wound penalties.
 2. **The playable demo: built (2026-11-26).** The browser version's systems, ported into the
-   five systems in [systems.md](systems.md), each tested headless: the camp, one complete raid on
+   five systems (raid, quests and traders, director, party, player UI), each tested headless: the camp, one complete raid on
    Dunmere, the director, and the party session for drop-in co-op.
 3. **The graphics: forged (2026-11-29 to 2026-12-01).** A realistic body wearing forged pieces,
-   forged moves, weapons and a village laid out off any grid. See [graphics.md](graphics.md).
-4. **Co-op over the network: built.** ENet by address and port; see [coop.md](coop.md).
-5. **Flesh out one system at a time (next).** The user's plan: take each system in turn. The
-   "Next steps" in [systems.md](systems.md) list what each one is missing.
-6. **More maps:** St Osyth's Abbey and Aldric's Hold, laid out as forged villages like Dunmere
-   (their factions and exits are already in `MapDb`), then the world changing with the story, and
-   night.
+   forged moves, weapons and a village laid out off any grid.
+4. **Co-op over the network: built.** ENet by address and port; see raids-and-survival.md, "Co-op".
+5. **Flesh out one system at a time (next).** The user's plan: take each system in turn.
+6. **One map (2026-12-06):** the abbey and the castle are places on Dunmere's map, not maps of
+   their own; see [world-redesign.md](world-redesign.md). Then the world changing with the story.
 7. **Camp depth:** the camp works and crafting are ported (five works, seven recipes); still to
    come are the browser version's gleaners and insurance.
 

@@ -5,7 +5,6 @@
 - **Realistic and forged (decided 2026-11-29, done 2026-12-01).** One realistic body wearing
   forged pieces as Mount & Blade: Warband does it, with forged moves, weapons, buildings, trees
   and props, all made beforehand by Blender scripts under `forge/`.
-  [graphics.md](graphics.md) is the reference for how it is made.
   Block people, a faceted low-poly look and the browser version's tile world were each tried
   first and dropped; they are in git's history.
 - **Iteration over realism.** "The iteration is the main problem, I'd like to have automated
@@ -43,8 +42,7 @@
 Changes are verified by running the game, not by asking the user to look.
 
 - **Logic tests (decided 2026-11-26):** every backend rule is a headless test named
-  `when_x_then_y`, written before the game logic uses it. Run `sh tools/test.sh`. See
-  [systems.md](systems.md).
+  `when_x_then_y`, written before the game logic uses it. Run `sh tools/test.sh`.
 
 - **Bot fights:** `--bot` fights test waves on its own.
 - **Drills:**
@@ -56,7 +54,7 @@ Changes are verified by running the game, not by asking the user to look.
 - **Probes:** temporary debug prints that measure a swing, such as the fist's turn per frame and
   the wrist's alignment. Add them in a copy and remove them afterwards.
 
-`STATUS.md` lists every option.
+[running.md](running.md) lists the options.
 
 ## Working with the user (decided)
 
@@ -65,3 +63,18 @@ Changes are verified by running the game, not by asking the user to look.
 - **Feel is tuned with the user:** swings especially. Change one thing at a time, show it, and let
   them judge.
 - **Ask before outward actions:** pushing, publishing, or creating anything remote.
+
+## How everything seen is made (decided)
+
+- **One realistic body wearing equipment as Mount & Blade: Warband does**, looted as Tarkov does:
+  what a man wears is a list of items, every item is drawn on him, and taking an item off his
+  corpse takes it off the model. Men only: no wolves or beasts.
+- **One piece a slot** (head, body, legs). A layered look (mail under a tabard) is one forged
+  piece. Gloves belong to the body piece, boots to the legs piece.
+- **Made beforehand.** Blender scripts under `forge/` write the assets; the game only hangs them
+  on the skeleton.
+- **Moves are made from scratch**, not from motion capture.
+- **Vermintide 2 is the reference for first person.**
+- **The world keeps no tile grid:** a period village laid out freely, forged buildings whole and
+  burnt, real collision. The feel of a looted village, and no moss on roofs.
+- Figures are slim and belted, not barrel-shaped. Looks are of the middle ages.

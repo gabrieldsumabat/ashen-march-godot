@@ -128,7 +128,7 @@ func _keep_going() -> void:
 
 ## The living men of every party hostile to this one that it would fight where they now stand: a fight
 ## the bandits and a church side began at the church ends once they are away from it, and the lord's
-## men let go of a foe who leaves his hall (RaidChurch.may_fall_out, RaidGangs.hall_allows).
+## men let go of a foe who leaves his hall (RaidWar.may_fall_out, RaidGangs.hall_allows).
 func _foes_of(band: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for other in bridge.director.live_bands():

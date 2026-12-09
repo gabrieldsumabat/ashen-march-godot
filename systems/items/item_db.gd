@@ -21,7 +21,6 @@ extends RefCounted
 ##   energy / water  restored when eaten or drunk
 ##   quest     cannot be sold                   raw       cannot be eaten (only stored)
 ##   no_sale   no trader buys it (the cellar's old hatchet, given to whoever goes up unarmed)
-##   relic     a holy thing (its worth as one; nothing is done with it since the holy war was rebuilt, 2026-12-08)
 ## Player ranged weapons are not in the game (decided 2026-11-26).
 
 const CATEGORIES := ["weapon", "shield", "head", "body", "legs", "pack", "belt", "case", "med", "food", "mat", "tool", "valuable", "key", "quest"]
@@ -169,10 +168,10 @@ const ITEMS := {
 	"spice": {"name": "Pouch of Pepper", "cat": "valuable", "w": 1, "h": 1, "value": 85, "weight": 0.1, "desc": "Worth more than the man who carried it."},
 	"saffron": {"name": "Saffron", "cat": "valuable", "w": 1, "h": 1, "value": 160, "weight": 0.05, "desc": "A fistful."},
 	"silk": {"name": "Bolt of Silk", "cat": "valuable", "w": 2, "h": 1, "value": 130, "weight": 0.6, "desc": "Come a long way to end up here."},
-	"reliquary": {"name": "Reliquary", "cat": "valuable", "relic": 15, "w": 2, "h": 1, "value": 240, "weight": 1.0, "desc": "A saint's finger bone in gilt."},
-	"psalter": {"name": "Illuminated Psalter", "cat": "valuable", "relic": 6, "w": 1, "h": 2, "value": 260, "weight": 0.8, "desc": "A year of a monk's life in blue and gold."},
-	"chalice": {"name": "Gold Chalice", "cat": "valuable", "relic": 8, "w": 1, "h": 2, "value": 340, "weight": 0.9, "desc": "Mass was said with this."},
-	"gold_cross": {"name": "Altar Cross", "cat": "valuable", "relic": 10, "w": 1, "h": 2, "value": 380, "weight": 1.2, "desc": "Gilt, with garnets."},
+	"reliquary": {"name": "Reliquary", "cat": "valuable", "w": 2, "h": 1, "value": 240, "weight": 1.0, "desc": "A saint's finger bone in gilt."},
+	"psalter": {"name": "Illuminated Psalter", "cat": "valuable", "w": 1, "h": 2, "value": 260, "weight": 0.8, "desc": "A year of a monk's life in blue and gold."},
+	"chalice": {"name": "Gold Chalice", "cat": "valuable", "w": 1, "h": 2, "value": 340, "weight": 0.9, "desc": "Mass was said with this."},
+	"gold_cross": {"name": "Altar Cross", "cat": "valuable", "w": 1, "h": 2, "value": 380, "weight": 1.2, "desc": "Gilt, with garnets."},
 	"silver_dish": {"name": "Silver Dish", "cat": "valuable", "w": 2, "h": 2, "value": 240, "weight": 1.5, "desc": "A lord's table service."},
 	"tapestry": {"name": "Tapestry", "cat": "valuable", "w": 2, "h": 3, "value": 300, "weight": 3.0, "desc": "A hunt in wool and silk."},
 	"dispatch": {"name": "Host Dispatch", "cat": "valuable", "w": 1, "h": 1, "value": 45, "weight": 0.02, "desc": "Orders, counts, a list of villages."},

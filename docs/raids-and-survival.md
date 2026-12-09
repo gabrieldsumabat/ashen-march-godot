@@ -81,3 +81,14 @@ mechanics are proposed.
 - **Using items:** E uses.
 - **Leaning:** removed.
 - **Quests:** icon-led, with "less reliance on text".
+
+## Co-op (decided 2026-11-26 and 2026-11-28)
+
+- Drop-in co-op on the host's session, by address and port: a LAN, the same machine or a
+  forwarded port. No Steam.
+- **The host owns** the raid, the director, every enemy, and the campaign that moves on (day,
+  quests, factions). **Each player owns** their own body, kit, stash, levels and save.
+- **Each extra player is a full share:** a party of two meets twice a solo raid's men, four four
+  times, as bigger parties (up to 12 men) and never more parties or tougher men. A guest who
+  drops in brings a party of reinforcements by a road.
+- Esc does not pause a raid with a party in it.

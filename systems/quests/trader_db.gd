@@ -14,7 +14,7 @@ extends RefCounted
 ##   "for": {good: n} (what it costs at that level), "quest" (opened by finishing that quest)}
 ## silver entry: {"item", "n", "per_day"}, priced by TradeBook.silver_price.
 ## services: what else they do for you, each a panel on their page (TradersTab): "tending" (wounds,
-##   for silver), "church" (word and relics to the two sides), "mending" (armour, for materials),
+##   for silver), "church" (word of the holy war's two sides, and a blood price), "mending" (armour, for materials),
 ##   "retraining" (your talents back, for silver).
 ## arrives_says: the morning news the day a trader who comes by time arrives.
 

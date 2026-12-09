@@ -318,16 +318,7 @@ func pay_blood_price(side: String) -> bool:
 	return true
 
 
-## Takes an item out of the stash or your kit for good. False if it is in neither.
-func _give_up(item: Item) -> bool:
-	if stash.items().has(item):
-		stash.remove(item)
-		return true
-	for g in loadout.all_grids():
-		if g.items().has(item):
-			g.remove(item)
-			return true
-	return false
+
 
 
 # ------------------------------------------------------------------ the night

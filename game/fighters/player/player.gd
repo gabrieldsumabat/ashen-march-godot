@@ -257,7 +257,7 @@ func swing_seen() -> Dictionary:
 	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": blow_reach()}
 
 
-## A side that lets you be (Standing: friendly or sworn): your blows pass through its men, so a swing
+## A side that lets you be (HolyWar: open to you, or yours): your blows pass through its men, so a swing
 ## in a crowd never turns them on you.
 func spares(other: Fighter) -> bool:
 	return super(other) or (other is Raider and (other as Raider).friendly)

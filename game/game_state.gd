@@ -222,7 +222,7 @@ func expect_raid(map_id: String) -> void:
 
 
 ## Rolls the raid and its director (RaidLaunch) without leaving the scene: the raid scene run on its
-## own uses it too. options: RaidLaunch's (church_holder for tests).
+## own uses it too. options: RaidLaunch's.
 func launch(map_id: String, start_id: String, options := {}) -> void:
 	var opts := options.duplicate()
 	opts.party = party.size()

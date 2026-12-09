@@ -1,5 +1,5 @@
 extends Node
-## Autoload "Net": co-op over Godot's high-level multiplayer on ENet (docs/coop.md). Hosting listens
+## Autoload "Net": co-op over Godot's high-level multiplayer on ENet (docs/raids-and-survival.md, "Co-op"). Hosting listens
 ## on a port; joining reaches an address and port. Every message is PartyWire JSON, compressed, and
 ## checked as it arrives: one RPC carries what must arrive, another the many-a-second streams
 ## (poses, players), where a late one is worth nothing. The host keeps the session (CoopLobby, whose

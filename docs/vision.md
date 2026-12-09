@@ -47,7 +47,7 @@ into dangerous maps, fight and scavenge, and get out alive with what you found.
 
 1. **Players:** "This will be a single player with optional drop in coop on the hosts session."
    The host's machine owns the raid; guests drop in, bring their own kit and keep what they
-   carry. See the Party System in [systems.md](systems.md).
+   carry.
 2. **Raid length:** "Raid length will depend on the map." Dunmere is 18 minutes, St Osyth's
    Abbey 24, Aldric's Hold 30.
 3. **Ranged weapons:** "ranged weapons for the player will not be supported." Enemy archers stay

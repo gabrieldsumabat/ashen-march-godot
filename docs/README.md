@@ -1,22 +1,21 @@
 # Ashen March design docs
 
-These docs describe what the game is meant to become. `STATUS.md` in the project root says what
-exists today.
+These docs hold the game's design: what was decided, what is proposed and what is open. How a
+thing is built is said in the code's own headers; [running.md](running.md) is the one page about
+running, testing and looking at things.
 
 | Doc | Covers |
 |---|---|
 | [vision.md](vision.md) | What the game is, its pillars, and the big open questions |
 | [combat.md](combat.md) | Melee rules, weapons, blocking, and how a swing should move |
-| [enemies-and-factions.md](enemies-and-factions.md) | The roster, squad tactics, factions and the director |
-| [raids-and-survival.md](raids-and-survival.md) | The camp–raid–extract loop, maps, extraction, survival needs |
-| [story-and-progression.md](story-and-progression.md) | The premise, quests, a changing world, camp upgrades |
-| [art-and-tech.md](art-and-tech.md) | The art style, the engine, asset rules, and how the game is tested |
-| [graphics.md](graphics.md) | How everything seen is made: the forge, the wardrobe, moves, first person, the world |
-| [world-redesign.md](world-redesign.md) | The one map: four bandit holds, the Duke's castle, loot by distance, the abbey, bigger hauls |
+| [enemies-and-factions.md](enemies-and-factions.md) | The roster, how each side fights, the gangs, the Duke |
+| [raids-and-survival.md](raids-and-survival.md) | The camp, raid, extract loop; survival needs; co-op |
+| [story-and-progression.md](story-and-progression.md) | The premise, quests, camp upgrades |
+| [art-and-tech.md](art-and-tech.md) | The art style, the engine, asset rules, how everything seen is made |
+| [world-redesign.md](world-redesign.md) | The one map: the holds, the Duke's castle, loot, the holy war |
 | [roadmap.md](roadmap.md) | The order to build it in |
-| [systems.md](systems.md) | How the code is organised, system by system, and how it is tested |
-| [browser-parity.md](browser-parity.md) | What the browser version has that this one does not yet, system by system |
-| [big-map-performance.md](big-map-performance.md) | What a raid costs the machine, what a map four times the size would, and the plan to afford it |
+| [browser-parity.md](browser-parity.md) | What the browser version still has that this one does not |
+| [running.md](running.md) | The code's rules, the commands, the scenes for looking at things |
 
 ## How to read them
 

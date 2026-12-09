@@ -137,7 +137,7 @@ var _rising := false
 # the director's orders: in a raid it moves a party until one of them notices you (engaged =
 # false); in the arena everyone starts engaged
 var meds: Array[Item] = []     # what he carries to dress his wounds (FieldKit); left on his body
-var friendly := false          # his side lets you be (Standing): he watches you but does not set on you unless struck
+var friendly := false          # his side lets you be (HolyWar): he watches you but does not set on you unless struck
 var home_ground := {}          # {"pos": Vector2, "radius"}: the only place he sets on you (the lord's men, their hall); {} anywhere
 var keeps_to := {}             # {"pos": Vector2, "radius"}: the ground his party holds, which he leaves to look at nothing (RaidDirector.ground_kept); {} none
 var engaged := true
