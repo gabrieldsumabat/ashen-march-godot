@@ -49,7 +49,7 @@ func raiders_open_doors() -> void:
 func update_target() -> void:
 	var player := scene.player
 	scene.target = {}
-	if player.dead or scene.loot.visible:
+	if player.dead or scene.loot.visible or scene.war_dealings.talking():
 		return
 	var eye := player.cam.global_position
 	var fwd := -player.cam.global_transform.basis.z
@@ -81,13 +81,18 @@ func update_target() -> void:
 		if score < best:
 			best = score
 			scene.target = {"kind": "captive", "id": key, "label": "Cut loose: %s" % cp.captive_name, "colour": Palette.COLD}
+	for t: Dictionary in scene.war_dealings.targets():
+		var score := _aim_score(eye, fwd, t.at, float(t.get("reach", INTERACT_RANGE)))
+		if score < best:
+			best = score
+			scene.target = t
 
 
-## Lower is better; INF when out of reach or behind you.
-func _aim_score(eye: Vector3, fwd: Vector3, at: Vector3) -> float:
+## Lower is better; INF when out of reach or behind you. reach: how far off it can be acted on.
+func _aim_score(eye: Vector3, fwd: Vector3, at: Vector3, reach := INTERACT_RANGE) -> float:
 	var to := at - eye
 	var flat := Vector2(to.x, to.z).length()
-	if flat > INTERACT_RANGE:
+	if flat > reach:
 		return INF
 	var facing := fwd.dot(to.normalized())
 	if facing < MIN_FACING and flat > ARM_LENGTH:
@@ -102,6 +107,9 @@ func interact() -> void:
 	if target.kind == "door":
 		(target.door as Door).use(scene.player.global_position)
 		Sounds.flat(scene, "lock", DOOR_SOUND_DB)
+		return
+	if target.kind in ["warman", "burn"]:
+		scene.war_dealings.act(target)
 		return
 	if sync and not sync.host:
 		if target.kind == "captive":

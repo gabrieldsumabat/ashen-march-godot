@@ -20,7 +20,7 @@ func _init(owner_scene: RaidScene) -> void:
 
 func find_quest_targets() -> void:
 	var camp := scene.camp
-	scene.wanted = camp.quests.wanted(camp)
+	scene.wanted = RaidWarDealings.wanted(camp)
 	for zone_id in camp.quests.places_to_visit(camp, scene.raid.map_id):
 		var z := MapDb.zone_in(scene.raid.map, zone_id)
 		if not z.is_empty():

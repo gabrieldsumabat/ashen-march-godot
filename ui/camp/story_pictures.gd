@@ -50,7 +50,7 @@ const COLOURS := [
 
 
 static func has(kind: String) -> bool:
-	return KINDS.has(kind)
+	return KINDS.has(kind) or WarWindows.has(kind)
 
 
 ## Draws the window of that kind into r on ci (a Control, for its font).
@@ -67,6 +67,8 @@ static func draw(ci: Control, kind: String, r: Rect2) -> void:
 			_road(q)
 		"colours":
 			_colours(q)
+		_:
+			WarWindows.draw(q, kind)   # the holy war's (ui/raid/war_windows.gd)
 	q.frame()
 
 

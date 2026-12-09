@@ -115,6 +115,27 @@ func apply() -> void:
 		scene.searching.open_window(null)
 	elif open != "" and scene.raid.open_container(open, 0, scene.camp.loadout.carrier_view(scene.camp.coin)).ok:
 		scene.searching.search(scene.raid.container(open))
+	for pair: String in Args.text("--carry").split(",", false):   # --carry=bread:6,honey:2 puts things found this raid in your pack
+		var id := pair.get_slice(":", 0)
+		for i in (int(pair.get_slice(":", 1)) if pair.contains(":") else 1):
+			scene.camp.loadout.take_in(Item.found(id))
+	if Args.given("--speak") and scene.war_dealings.men.has(Args.text("--speak")):   # --speak=order (or mamluks): that side's man speaks to you at once
+		scene.war_dealings.speak(Args.text("--speak"))
+		for press: String in Args.text("--press").split(",", false):   # --press=hand,take: as if those buttons were pressed, in turn
+			var side := Args.text("--speak")
+			match press:
+				"take":
+					scene.war_dealings.talk.take_asked.emit(side)
+				"hand":
+					scene.war_dealings.talk.hand_in_asked.emit(side)
+				"gear":
+					scene.war_dealings.talk.gear_asked.emit(side)
+				"castle":
+					scene.war_dealings.talk.castle_asked.emit(side)
+				"close":
+					scene.war_dealings.talk.close()
+				"burn":
+					scene.war_dealings.act({"kind": "burn"})
 
 
 ## An eye that far over the ground where you stand, turned to --look (or straight down), with the

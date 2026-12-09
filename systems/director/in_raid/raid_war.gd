@@ -326,6 +326,14 @@ func _end_the_assault(held: bool) -> void:
 
 # ------------------------------------------------------------------ the castle
 
+## You said yes in the raid: they set out now.
+func march_now(side: String) -> void:
+	var before := d.bands.size()
+	_march_on_the_castle(side)
+	for i in range(before, d.bands.size()):
+		d.new_bands.append(d.bands[i])
+
+
 ## The side that owes you goes up against the Duke's castle, its commander and all: from here on
 ## the Duke's men and it are enemies (may_fall_out).
 func _march_on_the_castle(side: String) -> void:

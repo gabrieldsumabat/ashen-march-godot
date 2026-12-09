@@ -50,6 +50,7 @@ var builder: RaidBuilder
 var searching: RaidSearching
 var way_out: RaidExits
 var captives: RaidCaptives
+var war_dealings: RaidWarDealings
 var interaction: RaidInteraction
 var kit: RaidKit
 var soundscape: RaidSoundscape
@@ -84,6 +85,7 @@ func _build() -> void:
 	searching = RaidSearching.new(self)
 	way_out = RaidExits.new(self)
 	captives = RaidCaptives.new(self)
+	war_dealings = RaidWarDealings.new(self)
 	interaction = RaidInteraction.new(self)
 	kit = RaidKit.new(self)
 	soundscape = RaidSoundscape.new(self)
@@ -104,11 +106,12 @@ func _build() -> void:
 	builder.build_sky()
 	debug.read()
 	Raider.nav = null   # the last raid's walk grid: this one draws its own (RaidBuilder.true_the_grid)
-	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng)
+	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng, camp.war.gone)
 	builder.find_quest_targets()
 	searching.place_containers()
 	way_out.place()
 	captives.place()
+	war_dealings.place()
 	await loading.step(RaidLoading.GRID, place)
 	if world.dress:
 		await builder.true_the_grid()
@@ -130,6 +133,7 @@ func _build() -> void:
 	ui_layer.add_child(loot)
 	loot.closed.connect(searching.on_loot_closed)
 	loot.used.connect(kit.on_item_used)
+	war_dealings.open_screens(ui_layer)
 	if director and director.sandbox:
 		_open_arena()
 	builder.apply_sky()
@@ -198,7 +202,8 @@ func _open_arena() -> void:
 ## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
 ## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --war=order:3
 ## (or mamluks:5, or open): the holy war's two sides are on the map and you are that far into that
-## side's quests, the next in your hand; --notice=N: the Host knows
+## side's quests, the next in your hand (order:3:offered: not yet taken; order:6:assault: the casket
+## just handed in; order:6:owed: the assault beaten; order:6:castle: the kit given and a raid gone by); --notice=N: the Host knows
 ## you this well (0..100); --breaks=N: you have broken through N times; --gang-respawn=S: a gang party gone is followed in about
 ## S seconds. --arena: the arena, an empty map where
 ## nobody comes but whom you call up from its console (RaidSandbox, ArenaConsole), and nothing ends it.
@@ -216,7 +221,7 @@ func _roll_own_raid() -> void:
 			camp.world.influence[map_id][side] = CampaignDirector.CHURCH_SIDE_COMES
 		var far := Args.text("--war").split(":")
 		if far[0] in HolyWar.SIDES:
-			camp.war.skip_to(far[0], int(far[1]) if far.size() > 1 else 0)
+			_war_as_far_as(far[0], int(far[1]) if far.size() > 1 else 0, far[2] if far.size() > 2 else "")
 	if Args.has("--arena"):
 		options.sandbox = true
 		options.minutes = ARENA_MINUTES
@@ -320,6 +325,7 @@ func _each_second() -> void:
 		world.dress.true_doors(Raider.nav)
 	perf.lap("doors on the walk grid")
 	debug.each_second()
+	war_dealings.each_second()
 	log_file.each_second()
 	perf.lap("the raid's log")
 	if perf.on:
@@ -341,6 +347,24 @@ func _each_second() -> void:
 			hud.show_place(name)
 
 
+## The holy war brought to a point, for a raid run on its own (--war).
+func _war_as_far_as(side: String, index: int, how: String) -> void:
+	var war := camp.war
+	if index <= 0:
+		if how != "offered":
+			war.take(side)
+		return
+	war.skip_to(side, index - 1)
+	war.hand_in(side)
+	if how == "":
+		war.take(side)
+	if how in ["owed", "castle"]:
+		war.assault_over()
+	if how == "castle":
+		war.give_gear()
+		war.after_raid()
+
+
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -351,6 +375,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if ending != "":
+		return
+	if war_dealings.talking():
+		if e.is_action_pressed("interact") or e.is_action_pressed("release_mouse"):
+			war_dealings.talk.close()
+			get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("interact"):
 		if loot.visible:

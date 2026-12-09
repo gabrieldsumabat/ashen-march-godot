@@ -275,6 +275,17 @@ func fight_won(b: Warband, since: float, foe_faction := "") -> void:
 
 
 
+## How each side of the holy war stands to you has changed in the raid (RaidWar.take_stances): the
+## men of a side that lets you be watch you again, and those of one that does not are free to set on you.
+func take_stances() -> void:
+	for b: Warband in director.bands:
+		if not b.faction in HolyWar.SIDES:
+			continue
+		for r: Variant in bodies.get(b.id, []):
+			if r and is_instance_valid(r):
+				(r as Raider).friendly = b.faction in director.lets_be
+
+
 # ------------------------------------------------------------------ the players (co-op)
 
 ## Whether a fighter is one of the players the enemy hunts (you, or another player's body).
