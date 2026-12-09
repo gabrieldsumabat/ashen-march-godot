@@ -806,6 +806,11 @@ Each side sends one party out a raid with an errand, as a bandit party has.
   his door.
 - **Proposed: won** when the other side's commander is dead or his men have broken and run.
 - **Proposed:** the raid does not end at dusk while the assault is on.
+- **Decided (2026-12-08): it is fought once.** If you fall in it, it does not come again.
+  *Proposed:* the casket was already handed in, so the war ends the same way: the base is taken
+  to have held, the other side is gone by your next raid, and the commander gives you the gear
+  and makes his offer the next time you stand before him. What you carried when you fell is lost
+  as in any raid.
 - **Decided:** "Once either side has the casket they both leave the map." *Proposed:* the beaten
   side is gone by your next raid.
 - **Decided:** "The winning side will stay until the player agrees to the castle raid." It keeps
@@ -900,5 +905,5 @@ beyond the quests (a message through the lines).
 
 ### Open
 
-1. If you fall in the final assault: does it come again on your next raid until it is beaten, or
-   is it fought once and the base taken to have held?
+Nothing is open as of 2026-12-08. Everything marked Proposed above is still to be confirmed by the
+user, in the building or before it.
