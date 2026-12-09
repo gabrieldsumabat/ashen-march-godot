@@ -336,3 +336,45 @@ func when_the_named_man_has_fallen_for_his_quest_then_he_does_not_lead_again_bef
 	war.killed(ORDER, "order_marshal")
 	var d := _director(war)
 	expect_eq(_abroad(d, ORDER)[0].boss_id, "", "the quest is done but for the handing in")
+
+
+## The men of the two sides as the raid's scene keeps them, one body a party.
+func _bodies(d: RaidDirector, bridge: WarbandBridge) -> Dictionary:
+	var by_side := {}
+	bridge.director = d
+	for b in d.live_bands():
+		if b.faction in HolyWar.SIDES:
+			var r := Raider.new()
+			r.friendly = b.faction in d.lets_be   # as he is stood up (WarbandBridge)
+			r.side = b.faction
+			r.team = "%s%d" % [b.faction, b.id]
+			bridge.bodies[b.id] = [r]
+			if not by_side.has(b.faction):
+				by_side[b.faction] = []
+			(by_side[b.faction] as Array).append(r)
+	return by_side
+
+
+func when_the_kill_quest_is_taken_in_the_raid_then_your_blows_land_on_the_other_sides_men_and_still_pass_your_own() -> void:
+	var war := HolyWar.new()
+	war.skip_to(ORDER, 0)
+	war.hand_in(ORDER)
+	var d := _director(war)
+	var bridge := WarbandBridge.new()
+	var men := _bodies(d, bridge)
+	var you := Player.new()
+	you.team = "player"
+	for r: Raider in men[SULTAN] + men[ORDER]:
+		expect(you.spares(r), "before you choose, a swing passes through either side's men")
+	war.take(ORDER)
+	d.war.quest_taken(ORDER)
+	expect(d.war.stances_moved, "the scene is to tell the men")
+	bridge.take_stances()
+	for r: Raider in men[SULTAN]:
+		expect_false(you.spares(r), "the Sultan's men can be struck from the moment the quest is taken")
+	for r: Raider in men[ORDER]:
+		expect(you.spares(r), "your own side's still cannot")
+	for r: Raider in men[SULTAN] + men[ORDER]:
+		r.free()
+	you.free()
+	bridge.free()
