@@ -27,7 +27,7 @@ static func pass_night(c: Campaign, dice: Dice) -> Array[String]:
 		lines.append("The herb bed gave a %s this morning." % it.display_name().to_lower())
 	c.trade.new_day()
 	c.quests.roll_daily(c, dice.fork("daily"))
-	lines.append_array(c.world.advance_day(c.day, dice.fork("world")))
+	lines.append_array(c.world.advance_day(c.day, dice.fork("world"), c.war.gone))
 	c.hear_the_world()
 	lines.append_array(Bounties.update(c))
 	_night_event(c, dice.fork("night"), lines)

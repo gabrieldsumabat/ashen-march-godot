@@ -26,7 +26,7 @@ static func apply(c: Campaign, result: RaidResult) -> Array[String]:
 	else:
 		c.stats.extracted += 1
 		_come_home(c, result, lines)
-	lines.append_array(_church_deeds(c, result))
+	lines.append_array(_war_moves(c))
 	lines.append_array(c.progress.after_raid(result))
 	lines.append_array(c.quests.apply_raid(result, c))
 	lines.append_array(c.world.on_raid(result, result.searched, Dice.new(hash([c.day, result.map_id, "gangs"]))))
@@ -64,20 +64,12 @@ static func _come_home(c: Campaign, result: RaidResult, lines: Array[String]) ->
 	c.note("Came back alive from %s." % MapDb.get_map(result.map_id).get("name", result.map_id))
 
 
-## What the raid did to your standing with the two sides at the church: the men of each you killed,
-## the casket lifted from under their eyes, a fall to one of them (Standing).
-static func _church_deeds(c: Campaign, result: RaidResult) -> Array[String]:
-	var lines: Array[String] = []
-	for side in Standing.SIDES:
-		var n := result.kills.filter(func(k: Dictionary) -> bool: return k.faction == side).size()
-		lines.append_array(c.standing.killed(side, n))
-	for e: Dictionary in result.chronicle:
-		if e.kind == "casket":
-			c.standing.lifted_under_guard(str(e.from))
-			lines.append("%s saw you take the casket. There is no making that good." % Wording.sentence(Standing.name_of(str(e.from))))
-			c.chronicle.add(c.day, "%s are telling everyone who took the casket from under their noses." % Wording.sentence(Standing.name_of(str(e.from))), "church", c)
-	if result.outcome == RaidOutcome.DIED and result.killed_by in Standing.SIDES:
-		c.standing.deed(result.killed_by, Standing.FELL)
+## What the raid's end means for the holy war (HolyWar.after_raid): the assault is behind you
+## whether you saw its end or not, and a side that is done here is gone by the next raid.
+static func _war_moves(c: Campaign) -> Array[String]:
+	var lines := c.war.after_raid()
+	for line in lines:
+		c.chronicle.add(c.day, line, "church", c)
 	return lines
 
 

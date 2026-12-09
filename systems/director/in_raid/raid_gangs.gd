@@ -647,6 +647,9 @@ func _kept_off(b: Warband) -> Array[Dictionary]:
 	var church := MapDb.church_zone_in(d.raid.map)
 	if not church.is_empty():
 		out.append({"pos": church.pos, "radius": float(church.get("radius", 8.0))})
+	for side: String in FactionDb.CHURCH_SIDES:   # and the base of each side of the holy war that is still in it
+		if d.war.here(side):
+			out.append(d.war.ground(side))
 	var hall := hall_ground()
 	if not hall.is_empty() and not b.in_hall:
 		out.append(hall)

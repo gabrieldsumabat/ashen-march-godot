@@ -42,6 +42,10 @@ static func build(plan: VillagePlan, layout: TileLayout, entry: Dictionary) -> D
 		castle.posts = (castle.garrison as Array).map(func(id: String) -> Vector2: return layout.nearest_walkable(plan.places[id]))
 	if not out.get("boss", {}).is_empty():
 		out.boss.pos = layout.nearest_walkable(plan.places["boss"])
+	for side: String in out.get("war", {}):
+		var base: Dictionary = out.war[side]
+		for what: String in ["gate", "post", "way", "man"]:
+			base[what + "_pos"] = layout.nearest_walkable(plan.places[base[what]])
 	out.anchors = _anchors(plan, layout, out)
 	return out
 

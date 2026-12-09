@@ -108,13 +108,14 @@ func when_a_boss_is_killed_in_the_raid_then_he_is_marked_dead_and_counted() -> v
 	expect_eq(c.stats.raids, 1)
 
 
-func when_you_kill_the_orders_men_then_your_standing_with_them_falls() -> void:
+func when_the_raid_of_the_casket_is_over_then_the_camp_hears_the_other_side_has_gone() -> void:
 	var c := _camp()
-	var r := _result(RaidOutcome.EXTRACTED)
-	r.kills = [{"unit": "knight", "faction": FactionDb.THE_ORDER, "boss": ""}]
-	var before := int(c.standing.score[FactionDb.THE_ORDER])
-	c.apply_raid_result(r)
-	expect_eq(int(c.standing.score[FactionDb.THE_ORDER]), before + Standing.KILL - Standing.KILL_RIVAL / 2, "the kill, and half of what it earns their rivals taken from them")
+	c.war.skip_to(FactionDb.THE_ORDER, WarQuests.CASKET_QUEST)
+	c.war.hand_in(FactionDb.THE_ORDER)
+	var lines := c.apply_raid_result(_result(RaidOutcome.DIED))
+	expect(c.war.assault_fought, "fought once, even though you fell in it")
+	expect_eq(c.war.stance(FactionDb.MAMLUKS), HolyWar.GONE)
+	expect(lines.any(func(l: String) -> bool: return l.contains("gone from the March")), str(lines))
 
 
 func when_the_order_ransoms_you_then_they_take_a_third_of_the_purse_rounded_up() -> void:

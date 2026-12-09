@@ -61,12 +61,8 @@ func roll_band(arriving := false) -> Warband:
 	for f in d.presence:
 		if f == FactionDb.HOST and d.host.musters():
 			continue   # the Host sends its own, by its budget (RaidHost)
-		if arriving and f == FactionDb.THE_ORDER:
-			continue
-		if f in FactionDb.CHURCH_SIDES and not FactionDb.church_war:
-			continue
-		if f in FactionDb.CHURCH_SIDES and (d.church.holder != "" or f == FactionDb.MAMLUKS):
-			continue   # they come to the church, and only there (RaidChurch)
+		if f in FactionDb.CHURCH_SIDES:
+			continue   # the holy war's two sides keep their bases and send their own (RaidWar)
 		if float(d.presence[f]) > 0.0 and not _templates(f).is_empty():
 			factions.append(f)
 			weights.append(float(d.presence[f]))
@@ -77,9 +73,8 @@ func roll_band(arriving := false) -> Warband:
 
 
 ## A party of a faction, from one of its templates for this tier (it grows for a co-op party as it is
-## added). Bandits come from the gangs unless a template is asked for. A church side keeps the church
-## (RaidChurch.keep) unless it comes against it (assault).
-func make_band(faction: String, template_id := "", assault := false) -> Warband:
+## added). Bandits come from the gangs unless a template is asked for.
+func make_band(faction: String, template_id := "") -> Warband:
 	if faction == FactionDb.BANDITS and template_id == "" and d.bandits.has_gangs():
 		return d.bandits.make_band()
 	var templates := _templates(faction)
@@ -99,8 +94,6 @@ func make_band(faction: String, template_id := "", assault := false) -> Warband:
 	if faction == FactionDb.BANDITS:
 		b.band_no = new_band_no()
 	b.want = _want_for(b)
-	if faction in FactionDb.CHURCH_SIDES and not assault and not d.church.keep(b):
-		return null
 	return b
 
 

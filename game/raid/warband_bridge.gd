@@ -123,7 +123,7 @@ func put_away(b: Warband) -> void:
 ## Whether two parties could fall on each other at all, as Brawls weighs it: hostile, and neither
 ## the lord's hall nor the church keeps them apart.
 func _could_fight(a: Warband, b: Warband) -> bool:
-	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.hall_allows(a, b) and director.church.may_fall_out(a, b)
+	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.hall_allows(a, b) and director.war.may_fall_out(a, b)
 
 
 func _player_spots() -> Array[Vector2]:
@@ -273,11 +273,6 @@ func _frame(dt: float) -> void:
 func fight_won(b: Warband, since: float, foe_faction := "") -> void:
 	fights.fight_won(b, since, foe_faction)
 
-
-## You lifted the casket: whoever holds the church and is there to see it sets on you, friendly or
-## not, and will never forget it. Once only.
-func casket_lifted(at: Vector2) -> void:
-	alarms.casket_lifted(at)
 
 
 # ------------------------------------------------------------------ the players (co-op)

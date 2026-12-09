@@ -36,7 +36,7 @@ func set_invincible(on: bool) -> void:
 ## Whether the parties let you be: they watch you but do not set on you unless struck.
 func set_let_be(on: bool) -> void:
 	let_be = on
-	scene.director.lets_be = Standing.SIDES.duplicate() if on else []
+	scene.director.lets_be = HolyWar.SIDES.duplicate() if on else []
 	for b in scene.director.bands:
 		for r in scene.bridge.bodies.get(b.id, []):
 			if r and is_instance_valid(r):

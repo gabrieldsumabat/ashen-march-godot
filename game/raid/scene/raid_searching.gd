@@ -15,7 +15,6 @@ const SOUND_REACH := 20.0
 const CLOTH_DB := -10.0
 const KEY_DB := -4.0
 const LOCKED_DB := -6.0
-const CASKET := "gilded_casket"
 
 var scene: RaidScene
 var _searched_here := {}   # a guest: containers you have gone through yourself (your eye for them)
@@ -116,8 +115,6 @@ func on_loot_closed(c: RaidContainer) -> void:
 	var sync := scene.sync
 	scene.kit.refresh_gear()
 	strip_corpse(c)
-	if scene.bridge and c and c.kind != "body" and c.grid.count(CASKET) == 0 and scene.camp.loadout.all_items().any(func(it: Item) -> bool: return it.id == CASKET):
-		scene.bridge.casket_lifted(scene.player.map_pos())
 	if c and sync and not sync.host:
 		sync.closed(c)
 	if c:

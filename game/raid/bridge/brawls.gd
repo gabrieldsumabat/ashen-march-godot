@@ -43,7 +43,7 @@ func _start_new() -> void:
 				continue
 			if not bridge.director.bandits.hall_allows(a, b):
 				continue   # the lord's men fall on nobody outside his hall
-			if not bridge.director.church.may_fall_out(a, b):
+			if not bridge.director.war.may_fall_out(a, b):
 				continue
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
@@ -132,7 +132,7 @@ func _keep_going() -> void:
 func _foes_of(band: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for other in bridge.director.live_bands():
-		if other != band and FactionDb.are_hostile(band.faction, other.faction, band.band_no, other.band_no) and bridge.director.church.may_fall_out(band, other) and bridge.director.bandits.hall_allows(band, other):
+		if other != band and FactionDb.are_hostile(band.faction, other.faction, band.band_no, other.band_no) and bridge.director.war.may_fall_out(band, other) and bridge.director.bandits.hall_allows(band, other):
 			for o in bridge.members(other):
 				if o and not o.dead:
 					out.append(o)

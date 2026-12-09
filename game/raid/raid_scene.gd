@@ -196,8 +196,9 @@ func _open_arena() -> void:
 
 
 ## Run on its own, the scene rolls a raid as the camp would (RaidLaunch), on the first built map
-## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --church=order
-## or mamluks: that side holds the church, the other comes against it; --notice=N: the Host knows
+## from its first way in with seed 7 unless --map=, --start= or --seed= say otherwise. --war=order:3
+## (or mamluks:5, or open): the holy war's two sides are on the map and you are that far into that
+## side's quests, the next in your hand; --notice=N: the Host knows
 ## you this well (0..100); --breaks=N: you have broken through N times; --gang-respawn=S: a gang party gone is followed in about
 ## S seconds. --arena: the arena, an empty map where
 ## nobody comes but whom you call up from its console (RaidSandbox, ArenaConsole), and nothing ends it.
@@ -209,7 +210,13 @@ func _roll_own_raid() -> void:
 	if Args.given("--breaks"):
 		camp.world.notice.breaks = Args.whole("--breaks")
 	Game.raid_seed = Game.fixed_seed if Game.fixed_seed >= 0 else 7
-	var options := {"church_holder": Args.text("--church")} if Args.given("--church") else {}
+	var options := {}
+	if Args.given("--war"):
+		for side: String in HolyWar.SIDES:
+			camp.world.influence[map_id][side] = CampaignDirector.CHURCH_SIDE_COMES
+		var far := Args.text("--war").split(":")
+		if far[0] in HolyWar.SIDES:
+			camp.war.skip_to(far[0], int(far[1]) if far.size() > 1 else 0)
 	if Args.has("--arena"):
 		options.sandbox = true
 		options.minutes = ARENA_MINUTES

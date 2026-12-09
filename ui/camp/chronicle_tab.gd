@@ -71,23 +71,24 @@ func _host() -> Control:
 	return v
 
 
-## Who holds each church the Order of the White Hart and the Sultan's men fight over (ChurchWar),
-## and where you stand with each (Standing; Brother Anselm speaks for you). null if none is fought over.
+## The holy war (HolyWar): how each of its two sides stands to you, once they have come to the
+## March. null before that.
 func _churches() -> Control:
-	var held: Array[String] = []
-	for map_id in MapDb.ORDER:
-		if camp.world.church_holder(map_id) != "":
-			held.append(map_id)
-	if held.is_empty():
+	if not _war_has_come():
 		return null
 	var v := UiKit.vbox(UiSpace.TIGHT)
-	v.add_child(UiKit.heading("The churches", TextSize.SECTION))
-	for map_id in held:
-		var holder := camp.world.church_holder(map_id)
-		v.add_child(UiKit.label("%s: held by %s, %s coming against it." % [MapDb.get_map(map_id).name, FactionDb.called(holder), FactionDb.called(Standing.rival(holder))], TextSize.SMALL, Palette.faction(holder), true))
-	for side in Standing.SIDES:
-		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, Standing.SAYS[camp.standing.band(side)]], TextSize.FINE, Palette.TEXT_DIM))
+	v.add_child(UiKit.heading("The holy war", TextSize.SECTION))
+	for side: String in HolyWar.SIDES:
+		v.add_child(UiKit.label("%s: %s." % [FactionDb.FACTIONS[side].name, HolyWar.SAYS[camp.war.stance(side)]], TextSize.SMALL, Palette.faction(side), true))
 	return v
+
+
+func _war_has_come() -> bool:
+	for map_id in MapDb.ORDER:
+		for side: String in HolyWar.SIDES:
+			if camp.world.strength(map_id, side) > 0.0 or side in camp.war.gone:
+				return true
+	return false
 
 
 ## The bands in their holds: each in its colour, with the hold it keeps, its leader and lieutenants,

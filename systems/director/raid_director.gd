@@ -8,8 +8,8 @@ extends RefCounted
 ##     reinforcements come in by the roads (RaidArrivals)
 ##   - at dusk every party grows bolder
 ##   - hostile parties that meet fight it out on the map (Brawls); the winners strip the dead (FightAftermath)
-## Each faction's own rules are a part of their own: the church (RaidChurch), the Duke's Host
-## (RaidHost) and the bandit gangs (RaidGangs).
+## Each faction's own rules are a part of their own: the holy war's two sides (RaidWar), the Duke's
+## Host (RaidHost) and the bandit gangs (RaidGangs).
 ## The 3D scene gives parties bodies, reports where they are and whether they are fighting,
 ## and reads their orders (dest, speed, roles). Parties without bodies are moved here.
 
@@ -35,12 +35,12 @@ var nav: NavGrid = null          # the walk grid once the scene has drawn it: a 
 var events: Array[Dictionary] = []
 var noises: Array[Dictionary] = []   # {"at", "what", "t"}: fights and lights heard or seen (hear)
 var new_bands: Array[Warband] = []
-var lets_be: Array = []           # the sides that let you be this raid (Standing: friendly or sworn)
+var lets_be: Array = []           # the sides that let you be this raid (RaidWar.take_stances: open to you, or yours)
 var sworn: Array = []             # the sides that come to your side in a fight
 var hostile: Array = []           # the sides whose men set on you on sight
 var sandbox := false               # the arena (raid.tscn -- --arena): nobody comes but whom you call up (RaidSandbox)
 var weigh_odds := true             # a gang's party weighs the odds before it fights (BanditNerve); the arena may turn it off
-var church := RaidChurch.new(self)
+var war := RaidWar.new(self)
 var host := RaidHost.new(self)
 var bandits := RaidGangs.new(self)
 var roller := PartyRoller.new(self)
@@ -49,13 +49,13 @@ var fights := FightAftermath.new(self)
 var gates := RaidGates.new(self)
 var record := RaidLog.new()      # what happened, for reading after the raid
 var last_killer: Warband = null   # the party whose man struck down the last to fall (report_death), or null
-## What happened that the campaign remembers (Gangs, CampaignDirector, ChurchWar, HostNotice): who
+## What happened that the campaign remembers (Gangs, CampaignDirector, HostNotice): who
 ## died and at whose hand, which parties got away, and what each part adds.
 ##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
 ##     "by" (Warband.who(), or "player", or ""), "share" (how much it weighs for the campaign: PartyScale)}
 ##   {"kind": "left", "faction", "who", "haul", "breaking"}
 var chronicle: Array[Dictionary] = []
-var parts: Array[RaidPart] = [church, bandits, host]
+var parts: Array[RaidPart] = [war, bandits, host]
 var _acc := 0.0
 var _dusk_told := false
 var _next_id := 1
@@ -80,8 +80,8 @@ func populate() -> void:
 
 
 ## A party of a faction, from one of its templates for this tier (PartyRoller).
-func make_band(faction: String, template_id := "", assault := false) -> Warband:
-	return roller.make_band(faction, template_id, assault)
+func make_band(faction: String, template_id := "") -> Warband:
+	return roller.make_band(faction, template_id)
 
 
 ## A party comes onto the map, whoever sent it: for a co-op party it takes its whole make-up again
@@ -273,9 +273,9 @@ func gate_post(exit_id: String) -> Vector2:
 
 
 ## The ground a party holds, which its men leave to go and look at nothing (a fight heard, a body
-## seen): the ground it keeps to (Warband.ground: the lord's hall, a band's hold, the castle), the
-## church for the side holding it, the place a party of the Host holds (the user, 2026-12-03). {} for
-## a party holding nothing. {"pos", "radius"}.
+## seen): the ground it keeps to (Warband.ground: the lord's hall, a band's hold, the castle, a
+## side's base), the place a party of the Host holds (the user, 2026-12-03). {} for a party holding
+## nothing. {"pos", "radius"}.
 func ground_kept(b: Warband) -> Dictionary:
 	if not b.ground.is_empty():
 		return b.ground
@@ -283,7 +283,7 @@ func ground_kept(b: Warband) -> Dictionary:
 	if not holding:
 		return {}
 	if b.faction in FactionDb.CHURCH_SIDES:
-		return church.ground()
+		return war.ground(b.faction)
 	if b.faction == FactionDb.HOST:
 		return {"pos": b.post, "radius": RaidHost.HOLD_REACH}
 	return {}

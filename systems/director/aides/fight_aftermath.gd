@@ -23,8 +23,9 @@ func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_
 		winner.after_strip = winner.objective_kind() if _holds_post(winner) or winner.in_hall else ""
 	winner.has_dest = false
 	winner.set_objective(StripObjective.KIND)
-	d.church.after_fight(winner, foe_faction)
 
 
+## Whether a party goes back to what it was at once it has stripped the dead: one that holds a post,
+## and one that has come against a place or is after the casket (RaidWar), whose errand is not done.
 func _holds_post(b: Warband) -> bool:
-	return b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND]
+	return b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND, AssaultObjective.KIND, ShadowObjective.KIND]

@@ -29,7 +29,7 @@ var hungry_days := 0
 var trade := TradeBook.new()
 var quests := QuestLog.new()
 var world := CampaignDirector.new()
-var standing := Standing.new()     # with the Order of the White Hart and the Sultan's men
+var war := HolyWar.new()           # the Order of the White Hart and the Sultan's men, and how you stand to each
 var progress := Progress.new()     # your level, skills and talents
 var journey := Journey.new()
 var works := CampWorks.new()
@@ -53,6 +53,7 @@ static func new_game(seed_value := 1, run_mode := RunMode.SOFTCORE) -> Campaign:
 	c.mode = RunMode.valid(run_mode)
 	var dice := Dice.new(seed_value)
 	c.world.setup(dice.fork("world"))
+	c.war.setup(dice.fork("war"))
 	c.survivors.append({"name": "Maud", "joined": 1})
 	var names := dice.shuffled(VillagerNames.NAMES)
 	for i in STARTING_SURVIVORS:
@@ -298,12 +299,6 @@ func apply_raid_result(result: RaidResult) -> Array[String]:
 	return RaidAftermath.apply(self, result)
 
 
-## Nobody has the casket yet: not you, and Brother Anselm has not seen it to either side. It lies in
-## a church only while the two sides fight over it there (RaidLaunch).
-func casket_loose() -> bool:
-	return world.church.casket_with == "" and owned("gilded_casket") == 0
-
-
 ## How many of an item you have: the stash, what you wear and carry, what waits for room.
 func owned(item_id: String) -> int:
 	var n := 0
@@ -313,26 +308,14 @@ func owned(item_id: String) -> int:
 	return n
 
 
-## Brother Anselm sends a relic of yours to one side: it is gone, and they think better of you.
-func send_relic(item: Item, side: String) -> bool:
-	var worth := int(item.def().get("relic", 0))
-	if worth <= 0 or not _give_up(item):
+## Brother Anselm makes your peace with a side you came to blows with before you had chosen
+## between them, for a blood price in silver (HolyWar.mend): once a side.
+func pay_blood_price(side: String) -> bool:
+	if coin < HolyWar.BLOOD_PRICE or not war.mend(side):
 		return false
-	standing.deed(side, worth)
-	note("Sent %s to %s by Brother Anselm's hand." % [item.display_name(), Standing.name_of(side)])
+	coin -= HolyWar.BLOOD_PRICE
+	note("Paid %s their blood price, by Brother Anselm's hand." % HolyWar.name_of(side))
 	return true
-
-
-## Brother Anselm sees the casket to one side: they owe you much, the other turns on you; the
-## Sultan's men, their errand done, go home; the Order, the Sultan's men come on harder (ChurchWar).
-func give_casket(side: String) -> bool:
-	for it in stash.items() + loadout.all_items():
-		if it.id == "gilded_casket" and _give_up(it):
-			standing.casket_given(side)
-			world.church.casket_with = side
-			note("The casket went to %s. Brother Anselm took it there himself." % Standing.name_of(side))
-			return true
-	return false
 
 
 ## Takes an item out of the stash or your kit for good. False if it is in neither.

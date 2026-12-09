@@ -7,7 +7,6 @@ extends RefCounted
 ## who sees one of his own lying dead goes to the body and searches round it.
 
 const KIN_HEAR := 24.0        # a shout brings men of the same side this near to look
-const CASKET_SEEN := 40.0     # metres off the church's holders see you take the casket
 const KIN_LOOK_AT := 0.8      # seconds the shout holds a man's attention on the place
 const HORN_HEIGHT := 1.7
 const HORN_DB := 6.0
@@ -17,7 +16,6 @@ const YOU_BUSY_WITHIN := 25.0  # metres: another party fighting this near where 
 
 var bridge: WarbandBridge
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
-var _casket_taken := false
 var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
 var _horn_after := {}              # band id -> raid seconds before it may blow again
 var _fallen_first := {}           # band id -> true once a man of that party of the Host has fallen
@@ -107,25 +105,7 @@ func _alert_kin(b: Warband, who: Raider) -> void:
 				r.come_to_look(who.target.global_position if who.target and is_instance_valid(who.target) else bridge.nearest_player(who.global_position).global_position, KIN_LOOK_AT, "huh")
 
 
-## You lifted the casket: whoever holds the church and is there to see it sets on you, friendly or
-## not, and will never forget it (Standing.lifted_under_guard, from the chronicle). Once only.
-func casket_lifted(at: Vector2) -> void:
-	if _casket_taken:
-		return
-	_casket_taken = true
-	var director := bridge.director
-	var holder := director.church.holder
-	if holder == "":
-		return
-	var seen := false
-	for b: Warband in director.bands:
-		if b.is_gone() or b.faction != holder or b.pos.distance_to(at) > CASKET_SEEN:
-			continue
-		seen = true
-		_set_on(b)
-	if seen:
-		director.chronicle.append({"kind": "casket", "from": holder})
-		director.say("%s saw you take the casket. They are coming for it." % Wording.sentence(FactionDb.called(holder)), "threat", holder)
+
 
 
 ## The first of a party of the Host down: whoever of it still stands blows the horn in a while.

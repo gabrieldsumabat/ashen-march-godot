@@ -20,7 +20,7 @@ static func to_dict(c: Campaign) -> Dictionary:
 		over.append(it.to_dict())
 	return {"day": c.day, "coin": c.coin, "larder": c.larder, "hungry_days": c.hungry_days,
 		"stash": c.stash.to_dict(), "overflow": over, "loadout": c.loadout.to_dict(), "survivors": c.survivors.duplicate(true),
-		"trade": c.trade.to_dict(), "quests": c.quests.to_dict(), "world": c.world.to_dict(), "standing": c.standing.to_dict(), "progress": c.progress.to_dict(), "cart_stage": c.journey.cart_stage, "works": c.works.to_dict(),
+		"trade": c.trade.to_dict(), "quests": c.quests.to_dict(), "world": c.world.to_dict(), "war": c.war.to_dict(), "progress": c.progress.to_dict(), "cart_stage": c.journey.cart_stage, "works": c.works.to_dict(),
 		"flags": c.flags.duplicate(true), "stats": c.stats.duplicate(), "journal": c.journal.duplicate(), "departed": c.departed, "wounds": c.wounds.duplicate(), "chronicle": c.chronicle.to_list(), "last_outcome": c.last_outcome,
 		"mode": c.mode, "in_raid": c.in_raid, "fallen": c.fallen.duplicate()}
 
@@ -80,7 +80,7 @@ static func _read_systems(c: Campaign, d: Dictionary) -> void:
 	c.trade.load_from(SaveRead.dict_at(d, "trade"))
 	c.quests.load_from(SaveRead.dict_at(d, "quests"))
 	c.world.load_from(raw_world)
-	c.standing.load_from(SaveRead.dict_at(d, "standing"))
+	c.war.load_from(SaveRead.dict_at(d, "war"))
 	c.progress.load_from(SaveRead.dict_at(d, "progress"))
 
 

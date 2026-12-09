@@ -12,11 +12,10 @@ func when_a_party_comes_in_by_a_road_then_it_is_never_the_order() -> void:
 		expect(d.roller.roll_band(true) == null, "roll %d: the Order keeps its church" % i)
 
 
-func when_a_holder_keeps_the_church_then_neither_side_is_rolled_as_a_roaming_party() -> void:
+func when_only_the_holy_wars_sides_are_here_then_neither_is_rolled_as_a_roaming_party() -> void:
 	var d := _director({FactionDb.THE_ORDER: 1.0, FactionDb.MAMLUKS: 1.0})
-	d.church.holder = FactionDb.THE_ORDER
 	for i in 10:
-		expect(d.roller.roll_band() == null, "roll %d: they come to the church, and only there" % i)
+		expect(d.roller.roll_band() == null, "roll %d: they keep their bases and send their own (RaidWar)" % i)
 
 
 func when_a_faction_has_no_presence_then_it_is_never_rolled() -> void:

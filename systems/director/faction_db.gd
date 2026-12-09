@@ -148,6 +148,11 @@ const WANTS := {
 const BOSSES := {
 	"black_tom": {"name": "Black Tom", "faction": "bandits", "unit": "bandit_boss", "guard": ["bandit_raider", "bandit_marauder"], "style": "deserters",
 		"loot": "pockets_rich", "extra": ["reeve_key", "tom_seal"]},
+	# the holy war's named men (RaidWar): each side's commander in his base, and the man who leads its errands
+	"preceptor": {"name": "The Preceptor", "faction": "order", "unit": "order_knight", "guard": ["order_knight", "order_man_at_arms", "order_man_at_arms"], "loot": "pockets_rich", "extra": []},
+	"emir": {"name": "The Emir", "faction": "mamluks", "unit": "royal_mamluk", "guard": ["royal_mamluk", "halqa", "halqa", "halqa"], "loot": "pockets_rich", "extra": []},
+	"order_marshal": {"name": "The Marshal", "faction": "order", "unit": "order_knight", "guard": ["order_man_at_arms", "order_man_at_arms", "order_halberdier"], "loot": "pockets_rich", "extra": []},
+	"emir_captain": {"name": "The Emir's Captain", "faction": "mamluks", "unit": "royal_mamluk", "guard": ["halqa", "halqa", "halqa"], "loot": "pockets_rich", "extra": []},
 }
 
 

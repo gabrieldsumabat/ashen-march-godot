@@ -15,7 +15,7 @@ const GOODS := [["timber", 4], ["nails", 4], ["iron_ingot", 1], ["rope", 2], ["c
 static func roll(camp: Campaign, dice: Dice) -> Array:
 	var out := []
 	var map_id: String = MapDb.built()[0]
-	var faction := camp.world.strongest_on(map_id, [FactionDb.HOST, FactionDb.BANDITS, FactionDb.THE_ORDER])
+	var faction := camp.world.strongest_on(map_id, [FactionDb.HOST, FactionDb.BANDITS])   # never the holy war's two sides: whom you kill of them is its own business (HolyWar)
 	if faction != "":
 		var n := dice.range_i(2, 4)
 		out.append({"id": "d%d_hunt" % camp.day, "by": "maud", "daily": true, "name": "Thin Them Out",

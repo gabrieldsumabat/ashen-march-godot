@@ -128,7 +128,7 @@ func when_a_journal_is_saved_with_a_huge_line_then_the_line_is_cut() -> void:
 	expect_eq(c.journal[0].length(), CampaignSave.MAX_JOURNAL_LINE)
 
 
-const SAVE_BLOCKS := ["stash", "overflow", "loadout", "survivors", "trade", "quests", "world", "standing", "progress", "works",
+const SAVE_BLOCKS := ["stash", "overflow", "loadout", "survivors", "trade", "quests", "world", "war", "progress", "works",
 	"flags", "stats", "chronicle", "wounds", "fallen", "last_outcome", "day", "coin", "larder", "in_raid", "mode", "hungry_days"]
 const JUNK := [5, "text", [1, 2], null, {"x": [1]}]
 

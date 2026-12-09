@@ -24,7 +24,10 @@ extends RefCounted
 ##               to "<id>_gate"
 ##   castle      the Duke's: "gate" where his patrols come out, "ward" where they form up, "garrison"
 ##               the posts his men at home keep, "zone" its ground
-##   church_zone        the zone the Order of the White Hart and the Sultan's men fight over
+##   war         the holy war's two bases (RaidWar), by side: "zone" its ground, "gate" where its
+##               gate's guard stands, "post" its commander's place, "way" where its parties set out
+##               from and come home to, "man" where the man who deals with you stands
+##   church_zone        the abbey church (the zone bandits and patrols keep out of)
 ##   church_sides_from  the day they come (CampaignDirector)
 ##   church_called      how the news names it
 
@@ -37,6 +40,10 @@ const MAPS := {
 		"church_zone": "abbey_church",
 		"church_called": "St Osyth's Abbey",
 		"church_road": "heath_road",
+		"war": {
+			"order": {"zone": "abbey", "gate": "abbey_court", "post": "preceptor", "way": "abbey_gate", "man": "quartermaster"},
+			"mamluks": {"zone": "sultan_lines", "gate": "sultan_gate", "post": "emir", "way": "sultan_way", "man": "dragoman"},
+		},
 		"starts": [{"id": "cellar", "name": "The Alehouse Cellar"}],
 		"exits": [{"id": "cellar", "name": "The Alehouse Cellar", "rule": "cellar"}],
 		"roads_in": [

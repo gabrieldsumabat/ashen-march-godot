@@ -298,7 +298,7 @@ def sultan_camp():
     outside(s, "sack", (x - 10.5, y - 3.5))
     outside(s, "barrel", (x - 5.5, y + 6))
     outside(s, "chest", (x + 4.5, y - 7))
-    places.update({"sultan_lines": [x, y - 1.5], "sultan_gate": [x, y - 12], "emir": [x, y + 4.6], "dragoman": [x - 6.2, y + 1], "sultan_stores": [x - 9.6, y + 1]})
+    places.update({"sultan_lines": [x, y - 1.5], "sultan_gate": [x, y - 12], "sultan_way": [x, y - 23.5], "emir": [x, y + 4.6], "dragoman": [x - 6.2, y + 1], "sultan_stores": [x - 9.6, y + 1]})
 
 
 # ---------------------------------------------------------------------- the four holds

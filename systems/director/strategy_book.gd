@@ -17,6 +17,7 @@ const HOLD_GATE := "hold_gate"
 const SCAVENGE := "scavenge"
 const MANHUNT := "manhunt"
 const ASSAULT := "assault"
+const SHADOW := "shadow"
 
 const PROWL := "prowl"
 
@@ -45,7 +46,8 @@ const STRATEGIES := {
 	"manhunt": {"objective": "hunt", "tactic": "flank", "label": "hunting"},
 	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
 	"range_harry": {"objective": "patrol", "tactic": "harry", "label": "ranging the roads"},
-	"assault": {"objective": "assault", "tactic": "harry", "label": "coming against the church"},
+	"assault": {"objective": "assault", "tactic": "harry", "label": "coming against a place"},
+	"shadow": {"objective": "shadow", "tactic": "line", "label": "keeping after the casket"},
 	# the Duke's Host's (the user, 2026-12-03): each party keeps close about its leader, not in a line
 	"hold_place": {"objective": "guard", "tactic": "close", "label": "holding a place"},
 	"walk_road": {"objective": "road_patrol", "tactic": "close", "label": "walking the road"},

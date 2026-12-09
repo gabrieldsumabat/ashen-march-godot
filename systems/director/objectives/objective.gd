@@ -30,6 +30,8 @@ static func make(objective_kind: String) -> Objective:
 			return ProwlObjective.new()
 		RoadPatrolObjective.KIND:
 			return RoadPatrolObjective.new()
+		ShadowObjective.KIND:
+			return ShadowObjective.new()
 	push_error("unknown objective " + objective_kind)
 	return PatrolObjective.new()
 

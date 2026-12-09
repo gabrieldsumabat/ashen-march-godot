@@ -97,18 +97,6 @@ func when_a_royal_mamluk_goes_in_then_he_duels_the_strongest() -> void:
 	expect_eq(FoeChoice.pick([worn_knight, fresh_man], FoeChoice.DUEL), 1)
 
 
-func when_the_order_has_beaten_the_sultans_men_then_it_strips_them_loots_its_church_and_goes() -> void:
-	var raid := RaidSetup.create({"map_id": "dunmere", "seed": 21, "start_id": "south_ford"})
-	var d := RaidDirector.new(raid, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 0.3, FactionDb.MAMLUKS: 0.3}, Dice.new(21))
-	d.church.holder = FactionDb.THE_ORDER
-	d.populate()
-	var order: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.THE_ORDER)[0]
-	d.after_fight(order, order.pos, 0.0, 0.0, FactionDb.MAMLUKS)
-	expect_eq(order.objective_kind(), StripObjective.KIND)
-	expect_eq(order.after_strip, LootObjective.KIND)
-	expect_eq(order.want, "church")
-
-
 func when_a_bandit_walks_through_the_orders_fight_with_the_sultans_men_then_their_blows_pass_him_by() -> void:
 	var knight := Raider.new()
 	knight.side = "order"

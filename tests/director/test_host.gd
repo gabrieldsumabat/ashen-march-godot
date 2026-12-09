@@ -424,8 +424,6 @@ func when_a_party_holds_ground_then_its_men_keep_to_it_and_others_go_where_they_
 	var guard := _holder(d)
 	expect_eq(d.ground_kept(guard), {"pos": guard.post, "radius": RaidHost.HOLD_REACH}, "a guarding party: its place")
 	expect(d.ground_kept(_patrols(d)[0]).is_empty(), "a patrol: anywhere")
-	var order := d.make_band(FactionDb.THE_ORDER)
-	expect_eq(d.ground_kept(order), d.church.ground(), "the church's holders: its grounds")
 
 
 func when_a_horn_sounds_by_the_lords_hall_then_nobody_comes_into_it() -> void:
@@ -449,13 +447,14 @@ func when_the_lords_men_win_twice_while_stripping_then_they_still_go_back_to_the
 	expect_eq(d.ground_kept(hall), d.bandits.hall_ground())
 
 
-func when_the_churchs_holders_strip_the_dead_then_they_still_keep_to_its_ground() -> void:
+func when_a_party_that_came_against_a_place_wins_a_fight_then_it_goes_on_with_it_after() -> void:
 	var d := _director(5)
 	var order := d.make_band(FactionDb.THE_ORDER)
 	d.add(order)
-	d.after_fight(order, order.post + Vector2(10, 0), 0.0)
+	order.adopt(StrategyBook.ASSAULT)
+	d.after_fight(order, order.pos + Vector2(10, 0), 0.0)
 	expect_eq(order.objective_kind(), StripObjective.KIND)
-	expect_eq(d.ground_kept(order), d.church.ground())
+	expect_eq(order.after_strip, AssaultObjective.KIND, "it strips the dead, and comes on")
 
 
 func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:
