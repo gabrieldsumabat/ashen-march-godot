@@ -324,7 +324,8 @@ as the camp would: RaidLaunch, on your save's campaign):
 | `--hurt` | Start with a bleed, a heavy bleed and a broken leg |
 | `--map` | Open the map at once |
 | `--smite` | Every 4 s the nearest enemy falls (checks kills and bodies) |
-| `--church=order\|mamluks` | That side holds the map's church; the other comes against it |
+| `--war=open\|order:3\|mamluks:5\|over` | The holy war's two sides are on the map, and you are that far into that side's quests, the next in your hand (`order:3:offered`, `order:6:assault`, `order:6:owed`, `order:6:castle`); `over`: both gone |
+| `--speak=order\|mamluks`, `--press=take,hand,...`, `--carry=bread:6` | That side's man speaks to you at once; his buttons pressed in turn; things put in your pack as found this raid |
 | `--free` | Cut the nearest captive loose at once |
 | `--notice=N`, `--breaks=N` | How well the Host knows you (0 to 100), and how often you have broken through |
 | `--pause` | Open the Esc menu at once (the raid stops) |

@@ -608,8 +608,9 @@ six each, one at a time; a party was out 3.0 minutes on average and went 50 m fr
 > have bases on the map you have to visit and can only complete one step of the quest each raid."
 > (the user)
 
-Nothing here is built: it is to be built in the next pass (the user, 2026-12-08). It replaces the
-church war as it stands (`ChurchWar`, `RaidChurch`, `Standing`, Brother Anselm's `ChurchService`)
+**Built 2026-12-08** on branch `holy-war` (the user: "Lets build it now"); what was built, what was
+not, and where it differs from what is written here is in "As built" at the end of this section. It replaces the
+church war as it stood (`ChurchWar`, `RaidChurch`, `Standing`, Brother Anselm's `ChurchService`)
 and is the abbey's quest chain that was put off above. The user's answers of that day are worked
 in; where a later answer took back an earlier one, only the later is written here.
 
@@ -907,3 +908,79 @@ beyond the quests (a message through the lines).
 
 Nothing is open as of 2026-12-08. Everything marked Proposed above is still to be confirmed by the
 user, in the building or before it.
+
+### As built (2026-12-08, branch `holy-war`)
+
+The user has not played it. The logic is under test (1679 tests pass, the map's rules hold); the
+raid was looked at in pictures and run through from the command line, not by hand.
+
+**Where it lives**
+
+| What | Where |
+|---|---|
+| The war's state: side chosen, quests, the casket, the assault, the kit, the castle, who has gone | `systems/campaign/holy_war.gd` (`Campaign.war`, saved as "war") |
+| The two chains of six, their words, pay and windows; the kits | `systems/quests/war_quests.gd` |
+| Handing in, his pay, the barter, silver for valuables, out of your pack | `systems/campaign/war_dealing.gd` |
+| Where the things to fetch and the casket lie | `systems/raid/war_places.gd` |
+| The war in a raid: garrisons, commanders, errands, stances, the casket's patrols, the assault, the march on the castle | `systems/director/in_raid/raid_war.gd` (`RaidDirector.war`), `ShadowObjective`, `AssaultObjective` |
+| The two men, E, the talk, the store tent's fire | `game/raid/war_man.gd`, `game/raid/scene/raid_war_dealings.gd` |
+| The talk screen and the fourteen windows | `ui/raid/war_talk.gd`, `ui/raid/war_windows.gd` (through `StoryPictures.draw`) |
+| The camp, the sacristy, the camp track | `tools/lay_out_world.py` (`sultan_camp`, `abbey`), `forge/goods.py` (pavilion, standard, store tent whole and burnt), `forge/works.py` (stakes) |
+| The bases on the map, the abbey as a hold | `MapDb` "war" and "holds"; `Gangs.open_hold`, `Gangs.KINGS_HOLD` |
+| Brother Anselm's part | `ui/camp/services/church_service.gd`, `Campaign.pay_blood_price` |
+
+Gone: `ChurchWar`, `RaidChurch`, `Standing`, the casket in the abbey church's chest, relics sent
+to either side (a relic is a valuable now and nothing more).
+
+**Looking at it**
+
+- `raid.tscn -- --no-save --war=open` (both sides on the map), `--war=order:3` (three of the
+  Order's quests handed in, the fourth in your hand), `order:1:offered`, `order:6:assault`,
+  `order:6:owed`, `order:6:castle`, `--war=over`.
+- `--speak=order` (or `mamluks`) opens the talk at once; `--press=take,hand,gear,castle,close,burn`
+  presses its buttons in turn; `--carry=bread:6,gilded_casket` puts found things in your pack.
+- `godot --path . -s tools/war_windows_sheet.gd` writes every window to `shots/war/windows.png`.
+
+**Where it differs from what is written above**
+
+- **Everything is done through the side's man.** The casket is handed to the quartermaster or the
+  dragoman, and the kit and the castle offer come from him in his commander's name. The commander
+  stands at his post with his guard and is not spoken to.
+- **The sixth quest's words** send you to the man, not into the commander's own hands.
+- **The Sultan's third quest pays the sacristy's key** off the ring you brought him, which the
+  fourth needs: the sacristy is a small stone house east of the abbey church, kept locked.
+- **The Emir's standard lies in the coffer by his pavilion** while its quest is in hand. The
+  standard that stands before the pavilion is the camp's own and stays.
+- **The casket's hiding places** are the hermit's cell, the parish church, the lime kiln and the
+  tithe barn; it is laid in disturbed earth where the place has it, else an altar, chest or sack.
+- **The castle offer is made from the raid after the assault**, when the other side has gone. Said
+  yes to in a raid, they set out at once from their base.
+- **The assault:** the raid is given eight minutes at least from the horn. The first wave is two
+  fresh parties and whichever of theirs was abroad; a minute on, the commander with his own and
+  his gate's guard. It ends when every attacker is dead or broken (their commander's fall breaks
+  them all) or when nobody of your side is left.
+- **A side you strike before choosing** turns on you when one of its men falls to you, not at the
+  first blow. Your own side's men, struck, turn for that raid only.
+- **Your side's men come to your aid only against the other side** (and the Duke's men, once
+  they are at war with him), not against bandits.
+- **The camp is left out of the loot rule; the abbey is not.** The abbey's stores still follow
+  their distance from the castle.
+- **The abbey's income as a hold is 600**; it has no hoard to rob.
+
+**Not built**
+
+- The commanders' own pieces (the Preceptor's mantle and crested helm, the Emir's gilded helm and
+  robe): each wears his kind's kit.
+- The infirmarer binding your wounds once a raid.
+- The Bandit King's quests. The abbey is taken by a band whose leader bears the name; that is all.
+- A window for the war's end.
+- Co-op: only the host can deal with the two men. A guest's own map is built from the guest's own
+  campaign, so a side that has left the host's map may still have its tents on the guest's.
+
+**Not verified**
+
+- Nobody has played a chain through by hand. Each step was run from the command line.
+- The final assault and the march on the castle were not watched as fights; the numbers (two
+  parties, then the commander; three parties with him against the castle) are first guesses and
+  want arena runs.
+- The store tent burning, and the casket's two patrols finding you, were not seen in pictures.

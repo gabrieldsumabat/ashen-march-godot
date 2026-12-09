@@ -84,8 +84,8 @@ for paths, sight and sound.
 **Starting a raid** (`systems/campaign/raid_launch.gd`, `RaidLaunch.begin`): the one way a raid
 begins, from the camp and from the raid scene run on its own. It rolls the raid for the campaign
 (abundance, rescued captives, spent quest items, the casket rule) and sets up its director with
-everything the campaign knows (gangs, the church's holder, the Host's notice, Ghost, the sides
-that let you be).
+everything the campaign knows (gangs, the holy war and how each side stands to you, the Host's
+notice, Ghost).
 
 Items, shared by every system, are in `systems/items/`: `item_db.gd` (every item), `item.gd`,
 `item_grid.gd` (the Tarkov grid), `loadout.gd` (slots and the secure pouch), `loot_tables.gd`
@@ -207,7 +207,7 @@ The director generates and controls the factions, in the campaign and on the map
 | `objectives/*.gd` | What a party does out of combat: patrol, guard, loot, hunt, leave, prowl, feud, hold a gate, feed. One small class each |
 | `raid_director.gd` | Runs a raid's parties: rolls them from faction presence, steps their objectives once a second, brings arrivals, makes everyone bolder at dusk, resolves fights between parties far from players |
 | `aides/*.gd` | What the director hands off, each an aide holding a back-reference to it (`DirectorAide`): rolling parties (`PartyRoller`), arrivals (`RaidArrivals`), what a party does once it has won a fight (`FightAftermath`) and the gates parties hold (`RaidGates`) |
-| `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the church (`RaidChurch`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail) and the bandit gangs (`RaidGangs`: the lord in the hall, a party at each way in, nerve, escalation, feuds) |
+| `in_raid/*.gd` | Each faction's own rules in a raid, as parts the director calls at the same moments (`RaidPart`): the holy war's two sides (`RaidWar`), the Duke's Host (`RaidHost`: gates, horns, runners, witnesses, hunters, your trail) and the bandit gangs (`RaidGangs`: the lord in the hall, a party at each way in, nerve, escalation, feuds) |
 | `campaign_director.gd` | Between raids: each faction's strength on each map and how much loot is left there; factions recover, bandits drift toward the richest map, the Host grows bolder, the church's two sides come on the day a map's entry names |
 | `gang.gd`, `gangs.gd`, `gang_styles.gd` | The four bandit gangs: each one's boss, lieutenants, renown, grudges and style; what a raid and a night do to them |
 
@@ -252,11 +252,10 @@ drains it there, and half of that goes to the gangs and the Order on that map. E
 drawn on him as forged pieces (`WornLook`, `Dresser`): his helm or coif, mail, brigandine, plates
 or leather, in his side's livery where it has one.
 
-**The Order of the White Hart** (decided 2026-11-26): keeps the church (a zone with id "church") and
-nothing else: every party holds a post around it, none walk or arrive by road, and they never run.
-Wary at first (they warn you off), they close ranks when you kill one of theirs (a bell; every
-party grows bold) but stay at the church. Their men guard and parry better and wear white
-surcoats with a hart. Killed by them, you keep your kit; they keep the silver you carried and a
+**The Order of the White Hart** (decided 2026-11-26; its place on the map redone 2026-12-08, "The
+holy war" below): keeps St Osyth's Abbey and never runs. It closes ranks when you kill one of
+its men (every party grows bold). Their men guard and parry better and wear white surcoats with
+a hart. Killed by them, you keep your kit; they keep the silver you carried and a
 third of your purse as ransom (`Campaign.ransomed`).
 
 **No beasts** (decided 2026-11-29): the game has only men. Wolves, war hounds and their dens, the
@@ -493,25 +492,25 @@ fell before him; killed, he is gone and another comes. The Raid tab shows the st
 means for your next raid. Men run at your pace under the same load rule, a touch
 slower (`Burden.top_speed`): light, you run down one who flees; in mail you cannot.
 
-**The church** (decided 2026-11-26): the Sultan's Mamluks (FactionDb "mamluks", yellow, turbans, sabres,
-lamellar) have chased the Order of the White Hart across half the world for a relic it carried off,
-the Gilded Casket. Wherever both are (the abbey from the start, Dunmere from day 5), they fight over
-the church (`ChurchWar`): one holds it when you come (`RaidChurch.holder`), and a party of
-the other comes in by a road partway through, gathers in sight of it and goes in
-(`AssaultObjective`; on its way it fights only the holders, `may_fall_out`). Once one side's party is
-beaten both pull back, the winners stripping what they can carry first, and the church stands empty.
-Between raids the power swings but stays even (over 200 campaigns the Order held it 53% of days,
-changing hands about four times in 20 days). Face to face the Order is the stronger, about 6 to 4: over
-400 arena rounds (`--faction=mamluks --versus=order`, mustered as a raid musters them, on game time)
-it won 221 to 149, with 30 that ran out of time. The Order always fights as a line, its first man
-its captain, shoulder to shoulder (1.15 m), shields up as it walks in; the Sultan's light men
-harry (dart in, one committed blow, out and round), their heavy men break a line. **Standing**
-(`Standing`): -100..100 with each side, one at a time (a gain with one costs half as much with the
-other); hostile below -30, wary, friendly from 20 (they let you be unless struck), sworn from 60
-(they come to your side). Your kills, their errands (three of the other side's men), relics sent
-and the casket given through Brother Anselm move it; taking the casket from under the holders' eyes
-drops that side to -100 and turns them on you at once. Given to the Sultan's men the casket ends
-their errand and they go home; given back to the Order, the Sultan's men come on harder.
+**The holy war** (rebuilt 2026-12-08; the design and what was built are in
+[world-redesign.md](world-redesign.md), "The holy war"): the Sultan's Mamluks (FactionDb "mamluks",
+yellow, turbans, sabres, lamellar) have chased the Order of the White Hart across half the world for
+a relic it carried off, the Gilded Casket. From day 5 the Order keeps St Osyth's Abbey and the
+Sultan's men a camp on the heath south of it (`MapDb` "war"). Each keeps its base with a guard at
+the gate and its commander, sends one party out on an errand, and has a man who deals with you
+there, in a raid: six quests a side (`WarQuests`), taken from him and handed in to him
+(`WarDealing`, `WarTalk`), each offered in a window of stained glass. Both sides let you in until
+you take one's kill quest; from then on that side is yours and the other your enemy for good
+(`HolyWar.stance`). Nobody else fights either side, and neither base is come against until the
+casket is handed in, which brings the other side's whole strength against that base once
+(`RaidWar`). After that raid the other side is gone; yours gives you its best man's kit and
+waits for your word to go up against the Duke's castle with you, and goes after. With both gone
+the abbey is a fifth bandit hold under the Bandit King and the camp is left struck. Face to face
+the Order is the stronger, about 6 to 4: over 400 arena rounds (`--faction=mamluks --versus=order`,
+mustered as a raid musters them, on game time) it won 221 to 149, with 30 that ran out of time.
+The Order always fights as a line, its first man its captain, shoulder to shoulder (1.15 m),
+shields up as it walks in; the Sultan's light men harry (dart in, one committed blow, out and
+round), their heavy men break a line.
 
 **Spoils** (decided 2026-11-26): a party that wins a fight with another strips the dead of both sides
 before anything else (`StripObjective`, from `RaidDirector.after_fight`: a 3D brawl won

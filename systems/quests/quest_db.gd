@@ -88,7 +88,7 @@ const QUESTS := [
 		"objectives": [{"kind": "hand", "item": "route_map", "n": 1, "found": true}], "reward": {"items": [["leather", 2]], "flag": "route_known"}},
 	{"id": "a_ledger", "by": "anselm", "path": true, "after": "a_physic", "name": "What Was Owed",
 		"text": "The tithe ledger proves whose land this is, and who owes whom. It was in the undercroft by the barn. Stand in the church first, friend, and pray for them.",
-		"teaches": "The church's two sides remember what you do to them, and what you send them through Brother Anselm.",
+		"teaches": "The Order keeps St Osyth's Abbey and the Sultan's men a camp on the heath south of it. Each has a man there who deals with you: what he asks is taken from him and handed in to him, up there.",
 		"objectives": [{"kind": "visit", "map": "dunmere", "zone": "church"}, {"kind": "hand", "item": "tithe_ledger", "n": 1, "found": true}],
 		"reward": {"coin": 150, "items": [["tincture", 2], ["honey", 1]]}},
 	{"id": "m_provisions", "by": "maud", "path": true, "after": "m_mouths", "name": "Ten Days on the Road",

@@ -21,7 +21,7 @@ extends RefCounted
 ##   energy / water  restored when eaten or drunk
 ##   quest     cannot be sold                   raw       cannot be eaten (only stored)
 ##   no_sale   no trader buys it (the cellar's old hatchet, given to whoever goes up unarmed)
-##   relic     standing it earns sent to the Order or the Sultan's men through Brother Anselm (Standing)
+##   relic     a holy thing (its worth as one; nothing is done with it since the holy war was rebuilt, 2026-12-08)
 ## Player ranged weapons are not in the game (decided 2026-11-26).
 
 const CATEGORIES := ["weapon", "shield", "head", "body", "legs", "pack", "belt", "case", "med", "food", "mat", "tool", "valuable", "key", "quest"]
