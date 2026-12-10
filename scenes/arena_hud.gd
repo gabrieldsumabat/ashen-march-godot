@@ -59,15 +59,7 @@ func _draw() -> void:
 	# the enemy under your crosshair
 	raider = null
 	if player:
-		var best := FOE_AIM
-		for f in get_tree().get_nodes_in_group("fighters"):
-			if f == player or f.dead:
-				continue
-			var to: Vector3 = (f.global_position + Vector3.UP * 1.2) - player.cam.global_position
-			var dot := (-player.cam.global_transform.basis.z).dot(to.normalized())
-			if to.length() < FOE_SEEN_FROM and dot > best:
-				best = dot
-				raider = f
+		raider = HudVitals.under_crosshair(player, FOE_SEEN_FROM, FOE_AIM)
 		draw_string(font, Vector2(LEFT, sz.y - WEAPON_LIFT), player.weapon_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.LEAD, Palette.TEXT)
 	if raider and not raider.dead:
 		var x := sz.x * 0.5 - FOE_HALF_WIDE

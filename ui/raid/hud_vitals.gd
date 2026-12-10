@@ -115,20 +115,27 @@ static func breath(hud: Control, p: Player) -> void:
 		hud.draw_colored_polygon(PackedVector2Array([c + Vector2(-BREATH_CAP.x, 0), c + Vector2(0, -BREATH_CAP.y), c + Vector2(BREATH_CAP.x, 0), c + Vector2(0, BREATH_CAP.y)]), clasp)
 
 
-## The man under your crosshair, top left: his name and his side in its colour, and the figure of
-## his body as yours is drawn, so you can choose where to strike. A man of your own party is only
-## named. faction_of: (Fighter) -> the side he is of ("" for none).
-static func foe(hud: Control, font: Font, p: Player, beat: float, faction_of: Callable) -> void:
+## The living fighter most nearly dead ahead of you, or null: within `within` metres, and nearer
+## the middle of your view than `aim` (the dot of your look and the line to his chest).
+static func under_crosshair(p: Player, within := FOE_SEEN_FROM, aim := FOE_AIM) -> Fighter:
 	var best: Fighter = null
-	var best_dot := FOE_AIM
-	for f in hud.get_tree().get_nodes_in_group("fighters"):
+	var best_dot := aim
+	for f in p.get_tree().get_nodes_in_group("fighters"):
 		if f == p or f.dead:
 			continue
 		var to: Vector3 = (f.global_position + Vector3.UP * FOE_CHEST) - p.cam.global_position
 		var dot := (-p.cam.global_transform.basis.z).dot(to.normalized())
-		if to.length() < FOE_SEEN_FROM and dot > best_dot:
+		if to.length() < within and dot > best_dot:
 			best_dot = dot
 			best = f
+	return best
+
+
+## The man under your crosshair, top left: his name and his side in its colour, and the figure of
+## his body as yours is drawn, so you can choose where to strike. A man of your own party is only
+## named. faction_of: (Fighter) -> the side he is of ("" for none).
+static func foe(hud: Control, font: Font, p: Player, beat: float, faction_of: Callable) -> void:
+	var best := under_crosshair(p)
 	if best == null:
 		return
 	if best is Raider and (best as Raider).avatar_of >= 0:
