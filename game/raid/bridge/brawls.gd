@@ -2,7 +2,7 @@ class_name Brawls
 extends BridgePart
 ## Fights between hostile parties, played out in 3D wherever on the map they meet: nothing is
 ## settled on paper. When two parties come near (BanditNerve.NOTICE), a bandit party weighs whether
-## to fight at all (RaidGangs.weigh, BanditNerve.fight_chance): it may go round, go after them, or run
+## to fight at all (GangNerve.weigh, BanditNerve.fight_chance): it may go round, go after them, or run
 ## with its loot; a party already set upon fights. In the fight every man is given his foe afresh
 ## twice a second (FoeChoice): whoever is at his throat, whoever his fellows are not on yet, by his
 ## party's way of fighting. Strike one of them and he turns on you instead.
@@ -39,7 +39,7 @@ func _start_new() -> void:
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
 			var dist := _closest(a, b)
-			if dist > START_RANGE * (2.0 if bridge.director.bandits.feuding(a, b) else 1.0):
+			if dist > START_RANGE * (2.0 if bridge.director.bandits.nerve.feuding(a, b) else 1.0):
 				if dist <= BanditNerve.NOTICE:
 					_sees_coming(a, b, dist)
 					_sees_coming(b, a, dist)
@@ -57,18 +57,18 @@ func _start_new() -> void:
 
 
 ## A party not yet fighting sees another coming (BanditNerve.NOTICE): a gang's goes round it, or
-## goes after it (RaidGangs.weigh).
+## goes after it (GangNerve.weigh).
 func _sees_coming(band: Warband, other: Warband, dist: float) -> void:
 	if not fighting.has(band.id):
-		bridge.director.bandits.weigh(band, other, dist)
+		bridge.director.bandits.nerve.weigh(band, other, dist)
 
 
 ## Whether a party falls on another it has come near: one already fighting it or set upon does; a
-## gang's party weighs the odds, what each carries and whether the other is busy (RaidGangs.weigh).
+## gang's party weighs the odds, what each carries and whether the other is busy (GangNerve.weigh).
 func _will_fight(band: Warband, other: Warband, dist: float) -> bool:
 	if fighting.has(band.id) and str(foe_of.get(band.id, "")) == other.faction:
 		return true
-	return bridge.director.bandits.weigh(band, other, dist)
+	return bridge.director.bandits.nerve.weigh(band, other, dist)
 
 
 ## A party joins a fight on its own account (a side sworn to you, falling on those you fight).
@@ -119,7 +119,7 @@ func _keep_going() -> void:
 
 ## The living men of every party hostile to this one that it would fight where they now stand: a fight
 ## the bandits and a church side began at the church ends once they are away from it, and the lord's
-## men let go of a foe who leaves his hall (RaidWar.may_fall_out, RaidGangs.hall_allows).
+## men let go of a foe who leaves his hall (RaidWar.may_fall_out, GangGround.hall_allows).
 func _foes_of(band: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for other in bridge.director.live_bands():

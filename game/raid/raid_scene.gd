@@ -243,7 +243,7 @@ func _roll_own_raid() -> void:
 	Game.launch(map_id, start_id, options)
 	if Args.given("--gang-respawn"):   # seconds, give or take a quarter: how soon a gang party gone is followed
 		var s := Args.number("--gang-respawn")
-		Game.director.bandits.replace_after = Vector2(s * 0.75, s * 1.25)
+		Game.director.bandits.supply.replace_after = Vector2(s * 0.75, s * 1.25)
 
 
 ## Where a point on the map meets the ground: flat, but where the village's plan has a hill or a

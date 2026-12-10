@@ -292,7 +292,7 @@ func print_nav(middle: Vector2) -> void:
 	var nav := Raider.nav
 	var began := Time.get_ticks_usec()
 	var way := nav.path(middle, player.map_pos())
-	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), NavGrid.length(middle, way), str(nav.reached), Time.get_ticks_usec() - began])
+	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), Polyline.length(PackedVector2Array([middle] + way)), str(nav.reached), Time.get_ticks_usec() - began])
 	began = Time.get_ticks_usec()
 	nav.path(middle, player.map_pos())
 	print("WAY again: %d us" % (Time.get_ticks_usec() - began))

@@ -72,8 +72,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	deaths = BridgeDeaths.new(self)
 	chatter = BridgeChatter.new(self)
 	director.war.stances_changed.connect(take_stances)
-	Raider.tokens.clear()
-	Raider.max_attackers = 1
+	SwingTurns.clear()
 	RaiderBlows.forget_learned()
 	Raider.layout = MapDb.layout(raid.map_id)
 	Raider.land = scene.world.land if scene.world else Relief.new()
@@ -136,7 +135,7 @@ func put_away(b: Warband) -> void:
 ## Whether two parties could fall on each other at all, as Brawls weighs it: hostile, and neither
 ## the lord's hall nor the church keeps them apart.
 func could_fight(a: Warband, b: Warband) -> bool:
-	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.hall_allows(a, b) and director.war.may_fall_out(a, b)
+	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.ground.hall_allows(a, b) and director.war.may_fall_out(a, b)
 
 
 func _player_spots() -> Array[Vector2]:

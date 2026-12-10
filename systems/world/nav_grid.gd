@@ -282,11 +282,6 @@ func _seal_pocket(c: Vector2i) -> bool:
 	return true
 
 
-## How long a way is, from where it starts.
-static func length(from: Vector2, way: Array[Vector2]) -> float:   # until the callers outside are moved
-	return Polyline.length(PackedVector2Array([from] + way))
-
-
 ## The cells of a way where it turns, and its last, as places.
 func _turns(cells: Array[Vector2i]) -> Array[Vector2]:
 	var out: Array[Vector2] = []

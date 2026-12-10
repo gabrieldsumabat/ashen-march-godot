@@ -95,11 +95,6 @@ static func main_kind(mix: Dictionary) -> String:
 	return best
 
 
-## What a weapon's blows mostly are.
-static func kind_of(weapon: Dictionary) -> String:
-	return main_kind(mix_of(weapon))
-
-
 ## A mix as three numbers, [cut, pierce, blunt]: as the wire carries it.
 static func mix_to_list(mix: Dictionary) -> Array[float]:
 	var out: Array[float] = []

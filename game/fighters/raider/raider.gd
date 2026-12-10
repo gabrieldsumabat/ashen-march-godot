@@ -45,8 +45,6 @@ const HELD_FOR_GOOD := 1 << 60 # a physics frame that never comes: until release
 const AT_REST := 0.01          # m/s: slower than this on the ground, he is standing, and his body is not moved at all
 const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still set against the world; then it lies where it is
 
-static var tokens: Array = SwingTurns.holding   # until the callers outside are moved
-static var max_attackers := MOST_ATTACKERS   # until the callers outside are moved
 ## Set by a raid: the grid (walls he cannot see through or walk through), the light, the clock.
 static var layout: TileLayout = null
 ## And where a man can stand in it, for finding his way (NavGrid): null where there are no walls.

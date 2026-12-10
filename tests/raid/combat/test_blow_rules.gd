@@ -38,8 +38,8 @@ func when_worn_mail_takes_a_pointed_blow_that_ignores_armour_then_less_is_stoppe
 
 
 func when_a_weapon_has_no_type_then_its_blows_cut() -> void:
-	expect_eq(BlowRules.kind_of({}), "cut")
-	expect_eq(BlowRules.kind_of(ItemDb.def("spear")), "pierce")
+	expect_eq(BlowRules.main_kind(BlowRules.mix_of({})), "cut")
+	expect_eq(BlowRules.main_kind(BlowRules.mix_of(ItemDb.def("spear"))), "pierce")
 
 
 func when_a_side_lets_you_be_then_your_blows_pass_through_its_men_and_theirs_through_you() -> void:

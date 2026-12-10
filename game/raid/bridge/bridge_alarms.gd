@@ -48,7 +48,7 @@ func on_noticed(who: Raider, band_id: int) -> void:
 	var you := bridge.nearest_player(who.global_position)
 	if you and not _provoked.get(b.id, false):
 		var at := Vector2(you.global_position.x, you.global_position.z)
-		if not director.bandits.meets(b, at, BanditNerve.players_strength(bridge.live_players().size()), _you_busy(b, at)):
+		if not director.bandits.nerve.meets(b, at, BanditNerve.players_strength(bridge.live_players().size()), _you_busy(b, at)):
 			return   # a gang's party that does not like the odds goes round you, or off with its loot
 	director.report_engaged(band_id, true)
 	var stance := b.stance(_provoked.get(b.id, false), director.hostile)

@@ -108,13 +108,9 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 	var changed := 0
 	for b in plan.buildings:
 		var corners := VillagePlan.footprint(b, 0.5)
-		var low := Vector2(INF, INF)
-		var high := Vector2(-INF, -INF)
-		for c in corners:
-			low = low.min(c)
-			high = high.max(c)
-		var from := layout.to_tile(low)
-		var to := layout.to_tile(high)
+		var bounds := Polyline.corners(corners)
+		var from := layout.to_tile(bounds[0])
+		var to := layout.to_tile(bounds[1])
 		for y in range(from.y, to.y + 1):
 			for x in range(from.x, to.x + 1):
 				var t := Vector2i(x, y)
@@ -218,13 +214,9 @@ func floor_heights(plan: VillagePlan, nav: NavGrid) -> Dictionary:
 	var out := {}
 	for b in plan.buildings:
 		var walls := VillagePlan.footprint(b)
-		var low := Vector2(INF, INF)
-		var high := Vector2(-INF, -INF)
-		for corner in walls:
-			low = low.min(corner)
-			high = high.max(corner)
-		var from := nav.cell_of(low)
-		var to := nav.cell_of(high)
+		var bounds := Polyline.corners(walls)
+		var from := nav.cell_of(bounds[0])
+		var to := nav.cell_of(bounds[1])
 		for y in range(from.y, to.y + 1):
 			for x in range(from.x, to.x + 1):
 				var at := nav.middle_of(Vector2i(x, y))

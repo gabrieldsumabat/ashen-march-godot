@@ -24,11 +24,6 @@ var ground: GangGround
 var _broken := {}                 # gang id -> true once its leader has fallen this raid
 var _at_home := {}                # gang id -> the party its leader keeps the hold's house with
 var _at_gate := {}                # gang id -> the party its lieutenant keeps the hold's gate with
-var replace_after: Vector2:   # until the callers outside are moved
-	get:
-		return supply.replace_after
-	set(value):
-		supply.replace_after = value
 
 
 func _init(director: RaidDirector) -> void:
@@ -230,19 +225,3 @@ func settle_the_rest() -> void:
 		b.left = true
 		d.record.note(d.raid.elapsed, "left", "%s are still out when the raid ends and get away with %s" % [RaidLog.name_of(b), "%d men" % b.alive_count()], b.id, b.pos)
 		d.note_left(b)
-
-
-func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:   # until the callers outside are moved
-	return nerve.meets(b, at, theirs, foe_busy)
-
-
-func weigh(b: Warband, other: Warband, dist: float) -> bool:   # until the callers outside are moved
-	return nerve.weigh(b, other, dist)
-
-
-func feuding(a: Warband, b: Warband) -> bool:   # until the callers outside are moved
-	return nerve.feuding(a, b)
-
-
-func hall_allows(a: Warband, b: Warband) -> bool:   # until the callers outside are moved
-	return ground.hall_allows(a, b)
