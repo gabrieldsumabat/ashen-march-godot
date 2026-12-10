@@ -1,5 +1,5 @@
 class_name BridgeAlarms
-extends RefCounted
+extends BridgePart
 ## How a party finds out about you and spreads the word: a man who is sure of you turns his whole
 ## party on you by its mood (a bold or savage one fights, a wary one warns you off, a timid one gives
 ## ground; a gang's party first weighs the odds and its loot, and may go round you instead), a wary or timid party that has had enough sets on you, a shout brings men of the same
@@ -14,16 +14,28 @@ const HORN_STAGGER_WAIT := 0.4
 const SHOUT_DB := 4.0
 const YOU_BUSY_WITHIN := 25.0  # metres: another party fighting this near where a party sees you has you busy
 
-var bridge: WarbandBridge
+
+## A horn about to be blown.
+class Horn:
+	var who: Variant   # the Raider who raised it, who may since have been freed, or null
+	var band: int
+	var at: Vector2    # where they would tell the rest you were
+	var t: float       # seconds before it is blown
+
+
+## A man fallen whom his own side may find.
+class Fallen:
+	var at: Vector3
+	var faction: String
+	var t: float       # raid seconds he fell at
+	var seen := {}     # Raider -> true: those who have found him
+
+
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
-var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
+var _horns: Array[Horn] = []
 var _horn_after := {}              # band id -> raid seconds before it may blow again
 var _fallen_first := {}           # band id -> true once a man of that party of the Host has fallen
-var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
+var _fallen: Array[Fallen] = []
 
 
 func on_noticed(who: Raider, band_id: int) -> void:
@@ -105,15 +117,16 @@ func _alert_kin(b: Warband, who: Raider) -> void:
 				r.come_to_look(who.target.global_position if who.target and is_instance_valid(who.target) else bridge.nearest_player(who.global_position).global_position, KIN_LOOK_AT, "huh")
 
 
-
-
-
 ## The first of a party of the Host down: whoever of it still stands blows the horn in a while.
 func note_death(b: Warband, band_id: int, at: Vector2, where: Vector3) -> void:
 	if b.faction == "host" and not _fallen_first.has(band_id):
 		_fallen_first[band_id] = true
 		_raise_horn(null, band_id, at, RaidHost.HORN_AFTER_FALL)
-	_fallen.append({"at": where, "faction": b.faction, "t": bridge.raid.elapsed, "seen": {}})
+	var fallen := Fallen.new()
+	fallen.at = where
+	fallen.faction = b.faction
+	fallen.t = bridge.raid.elapsed
+	_fallen.append(fallen)
 
 
 ## A party of the Host will blow its horn in a while (wait, seconds; Throat adds to it): who, or
@@ -125,13 +138,18 @@ func _raise_horn(who: Raider, band_id: int, at: Vector2, wait: float) -> void:
 	if raid.elapsed < float(_horn_after.get(band_id, -1.0)):
 		return
 	_horn_after[band_id] = raid.elapsed + wait + RaidHost.HORN_AGAIN
-	_horns.append({"who": who, "band": band_id, "at": at, "t": wait + float(bridge.player.mods.get("horn_delay", 0.0))})
+	var horn := Horn.new()
+	horn.who = who
+	horn.band = band_id
+	horn.at = at
+	horn.t = wait + float(bridge.player.mods.get("horn_delay", 0.0))
+	_horns.append(horn)
 
 
 func blow_horns(dt: float) -> void:
-	for h: Dictionary in _horns.duplicate():
-		h.t = float(h.t) - dt
-		if float(h.t) > 0.0:
+	for h in _horns.duplicate():
+		h.t -= dt
+		if h.t > 0.0:
 			continue
 		var r := _horn_blower(h)
 		if r == null:
@@ -142,16 +160,16 @@ func blow_horns(dt: float) -> void:
 			continue
 		_horns.erase(h)
 		var at: Vector2 = r.target.map_pos() if r.sees_target and is_instance_valid(r.target) else h.at
-		Sounds.at(bridge.scene, "horn", r.global_position + Vector3.UP * HORN_HEIGHT, HORN_DB, RaidScene.HERALD_REACH)   # heard across the village (Fx knows only the sounds of a fight)
-		bridge.director.host.horn(int(h.band), at)
+		Sounds.at(bridge.scene, "horn", r.global_position + Vector3.UP * HORN_HEIGHT, HORN_DB, RaidSoundscape.HERALD_REACH)   # heard across the village (Fx knows only the sounds of a fight)
+		bridge.director.host.horn(h.band, at)
 
 
 ## Who blows a raised horn: the man who raised it, or whoever of his party still stands.
-func _horn_blower(h: Dictionary) -> Raider:
+func _horn_blower(h: Horn) -> Raider:
 	var who: Variant = h.who
 	if WarbandBridge.is_up(who):
 		return who as Raider
-	var b := bridge.director.band(int(h.band))
+	var b := bridge.director.band(h.band)
 	if b == null:
 		return null
 	for r in bridge.members(b):
@@ -164,16 +182,16 @@ func _horn_blower(h: Dictionary) -> Raider:
 ## and searches round it; each man finds each body once.
 func find_the_fallen() -> void:
 	var raid := bridge.raid
-	_fallen = _fallen.filter(func(f: Dictionary) -> bool: return raid.elapsed - float(f.t) <= Senses.BODY_FRESH)
-	for fallen: Dictionary in _fallen:
-		var at: Vector3 = fallen.at
+	_fallen = _fallen.filter(func(f: Fallen) -> bool: return raid.elapsed - f.t <= Senses.BODY_FRESH)
+	for fallen in _fallen:
+		var at := fallen.at
 		for b: Warband in bridge.director.bands:
 			if b.faction != fallen.faction or b.engaged:
 				continue
 			for r: Raider in bridge.members(b):
 				if r.engaged or r.looking or fallen.seen.has(r):
 					continue
-				if not Senses.body_alarms(r.global_position.distance_to(at), raid.elapsed - float(fallen.t)):
+				if not Senses.body_alarms(r.global_position.distance_to(at), raid.elapsed - fallen.t):
 					continue
 				var to := at - r.global_position
 				var face := r.facing()
@@ -183,7 +201,7 @@ func find_the_fallen() -> void:
 				r.last_seen = at   # he searches round the body
 				r.come_to_look(at, Senses.BODY_ALARM, "call", Senses.BODY_SEARCH)
 				if b.faction == "host":   # no sooner than the dead man's own party would have
-					var wait := maxf(bridge.dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y), float(fallen.t) + RaidHost.HORN_AFTER_FALL - raid.elapsed)
+					var wait := maxf(bridge.dice.range_f(RaidHost.HORN_DELAY.x, RaidHost.HORN_DELAY.y), fallen.t + RaidHost.HORN_AFTER_FALL - raid.elapsed)
 					_raise_horn(r, b.id, Vector2(at.x, at.z), wait)
 
 

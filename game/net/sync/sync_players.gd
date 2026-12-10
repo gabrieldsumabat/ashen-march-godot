@@ -1,5 +1,5 @@
 class_name SyncPlayers
-extends RefCounted
+extends SyncPart
 ## The players in a co-op raid: where you are and what you play, sent to the others many times a
 ## second; what you wear and hold, sent again when it changes; and the other players' bodies
 ## (avatars) that every machine shows and the enemy hunts, made and dressed from what they sent.
@@ -7,16 +7,11 @@ extends RefCounted
 const SILENT_FOR := 30.0     # seconds: a guest the host has not heard from this long is not waited for
 const LOOK_SLOTS := ["weapon", "head", "body", "legs"]
 
-var sync: RaidSync
 var last_heard := {}    # host: member -> game time their state last came
 var _left := {}         # members out of the raid (got out, fell or dropped): what still comes from them is late
 var _swing_n := 0
 var _last_phase := 0
 var _my_look := ""
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 ## A player's party member, for a fighter on the players' side (you, or an avatar).
@@ -60,10 +55,7 @@ func send_player() -> void:
 		"held": p.now() - p.guard_since if p.guard_up else 0.0, "swing": _swing_n, "phase": phase,
 		"windup": p.swing.windup if p.swing else 0.0, "pt": p.phase_t, "cut": "", "heavy": p.heavy_in_hand(),
 		"reach": p.blow_reach(), "dead": p.dead}
-	if sync.host:
-		Net.to_guests("pl", state, false)
-	else:
-		Net.to_host("pl", state, false)
+	Net.to_party("pl", state, false)
 
 
 ## What you wear and hold (PartyWire.LOOK).
@@ -86,15 +78,12 @@ func send_look() -> void:
 	if sign == _my_look:
 		return
 	_my_look = sign
-	if sync.host:
-		Net.to_guests("look", mine)
-	else:
-		Net.to_host("look", mine)
+	Net.to_party("look", mine)
 
 
 ## Another player's body, made (or made again in new kit) from their look.
 func avatar(member: int) -> Raider:
-	var r: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.body_of(member)
 	if r:
 		return r
 	var seen: Dictionary = sync.looks.get(member, {})
@@ -115,13 +104,13 @@ func leave(member: int, body_stays := false) -> void:
 	_left[member] = true
 	if sync.host:
 		for id in sync.scene.raid.release_all(member):
-			sync.scene.refresh_prop(id)
+			sync.scene.searching.refresh_prop(id)
 	if not body_stays:
 		drop_avatar(member)
 
 
 func drop_avatar(member: int) -> void:
-	var r: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.body_of(member)
 	sync.avatars.erase(member)
 	if r:
 		if sync.host:
@@ -146,7 +135,7 @@ func on_look(member: int, p: Dictionary) -> void:
 	if member == Net.me or _left.has(member):
 		return
 	sync.looks[member] = p
-	var r: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.body_of(member)
 	if r and not r.dead:
 		var at := r.global_position
 		drop_avatar(member)

@@ -8,9 +8,20 @@ const POLY := "res://assets/polyhaven/tex/%s.jpg"
 const DRAWN := "res://assets/drawn/%s.png"
 const MODELS := "res://assets/polyhaven/models/%s/%s.gltf"
 const GROUND_NORMALS := ["leafy_grass", "dirt", "brown_mud", "mossy_cobblestone", "rock_tile_floor", "old_wood_floor", "forest_ground_04", "river_small_rocks"]
+## Cut-out foliage by kind: its shader's parameters (a texture by its path).
+const FOLIAGE := {
+	"bush": {"albedo_tex": "res://assets/drawn/clumpt.png", "sway": 0.035, "rounded": true},
+	"fern": {"albedo_tex": "res://assets/polyhaven/models/fern_02/textures/fern_02_diff_1k.jpg",
+		"alpha_tex": "res://assets/polyhaven/models/fern_02/textures/fern_02_alpha_1k.jpg", "use_alpha_tex": true,
+		"sway": 0.02, "fade_from": 28.0, "fade_to": 38.0},
+	"grass_clump": {"albedo_tex": "res://assets/polyhaven/models/grass_medium_02/textures/grass_medium_02_diff_1k.jpg",
+		"alpha_tex": "res://assets/polyhaven/models/grass_medium_02/textures/grass_medium_02_alpha_1k.jpg", "use_alpha_tex": true,
+		"sway": 0.05, "fade_from": 18.0, "fade_to": 26.0},
+}
 
 static var _tex := {}
 static var _mat := {}
+static var _models := {}
 static var _shaders := {}
 
 
@@ -98,25 +109,10 @@ static func foliage(kind: String) -> ShaderMaterial:
 		return _mat[key]
 	var m := ShaderMaterial.new()
 	m.shader = shader("foliage")
-	match kind:
-		"bush":
-			m.set_shader_parameter("albedo_tex", drawn("clumpt"))
-			m.set_shader_parameter("sway", 0.035)
-			m.set_shader_parameter("rounded", true)
-		"fern":
-			m.set_shader_parameter("albedo_tex", tex("res://assets/polyhaven/models/fern_02/textures/fern_02_diff_1k.jpg"))
-			m.set_shader_parameter("alpha_tex", tex("res://assets/polyhaven/models/fern_02/textures/fern_02_alpha_1k.jpg"))
-			m.set_shader_parameter("use_alpha_tex", true)
-			m.set_shader_parameter("sway", 0.02)
-			m.set_shader_parameter("fade_from", 28.0)
-			m.set_shader_parameter("fade_to", 38.0)
-		"grass_clump":
-			m.set_shader_parameter("albedo_tex", tex("res://assets/polyhaven/models/grass_medium_02/textures/grass_medium_02_diff_1k.jpg"))
-			m.set_shader_parameter("alpha_tex", tex("res://assets/polyhaven/models/grass_medium_02/textures/grass_medium_02_alpha_1k.jpg"))
-			m.set_shader_parameter("use_alpha_tex", true)
-			m.set_shader_parameter("sway", 0.05)
-			m.set_shader_parameter("fade_from", 18.0)
-			m.set_shader_parameter("fade_to", 26.0)
+	var given: Dictionary = FOLIAGE[kind]
+	for name: String in given:
+		var value: Variant = given[name]
+		m.set_shader_parameter(name, tex(value) if value is String else value)
 	_mat[key] = m
 	return m
 
@@ -136,15 +132,14 @@ static func grass(sway: float, fade_to: float) -> ShaderMaterial:
 
 ## The meshes inside one of the Poly Haven models, by name, with their own materials.
 static func model_meshes(name: String) -> Dictionary:
-	var key := "model_" + name
-	if _mat.has(key):
-		return _mat[key]
+	if _models.has(name):
+		return _models[name]
 	var out := {}
 	var scene: PackedScene = load(MODELS % [name, name])
 	var root := scene.instantiate()
 	_collect(root, out)
 	root.free()
-	_mat[key] = out
+	_models[name] = out
 	return out
 
 

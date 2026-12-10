@@ -1,5 +1,5 @@
 class_name RaidDebugOptions
-extends RefCounted
+extends ScenePart
 ## What the command line asks of a raid for captures and checks, read through Args: where to stand,
 ## what to open, who to wound, and the prints that show how the director and the men are doing.
 ##   --at=x,z puts you somewhere, --face=degrees turns you, --open=<id>|kit|body opens a container
@@ -42,7 +42,6 @@ const MS_PER_S := 1000.0
 const ABOVE_FAR := 700.0           # how far the eye over the ground sees (--above)
 const ABOVE_NOON := 1.6            # the energy of the plain light it sees by
 
-var scene: RaidScene
 var at := Vector2.INF
 var face := 0.0
 var still := false
@@ -63,11 +62,7 @@ var _hunt_reached := {}   # Raider -> seconds he took to come to you
 var _frame_ms := 0.0      # --trace: the time from each physics frame to the next, summed (run headless, that is all a frame costs)
 var _frames := 0
 var _frame_began := 0
-var _swing_t := 0.0
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
+var _swing := Every.new(SWING_EVERY)
 
 
 func read() -> void:
@@ -99,17 +94,17 @@ func apply() -> void:
 	if Args.given("--navmap"):
 		print_nav(Args.vec2("--navmap"))   # here, not as the grid is drawn: the raid is built before you are put in it
 	if trace:
-		for k in scene.captive_props:
-			var cp: Node3D = scene.captive_props[k]
+		for k in scene.captives.props:
+			var cp: Node3D = scene.captives.props[k]
 			print("CAPTIVE %s at (%.0f, %.0f)" % [k, cp.global_position.x, cp.global_position.z])
 	if pause:
 		scene.pause_menu.call_deferred()
-	if cut_free and not scene.captive_props.is_empty():
-		scene.captives.free_captive(_nearest_captive())
+	if cut_free and not scene.captives.props.is_empty():
+		scene.captives.free_for(_nearest_captive(), scene.me)
 	if hurt:
 		_wound_the_player()
 	if open == "body":
-		var player_at := scene.player.map_pos() + OPEN_BODY_BESIDE
+		var player_at := player.map_pos() + OPEN_BODY_BESIDE
 		open = scene.raid.add_body(player_at, LootRoller.roll("pockets_rich", scene.raid.tier, Dice.new(OPEN_BODY_SEED)), "Knight (Order of the White Hart)", UnitKits.roll("knight", Dice.new(OPEN_BODY_SEED)))
 	if open == "kit":
 		scene.searching.open_window(null)
@@ -135,7 +130,7 @@ func apply() -> void:
 				"close":
 					scene.war_dealings.talk.close()
 				"burn":
-					scene.war_dealings.act({"kind": "burn"})
+					scene.war_dealings.act(AimTarget.new("burn", RaidWarDealings.STORES, "", Color.WHITE))
 
 
 ## An eye that far over the ground where you stand, turned to --look (or straight down), with the
@@ -148,7 +143,7 @@ func _look_from_above(height: float) -> void:
 	noon.light_energy = ABOVE_NOON
 	noon.rotation_degrees = Vector3(-60.0, 30.0, 0.0)
 	scene.add_child(noon)
-	var from := scene.player.map_pos()
+	var from := player.map_pos()
 	var eye := Camera3D.new()
 	eye.far = ABOVE_FAR
 	scene.add_child(eye)
@@ -166,24 +161,20 @@ func _there_and_back(second: int) -> void:
 	var came_up: Vector2 = MapDb.start_def(scene.raid.map_id, scene.raid.start_id).pos
 	if _there_step == 0 and scene.raid.elapsed >= there_and_back:
 		_there_step = 1
-		scene.player.global_position = scene.ground(came_up.x + STEPPED_AWAY, came_up.y) + RaidBuilder.PLAYER_LIFT
+		player.global_position = scene.ground(came_up.x + STEPPED_AWAY, came_up.y) + RaidBuilder.PLAYER_LIFT
 	elif _there_step == 1 and scene.raid.elapsed >= there_and_back + 2.0:
 		_there_step = 2
-		scene.player.global_position = scene.ground(came_up.x, came_up.y) + RaidBuilder.PLAYER_LIFT
-	print("CELLAR t=%d: you are %.1f m from it, %d%% of the way to slipping out, ending '%s'" % [second, scene.player.map_pos().distance_to(came_up), roundi(scene.way_out.progress() * 100.0), scene.ending])
+		player.global_position = scene.ground(came_up.x, came_up.y) + RaidBuilder.PLAYER_LIFT
+	print("CELLAR t=%d: you are %.1f m from it, %d%% of the way to slipping out, ending '%s'" % [second, player.map_pos().distance_to(came_up), roundi(scene.way_out.progress() * 100.0), scene.ending])
 
 
 func _nearest_captive() -> String:
-	var props: Dictionary = scene.captive_props
-	var near: String = props.keys()[0]
-	for k in props:
-		if (props[k] as Node3D).global_position.distance_to(scene.player.global_position) < (props[near] as Node3D).global_position.distance_to(scene.player.global_position):
-			near = k
-	return near
+	var props: Dictionary = scene.captives.props
+	return str(Nearest.of(props.keys(), player.global_position, INF, func(k: String) -> Vector3: return (props[k] as Node3D).global_position))
 
 
 func _wound_the_player() -> void:
-	var body := scene.player.body
+	var body := player.body
 	body.hurt("left_arm", HURT_ARM)
 	body.hurt("chest", HURT_CHEST)
 	body.heavy.left_arm = true
@@ -216,19 +207,13 @@ func each_second() -> void:
 
 ## --watch and --swing (co-op captures): look at the nearest other player; strike now and then.
 func _test_party(dt: float) -> void:
-	var player := scene.player
 	if watch and scene.sync:
-		var near: Raider = null
-		for r: Raider in scene.sync.avatars.values():
-			if is_instance_valid(r) and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
-				near = r
+		var near: Raider = Nearest.of(scene.sync.avatars.values().filter(func(r: Variant) -> bool: return is_instance_valid(r)), player.global_position)
 		if near:
 			player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
 			player.bot_has_look = true
 	if swing:
-		_swing_t += dt
-		if _swing_t >= SWING_EVERY:
-			_swing_t = 0.0
+		if _swing.passed(dt):
 			player.press_attack()
 			scene.get_tree().create_timer(SWING_HOLD).timeout.connect(player.release_attack)
 
@@ -249,7 +234,6 @@ func _print_trace() -> void:
 	if director == null:
 		return
 	var raid := scene.raid
-	var player := scene.player
 	var bridge := scene.bridge
 	var frames := Engine.get_physics_frames()
 	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
@@ -274,7 +258,6 @@ func _hunt() -> void:
 	var bridge := scene.bridge
 	if bridge == null:
 		return
-	var player := scene.player
 	for b: Warband in scene.director.bands:
 		for r in bridge.members(b):
 			var off := r.global_position.distance_to(player.global_position)
@@ -293,11 +276,8 @@ func _hunt() -> void:
 
 
 func _smite_nearest() -> void:
-	var player := scene.player
-	var best: Fighter = null
-	for f in scene.get_tree().get_nodes_in_group("fighters"):
-		if f != player and not f.dead and not f.is_player_side() and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
-			best = f
+	var foes := scene.get_tree().get_nodes_in_group("fighters").filter(func(f: Fighter) -> bool: return f != player and not f.dead and not f.is_player_side())
+	var best: Fighter = Nearest.of(foes, player.global_position)
 	if best:
 		var blow := Blow.new(player, SMITE_DAMAGE, "head")
 		blow.heavy = true
@@ -310,7 +290,6 @@ func _smite_nearest() -> void:
 ## on the way from the place to you), and how long that way took to find.
 func print_nav(middle: Vector2) -> void:
 	var nav := Raider.nav
-	var player := scene.player
 	var began := Time.get_ticks_usec()
 	var way := nav.path(middle, player.map_pos())
 	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), NavGrid.length(middle, way), str(nav.reached), Time.get_ticks_usec() - began])
@@ -349,12 +328,8 @@ func check_rules() -> void:
 ## --watch-leader: you look at the nearest man who leads a party (a gang's boss or lieutenant), for
 ## capturing him (with --still).
 func _watch_leader() -> void:
-	var player := scene.player
-	var near: Raider = null
-	for f in scene.get_tree().get_nodes_in_group("fighters"):
-		var r := f as Raider
-		if r and not r.dead and r.display_name != "" and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
-			near = r
+	var leaders := scene.get_tree().get_nodes_in_group("fighters").filter(func(f: Node) -> bool: return f is Raider and not (f as Raider).dead and (f as Raider).display_name != "")
+	var near: Raider = Nearest.of(leaders, player.global_position)
 	if near:
 		player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
 		player.bot_has_look = true

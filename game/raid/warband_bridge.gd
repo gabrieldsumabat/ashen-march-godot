@@ -27,6 +27,14 @@ const ROLES_EVERY := 1.0
 const FALLEN_EVERY := 0.5
 const SPAWN_LIFT := Vector3(0, 0.1, 0)
 
+
+## A man of a party whose body was put away, as he went.
+class PutAway:
+	var kit: Dictionary      # what he was dressed in
+	var body: Body           # his wounds
+	var meds: Array[Item]    # what he carries to dress them
+
+
 var scene: RaidScene
 var director: RaidDirector
 var raid: RaidState
@@ -41,11 +49,11 @@ var fights: BridgeFights
 var alarms: BridgeAlarms
 var deaths: BridgeDeaths
 var chatter: BridgeChatter
-var _brawl_t := 0.0
-var _roles_t := 0.0
-var _fallen_t := 0.0
+var _brawl := Every.new(BRAWL_EVERY)
+var _roles := Every.new(ROLES_EVERY)
+var _fallen := Every.new(FALLEN_EVERY)
 var everywhere := false   # --all-bodies: every party has its bodies wherever it is (the old way, to measure against)
-var kept := {}            # band id -> {member index: {"kit", "body", "meds"}}: the men of a party whose bodies were put away
+var kept := {}            # band id -> {member index: PutAway}: the men of a party whose bodies were put away
 var reach := BodyRange.GAIN   # --body-range=metres: a shorter reach, standing in for a bigger map
 var why_of := {}           # band id -> why it has its bodies (BodyRange.why), for --perf
 
@@ -78,7 +86,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 ## A party has come (or the raid begins with it there): bodies if it is near a player or a foe
 ## (BodyRange), else the director walks it until it is.
 func arrive(b: Warband) -> void:
-	if everywhere or BodyRange.wants_bodies(b, false, _player_spots(), director.bands, reach, _could_fight):
+	if everywhere or BodyRange.wants_bodies(b, false, _player_spots(), director.bands, reach, could_fight):
 		spawn(b)
 	else:
 		b.bodily = false
@@ -93,7 +101,7 @@ func mind_the_range() -> void:
 		if b.is_gone():
 			continue
 		var has := bodies.has(b.id)
-		var why := BodyRange.why(b, has, spots, director.bands, reach, _could_fight)
+		var why := BodyRange.why(b, has, spots, director.bands, reach, could_fight)
 		why_of[b.id] = why
 		if everywhere:
 			continue   # --all-bodies: why is only counted (--perf), every party keeps its bodies
@@ -113,7 +121,11 @@ func put_away(b: Warband) -> void:
 		if not is_up(list[i]):
 			continue
 		var r: Raider = list[i]
-		men[i] = {"kit": r.kit, "body": r.body, "meds": r.meds}
+		var went := PutAway.new()
+		went.kit = r.kit
+		went.body = r.body
+		went.meds = r.meds
+		men[i] = went
 		deaths.remove(r)
 	kept[b.id] = men
 	bodies.erase(b.id)
@@ -123,7 +135,7 @@ func put_away(b: Warband) -> void:
 
 ## Whether two parties could fall on each other at all, as Brawls weighs it: hostile, and neither
 ## the lord's hall nor the church keeps them apart.
-func _could_fight(a: Warband, b: Warband) -> bool:
+func could_fight(a: Warband, b: Warband) -> bool:
 	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.hall_allows(a, b) and director.war.may_fall_out(a, b)
 
 
@@ -169,7 +181,7 @@ func _stand_up(b: Warband) -> void:
 		taken.append(at)
 		var r := Muster.man(b, i, dice)
 		if was.has(i):
-			r.kit = was[i].kit   # before he stands up: his clothes are made from it
+			r.kit = (was[i] as PutAway).kit   # before he stands up: his clothes are made from it
 		r.target = nearest_player(ground(at))
 		r.engaged = false
 		r.role = roles[i]
@@ -207,14 +219,10 @@ func _frame(dt: float) -> void:
 	scene.perf.lap("between frames (the men, the physics, the drawing)")
 	alarms.blow_horns(dt)
 	scene.perf.lap("horns")
-	_fallen_t += dt
-	if _fallen_t >= FALLEN_EVERY:
-		_fallen_t = 0.0
+	if _fallen.passed(dt):
 		alarms.find_the_fallen()
 		scene.perf.lap("finding the fallen")
-	_brawl_t += dt
-	if _brawl_t >= BRAWL_EVERY:
-		_brawl_t = 0.0
+	if _brawl.passed(dt):
 		brawls.step()
 		scene.perf.lap("brawls")
 	deaths.forget_freed()
@@ -222,51 +230,61 @@ func _frame(dt: float) -> void:
 	scene.perf.lap("the dead forgotten, chatter")
 	Raider.dusk = raid.darkness()
 	Raider.raid_time = raid.elapsed
-	_roles_t += dt
-	var deal := _roles_t >= ROLES_EVERY
+	var deal := _roles.passed(dt)
 	if deal:
-		_roles_t = 0.0
-		for p in live_players():
-			if p.get("torch_out") == true:   # another player's body here has no torch of its own to tell of
-				director.hear(Vector2(p.global_position.x, p.global_position.z), "light")   # the crows see a light carried in the dark
-		mind_the_range()
-		scene.perf.lap("who has bodies")
-		fights.sworn_help()
-		if players.size() > 1:
-			fights.mind_the_nearest()
-		scene.perf.lap("sworn help")
+		_deal_round()
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
-		if list.is_empty():
-			continue
-		deaths.drop_offstage_dead(b, list)
-		if deal:
-			var holding := director.ground_kept(b)
-			for r in list:
-				if r:
-					r.keeps_to = holding
-					r.home_ground = b.ground
-		if b.left:
-			deaths.leave(b, list)
-			continue
-		if b.breaking:
-			for r in list:
-				if r and not r.dead:
-					r.flee()
-		elif b.engaged:
-			if deal:
-				fights.deal_roles(b, list)
-				var leader: Raider = list[0] if b.leader_rank != "" and not list.is_empty() else null
-				if leader and is_up(leader):
-					director.bandits.leader_hurt(b, leader.health / maxf(1.0, leader.max_health))
-			fights.share_sight(list)
-			fights.watch_for_disengage(b, list, dt)
-		else:
-			orders.walk(b, list)
-			if deal:
-				orders.tend_party(b, list)
-		orders.report(b, list)
+		if not list.is_empty():
+			_mind_band(b, list, deal, dt)
 	scene.perf.lap("the parties' orders, fights and dead")
+
+
+## Once a second: a light another player carries is seen, parties near enough get their bodies,
+## the sworn come to your side, and with several players each man minds the nearest.
+func _deal_round() -> void:
+	for p in live_players():
+		if p.get("torch_out") == true:   # another player's body here has no torch of its own to tell of
+			director.hear(Vector2(p.global_position.x, p.global_position.z), "light")   # the crows see a light carried in the dark
+	mind_the_range()
+	scene.perf.lap("who has bodies")
+	fights.sworn_help()
+	if players.size() > 1:
+		fights.mind_the_nearest()
+	scene.perf.lap("sworn help")
+
+
+## A party with bodies, each physics frame: its dead fall, it keeps to its ground, it leaves, runs,
+## fights or walks to its orders, and its place goes back to the director. deal: the once-a-second
+## round is this frame.
+func _mind_band(b: Warband, list: Array, deal: bool, dt: float) -> void:
+	deaths.drop_offstage_dead(b, list)
+	if deal:
+		var holding := director.ground_kept(b)
+		for r in list:
+			if r:
+				r.keeps_to = holding
+				r.home_ground = b.ground
+	if b.left:
+		deaths.leave(b, list)
+		return
+	if b.breaking:
+		for r in list:
+			if r and not r.dead:
+				r.flee()
+	elif b.engaged:
+		if deal:
+			fights.deal_roles(b, list)
+			var leader: Raider = list[0] if b.leader_rank != "" and not list.is_empty() else null
+			if leader and is_up(leader):
+				director.bandits.leader_hurt(b, leader.health / maxf(1.0, leader.max_health))
+		fights.share_sight(list)
+		fights.watch_for_disengage(b, list, dt)
+	else:
+		orders.walk(b, list)
+		if deal:
+			orders.tend_party(b, list)
+	orders.report(b, list)
 
 
 ## A brawl it won is over: its men let go of the fight (unless you are at their throats) and it
@@ -305,10 +323,7 @@ func live_players() -> Array[Fighter]:
 
 ## The player nearest a place (you, if none is up).
 func nearest_player(at: Vector3) -> Fighter:
-	var best: Fighter = null
-	for p in live_players():
-		if best == null or p.global_position.distance_to(at) < best.global_position.distance_to(at):
-			best = p
+	var best: Fighter = Nearest.of(live_players(), at)
 	return best if best else player
 
 
@@ -324,9 +339,15 @@ func add_player(f: Fighter) -> void:
 
 func remove_player(f: Fighter) -> void:
 	players.erase(f)
+	turn_from(f)
+
+
+## Every man aiming at someone who is gone turns to the player nearest him, so nobody is left aiming
+## at something that no longer exists. but: a man left as he is (the one going himself).
+func turn_from(f: Fighter, but: Raider = null) -> void:
 	for list in bodies.values():
 		for r in list:
-			if r and is_instance_valid(r) and r.target == f:
+			if r and is_instance_valid(r) and r != but and r.target == f:
 				r.retarget(nearest_player(r.global_position))
 
 
@@ -334,6 +355,16 @@ func remove_player(f: Fighter) -> void:
 ## is), not dead. Takes a Variant because a freed object cannot be put in a typed variable.
 static func is_up(v: Variant) -> bool:
 	return is_instance_valid(v) and v is Raider and not (v as Raider).dead
+
+
+## Every man of every party still standing, party by party.
+func standing() -> Array[Raider]:
+	var out: Array[Raider] = []
+	for list: Array in bodies.values():
+		for r in list:
+			if is_up(r):
+				out.append(r)
+	return out
 
 
 ## A party's living bodies.
@@ -383,7 +414,7 @@ func _where_men_stand() -> Array[Vector2]:
 
 
 ## A man put away comes back as he went: his wounds and what he carries to dress them.
-func _as_he_was(r: Raider, was: Dictionary) -> void:
+func _as_he_was(r: Raider, was: PutAway) -> void:
 	r.body = was.body
 	r.meds = was.meds
 	r.max_health = r.body.total_max()

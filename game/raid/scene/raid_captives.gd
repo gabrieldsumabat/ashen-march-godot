@@ -1,13 +1,9 @@
 class_name RaidCaptives
-extends RefCounted
+extends ScenePart
 ## The captives held in the ruins: their place on the map, and what happens when a party member cuts
 ## one loose: he runs for the nearest way out, and the others on the host or a guest are told.
 
-var scene: RaidScene
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
+var props := {}   # captive key -> CaptiveProp
 
 
 func place() -> void:
@@ -17,23 +13,18 @@ func place() -> void:
 		scene.add_child(p)
 		p.build(c, quests_want.has(str(c.id)))
 		p.global_position = scene.ground(c.pos.x, c.pos.y)
-		scene.captive_props[c.key] = p
+		props[c.key] = p
 
 
-## You cut one loose (on the host, the guests are told).
-func free_captive(key: String) -> void:
-	if free_for(key, scene.me) and scene.sync:
-		Net.to_guests("freed", {"captive": key, "by": scene.me})
-
-
-## A captive cut loose by a party member (you, or on the host a guest): he runs for the nearest way
-## out. Returns true if he was still held.
-func free_for(key: String, member: int) -> bool:
+## A captive cut loose by a party member (you, or on the host a guest), if he was still held: he
+## runs for the nearest way out, and on the host the guests are told.
+func free_for(key: String, member: int) -> void:
 	var c: Dictionary = scene.raid.captives.get(key, {})
 	if c.is_empty() or not scene.raid.free_captive(key, member):
-		return false
+		return
 	_runs_for_it(key, member)
-	return true
+	if scene.sync:
+		Net.to_guests("freed", {"captive": key, "by": member})
 
 
 ## A guest hears that a captive was cut loose (by them, or by another).
@@ -44,9 +35,9 @@ func freed(key: String, by: int) -> void:
 
 func _runs_for_it(key: String, by: int) -> void:
 	var c: Dictionary = scene.raid.captives.get(key, {})
-	if not scene.captive_props.has(key) or not is_instance_valid(scene.captive_props[key]):
+	if not props.has(key) or not is_instance_valid(props[key]):
 		return
-	var cp: CaptiveProp = scene.captive_props[key]
+	var cp: CaptiveProp = props[key]
 	var exit := scene.way_out.nearest_pos(cp.global_position)
 	var route: Array[Vector3] = []
 	for p in MapDb.layout(scene.raid.map_id).path(Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):

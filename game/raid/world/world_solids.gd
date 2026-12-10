@@ -1,5 +1,5 @@
 class_name WorldSolids
-extends RefCounted
+extends WorldPart
 ## What stops a man in a map: runs of boxes over the tiles that block (a village's deep water, or
 ## a tile map's walls and forest), the invisible walls at the map's edge, and the cylinder a prop
 ## stands in.
@@ -9,12 +9,6 @@ const EDGE_WALL_HEIGHT := 40.0
 const EDGE_WALL_THICKNESS := 1.0
 const PROP_HEIGHT := 1.6
 const RUN_STEP := 0.5
-
-var world: TileWorld
-
-
-func _init(owner_world: TileWorld) -> void:
-	world = owner_world
 
 
 ## A village's walls stop a man themselves; its deep water and its ditches still need something to.

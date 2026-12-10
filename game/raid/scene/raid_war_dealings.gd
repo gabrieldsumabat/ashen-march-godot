@@ -1,5 +1,5 @@
 class_name RaidWarDealings
-extends RefCounted
+extends ScenePart
 ## The holy war as you meet it in a raid (HolyWar, RaidWar): the two men at their bases whom you
 ## speak to with E, the talk with each (WarTalk) and what comes of it, the Sultan's store tent you
 ## can set alight, and the word sent to the director while you carry the casket. Only the host's
@@ -13,16 +13,11 @@ const BURNT_PIECE := "store_tent_burnt"
 const STORES := "sultan_stores"
 const FLAME_SIZE := 2.2
 
-var scene: RaidScene
 var men := {}                  # side -> WarMan
 var talk: WarTalk
-var _targets: Array[Dictionary] = []   # what of the war E would act on, as things now stand (_mark_targets)
+var _targets: Array[AimTarget] = []   # what of the war E would act on, as things now stand (_mark_targets)
 var _heaps := 0
 var _stores_at := Vector3.INF
-
-
-func _init(raid_scene: RaidScene) -> void:
-	scene = raid_scene
 
 
 func war() -> HolyWar:
@@ -77,7 +72,7 @@ func talking() -> bool:
 
 ## What of the war E would act on, each {"kind", "id", "label", "colour", "at"}. Asked every frame:
 ## the list is made only when the war moves (_mark_targets).
-func targets() -> Array[Dictionary]:
+func targets() -> Array[AimTarget]:
 	return _targets
 
 
@@ -90,12 +85,18 @@ func _mark_targets() -> void:
 		var man: WarMan = men[side]
 		man.deals(war().deals(side))
 		if war().deals(side):
-			_targets.append({"kind": "warman", "id": side, "label": "Speak with %s" % HolyWar.MEN[side], "colour": Palette.GOLD, "at": man.global_position + SPEAK_AIM})
+			var man_aim := AimTarget.new("warman", side, "Speak with %s" % HolyWar.MEN[side], Palette.GOLD)
+			man_aim.at = man.global_position + SPEAK_AIM
+			man_aim.reach = RaidInteraction.INTERACT_RANGE
+			_targets.append(man_aim)
 	if _may_burn():
-		_targets.append({"kind": "burn", "id": STORES, "label": "Set the stores alight", "colour": Palette.EMBER, "at": _stores_at + STORES_AIM, "reach": STORES_REACH})
+		var stores_aim := AimTarget.new("burn", STORES, "Set the stores alight", Palette.EMBER)
+		stores_aim.at = _stores_at + STORES_AIM
+		stores_aim.reach = STORES_REACH
+		_targets.append(stores_aim)
 
 
-func act(target: Dictionary) -> void:
+func act(target: AimTarget) -> void:
 	if target.kind == "warman":
 		speak(str(target.id))
 	elif target.kind == "burn":
@@ -105,16 +106,12 @@ func act(target: Dictionary) -> void:
 # ------------------------------------------------------------------ the talk
 
 func speak(side: String, said := "") -> void:
-	var player := scene.player
-	player.frozen = true
-	player.raise_guard(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	scene.screen_opened()
 	talk.open(side, war(), scene.camp.loadout, said)
 
 
 func _closed() -> void:
-	scene.player.frozen = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	scene.screen_closed()
 
 
 func _take(side: String) -> void:
@@ -179,7 +176,7 @@ func _told_of(got: Dictionary) -> String:
 ## What will not fit on you, in a sack on the ground beside you.
 func _lay_heap(items: Array[Item]) -> void:
 	_heaps += 1
-	var c := RaidContainer.make("war_heap_%d" % _heaps, HEAP, scene.player.map_pos() + Vector2(0.6, 0.4))
+	var c := RaidContainer.make("war_heap_%d" % _heaps, HEAP, player.map_pos() + Vector2(0.6, 0.4))
 	c.label = "What he gave you"
 	c.hold(items)
 	scene.raid.containers[c.id] = c
@@ -245,4 +242,4 @@ func each_second() -> void:
 	if part() == null or part().war == null or (scene.sync and not scene.sync.host):
 		return
 	if WarDealing.carries(scene.camp.loadout, WarQuests.CASKET) > 0:
-		part().casket_carried(scene.player.map_pos())
+		part().casket_carried(player.map_pos())

@@ -1,5 +1,5 @@
 class_name RaidSoundscape
-extends RefCounted
+extends ScenePart
 ## What the raid sounds like: the ambience that follows where you stand (shelter, fire, water, the
 ## failing light, wind and rain, the drone of a fight) and the horn or the shouting of a party that
 ## comes in by a road, heard from that road, so you know which way trouble is coming: the Host and
@@ -23,21 +23,16 @@ const HERALD_HEIGHT := 1.6
 const HERALD_LAUGH_AFTER := 1.1
 const HERALD_LAUGH_BESIDE := Vector3(1.5, 0, 0)
 
-var scene: RaidScene
 var ambience: Ambience
 var _water_spots: Array[Vector2] = []
 var _hit_t := -100.0
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 func start() -> void:
 	var raid := scene.raid
 	Sounds.setup()
 	Sounds.layout = MapDb.layout(raid.map_id)
-	Sounds.listener = scene.player
+	Sounds.listener = player
 	var layout := Sounds.layout
 	var stride := maxi(1, roundi(TileLayout.TILE / layout.tile))   # a spot to every 2 m of water, whatever the tile
 	for y in range(0, layout.height, stride):
@@ -50,14 +45,14 @@ func start() -> void:
 	for f in scene.world.flames:
 		ambience.fire_spots.append(f[0])
 	scene.add_child(ambience)
-	scene.player.wounded.connect(func(_part: String, _what: String) -> void: _hit_t = raid.elapsed)
+	player.wounded.connect(func(_part: String, _what: String) -> void: _hit_t = raid.elapsed)
 	Sounds.music(scene, "sting_begin", BEGIN_STING_DB)
 
 
 ## What the place sounds like from where you stand, for the ambience.
 func _state() -> Dictionary:
 	var raid := scene.raid
-	var here := scene.player.map_pos()
+	var here := player.map_pos()
 	var fire_d := INF
 	for f in scene.world.flames:
 		fire_d = minf(fire_d, here.distance_to(Vector2(f[0].x, f[0].z)))
@@ -79,7 +74,6 @@ func _state() -> Dictionary:
 ## Whether you are in a fight: a man near you is set on you, not just squaring up. Somebody
 ## else's fight is heard where it is (steel, shouts), but the drone and the tabor are yours.
 func _in_a_fight() -> bool:
-	var player := scene.player
 	for f in scene.get_tree().get_nodes_in_group("fighters"):
 		var r := f as Raider
 		if r and not r.dead and r.engaged and r.target == player and r.standoff == 0 and r.global_position.distance_to(player.global_position) < FIGHT_NEAR:

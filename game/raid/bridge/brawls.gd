@@ -1,5 +1,5 @@
 class_name Brawls
-extends RefCounted
+extends BridgePart
 ## Fights between hostile parties, played out in 3D wherever on the map they meet: nothing is
 ## settled on paper. When two parties come near (BanditNerve.NOTICE), a bandit party weighs whether
 ## to fight at all (RaidGangs.weigh, BanditNerve.fight_chance): it may go round, go after them, or run
@@ -11,15 +11,10 @@ extends RefCounted
 const START_RANGE := 12.0
 const PROVOKED_RANGE := 8.0
 
-var bridge: WarbandBridge
 var fighting := {}   # band id -> true while it brawls with another party
 var began := {}      # band id -> raid seconds its brawl began (its dead since then are stripped after)
 var foe_of := {}     # band id -> the faction it fought (a church clash settles when one side wins)
 var _told := {}
-
-
-func _init(b: WarbandBridge) -> void:
-	bridge = b
 
 
 func step() -> void:
@@ -39,12 +34,8 @@ func _start_new() -> void:
 		for j in range(i + 1, live.size()):
 			var a := live[i]
 			var b := live[j]
-			if a.breaking or b.breaking or not FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no):
-				continue
-			if not bridge.director.bandits.hall_allows(a, b):
-				continue   # the lord's men fall on nobody outside his hall
-			if not bridge.director.war.may_fall_out(a, b):
-				continue
+			if a.breaking or b.breaking or not bridge.could_fight(a, b):
+				continue   # the lord's men fall on nobody outside his hall, the church's on nobody away from it
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
 			var dist := _closest(a, b)
@@ -95,7 +86,7 @@ func _set_upon(band: Warband, foes: Warband) -> void:
 	bridge.alarms.call_for_help(band)
 	var their := bridge.members(foes)
 	for r in bridge.members(band):
-		var foe := _nearest(r, their)
+		var foe: Raider = Nearest.of(their, r.global_position)
 		if foe:
 			r.retarget(foe)
 			r.engage()
@@ -132,19 +123,11 @@ func _keep_going() -> void:
 func _foes_of(band: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for other in bridge.director.live_bands():
-		if other != band and FactionDb.are_hostile(band.faction, other.faction, band.band_no, other.band_no) and bridge.director.war.may_fall_out(band, other) and bridge.director.bandits.hall_allows(band, other):
+		if other != band and bridge.could_fight(band, other):
 			for o in bridge.members(other):
 				if o and not o.dead:
 					out.append(o)
 	return out
-
-
-func _nearest(r: Raider, among: Array[Raider]) -> Raider:
-	var best: Raider = null
-	for o in among:
-		if best == null or o.global_position.distance_to(r.global_position) < best.global_position.distance_to(r.global_position):
-			best = o
-	return best
 
 
 func _closest(a: Warband, b: Warband) -> float:

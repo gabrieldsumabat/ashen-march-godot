@@ -1,5 +1,5 @@
 class_name SyncMen
-extends RefCounted
+extends SyncPart
 ## The host's men on the wire. On the host: each man is numbered, described to a guest who comes in,
 ## told of when a band spawns or a man dies, posed to the guests many times a second, and his body
 ## sent as it falls and again when it lies still (kept for a guest who drops in). On a guest: the
@@ -12,14 +12,16 @@ const PUPPET_LIFT := Vector3(0, 0.05, 0)
 const TRACE_AFTER := 1.0       # seconds after a corpse lies still that --net-trace reads where its pelvis is
 const DEFAULT_SPEED := 1.0
 
-var sync: RaidSync
+
+## A body still falling on the host, its bones sent as it falls.
+class Falling:
+	var r: Variant      # the Raider, who may since have been freed
+	var t: float        # game time he fell at
+	var man := {}       # his description on the wire (WireMen.describe), or {} for a player's body
+
 var _heard := {}         # guest: net id -> game time it was last posed
-var _corpses := {}       # host: wire id -> {"r", "t", "man"}: bodies still falling
+var _corpses := {}       # host: wire id -> Falling
 var _fallen := {}        # host: wire id -> {"man", "pose"}: bodies lying still, for a guest who drops in
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 ## The men of a band, by their wire ids (host).
@@ -69,23 +71,32 @@ func on_spawned(b: Warband) -> void:
 
 func on_killed(b: Warband, i: int) -> void:
 	var id := RaidSync.man_id(b.id, i)
-	var r: Raider = RaidSync.living(sync.men.get(id))
+	var r: Raider = sync.man(id)
 	var at: Vector3 = r.global_position if r else Vector3.ZERO
 	Net.to_guests("died", {"id": id, "x": at.x, "z": at.z})
 	if r:
-		_corpses[id] = {"r": r, "t": r.now(), "man": WireMen.describe(r, b, i, id)}
+		_corpses[id] = _falling(r, WireMen.describe(r, b, i, id))
 
 
 ## A guest's body falls on the host: its bones are sent as it falls (no description: nobody drops in on it).
 func player_fell(id: int, r: Raider) -> void:
-	_corpses[id] = {"r": r, "t": r.now()}
+	_corpses[id] = _falling(r, {})
+
+
+## A body falling from now, with his description (or none).
+static func _falling(r: Raider, man: Dictionary) -> Falling:
+	var c := Falling.new()
+	c.r = r
+	c.t = r.now()
+	c.man = man
+	return c
 
 
 ## Fallen bodies as the host's ragdolls lie (host): where each one's bones are while it falls, and
 ## once more, surely, when it has lain still a while; kept for guests who drop in later.
 func _send_corpses() -> void:
 	for id in _corpses.keys():
-		var c: Dictionary = _corpses[id]
+		var c: Falling = _corpses[id]
 		var r: Raider = RaidSync.living(c.r)
 		if r == null:
 			_corpses.erase(id)
@@ -93,13 +104,13 @@ func _send_corpses() -> void:
 		if not r.fell:
 			continue   # still in his last stagger
 		var pose := r.corpse_pose()
-		if r.now() - float(c.t) < CORPSE_FOR:
+		if r.now() - c.t < CORPSE_FOR:
 			Net.to_guests("corpse", {"id": id, "pose": pose, "still": false}, false)
 			continue
 		Net.to_guests("corpse", {"id": id, "pose": pose, "still": true})
 		if Net.trace:
 			print("CORPSE %d lies with its pelvis at %s" % [id, str(_pelvis_at(pose))])
-		if c.has("man"):
+		if not c.man.is_empty():
 			_fallen[id] = {"man": c.man, "pose": pose}
 		_corpses.erase(id)
 
@@ -107,11 +118,9 @@ func _send_corpses() -> void:
 ## Where every man stands and what he plays (host, many times a second).
 func send_poses() -> void:
 	var poses := []
-	for id in sync.men.keys():
-		var r: Raider = RaidSync.living(sync.men[id])
-		if r == null:
-			sync.men.erase(id)
-			continue
+	sync.prune_men()
+	for id in sync.men:
+		var r: Raider = sync.men[id]
 		if r.dead:
 			continue
 		var clip := ("w/" + r.state) if r.ap == null else String(r.ap.current_animation)
@@ -156,7 +165,7 @@ func make_fallen(f: Dictionary) -> void:
 
 func on_poses(poses: Array) -> void:
 	for pose in poses:
-		var r: Raider = RaidSync.living(sync.men.get(int(pose.id)))
+		var r: Raider = sync.man(int(pose.id))
 		if r == null:
 			continue
 		r.take_pose(pose)
@@ -165,11 +174,9 @@ func on_poses(poses: Array) -> void:
 
 ## A man the host no longer poses has fled or walked off: he goes here too.
 func forget_lost() -> void:
+	sync.prune_men()
 	for id in sync.men.keys():
-		var r: Raider = RaidSync.living(sync.men[id])
-		if r == null:
-			sync.men.erase(id)
-			continue
+		var r: Raider = sync.men[id]
 		if not r.dead and r.now() - float(_heard.get(id, r.now())) > LOST_AFTER:
 			sync.men.erase(id)
 			r.queue_free()

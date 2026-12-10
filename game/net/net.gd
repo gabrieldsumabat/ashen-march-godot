@@ -125,6 +125,14 @@ func to_host(kind: String, p: Dictionary, reliable := true) -> void:
 	send(0, kind, p, reliable)
 
 
+## From the host to every guest, or from a guest to the host.
+func to_party(kind: String, p: Dictionary, reliable := true) -> void:
+	if hosting():
+		to_guests(kind, p, reliable)
+	else:
+		to_host(kind, p, reliable)
+
+
 ## From the host to every guest (but one).
 func to_guests(kind: String, p: Dictionary, reliable := true, but := -999) -> void:
 	if not hosting() or _peer == null:

@@ -1,5 +1,5 @@
 class_name SyncBlows
-extends RefCounted
+extends SyncPart
 ## Blows and shoves between machines. A blow on a puppet goes where its mind is: a guest's on the
 ## host's man ("hit"), the enemy's on a guest's body (on the host) to that guest ("struck"), whose
 ## own guard answers it ("struck_back"). The host tells the guests of every blow that lands so they
@@ -16,12 +16,6 @@ const DRAIN_MAX := 60.0
 const SHIELD_WEAR_MAX := 3.0
 const STAGGER_RANGE := Vector2(-1.0, 5.0)
 const KINDS := ["cut", "pierce", "blunt"]
-
-var sync: RaidSync
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 func on_puppet_struck(target: Raider, blow: Blow) -> void:
@@ -65,8 +59,8 @@ static func blow_from(from: Fighter, p: Dictionary) -> Blow:
 
 ## Host: a guest's blade crossed one of the men; he takes it as he would yours.
 func on_hit(member: int, p: Dictionary) -> void:
-	var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
-	var by: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.man(int(p.man))
+	var by: Raider = sync.body_of(member)
 	if r == null or r.dead or by == null:
 		return
 	if r.global_position.distance_to(by.global_position) > HIT_REACH:
@@ -80,7 +74,7 @@ func on_hit(member: int, p: Dictionary) -> void:
 
 ## Guest: a man's blow reached you on the host's machine; your own guard answers it.
 func on_struck(p: Dictionary) -> void:
-	var from: Raider = RaidSync.living(sync.men.get(int(p.man)))
+	var from: Raider = sync.man(int(p.man))
 	if from == null or sync.scene.player.dead:
 		return
 	var result := sync.scene.player.receive_blow(blow_from(from, p))
@@ -89,7 +83,7 @@ func on_struck(p: Dictionary) -> void:
 
 ## Host: how a guest's guard took a man's blow: parried, he reels.
 func on_struck_back(p: Dictionary) -> void:
-	var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
+	var r: Raider = sync.man(int(p.man))
 	if r == null or r.dead:
 		return
 	if str(p.result) == BlowResult.PARRY:
@@ -100,12 +94,12 @@ func on_struck_back(p: Dictionary) -> void:
 func on_shoved(member: int, p: Dictionary) -> void:
 	var dir := Vector3(float(p.x), 0.0, float(p.z)).normalized()
 	if sync.host:
-		var r: Raider = RaidSync.living(sync.men.get(int(p.man)))
-		var by: Raider = RaidSync.living(sync.avatars.get(member))
+		var r: Raider = sync.man(int(p.man))
+		var by: Raider = sync.body_of(member)
 		if r and by and r.global_position.distance_to(by.global_position) < SHOVE_REACH:
 			r.take_shove(by, dir)
 	else:
-		var from: Raider = RaidSync.living(sync.men.get(int(p.man)))
+		var from: Raider = sync.man(int(p.man))
 		if from:
 			sync.scene.player.take_shove(from, dir)
 

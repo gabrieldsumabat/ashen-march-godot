@@ -1,5 +1,5 @@
 class_name BridgeFights
-extends RefCounted
+extends BridgePart
 ## A party in a fight: what it shares of what it sees, the parts dealt out afresh each second (press,
 ## flank, hold), when it gives the fight up, how a brawl it won ends, the sworn parties that come to
 ## your side, and, with several players, whom each man minds.
@@ -13,12 +13,7 @@ const WINDED_SHARE := 0.22    # a man with less than this share of his breath dr
 const DROP_BACK := 4.5
 const NEARER_BY := 0.6        # one fighting turns to another player only if he is this much nearer than the first
 
-var bridge: WarbandBridge
 var _lost := {}      # band id -> seconds the player has been out of reach
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
 
 
 static func _fights(r: Variant) -> bool:
@@ -142,15 +137,12 @@ func sworn_help() -> void:
 ## one; one fighting turns to another only if the first is gone or the other is much nearer and he
 ## is not in the middle of a blow.
 func mind_the_nearest() -> void:
-	for list in bridge.bodies.values():
-		for r in list:
-			if not WarbandBridge.is_up(r):
-				continue
-			var near := bridge.nearest_player(r.global_position)
-			if r.target == near or (r.target and is_instance_valid(r.target) and not bridge.is_player(r.target)):
-				continue
-			var gone: bool = r.target == null or not is_instance_valid(r.target) or r.target.dead or not r.target.visible
-			if not r.engaged or gone:
-				r.retarget(near)
-			elif r.state != RaiderState.ATTACK and near.global_position.distance_to(r.global_position) < NEARER_BY * r.target.global_position.distance_to(r.global_position):
-				r.retarget(near)
+	for r in bridge.standing():
+		var near := bridge.nearest_player(r.global_position)
+		if r.target == near or (r.target and is_instance_valid(r.target) and not bridge.is_player(r.target)):
+			continue
+		var gone: bool = r.target == null or not is_instance_valid(r.target) or r.target.dead or not r.target.visible
+		if not r.engaged or gone:
+			r.retarget(near)
+		elif r.state != RaiderState.ATTACK and near.global_position.distance_to(r.global_position) < NEARER_BY * r.target.global_position.distance_to(r.global_position):
+			r.retarget(near)

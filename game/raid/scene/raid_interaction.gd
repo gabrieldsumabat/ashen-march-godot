@@ -1,7 +1,7 @@
 class_name RaidInteraction
-extends RefCounted
+extends ScenePart
 ## What E does: finding the one thing you are looking at that can be acted on (a door, something to
-## search, a captive to cut loose), putting it in RaidScene.target for the HUD, and acting on it.
+## search, a captive to cut loose), keeping it as target for the HUD, and acting on it.
 ## Raiders do not stand at a shut door either: one who comes up to it throws it open.
 
 const INTERACT_RANGE := 2.6
@@ -16,18 +16,14 @@ const ARM_LENGTH := 1.2
 const FACING_WEIGHT := 2.0
 const DOOR_SOUND_DB := -10.0
 
-var scene: RaidScene
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
+var target: AimTarget   # what E acts on, or null
 
 
 ## A door in reach that he is looking at, or null.
 func _door_ahead() -> Door:
 	if scene.world.dress == null:
 		return null
-	var cam := scene.player.cam
+	var cam := player.cam
 	var eye := cam.global_position
 	var ask := PhysicsRayQueryParameters3D.create(eye, eye - cam.global_transform.basis.z * DOOR_REACH, Fighter.LAYER_WORLD)
 	var hit := scene.get_world_3d().direct_space_state.intersect_ray(ask)
@@ -38,17 +34,14 @@ func _door_ahead() -> Door:
 func raiders_open_doors() -> void:
 	if scene.world.dress == null or scene.bridge == null:
 		return
-	for band: Array in scene.bridge.bodies.values():
-		for r: Variant in band:
-			if is_instance_valid(r) and not (r as Raider).dead:
-				var door := scene.world.dress.shut_door_by((r as Raider).global_position + RAIDER_CHEST, RAIDER_DOOR_REACH)
-				if door:
-					door.use((r as Raider).global_position)
+	for r in scene.bridge.standing():
+		var door := scene.world.dress.shut_door_by(r.global_position + RAIDER_CHEST, RAIDER_DOOR_REACH)
+		if door:
+			door.use(r.global_position)
 
 
 func update_target() -> void:
-	var player := scene.player
-	scene.target = {}
+	target = null
 	if player.dead or scene.loot.visible or scene.war_dealings.talking():
 		return
 	var eye := player.cam.global_position
@@ -57,9 +50,10 @@ func update_target() -> void:
 	var door := _door_ahead()
 	if door:
 		best = DOOR_SCORE   # anything to search that he is looking at more squarely comes first
-		scene.target = {"kind": "door", "id": "", "door": door, "label": "Shut the door" if door.swing.open else "Open the door", "colour": Palette.COLD}
-	for id in scene.props:
-		var p: ContainerProp = scene.props[id]
+		target = AimTarget.new("door", "", "Shut the door" if door.swing.open else "Open the door", Palette.COLD)
+		target.door = door
+	for id in scene.searching.props:
+		var p: ContainerProp = scene.searching.props[id]
 		var c := scene.raid.container(id)
 		if c == null:
 			continue
@@ -68,11 +62,11 @@ func update_target() -> void:
 			best = score
 			var state := ContainerProp.state_of(c, scene.wanted)
 			var verb := "Unlock and search" if state == "locked" else "Search"
-			scene.target = {"kind": "container", "id": id, "label": "%s: %s" % [verb, c.label], "colour": Palette.CONTAINER[state]}
-	for key in scene.captive_props.keys():
-		var held: Variant = scene.captive_props[key]
+			target = AimTarget.new("container", id, "%s: %s" % [verb, c.label], Palette.CONTAINER[state])
+	for key in scene.captives.props.keys():
+		var held: Variant = scene.captives.props[key]
 		if not is_instance_valid(held):
-			scene.captive_props.erase(key)   # got away: gone from the map
+			scene.captives.props.erase(key)   # got away: gone from the map
 			continue
 		var cp := held as CaptiveProp
 		if cp.freed:
@@ -80,12 +74,12 @@ func update_target() -> void:
 		var score := _aim_score(eye, fwd, cp.global_position + CAPTIVE_AIM)
 		if score < best:
 			best = score
-			scene.target = {"kind": "captive", "id": key, "label": "Cut loose: %s" % cp.captive_name, "colour": Palette.COLD}
-	for t: Dictionary in scene.war_dealings.targets():
-		var score := _aim_score(eye, fwd, t.at, float(t.get("reach", INTERACT_RANGE)))
+			target = AimTarget.new("captive", key, "Cut loose: %s" % cp.captive_name, Palette.COLD)
+	for t in scene.war_dealings.targets():
+		var score := _aim_score(eye, fwd, t.at, t.reach)
 		if score < best:
 			best = score
-			scene.target = t
+			target = t
 
 
 ## Lower is better; INF when out of reach or behind you. reach: how far off it can be acted on.
@@ -102,10 +96,9 @@ func _aim_score(eye: Vector3, fwd: Vector3, at: Vector3, reach := INTERACT_RANGE
 
 ## E on whatever update_target found.
 func interact() -> void:
-	var target := scene.target
 	var sync := scene.sync
 	if target.kind == "door":
-		(target.door as Door).use(scene.player.global_position)
+		target.door.use(player.global_position)
 		Sounds.flat(scene, "lock", DOOR_SOUND_DB)
 		return
 	if target.kind in ["warman", "burn"]:
@@ -118,6 +111,6 @@ func interact() -> void:
 			sync.ask_open(target.id)   # the host's raid says whether it is yours to search (opened_by_host)
 		return
 	if target.kind == "captive":
-		scene.captives.free_captive(target.id)
+		scene.captives.free_for(target.id, scene.me)
 		return
 	scene.searching.interact_container(target.id)

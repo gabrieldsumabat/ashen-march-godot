@@ -1,5 +1,5 @@
 class_name WorldContainers
-extends RefCounted
+extends WorldPart
 ## The map's containers stood in the world, and later settled: moved off whatever really stands
 ## where the map put them (a table forged into a hall, a rock, a wall) and out of every doorway.
 
@@ -8,12 +8,15 @@ const SETTLE_ROOM := 0.4                 # and have this much room round its mid
 const PROBE_HITS := 8
 const BLOCK_HEIGHT := 0.8
 
-var world: TileWorld
-var stood := {}   # a container's id -> {kind, at, held: what is drawn of it, block: what stops a man at it or null}
 
+## A thing to search as it stands in the world.
+class Stood:
+	var kind: String
+	var at: Vector2
+	var held: Node3D                 # what is drawn of it
+	var block: CollisionShape3D      # what stops a man at it, or null
 
-func _init(owner_world: TileWorld) -> void:
-	world = owner_world
+var stood := {}   # a container's id -> Stood
 
 
 func stand() -> void:
@@ -23,7 +26,12 @@ func stand() -> void:
 		held.transform = Transform3D(Basis(Vector3.UP, world.rng.randf() * TAU), world.land.on_the_ground(at))
 		world.scene.add_child(held)
 		Props.add(held, str(c.kind), Transform3D.IDENTITY, world.rng, world.flames)
-		stood[str(c.get("id", ""))] = {"kind": str(c.kind), "at": at, "held": held, "block": world.solids.block(str(c.kind), at)}
+		var thing := Stood.new()
+		thing.kind = str(c.kind)
+		thing.at = at
+		thing.held = held
+		thing.block = world.solids.block(str(c.kind), at)
+		stood[str(c.get("id", ""))] = thing
 
 
 ## Moves each thing to search to the nearest clear place in the same building, or out of doors if it
@@ -40,15 +48,15 @@ func settle() -> Dictionary:
 	var taken := []
 	var ways := _doorways()
 	for id: String in stood:
-		var thing: Dictionary = stood[id]
-		form.radius = maxf(PropPieces.blocks(str(thing.kind)), SETTLE_ROOM)
+		var thing: Stood = stood[id]
+		form.radius = maxf(PropPieces.blocks(thing.kind), SETTLE_ROOM)
 		var at: Vector2 = ContainerSpots.settle(thing.at, taken, _is_clear(thing, probe, space, ways))
 		taken.append(at)
 		if at == thing.at:
 			continue
-		(thing.held as Node3D).position = world.land.on_the_ground(at)
+		thing.held.position = world.land.on_the_ground(at)
 		if thing.block:
-			(thing.block as CollisionShape3D).position = world.land.on_the_ground(at) + Vector3.UP * BLOCK_HEIGHT
+			thing.block.position = world.land.on_the_ground(at) + Vector3.UP * BLOCK_HEIGHT
 		thing.at = at
 		moved[id] = at
 	return moved
@@ -64,12 +72,12 @@ func _doorways() -> Array:
 
 ## Whether a place is one the thing may stand: in its own building (or out of doors as it was), not
 ## in a doorway, and clear of every solid but its own.
-func _is_clear(thing: Dictionary, probe: PhysicsShapeQueryParameters3D, space: PhysicsDirectSpaceState3D, ways: Array) -> Callable:
+func _is_clear(thing: Stood, probe: PhysicsShapeQueryParameters3D, space: PhysicsDirectSpaceState3D, ways: Array) -> Callable:
 	var home := _building_at(thing.at)
 	return func(place: Vector2) -> bool:
 		if _building_at(place, -SETTLE_ROOM if home >= 0 else SETTLE_ROOM) != home:
 			return false
-		if ContainerSpots.in_a_way(place, PropPieces.blocks(str(thing.kind)), ways):
+		if ContainerSpots.in_a_way(place, PropPieces.blocks(thing.kind), ways):
 			return false
 		probe.transform = Transform3D(Basis(), world.land.on_the_ground(place) + Vector3.UP * (SETTLE_BAND.x + SETTLE_BAND.y) / 2.0)
 		for hit: Dictionary in space.intersect_shape(probe, PROBE_HITS):

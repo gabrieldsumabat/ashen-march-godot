@@ -1,5 +1,5 @@
 class_name BridgeChatter
-extends RefCounted
+extends BridgePart
 ## The small sounds men make when nobody is listening: talk (and an answer, if a fellow stands
 ## near), a tune through the teeth, a cough. They tell you where a man is before you see him.
 
@@ -14,12 +14,7 @@ const HABITS := ["whistle", "mutter", "cough", "mutter", "sniff", "mutter", "cou
 const ANSWERS := ["mutter", "mutter", "laugh", "hmph"]
 const IDLE_SOUNDS := ["cough", "sniff", "yawn", "sigh", "huh"]
 
-var bridge: WarbandBridge
 var _chatter_t := {}          # Raider -> seconds to his next small sound
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
 
 
 func step(dt: float) -> void:
