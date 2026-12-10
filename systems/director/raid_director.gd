@@ -180,6 +180,13 @@ func quiet_way_in() -> Dictionary:
 	return arrivals.quiet_way_in()
 
 
+## Whether two parties could fall on each other at all where they stand, as Brawls, BodyRange and
+## SwornHelp weigh it: hostile, and neither the ground one of them keeps (GangGround.hall_allows)
+## nor the holy war (RaidWar.may_fall_out) keeps them apart.
+func could_fight(a: Warband, b: Warband) -> bool:
+	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and bandits.ground.hall_allows(a, b) and war.may_fall_out(a, b)
+
+
 ## A fight is over and this party won it (FightAftermath).
 func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_faction := "") -> void:
 	fights.after_fight(winner, at, since, spread, foe_faction)

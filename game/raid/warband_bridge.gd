@@ -83,7 +83,7 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 ## A party has come (or the raid begins with it there): bodies if it is near a player or a foe
 ## (BodyRange), else the director walks it until it is.
 func arrive(b: Warband) -> void:
-	if everywhere or BodyRange.wants_bodies(b, false, _player_spots(), director.bands, reach, could_fight):
+	if everywhere or BodyRange.wants_bodies(b, false, _player_spots(), director.bands, reach, director.could_fight):
 		spawn(b)
 	else:
 		b.bodily = false
@@ -98,7 +98,7 @@ func mind_the_range() -> void:
 		if b.is_gone():
 			continue
 		var has := bodies.has(b.id)
-		var why := BodyRange.why(b, has, spots, director.bands, reach, could_fight)
+		var why := BodyRange.why(b, has, spots, director.bands, reach, director.could_fight)
 		why_of[b.id] = why
 		if everywhere:
 			continue   # --all-bodies: why is only counted (--perf), every party keeps its bodies
@@ -128,12 +128,6 @@ func put_away(b: Warband) -> void:
 	bodies.erase(b.id)
 	b.route.forget()
 	b.bodily = false
-
-
-## Whether two parties could fall on each other at all, as Brawls weighs it: hostile, and neither
-## the lord's hall nor the church keeps them apart.
-func could_fight(a: Warband, b: Warband) -> bool:
-	return FactionDb.are_hostile(a.faction, b.faction, a.band_no, b.band_no) and director.bandits.ground.hall_allows(a, b) and director.war.may_fall_out(a, b)
 
 
 func _player_spots() -> Array[Vector2]:

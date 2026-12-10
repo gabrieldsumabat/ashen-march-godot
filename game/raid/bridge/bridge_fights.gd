@@ -6,7 +6,6 @@ extends BridgePart
 
 const DISENGAGE_DISTANCE := 32.0
 const DISENGAGE_AFTER := 6.0
-const SWORN_HELP := 30.0      # a party sworn to you this near a fight of yours comes to your side
 const PRESS_BONUS := 2.5      # a man already pressing keeps the part: his distance counts this much less
 const BOSS_BONUS := 30.0      # a captain stays in front
 const WINDED_SHARE := 0.22    # a man with less than this share of his breath drops back
@@ -116,21 +115,14 @@ func fight_won(b: Warband, since: float, foe_faction := "") -> void:
 
 
 ## A side sworn to you that sees you fighting comes to your side: a party of it near by falls on the
-## party you are fighting (Brawls.join).
+## party you are fighting (SwornHelp, Brawls.join).
 func sworn_help() -> void:
 	var director := bridge.director
 	var brawls := bridge.brawls
 	if director.sworn.is_empty():
 		return
-	for ally: Warband in director.bands:
-		if ally.is_gone() or ally.engaged or ally.breaking or not (ally.faction in director.sworn) or brawls.is_brawling(ally.id):
-			continue
-		for foe: Warband in director.bands:
-			if foe == ally or foe.is_gone() or not foe.engaged or brawls.is_brawling(foe.id) or not FactionDb.are_hostile(ally.faction, foe.faction, ally.band_no, foe.band_no) or not director.war.may_fall_out(ally, foe):
-				continue
-			if foe.pos.distance_to(ally.pos) <= SWORN_HELP:
-				brawls.join(ally, foe)
-				break
+	for pair: Array in SwornHelp.who_comes(director.bands, director.sworn, func(b: Warband) -> bool: return brawls.is_brawling(b.id), director.could_fight):
+		brawls.join(pair[0], pair[1])
 
 
 ## With several players, each man minds whoever of them is nearest: one at his ease watches that

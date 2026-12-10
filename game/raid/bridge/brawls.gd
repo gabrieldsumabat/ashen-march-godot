@@ -34,7 +34,7 @@ func _start_new() -> void:
 		for j in range(i + 1, live.size()):
 			var a := live[i]
 			var b := live[j]
-			if a.breaking or b.breaking or not bridge.could_fight(a, b):
+			if a.breaking or b.breaking or not bridge.director.could_fight(a, b):
 				continue   # the lord's men fall on nobody outside his hall, the church's on nobody away from it
 			if fighting.has(a.id) and fighting.has(b.id):
 				continue
@@ -123,7 +123,7 @@ func _keep_going() -> void:
 func _foes_of(band: Warband) -> Array[Raider]:
 	var out: Array[Raider] = []
 	for other in bridge.director.live_bands():
-		if other != band and bridge.could_fight(band, other):
+		if other != band and bridge.director.could_fight(band, other):
 			for o in bridge.members(other):
 				if o and not o.dead:
 					out.append(o)
