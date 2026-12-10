@@ -113,8 +113,18 @@ func _shape(d: RaidDirector, b: Warband) -> String:
 		"%s%s%s%s%s" % ["E" if b.engaged else "", "B" if b.breaking else "", "L" if b.left else "", "H" if b.in_hall else "", "F" if b.fever else ""],
 		"'%s' %s boss '%s' want '%s' holds '%s'" % [b.title, b.leader_rank, b.boss_id, b.want, b.holds],
 		"haul %d loot %d cost %.1f prices %s feud %d prey %d" % [b.haul, b.loot.size(), b.cost, b.prices.filter(func(p: float) -> bool: return p > 0.0), b.feud, b.prey],
-		"wait %.1f work %.1f search %.1f into '%s' searched %d" % [b.wait, b.work, b.search_left, b.target_container, b.searched.size()],
+		"wait %.1f work %.1f search %.1f into '%s' searched %d" % [b.wait, _work(b), b.search_left, b.target_container, b.searched.size()],
 	])
+
+
+## What its errand has done at the task in hand (a looting, a prowling party's at its houses, a
+## stripping, forming up), 0 for any other: as Warband.work held it.
+static func _work(b: Warband) -> float:
+	var errand: Object = b.objective
+	if errand is ProwlObjective:
+		errand = errand.get("_houses")
+	var done: Variant = errand.get("work") if errand else null
+	return float(done) if done != null else 0.0
 
 
 static func _ground(g: Ground) -> String:

@@ -265,7 +265,7 @@ func closing(exit_id: String, outcome: String) -> void:
 func ground_kept(b: Warband) -> Ground:
 	if b.keeps_ground():
 		return b.ground
-	var holding := b.objective_kind() == GuardObjective.KIND or (b.objective_kind() == StripObjective.KIND and b.after_strip == GuardObjective.KIND)
+	var holding := b.objective_kind() == GuardObjective.KIND or (b.objective_kind() == StripObjective.KIND and (b.objective as StripObjective).after == GuardObjective.KIND)
 	if not holding:
 		return null
 	if b.faction in FactionDb.CHURCH_SIDES:

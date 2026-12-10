@@ -11,6 +11,8 @@ const RALLY_WAIT := 8.0        # seconds they take to form up
 const CLOSE := 10.0            # this near the holders, it comes to blows
 const TOLD_WITHIN := 60.0      # a player this near hears that they are forming up
 
+var work := 0.0                # seconds it has been forming up at its rally point (0: not yet set out for it)
+
 
 func _init() -> void:
 	kind = KIND
@@ -21,17 +23,17 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if church == Vector2.INF:
 		band.set_objective(LeaveObjective.KIND)
 		return
-	if band.work == 0.0:
+	if work == 0.0:
 		var from := band.pos - church
 		band.post = dir.clamp_to_map(church + (from.normalized() if from.length() > 0.1 else Vector2.DOWN) * RALLY_FROM)
 		band.send(band.post, Warband.WALK)
-		band.work = 0.001
+		work = 0.001
 		return
 	if band.has_dest and not band.arrived():
 		return
-	if band.work < RALLY_WAIT:
-		band.work += RaidDirector.STEP
-		if band.work >= RALLY_WAIT:
+	if work < RALLY_WAIT:
+		work += RaidDirector.STEP
+		if work >= RALLY_WAIT:
 			if dir.near_player(band.pos, TOLD_WITHIN):
 				dir.say("%s are forming up in sight of %s." % [band.called(), dir.war.aim_name(band)], "threat", band.faction)
 			band.send(church, Warband.HURRY)

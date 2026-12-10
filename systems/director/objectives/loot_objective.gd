@@ -24,6 +24,7 @@ const ELSEWHERE := 3.0         # to a gang's party a house of a kind that does n
 const GIVES_UP := 30.0         # metres from men who turned it back within which it gives every container up (turned_back)
 
 var pace := Warband.WALK       # how it goes from one container to the next (a prowling party's is slower: ProwlObjective)
+var work := 0.0                # seconds it has been going through the container it stands at
 
 
 func _init() -> void:
@@ -56,7 +57,7 @@ func go_on(band: Warband, dir: RaidDirector) -> bool:
 		if target == null:
 			return false
 		band.target_container = target.id
-		band.work = 0.0
+		work = 0.0
 		band.send(target.pos, pace)
 		return true
 	if not band.has_dest:   # a fight or a detour took it off its way: it sets out again
@@ -64,10 +65,10 @@ func go_on(band: Warband, dir: RaidDirector) -> bool:
 		return true
 	if not band.arrived():
 		return true
-	if band.work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
+	if work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
 		dir.say("%s are going through %s, looking for %s." % [band.called(), target.described(), FactionDb.seeking(band.want)], "info", band.faction)
-	band.work += RaidDirector.STEP
-	if band.work < WORK_TIME:
+	work += RaidDirector.STEP
+	if work < WORK_TIME:
 		return true
 	var kept: Array = dir.raid.map.get("extras", {}).get(target.id, [])
 	var taken := take_wanted(target, band, kept)

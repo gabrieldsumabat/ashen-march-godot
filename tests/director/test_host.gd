@@ -173,7 +173,7 @@ func when_a_patrol_sees_bandits_at_their_looting_then_it_goes_to_stop_them() -> 
 	var looters: Warband = _gang_parties(d)[0]
 	looters.set_objective(LootObjective.KIND)
 	looters.pos = patrol.pos + Vector2(RaidHost.SEES_LOOTING - 5.0, 0.0)
-	looters.work = 1.0
+	(looters.objective as LootObjective).work = 1.0
 	var guard_was := guard.pos
 	d.host.step()
 	expect_near(patrol.hunt_point.distance_to(looters.pos), 0.0, 0.01, "it makes for where they are")
@@ -188,7 +188,7 @@ func when_looters_are_too_far_to_be_seen_then_no_patrol_leaves_its_road() -> voi
 	var looters: Warband = _gang_parties(d)[0]
 	looters.set_objective(LootObjective.KIND)
 	looters.pos = Vector2(140, 95)
-	looters.work = 1.0
+	(looters.objective as LootObjective).work = 1.0
 	d.host.step()
 	for b in _patrols(d):
 		expect_near(b.search_left, 0.0, 0.001)
@@ -443,7 +443,7 @@ func when_the_lords_men_win_twice_while_stripping_then_they_still_go_back_to_the
 	d.after_fight(hall, hall.post, 0.0)
 	d.after_fight(hall, hall.post, 0.0)
 	expect_eq(hall.objective_kind(), StripObjective.KIND)
-	expect_eq(hall.after_strip, GuardObjective.KIND)
+	expect_eq((hall.objective as StripObjective).after, GuardObjective.KIND)
 	expect_same_ground(d.ground_kept(hall), d.bandits.hall_ground())
 
 
@@ -454,7 +454,7 @@ func when_a_party_that_came_against_a_place_wins_a_fight_then_it_goes_on_with_it
 	order.adopt(StrategyBook.ASSAULT)
 	d.after_fight(order, order.pos + Vector2(10, 0), 0.0)
 	expect_eq(order.objective_kind(), StripObjective.KIND)
-	expect_eq(order.after_strip, AssaultObjective.KIND, "it strips the dead, and comes on")
+	expect_eq((order.objective as StripObjective).after, AssaultObjective.KIND, "it strips the dead, and comes on")
 
 
 func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:

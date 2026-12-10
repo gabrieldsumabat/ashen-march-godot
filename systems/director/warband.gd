@@ -51,16 +51,11 @@ var stuck_for := 0.0         # seconds it has made no headway toward where it is
 var headway_from := Vector2.INF   # where it stood when it last made headway
 var gave_up := 0             # goals it has given up one after another for want of headway (RaidDirector._watch_headway)
 var wait := 0.0
-var work := 0.0
 var target_container := ""
 var searched: Array[String] = []
 var hunt_point := Vector2.ZERO
 var post := Vector2.ZERO
 var saw_you: Array[bool] = []  # by member: he saw you (the Host's witnesses, RaidHost.saw_you)
-var strip_at := Vector2.ZERO    # where the fight it won was (StripObjective)
-var strip_since := 0.0         # when that fight began: bodies since then are its dead
-var strip_field := StripObjective.FIELD
-var after_strip := ""          # the post it goes back to after (a guard or a gate), or "" to leave
 var search_left := 0.0
 var road: Array[Vector2] = []  # the road it walks up and back (RoadPatrolObjective)
 var road_at := 0
@@ -121,11 +116,16 @@ func take_post(at: Vector2, kept: Ground, strategy_id: String, tactic_override :
 
 
 func set_objective(kind: String) -> void:
-	objective = Objective.make(kind)
-	if kind != FeudObjective.KIND:
+	take_up(Objective.make(kind))
+
+
+## It takes up an errand, from where it stands: one that is not a feud forgets the party it meant to
+## fall on.
+func take_up(errand: Objective) -> void:
+	objective = errand
+	if errand.kind != FeudObjective.KIND:
 		prey = -1
 	has_dest = false
-	work = 0.0
 
 
 func objective_kind() -> String:

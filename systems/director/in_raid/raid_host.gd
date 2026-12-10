@@ -336,7 +336,7 @@ func patrols() -> int:
 ## again. The guards stay on what they guard.
 func _stop_the_looting() -> void:
 	for looters in d.bands:
-		if looters.faction != FactionDb.BANDITS or looters.is_gone() or looters.objective_kind() != LootObjective.KIND or looters.work <= 0.0:
+		if looters.faction != FactionDb.BANDITS or looters.is_gone() or looters.objective_kind() != LootObjective.KIND or (looters.objective as LootObjective).work <= 0.0:
 			continue
 		if not d.bandits.clear_of_lord(looters.pos):
 			continue

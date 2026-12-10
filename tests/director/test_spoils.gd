@@ -97,5 +97,5 @@ func when_a_fight_is_won_then_the_winner_strips_the_field() -> void:
 	d.add(c)
 	d.after_fight(a, c.pos, d.raid.elapsed, a.pos.distance_to(c.pos), c.faction)
 	expect_eq(a.objective_kind(), StripObjective.KIND)
-	expect_eq(a.strip_at, c.pos)
+	expect_eq((a.objective as StripObjective).at, c.pos)
 
