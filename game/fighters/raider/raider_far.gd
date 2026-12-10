@@ -9,16 +9,17 @@ var man: Raider
 var far := false
 var due := true           # this frame is one he is posed and moved on (always, near)
 var _owed := 0.0          # seconds his pose is behind
-var _slot := 0            # his own beat
+var _slot := -1           # his own beat, rolled from his dice on his first frame (FarMen.beat)
 
 
 func _init(owner_man: Raider) -> void:
 	man = owner_man
-	_slot = int(man.get_instance_id() % (FarMen.STRIDE * FarMen.LOOK_EVERY))
 
 
 ## One physics frame of it. eyes: where the players are.
 func step(dt: float, eyes: PackedVector3Array) -> void:
+	if _slot < 0:
+		_slot = FarMen.beat(man.dice)
 	var frame := Engine.get_physics_frames() + _slot
 	var busy := man.engaged or man.dead
 	if far and busy:

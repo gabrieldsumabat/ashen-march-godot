@@ -51,3 +51,22 @@ func when_a_man_is_spared_then_he_is_moved_once_in_every_stride_of_frames() -> v
 
 func when_a_spared_man_is_moved_then_it_is_at_least_fifteen_times_a_second() -> void:
 	expect(60.0 / FarMen.STRIDE >= 15.0, "%.0f a second" % (60.0 / FarMen.STRIDE))
+
+
+func when_two_men_roll_from_the_same_dice_then_their_beat_is_the_same() -> void:
+	expect_eq(FarMen.beat(Dice.new(41)), FarMen.beat(Dice.new(41)))
+
+
+func when_a_mans_beat_is_rolled_then_it_takes_no_roll_from_his_dice() -> void:
+	var rolled := Dice.new(41)
+	FarMen.beat(rolled)
+	expect_eq(rolled.range_i(0, 1000), Dice.new(41).range_i(0, 1000))
+
+
+func when_many_men_roll_their_beats_then_they_fall_on_different_frames_within_the_stride() -> void:
+	var beats := {}
+	for n in 200:
+		var beat := FarMen.beat(Dice.new(n))
+		expect(beat >= 0 and beat < FarMen.STRIDE * FarMen.LOOK_EVERY, "beat %d" % beat)
+		beats[beat] = true
+	expect(beats.size() > FarMen.STRIDE * FarMen.LOOK_EVERY / 2, "spread over the stride, %d of them" % beats.size())

@@ -27,6 +27,13 @@ static func nearest(place: Vector3, eyes: PackedVector3Array) -> float:
 	return off
 
 
+## A man's own beat: the frames he is set off by, so the spared are not all moved, nor all look
+## about them, on one frame. Rolled from his dice (without taking a roll from them), so a raid
+## from one seed runs the same each time; it was his object's id, which no two runs give alike.
+static func beat(dice: Dice) -> int:
+	return dice.fork("beat").range_i(0, STRIDE * LOOK_EVERY - 1)
+
+
 ## Whether a man is posed and moved on a frame: every frame if he is not spared, else on his own
 ## beat (frame: the count of physics frames, set off by a number of his own so the spared are not
 ## all moved at once).
