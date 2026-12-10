@@ -56,7 +56,7 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	if i == 0:
 		lead(r, way)
 	else:
-		r.skill = minf(StyleStats.MOST_SKILL, r.skill + float(way.get("line", 0.0)))   # the Sergeant's line
+		r.skill = FightNumbers.skill_with(r.skill, float(way.get("line", 0.0)))   # the Sergeant's line
 	look(r, b.faction, b.style, rank == "boss" and b.leader_rank == "boss")
 
 
@@ -82,7 +82,7 @@ static func lead(r: Raider, way: Dictionary) -> void:
 	if way.get("no_parry", false):
 		r.parry_skill = 0.0
 		r.parry_odds_bonus = 0.0
-	r.skill = clampf(r.skill + float(way.get("guard", 0.0)), 0.0, StyleStats.MOST_SKILL)
+	r.skill = clampf(r.skill + float(way.get("guard", 0.0)), 0.0, FightNumbers.MOST_SKILL)
 	r.finisher = bool(way.get("finisher", false))
 	r.keeps_reach = bool(way.get("keeps_reach", false))
 	r.hooks = bool(way.get("hooks", false))
@@ -94,17 +94,17 @@ static func take_traits(r: Raider) -> void:
 	var parry := float(FactionDb.trait_of(r.kind, "parry", 0.0))
 	r.parry_odds_bonus = parry
 	r.parry_time = float(FactionDb.trait_of(r.kind, "parry_time", 0.0))
-	r.parry_skill = minf(StyleStats.MOST_PARRY, r.parry_skill + parry)
-	r.skill = minf(StyleStats.MOST_SKILL, r.skill + float(FactionDb.trait_of(r.kind, "guard", 0.0)))
+	r.parry_skill = FightNumbers.parry_with(r.parry_skill, parry)
+	r.skill = FightNumbers.skill_with(r.skill, float(FactionDb.trait_of(r.kind, "guard", 0.0)))
 	r.patience = float(FactionDb.trait_of(r.kind, "patience", 1.0))
 	r.dodges = bool(FactionDb.trait_of(r.kind, "dodges", false))
 
 
-static func _numbers(r: Raider) -> Dictionary:
-	return {"heavy_chance": r.heavy_chance, "feint": float(r.T.feint), "parry_skill": r.parry_skill, "pace": r.pace, "skill": r.skill}
+static func _numbers(r: Raider) -> FightNumbers:
+	return FightNumbers.new(r.heavy_chance, float(r.T.feint), r.parry_skill, r.pace, r.skill)
 
 
-static func _take(r: Raider, numbers: Dictionary) -> void:
+static func _take(r: Raider, numbers: FightNumbers) -> void:
 	r.heavy_chance = numbers.heavy_chance
 	r.T["feint"] = numbers.feint
 	r.parry_skill = numbers.parry_skill
