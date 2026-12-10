@@ -393,7 +393,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("interact"):
 		if loot.visible:
 			loot.close()
-		elif not interaction.target.is_empty():
+		elif interaction.target:
 			interaction.interact()
 	elif e.is_action_pressed("inventory"):
 		if loot.visible:

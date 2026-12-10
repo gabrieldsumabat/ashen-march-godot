@@ -10,10 +10,17 @@ const AHEAD := 14.0            # metres ahead of you parties come out, by defaul
 const ASIDE := 7.0             # and to either side, by turns
 const LOG_LINES := 8
 
+
+## A party you called up.
+class Called:
+	var band: Warband
+	var label: String
+	var since: float   # raid seconds it came out at
+
 var invincible := true
 var let_be := true
 var ahead := AHEAD
-var called: Array[Dictionary] = []   # {"band": Warband, "label", "since"}
+var called: Array[Called] = []
 var log_lines: Array[String] = []
 var _turn := 0
 var _dice := Dice.new(11)
@@ -61,7 +68,11 @@ func call_up(id: String, where := "") -> void:
 	scene.director.add(b)
 	scene.director.new_bands.append(b)
 	var label := "%s (%s)" % [str(SandboxParties.choice(id).label), ", ".join(b.units.map(func(u: String) -> String: return FactionDb.unit_name(u)))]
-	called.append({"band": b, "label": label, "since": scene.raid.elapsed})
+	var party := Called.new()
+	party.band = b
+	party.label = label
+	party.since = scene.raid.elapsed
+	called.append(party)
 	_say("Out come %s, on your %s" % [label, side])
 
 
@@ -74,7 +85,7 @@ func call_fight(a: String, b: String) -> void:
 ## Every party you called up is taken off the field, the living and the dead.
 func clear() -> void:
 	for c in called:
-		var b: Warband = c.band
+		var b := c.band
 		for r in scene.bridge.bodies.get(b.id, []):
 			if r and is_instance_valid(r):
 				(r as Node).queue_free()
@@ -86,14 +97,14 @@ func clear() -> void:
 
 ## Once a second: a party with none left standing is gone from the field, said with how long it lasted.
 func each_second() -> void:
-	for c in called.duplicate():
-		var b: Warband = c.band
+	for c: Called in called.duplicate():
+		var b := c.band
 		if b.alive_count() > 0 and not b.left:
 			continue
 		called.erase(c)
 		if b.left:
 			continue
-		var line := "%s fell after %.0f s" % [c.label, scene.raid.elapsed - float(c.since)]
+		var line := "%s fell after %.0f s" % [c.label, scene.raid.elapsed - c.since]
 		print("ARENA ", line)
 		_say(line)
 
@@ -108,7 +119,7 @@ func _say(line: String) -> void:
 func lines() -> Array[String]:
 	var out: Array[String] = []
 	for c in called:
-		var b: Warband = c.band
+		var b := c.band
 		out.append("%s: %d of %d standing" % [c.label, b.alive_count(), b.units.size()])
 	if not out.is_empty():
 		out.append("")

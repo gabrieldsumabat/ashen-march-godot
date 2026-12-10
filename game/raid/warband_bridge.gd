@@ -27,6 +27,14 @@ const ROLES_EVERY := 1.0
 const FALLEN_EVERY := 0.5
 const SPAWN_LIFT := Vector3(0, 0.1, 0)
 
+
+## A man of a party whose body was put away, as he went.
+class PutAway:
+	var kit: Dictionary      # what he was dressed in
+	var body: Body           # his wounds
+	var meds: Array[Item]    # what he carries to dress them
+
+
 var scene: RaidScene
 var director: RaidDirector
 var raid: RaidState
@@ -45,7 +53,7 @@ var _brawl := Every.new(BRAWL_EVERY)
 var _roles := Every.new(ROLES_EVERY)
 var _fallen := Every.new(FALLEN_EVERY)
 var everywhere := false   # --all-bodies: every party has its bodies wherever it is (the old way, to measure against)
-var kept := {}            # band id -> {member index: {"kit", "body", "meds"}}: the men of a party whose bodies were put away
+var kept := {}            # band id -> {member index: PutAway}: the men of a party whose bodies were put away
 var reach := BodyRange.GAIN   # --body-range=metres: a shorter reach, standing in for a bigger map
 var why_of := {}           # band id -> why it has its bodies (BodyRange.why), for --perf
 
@@ -113,7 +121,11 @@ func put_away(b: Warband) -> void:
 		if not is_up(list[i]):
 			continue
 		var r: Raider = list[i]
-		men[i] = {"kit": r.kit, "body": r.body, "meds": r.meds}
+		var went := PutAway.new()
+		went.kit = r.kit
+		went.body = r.body
+		went.meds = r.meds
+		men[i] = went
 		deaths.remove(r)
 	kept[b.id] = men
 	bodies.erase(b.id)
@@ -169,7 +181,7 @@ func _stand_up(b: Warband) -> void:
 		taken.append(at)
 		var r := Muster.man(b, i, dice)
 		if was.has(i):
-			r.kit = was[i].kit   # before he stands up: his clothes are made from it
+			r.kit = (was[i] as PutAway).kit   # before he stands up: his clothes are made from it
 		r.target = nearest_player(ground(at))
 		r.engaged = false
 		r.role = roles[i]
@@ -402,7 +414,7 @@ func _where_men_stand() -> Array[Vector2]:
 
 
 ## A man put away comes back as he went: his wounds and what he carries to dress them.
-func _as_he_was(r: Raider, was: Dictionary) -> void:
+func _as_he_was(r: Raider, was: PutAway) -> void:
 	r.body = was.body
 	r.meds = was.meds
 	r.max_health = r.body.total_max()

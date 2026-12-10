@@ -15,7 +15,7 @@ const FLAME_SIZE := 2.2
 
 var men := {}                  # side -> WarMan
 var talk: WarTalk
-var _targets: Array[Dictionary] = []   # what of the war E would act on, as things now stand (_mark_targets)
+var _targets: Array[AimTarget] = []   # what of the war E would act on, as things now stand (_mark_targets)
 var _heaps := 0
 var _stores_at := Vector3.INF
 
@@ -72,7 +72,7 @@ func talking() -> bool:
 
 ## What of the war E would act on, each {"kind", "id", "label", "colour", "at"}. Asked every frame:
 ## the list is made only when the war moves (_mark_targets).
-func targets() -> Array[Dictionary]:
+func targets() -> Array[AimTarget]:
 	return _targets
 
 
@@ -85,12 +85,18 @@ func _mark_targets() -> void:
 		var man: WarMan = men[side]
 		man.deals(war().deals(side))
 		if war().deals(side):
-			_targets.append({"kind": "warman", "id": side, "label": "Speak with %s" % HolyWar.MEN[side], "colour": Palette.GOLD, "at": man.global_position + SPEAK_AIM})
+			var man_aim := AimTarget.new("warman", side, "Speak with %s" % HolyWar.MEN[side], Palette.GOLD)
+			man_aim.at = man.global_position + SPEAK_AIM
+			man_aim.reach = RaidInteraction.INTERACT_RANGE
+			_targets.append(man_aim)
 	if _may_burn():
-		_targets.append({"kind": "burn", "id": STORES, "label": "Set the stores alight", "colour": Palette.EMBER, "at": _stores_at + STORES_AIM, "reach": STORES_REACH})
+		var stores_aim := AimTarget.new("burn", STORES, "Set the stores alight", Palette.EMBER)
+		stores_aim.at = _stores_at + STORES_AIM
+		stores_aim.reach = STORES_REACH
+		_targets.append(stores_aim)
 
 
-func act(target: Dictionary) -> void:
+func act(target: AimTarget) -> void:
 	if target.kind == "warman":
 		speak(str(target.id))
 	elif target.kind == "burn":

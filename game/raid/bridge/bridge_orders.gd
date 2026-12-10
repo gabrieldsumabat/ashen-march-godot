@@ -15,7 +15,13 @@ const STRIP_TURN := 2.1
 const HEAD_RANKS := ["boss", "captain"]
 const SLOT_NEARER := [1.0, 0.6, 0.3]   # shares of the way out to his slot a man is stood at, the first the leader could walk straight to
 
-var _routes := {}    # band id -> {"dest": Vector2, "points": Array[Vector2]}
+
+## The way a party's leader walks round walls and trees, on a map with no walk grid.
+class Waypoints:
+	var dest: Vector2            # where it goes
+	var points: Array[Vector2]   # the corners still ahead
+
+var _routes := {}    # band id -> Waypoints
 
 
 ## Walk to the director's order: the leader goes to the destination, the rest keep formation,
@@ -91,11 +97,13 @@ func _work_bodies(b: Warband, list: Array) -> bool:
 ## replanned when the order changes.
 func _next_waypoint(b: Warband, leader: Raider) -> Vector2:
 	var here := leader.map_pos()
-	var plan: Dictionary = _routes.get(b.id, {})
-	if plan.is_empty() or plan.dest != b.dest:
-		plan = {"dest": b.dest, "points": MapDb.layout(bridge.raid.map_id).path(here, b.dest)}
+	var plan: Waypoints = _routes.get(b.id)
+	if plan == null or plan.dest != b.dest:
+		plan = Waypoints.new()
+		plan.dest = b.dest
+		plan.points = MapDb.layout(bridge.raid.map_id).path(here, b.dest)
 		_routes[b.id] = plan
-	var points: Array[Vector2] = plan.points
+	var points := plan.points
 	while points.size() > 1 and here.distance_to(points[0]) < WAYPOINT_REACHED:
 		points.pop_front()
 	return points[0] if not points.is_empty() else b.dest

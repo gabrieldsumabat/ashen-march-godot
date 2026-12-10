@@ -9,7 +9,7 @@ const USE_SPOIL_DAMAGE := 2.0   # health lost meanwhile that spoils it
 const LEECHCRAFT_GAIN := 5.0
 const ITEM_USED_DB := -6.0
 
-var using := {}   # an item being used: {"item", "grid", "t", "dur", "health"}
+var using: ItemInUse   # what you are eating or binding a wound with, or null
 
 
 ## What you wear may have changed in the inventory: your weapon (and its rig) and your armour.
@@ -42,35 +42,35 @@ func on_item_used(res: Dictionary) -> void:
 
 ## found: from ItemUse.quick or treat_worst.
 func begin_use(found: Dictionary) -> void:
-	if not using.is_empty():
+	if using:
 		return
 	if not found.has("item"):
 		scene.hud.notice(str(found.why), "info")
 		return
 	var it: Item = found.item
-	using = {"item": it, "grid": found.grid, "t": 0.0, "dur": ItemUse.seconds(it) * float(player.mods.get("treat", 1.0)), "health": player.body.total()}
+	using = ItemInUse.new(it, found.grid as ItemGrid, ItemUse.seconds(it) * float(player.mods.get("treat", 1.0)), player.body.total())
 	player.busy = true
 
 
 func update_use(dt: float) -> void:
-	if using.is_empty():
+	if using == null:
 		return
-	if player.dead or player.body.total() < float(using.health) - USE_SPOIL_DAMAGE or player.phase != Player.Phase.READY:
+	if player.dead or player.body.total() < using.health - USE_SPOIL_DAMAGE or player.phase != Player.Phase.READY:
 		scene.hud.notice("You are interrupted.", "threat")
-		using = {}
+		using = null
 		player.busy = false
 		return
 	using.t += dt
 	if using.t < using.dur:
 		return
-	var it: Item = using.item
+	var it := using.item
 	var res := ItemUse.use(it, scene.vitals, player.body, scene.camp.loadout.item_in("weapon"))
 	if res.ok and res.used_up:
-		(using.grid as ItemGrid).remove(it)
+		using.grid.remove(it)
 	if res.ok and it.category() == "med":
 		player.gain("leechcraft", LEECHCRAFT_GAIN)
 	on_item_used(res)
-	using = {}
+	using = null
 	player.busy = false
 
 

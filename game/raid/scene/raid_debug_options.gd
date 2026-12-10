@@ -130,7 +130,7 @@ func apply() -> void:
 				"close":
 					scene.war_dealings.talk.close()
 				"burn":
-					scene.war_dealings.act({"kind": "burn"})
+					scene.war_dealings.act(AimTarget.new("burn", RaidWarDealings.STORES, "", Color.WHITE))
 
 
 ## An eye that far over the ground where you stand, turned to --look (or straight down), with the

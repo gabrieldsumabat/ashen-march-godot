@@ -213,12 +213,12 @@ func _key(action: String) -> String:
 
 ## Binding a wound or eating takes a moment: what you are doing, and how far along.
 func _draw_use(font: Font) -> void:
-	var u: Dictionary = scene.kit.using
-	if u.is_empty():
+	var u := scene.kit.using
+	if u == null:
 		return
-	var frac: float = clampf(u.t / u.dur, 0.0, 1.0)
+	var frac := clampf(u.t / u.dur, 0.0, 1.0)
 	var r := Rect2(size.x * 0.5 - USE_WIDE * 0.5, size.y * USE_HIGH, USE_WIDE, USE_THICK)
-	_txt(font, Vector2(0, r.position.y - 8), (u.item as Item).display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BODY, Palette.GOOD)
+	_txt(font, Vector2(0, r.position.y - 8), u.item.display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.BODY, Palette.GOOD)
 	draw_rect(r.grow(USE_FRAME), Palette.SHADE_BAR)
 	draw_rect(Rect2(r.position, Vector2(USE_WIDE * frac, r.size.y)), Palette.GOOD)
 
@@ -297,10 +297,10 @@ func _draw_notice(font: Font) -> void:
 
 
 func _draw_prompt(font: Font) -> void:
-	var t: Dictionary = scene.interaction.target
-	if t.is_empty():
+	var t := scene.interaction.target
+	if t == null:
 		return
-	var col: Color = t.colour
+	var col := t.colour
 	var text := "%s   %s" % [_key("interact"), t.label]
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.HEADING).x + PROMPT_PAD
 	var r := Rect2(size.x * 0.5 - w * 0.5, size.y * PROMPT_HIGH, w, PROMPT_HEIGHT)
