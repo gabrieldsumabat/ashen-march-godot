@@ -1,0 +1,3 @@
+# Text is kept with LF line endings, in git and on disk: Godot and the forge write LF, and without
+# this git on Windows lists every file they rewrite as changed.
+* text=auto eol=lf

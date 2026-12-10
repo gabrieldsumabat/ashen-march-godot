@@ -32,3 +32,6 @@ __pycache__/
 
 # raid logs copied out for review
 raid_log_*.html
+
+# the editor's own folder
+.idea/
