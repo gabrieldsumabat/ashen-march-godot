@@ -66,8 +66,10 @@ func _a_raid(seed_value: int, minutes: float) -> void:
 	d.closing(START, RaidOutcome.EXTRACTED)
 	for e in d.record.events:
 		print("LOG %s %s %s %s %s" % [e.t, e.kind, e.text, e.band, e.at])
-	for c in d.chronicle:
+	for c in d.chronicle.entries:
 		print("CHRONICLE %s" % _entry(c))
+	if d.chronicle.witnesses > 0:
+		print("CHRONICLE %s" % str({"kind": "witnesses", "faction": FactionDb.HOST, "n": d.chronicle.witnesses}))
 	for g: Gang in camp.world.gangs.list:
 		print("GANG %s %s %.2f" % [g.name, g.style, g.bank])
 
@@ -135,9 +137,7 @@ static func _at(p: Vector2) -> String:
 	return "-" if p == Vector2.INF else "(%.2f, %.2f)" % [p.x, p.y]
 
 
-static func _entry(c: Dictionary) -> String:
-	if c.kind == "death":
-		return "death %s %s %s '%s' '%s' by %s share %.2f" % [c.faction, c.who, c.unit, c.rank, c.name, c.by, float(c.share)]
-	if c.kind == "left":
-		return "left %s %s haul %d %s" % [c.faction, c.who, int(c.haul), "broken" if c.breaking else ""]
-	return str(c)
+static func _entry(c: RefCounted) -> String:
+	if c is RaidDeath:
+		return "death %s %s %s '%s' '%s' by %s share %.2f" % [c.faction, c.who, c.unit, c.rank, c.name, c.by, c.share]
+	return "left %s %s haul %d %s" % [c.faction, c.who, c.haul, "broken" if c.breaking else ""]

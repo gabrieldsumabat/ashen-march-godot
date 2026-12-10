@@ -12,7 +12,7 @@ var freed: Array = []            # [{"id", "name"}] captives you brought out
 var searched := 0                # containers this member opened (thins the map's loot)
 var minutes := 0.0
 var killed_by := ""               # who killed this member: a faction, "gang:<id>", or "" (Warband.who())
-var chronicle: Array = []        # what the raid's director saw happen (RaidDirector.chronicle)
+var chronicle := RaidChronicle.new()   # what the raid's director saw happen (RaidDirector.chronicle)
 var gains := {}                   # skill id -> points you earned by use this raid (Progress.add_skill)
 
 

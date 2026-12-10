@@ -47,12 +47,7 @@ var arrivals := RaidArrivals.new(self)
 var fights := FightAftermath.new(self)
 var record := RaidLog.new()      # what happened, for reading after the raid
 var last_killer: Warband = null   # the party whose man struck down the last to fall (report_death), or null
-## What happened that the campaign remembers (Gangs, CampaignDirector, HostNotice): who
-## died and at whose hand, which parties got away, and what each part adds.
-##   {"kind": "death", "faction", "who" (the dead man's band), "unit", "rank" and "name" (a leader),
-##     "by" (Warband.who(), or "player", or ""), "share" (how much it weighs for the campaign: PartyScale)}
-##   {"kind": "left", "faction", "who", "haul", "breaking"}
-var chronicle: Array[Dictionary] = []
+var chronicle := RaidChronicle.new()   # what happened that the campaign remembers
 var parts: Array[RaidPart] = [war, bandits, host]
 var _acc := 0.0
 var _dusk_told := false
@@ -240,13 +235,13 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 ## A man of a party is dead: the chronicle records whose hand struck him down.
 func note_death(b: Warband, index: int, by: String) -> void:
 	var named := b.rank_of(index) != "" or (index == 0 and b.title != "")
-	chronicle.append({"kind": "death", "faction": b.faction, "who": b.who(), "unit": b.units[index], "rank": b.rank_of(index),
-		"name": b.title if b.rank_of(index) != "" else "", "by": by, "share": PartyScale.death_share("named" if named else "", party_size)})
+	chronicle.add(RaidDeath.new(b.faction, b.who(), b.units[index], b.rank_of(index), b.title if b.rank_of(index) != "" else "", by,
+		PartyScale.death_share("named" if named else "", party_size)))
 
 
 ## A party walked off the map (LeaveObjective), with what it took.
 func note_left(b: Warband) -> void:
-	chronicle.append({"kind": "left", "faction": b.faction, "who": b.who(), "haul": b.haul, "breaking": b.breaking})
+	chronicle.add(RaidLeaving.new(b.faction, b.who(), b.haul, b.breaking))
 	bandits.supply.on_left(b)
 
 

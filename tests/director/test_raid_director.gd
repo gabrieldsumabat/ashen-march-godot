@@ -199,12 +199,11 @@ func when_one_party_kills_a_man_of_another_then_the_chronicle_names_who_did_it()
 	var host := _party_of(d, FactionDb.HOST)
 	var bandits := _party_of(d, FactionDb.BANDITS)
 	d.report_death(host.id, 0, false, host.pos, bandits.id)
-	var e: Dictionary = d.chronicle[d.chronicle.size() - 1]
-	expect_eq(e.kind, "death")
+	var e: RaidDeath = d.chronicle.entries[-1]
 	expect_eq(e.faction, FactionDb.HOST)
 	expect_eq(e.by, bandits.who())
 	d.report_death(bandits.id, 0, true, bandits.pos)
-	expect_eq(d.chronicle[d.chronicle.size() - 1].by, "player")
+	expect_eq((d.chronicle.entries[-1] as RaidDeath).by, "player")
 
 
 func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> void:
@@ -218,8 +217,8 @@ func when_a_party_walks_off_the_map_then_the_chronicle_says_what_it_took() -> vo
 		if b.left:
 			break
 	expect(b.left)
-	var e: Dictionary = d.chronicle[d.chronicle.size() - 1]
-	expect_eq([e.kind, e.who, e.haul], ["left", b.who(), 3])
+	var e: RaidLeaving = d.chronicle.entries[-1]
+	expect_eq([e.who, e.haul], [b.who(), 3])
 
 
 func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its_own() -> void:

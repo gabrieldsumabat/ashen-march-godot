@@ -42,16 +42,15 @@ func power_bonus() -> float:
 	return POWER * level / FULL_NOTICE
 
 
-## What a raid did. kills: the Host's men you killed ({"unit", "rank"}); witnesses: its men who saw you
-## and lived; died: you fell. Returns lines for the report.
+## What a raid did. kills: the Host's men you killed; witnesses: its men who saw you and lived; died:
+## you fell. Returns lines for the report.
 func after_raid(kills: Array, witnesses: int, died: bool) -> Array[String]:
 	var before := stage_index()
-	for k: Dictionary in kills:
-		var share := float(k.get("share", 1.0))   # a co-op party's kills weigh their share (PartyScale)
-		if FactionDb.is_elite(str(k.get("unit", ""))):
-			level += KILL_ELITE * share
+	for k: RaidDeath in kills:
+		if FactionDb.is_elite(k.unit):
+			level += KILL_ELITE * k.share   # a co-op party's kills weigh their share (PartyScale)
 		else:
-			level += KILL * share
+			level += KILL * k.share
 	level += WITNESS * witnesses
 	var lines: Array[String] = []
 	if died:

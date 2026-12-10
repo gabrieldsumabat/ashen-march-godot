@@ -12,12 +12,18 @@ func _other(g: Gangs, not_this: Gang) -> Gang:
 	return null
 
 
-func _death(gang: Gang, rank: String, name: String, by: String) -> Dictionary:
-	return {"kind": "death", "faction": FactionDb.BANDITS, "who": gang.who(), "unit": "raider", "rank": rank, "name": name, "by": by}
+func _death(gang: Gang, rank: String, name: String, by: String) -> RaidChronicle:
+	return _chronicle(RaidDeath.new(FactionDb.BANDITS, gang.who(), "raider", rank, name, by))
 
 
-func _tom_dies() -> Dictionary:
-	return {"kind": "death", "faction": FactionDb.BANDITS, "who": FactionDb.BANDITS, "unit": "bandit_boss", "rank": LeaderRank.BOSS, "name": "Black Tom", "by": "player"}
+func _tom_dies() -> RaidChronicle:
+	return _chronicle(RaidDeath.new(FactionDb.BANDITS, FactionDb.BANDITS, "bandit_boss", LeaderRank.BOSS, "Black Tom", "player"))
+
+
+func _chronicle(entry: RefCounted) -> RaidChronicle:
+	var c := RaidChronicle.new()
+	c.add(entry)
+	return c
 
 
 func when_the_hills_are_set_up_then_each_hold_has_a_band_of_its_own_style_and_black_tom_is_none_of_them() -> void:
@@ -37,9 +43,9 @@ func when_a_party_gets_off_the_map_then_its_gang_grows() -> void:
 	var g := _gangs()
 	var gang := g.list[1]
 	var before := gang.renown
-	g.apply([{"kind": "left", "faction": FactionDb.BANDITS, "who": gang.who(), "haul": 0, "breaking": false}], Dice.new(1))
+	g.apply(_chronicle(RaidLeaving.new(FactionDb.BANDITS, gang.who(), 0, false)), Dice.new(1))
 	expect_eq(gang.renown, before + 1)
-	g.apply([{"kind": "left", "faction": FactionDb.BANDITS, "who": gang.who(), "haul": 4, "breaking": false}], Dice.new(1))
+	g.apply(_chronicle(RaidLeaving.new(FactionDb.BANDITS, gang.who(), 4, false)), Dice.new(1))
 	expect_eq(gang.renown, before + 3, "more with a haul")
 
 
@@ -47,7 +53,7 @@ func when_you_kill_a_bands_leader_then_the_band_is_destroyed_and_a_new_one_rises
 	var g := _gangs()
 	var gang := g.list[2]
 	var hold := gang.hold
-	var lines := g.apply([_death(gang, LeaderRank.BOSS, gang.boss, "player")], Dice.new(1))
+	var lines := g.apply(_death(gang, LeaderRank.BOSS, gang.boss, "player"), Dice.new(1))
 	expect_false(gang in g.list)
 	var risen := g.at_hold(hold)
 	expect(risen != null and risen != gang, "a new band at " + hold)
@@ -60,7 +66,7 @@ func when_a_new_band_rises_then_it_starts_with_a_new_gangs_bank_and_a_lieutenant
 	var g := _gangs()
 	var gang := g.list[2]
 	gang.bank = 99999.0
-	g.apply([_death(gang, LeaderRank.BOSS, gang.boss, "player")], Dice.new(1))
+	g.apply(_death(gang, LeaderRank.BOSS, gang.boss, "player"), Dice.new(1))
 	var risen := g.at_hold(gang.hold)
 	expect_near(risen.bank, GangBank.start(risen.style), 0.01)
 	expect_false(risen.lieutenants.is_empty())
@@ -79,7 +85,7 @@ func when_another_band_kills_a_leader_then_it_grows() -> void:
 	var gang := g.list[0]
 	var rival := _other(g, gang)
 	var renown := rival.renown
-	g.apply([_death(gang, LeaderRank.BOSS, gang.boss, rival.who())], Dice.new(1))
+	g.apply(_death(gang, LeaderRank.BOSS, gang.boss, rival.who()), Dice.new(1))
 	expect_false(gang in g.list)
 	expect(rival.renown > renown, "the band that did it grows")
 
@@ -89,14 +95,14 @@ func when_a_band_is_broken_then_nobody_keeps_a_grudge_against_it() -> void:
 	var gang := g.list[0]
 	var rival := _other(g, gang)
 	rival.grudges.append(gang.who())
-	g.apply([_death(gang, LeaderRank.BOSS, gang.boss, FactionDb.HOST)], Dice.new(1))
+	g.apply(_death(gang, LeaderRank.BOSS, gang.boss, FactionDb.HOST), Dice.new(1))
 	expect_false(rival.has_grudge(gang.who()))
 
 
 func when_black_tom_is_killed_then_no_band_is_touched_for_he_was_none_of_theirs() -> void:
 	var g := _gangs()
 	var before := JSON.stringify(g.to_dict())
-	var lines := g.apply([_tom_dies()], Dice.new(1))
+	var lines := g.apply(_tom_dies(), Dice.new(1))
 	expect_eq(JSON.stringify(g.to_dict()), before)
 	expect(lines.is_empty(), str(lines))
 
@@ -119,7 +125,7 @@ func when_a_lieutenant_is_killed_by_another_band_then_he_is_gone_and_his_band_wa
 	var rival := _other(g, gang)
 	var lt := gang.lieutenants[0]
 	var boss := gang.boss
-	g.apply([_death(gang, LeaderRank.LIEUTENANT, lt, rival.who())], Dice.new(1))
+	g.apply(_death(gang, LeaderRank.LIEUTENANT, lt, rival.who()), Dice.new(1))
 	expect_false(gang.lieutenants.has(lt))
 	expect_eq(gang.boss, boss)
 	expect(gang in g.list)
@@ -129,7 +135,7 @@ func when_a_lieutenant_is_killed_by_another_band_then_he_is_gone_and_his_band_wa
 func when_the_gangs_are_saved_and_loaded_then_they_come_back_the_same() -> void:
 	var g := _gangs()
 	g.list[1].grudges.append("player")
-	g.apply([_death(g.list[2], LeaderRank.BOSS, g.list[2].boss, "player")], Dice.new(1))
+	g.apply(_death(g.list[2], LeaderRank.BOSS, g.list[2].boss, "player"), Dice.new(1))
 	var copy := Gangs.new()
 	copy.load_from(JSON.parse_string(JSON.stringify(g.to_dict())), Dice.new(9))
 	expect_eq(JSON.stringify(copy.to_dict(), "", true), JSON.stringify(g.to_dict(), "", true))

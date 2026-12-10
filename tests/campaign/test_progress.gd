@@ -28,7 +28,7 @@ func when_a_raid_ends_then_your_kills_and_coming_home_give_experience() -> void:
 	var r := RaidResult.new()
 	r.outcome = RaidOutcome.EXTRACTED
 	r.kills = [{"unit": "levy", "faction": FactionDb.BANDITS, "boss": ""}, {"unit": "knight", "faction": FactionDb.HOST, "boss": ""}]
-	r.chronicle = [{"kind": "death", "faction": FactionDb.BANDITS, "rank": LeaderRank.LIEUTENANT, "by": "player"}]
+	r.chronicle.add(RaidDeath.new(FactionDb.BANDITS, FactionDb.BANDITS, "bandit_lieutenant", LeaderRank.LIEUTENANT, "", "player"))
 	p.after_raid(r)
 	expect_eq(p.xp, 10 + 50 + 80 + Progress.HOME_XP, "experience for a levy, a knight, a lieutenant and getting home")
 

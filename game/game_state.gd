@@ -236,7 +236,7 @@ func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") 
 	var result := raid.result_for(host_id, outcome, exit_id)
 	if director:
 		director.closing(exit_id, outcome)
-		result.chronicle = director.chronicle.duplicate(true)
+		result.chronicle = director.chronicle.copy()
 	var lines := _take_in(result, outcome, wounds, killed_by)
 	party.mark_out(host_id, outcome)
 	party.end_raid()

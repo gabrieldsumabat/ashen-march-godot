@@ -95,16 +95,16 @@ func when_a_co_op_party_kills_then_each_death_weighs_its_share_in_the_chronicle(
 	var d := _director(4, 2)
 	var b: Warband = d.bands.filter(func(x: Warband) -> bool: return x.title == "" and x.leader_rank == "")[0]
 	d.report_death(b.id, b.units.size() - 1, true, b.pos)
-	expect_eq(d.chronicle[d.chronicle.size() - 1].share, 0.5)
+	expect_eq(d.chronicle.deaths()[-1].share, 0.5)
 
 
 func when_a_gang_loses_men_to_a_co_op_party_then_it_loses_renown_by_their_share() -> void:
 	var gangs := Gangs.fresh(Dice.new(3))
 	var g: Gang = gangs.list[0]
 	g.renown = 3
-	var deaths := []
+	var deaths := RaidChronicle.new()
 	for i in 6:
-		deaths.append({"kind": "death", "who": g.who(), "faction": FactionDb.BANDITS, "unit": "levy", "rank": "", "by": "player", "share": 0.5})
+		deaths.add(RaidDeath.new(FactionDb.BANDITS, g.who(), "levy", "", "", "player", 0.5))
 	gangs.apply(deaths, Dice.new(1))
 	expect_eq(g.renown, 2, "six men at half a share are three men's worth: one renown")
 
@@ -112,9 +112,11 @@ func when_a_gang_loses_men_to_a_co_op_party_then_it_loses_renown_by_their_share(
 func when_the_host_loses_men_to_a_co_op_party_then_it_learns_of_you_by_their_share() -> void:
 	var alone := HostNotice.new()
 	var four := HostNotice.new()
-	alone.after_raid([{"unit": "levy", "rank": ""}], 0, false)
-	four.after_raid([{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25},
-		{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25}], 0, false)
+	alone.after_raid([RaidDeath.new(FactionDb.HOST, FactionDb.HOST, "levy", "", "", "player")], 0, false)
+	var quarters := []
+	for i in 4:
+		quarters.append(RaidDeath.new(FactionDb.HOST, FactionDb.HOST, "levy", "", "", "player", 0.25))
+	four.after_raid(quarters, 0, false)
 	expect_near(four.level, alone.level, 0.001)
 
 

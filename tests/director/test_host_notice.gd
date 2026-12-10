@@ -4,7 +4,7 @@ extends TestCase
 func _kills(n: int, unit := "marauder", rank := "") -> Array:
 	var out := []
 	for i in n:
-		out.append({"unit": unit, "rank": rank})
+		out.append(RaidDeath.new(FactionDb.HOST, FactionDb.HOST, unit, rank, "", "player"))
 	return out
 
 
@@ -85,9 +85,9 @@ func when_a_raid_ends_then_its_dead_and_witnesses_feed_the_notice() -> void:
 	r.map_id = "dunmere"
 	r.outcome = RaidOutcome.EXTRACTED
 	for i in 2:
-		r.chronicle.append({"kind": "death", "faction": FactionDb.HOST, "who": FactionDb.HOST, "unit": "marauder", "rank": "", "name": "", "by": "player"})
-	r.chronicle.append({"kind": "death", "faction": FactionDb.HOST, "who": FactionDb.HOST, "unit": "marauder", "rank": "", "name": "", "by": "gang:1"})
-	r.chronicle.append({"kind": "witnesses", "faction": FactionDb.HOST, "n": 1})
+		r.chronicle.add(RaidDeath.new(FactionDb.HOST, FactionDb.HOST, "marauder", "", "", "player"))
+	r.chronicle.add(RaidDeath.new(FactionDb.HOST, FactionDb.HOST, "marauder", "", "", "gang:1"))
+	r.chronicle.witnesses = 1
 	w.on_raid(r, 0)
 	expect_near(w.notice.level, 2.0 * HostNotice.KILL + HostNotice.WITNESS, 0.01, "only your kills count")
 	w.advance_day(2, Dice.new(2))
@@ -114,8 +114,7 @@ func when_the_raid_ends_then_only_living_witnesses_are_counted() -> void:
 	d.host.saw_you(a)
 	a.kill(0)
 	d.closing("", RaidOutcome.EXTRACTED)
-	var w := d.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "witnesses")
-	expect_eq(int(w[0].n), a.units.size() - 1)
+	expect_eq(d.chronicle.witnesses, a.units.size() - 1)
 
 
 func when_a_notice_save_has_a_junk_value_then_the_rest_still_loads() -> void:

@@ -220,8 +220,7 @@ func closing(exit_id: String, outcome: String) -> void:
 			if b.saw_you[i] and b.alive[i]:
 				n += 1
 	n = roundi(n * witness_share / float(d.party_size))   # a bigger party is seen by bigger parties: each counts its share
-	if n > 0:
-		d.chronicle.append({"kind": "witnesses", "faction": FactionDb.HOST, "n": n})
+	d.chronicle.witnesses += n
 
 
 ## A party of the Host has seen you: its men are witnesses unless they die.

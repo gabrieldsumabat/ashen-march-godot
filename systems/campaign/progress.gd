@@ -185,9 +185,9 @@ func after_raid(result: RaidResult) -> Array[String]:
 	var gained := 0
 	for k: Dictionary in result.kills:
 		gained += int(KILL_XP.get(str(k.get("unit", "")), 15))
-	for e: Dictionary in result.chronicle:
-		if e.kind == "death" and e.get("by", "") == "player":
-			gained += int(LEADER_XP.get(str(e.get("rank", "")), 0))
+	for e in result.chronicle.deaths():
+		if e.by == "player":
+			gained += int(LEADER_XP.get(e.rank, 0))
 	if result.outcome == RaidOutcome.EXTRACTED:
 		gained += HOME_XP + FREED_XP * result.freed.size()
 	for id in result.gains:

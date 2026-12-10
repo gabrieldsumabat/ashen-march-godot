@@ -85,35 +85,33 @@ func at_hold(hold: String) -> Gang:
 # ------------------------------------------------------------------ after a raid
 
 ## What the raid's chronicle (RaidDirector.chronicle) does to the gangs. Returns lines to tell.
-func apply(chronicle: Array, dice: Dice) -> Array[String]:
+func apply(chronicle: RaidChronicle, dice: Dice) -> Array[String]:
 	var lines: Array[String] = []
 	var gained := {}
-	for e: Dictionary in chronicle:
-		if e.kind == "left":
-			gained[e.who] = int(gained.get(e.who, 0)) + 1 + (1 if int(e.haul) > 0 and not e.breaking else 0)
+	for e in chronicle.leavings():
+		gained[e.who] = int(gained.get(e.who, 0)) + 1 + (1 if e.haul > 0 and not e.breaking else 0)
 	for who in gained:
 		var g := by_who(str(who))
 		if g:
 			g.renown = mini(Gang.MOST_RENOWN, g.renown + mini(MOST_GAIN, int(gained[who])))
 	var lost := {}
-	for e: Dictionary in chronicle:
-		if e.kind == "death":
-			lost[e.who] = float(lost.get(e.who, 0.0)) + float(e.get("share", 1.0))   # a co-op party's kills weigh their share
+	for e in chronicle.deaths():
+		lost[e.who] = float(lost.get(e.who, 0.0)) + e.share   # a co-op party's kills weigh their share
 	for who in lost:
 		var g := by_who(str(who))
 		if g:
 			g.renown = maxi(0, g.renown - int(float(lost[who]) / MEN_PER_RENOWN + 0.0001))
-	for e: Dictionary in chronicle:
-		if e.kind != "death" or str(e.get("rank", "")) == "":
+	for e in chronicle.deaths():
+		if e.rank == "":
 			continue
-		var g := by_who(str(e.who))
+		var g := by_who(e.who)
 		if g == null:
 			continue
-		if e.rank == LeaderRank.BOSS and str(e.get("name", "")) == g.boss:
-			_boss_falls(g, str(e.by), dice, lines)
-		elif e.rank == LeaderRank.LIEUTENANT and g.lieutenants.has(str(e.get("name", ""))):
-			g.lieutenants.erase(str(e.name))
-			var killers := by_who(str(e.by))
+		if e.rank == LeaderRank.BOSS and e.name == g.boss:
+			_boss_falls(g, e.by, dice, lines)
+		elif e.rank == LeaderRank.LIEUTENANT and g.lieutenants.has(e.name):
+			g.lieutenants.erase(e.name)
+			var killers := by_who(e.by)
 			if killers and killers != g and not g.has_grudge(killers.who()):
 				g.grudges.append(killers.who())
 				lines.append("%s, one of %s's lieutenants, is dead at the hands of %s, and %s wants them paid back." % [e.name, g.boss, killers.called(), g.boss])
