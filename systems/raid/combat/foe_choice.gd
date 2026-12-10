@@ -4,14 +4,7 @@ extends RefCounted
 ## nobody is held to one foe who walks off while another cuts at him (the user, 2026-12-02). Each foe
 ## near him is weighed by how far off he is, less if he is at this man's throat, more if others of
 ## this man's party are on him already; what the man is about leans it; and he sticks with the one he
-## has unless another is clearly better.
-## A candidate: {"dist": metres, "at_me": he is going at this man, "marks": how many of this man's
-## party are on him, "back_to_me": he has his back to this man, "current": he is this man's foe now,
-## "isolated": none of his own stand near him, "duel_target": this man's royal mamluk has chosen him,
-## "reeling": he is staggered or down, "finisher": this man goes first for such a man (a Carrion Lord),
-## "strength": how much of a fighter he is (rank by the share of his health left), "struck_me": his blow
-## came at this man a moment ago, "in_reach": he stands within this man's reach, "in_formation": he stands
-## within reach of this man's formation (PartyFight.FORMATION_RANGE)}. Whatever the man is
+## has unless another is clearly better. Each foe is a FoeCandidate. Whatever the man is
 ## about, the foe cutting at him and the foe he can strike now count first (the user, 2026-12-02: "it
 ## constantly chases one while the second gets to attack it for free"); only a duel is seen through.
 ##   nearest  whoever is nearest (the rabble)
@@ -46,36 +39,36 @@ const DUEL := "duel"
 
 
 ## His weight for one candidate under this intent: the lower, the likelier.
-static func score(c: Dictionary, intent: String) -> float:
-	var s := float(c.dist)
-	var marks := maxi(0, int(c.get("marks", 0)))
+static func score(c: FoeCandidate, intent: String) -> float:
+	var s := c.dist
+	var marks := maxi(0, c.marks)
 	match intent:
 		NEAREST:
 			pass
 		DUEL:
-			s = -10.0 * float(c.get("strength", 0.0)) + 0.1 * float(c.dist)
+			s = -10.0 * c.strength + 0.1 * c.dist
 		TEAM:
-			s -= AT_ME if c.get("at_me", false) else 0.0
-			if c.get("in_reach", false):
+			s -= AT_ME if c.at_me else 0.0
+			if c.in_reach:
 				s += MARKED * marks   # one in his reach he strikes, best one nobody else is on
 			else:
 				s -= TEAM_UP if marks >= 1 else 0.0
 		PAIR:
-			s -= AT_ME if c.get("at_me", false) else 0.0
+			s -= AT_ME if c.at_me else 0.0
 			s += -PAIR_UP if marks == 1 else MARKED * maxi(0, marks - 1)
-			s -= DRAWN_OFF if c.get("isolated", false) else 0.0
-			s += LEAVE_THE_DUEL if c.get("duel_target", false) else 0.0
+			s -= DRAWN_OFF if c.isolated else 0.0
+			s += LEAVE_THE_DUEL if c.duel_target else 0.0
 		_:
-			s -= AT_ME if c.get("at_me", false) else 0.0
+			s -= AT_ME if c.at_me else 0.0
 			s += MARKED * marks
-			if intent == BACKS and c.get("back_to_me", false):
+			if intent == BACKS and c.back_to_me:
 				s -= BACK_TURNED
 	if intent != DUEL:
-		s -= STRUCK_ME if c.get("struck_me", false) else 0.0
-		s -= IN_REACH if c.get("in_reach", false) else 0.0
-		s -= FINISHES if c.get("finisher", false) and c.get("reeling", false) else 0.0
-	if c.get("current", false):
-		s -= STICK if c.get("in_reach", false) or intent == DUEL else STICK_OUT_OF_REACH
+		s -= STRUCK_ME if c.struck_me else 0.0
+		s -= IN_REACH if c.in_reach else 0.0
+		s -= FINISHES if c.finisher and c.reeling else 0.0
+	if c.current:
+		s -= STICK if c.in_reach or intent == DUEL else STICK_OUT_OF_REACH
 	return s
 
 
@@ -83,17 +76,22 @@ static func score(c: Dictionary, intent: String) -> float:
 ## (2026-12-02): first a foe within his reach; with none, one within his formation's range (he keeps his
 ## place in it meanwhile: Formation, Raider.anchor); only then anyone. Within each, the best by score.
 ## A royal mamluk's duel goes by strength alone.
-static func pick(candidates: Array, intent: String) -> int:
+static func choose(candidates: Array[FoeCandidate], intent: String) -> int:
 	if intent == DUEL:
-		return _best(candidates, intent, func(_c: Dictionary) -> bool: return true)
-	for tier: Callable in [func(c: Dictionary) -> bool: return c.get("in_reach", false), func(c: Dictionary) -> bool: return c.get("in_formation", false)]:
+		return _best(candidates, intent, func(_c: FoeCandidate) -> bool: return true)
+	for tier: Callable in [func(c: FoeCandidate) -> bool: return c.in_reach, func(c: FoeCandidate) -> bool: return c.in_formation]:
 		var k := _best(candidates, intent, tier)
 		if k >= 0:
 			return k
-	return _best(candidates, intent, func(_c: Dictionary) -> bool: return true)
+	return _best(candidates, intent, func(_c: FoeCandidate) -> bool: return true)
 
 
-static func _best(candidates: Array, intent: String, fits: Callable) -> int:
+## choose, of candidates given as Dictionaries of FoeCandidate's names.
+static func pick(candidates: Array, intent: String) -> int:   # until the callers outside are moved
+	return choose(FoeCandidate.from_dicts(candidates), intent)
+
+
+static func _best(candidates: Array[FoeCandidate], intent: String, fits: Callable) -> int:
 	var best := -1
 	var best_s := INF
 	for i in candidates.size():

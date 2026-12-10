@@ -42,7 +42,9 @@ static func choose_foes(mine: Array[Raider], foes: Array[Raider], tactic: String
 		if near.is_empty():
 			continue
 		any = true
-		var k := FoeChoice.pick(near.map(func(o: Raider) -> Dictionary: return candidate(r, o, mine, foes, anchor, duel_target)), intent)
+		var weighed: Array[FoeCandidate] = []
+		weighed.assign(near.map(func(o: Raider) -> FoeCandidate: return candidate(r, o, mine, foes, anchor, duel_target)))
+		var k := FoeChoice.choose(weighed, intent)
 		if near[k] != r.target:
 			r.retarget(near[k])
 			r.engage()
@@ -50,7 +52,7 @@ static func choose_foes(mine: Array[Raider], foes: Array[Raider], tactic: String
 
 
 ## What FoeChoice weighs of the foe `o` for the man `r`.
-static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Raider], anchor: Raider, duel_target: Fighter) -> Dictionary:
+static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Raider], anchor: Raider, duel_target: Fighter) -> FoeCandidate:
 	var centre := anchor.global_position if anchor and not anchor.dead else _middle(mine)
 	var to_r := r.global_position - o.global_position
 	to_r.y = 0.0
@@ -62,13 +64,21 @@ static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Rai
 	for f in foes:
 		if f != o and not f.dead and f.global_position.distance_to(o.global_position) < FoeChoice.ISOLATED:
 			isolated = false
-	return {"dist": to_r.length(), "at_me": o.target == r, "marks": marks, "current": r.target == o,
-		"back_to_me": to_r.length() > 0.01 and o.facing().dot(to_r.normalized()) < FoeChoice.BEHIND_COS,
-		"isolated": isolated, "duel_target": o == duel_target and not r.dueling, "strength": strength(o),
-		"struck_me": r.last_attacker == o and Fighter.now() - r.last_attacked_at < STRUCK_LATELY,
-		"in_reach": to_r.length() <= float(r.T.get("reach", BlowReach.BODY)) + IN_REACH_SLACK,
-		"in_formation": o.global_position.distance_to(centre) <= FORMATION_RANGE,
-		"reeling": o.stagger_t > 0.0, "finisher": r.finisher}
+	var c := FoeCandidate.new()
+	c.dist = to_r.length()
+	c.at_me = o.target == r
+	c.marks = marks
+	c.current = r.target == o
+	c.back_to_me = to_r.length() > 0.01 and o.facing().dot(to_r.normalized()) < FoeChoice.BEHIND_COS
+	c.isolated = isolated
+	c.duel_target = o == duel_target and not r.dueling
+	c.strength = strength(o)
+	c.struck_me = r.last_attacker == o and Fighter.now() - r.last_attacked_at < STRUCK_LATELY
+	c.in_reach = to_r.length() <= float(r.T.get("reach", BlowReach.BODY)) + IN_REACH_SLACK
+	c.in_formation = o.global_position.distance_to(centre) <= FORMATION_RANGE
+	c.reeling = o.stagger_t > 0.0
+	c.finisher = r.finisher
+	return c
 
 
 ## How much of a fighter a man is, for a royal mamluk choosing whom to duel: his rank by the share of
