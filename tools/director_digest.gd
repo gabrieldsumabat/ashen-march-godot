@@ -112,7 +112,7 @@ func _shape(d: RaidDirector, b: Warband) -> String:
 		"ground %s kept %s" % [_ground(b.ground), _ground(d.ground_kept(b))],
 		"%s%s%s%s%s" % ["E" if b.engaged else "", "B" if b.breaking else "", "L" if b.left else "", "H" if b.in_hall else "", "F" if b.fever else ""],
 		"'%s' %s boss '%s' want '%s' holds '%s'" % [b.title, b.leader_rank, b.boss_id, b.want, b.holds],
-		"haul %d loot %d cost %.1f prices %s feud %d prey %d" % [b.haul, b.loot.size(), b.cost, b.prices, b.feud, b.prey],
+		"haul %d loot %d cost %.1f prices %s feud %d prey %d" % [b.haul, b.loot.size(), b.cost, b.prices.filter(func(p: float) -> bool: return p > 0.0), b.feud, b.prey],
 		"wait %.1f work %.1f search %.1f into '%s' searched %d" % [b.wait, b.work, b.search_left, b.target_container, b.searched.size()],
 	])
 

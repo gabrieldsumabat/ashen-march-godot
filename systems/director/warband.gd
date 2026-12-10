@@ -82,9 +82,12 @@ static func of(faction_id: String, unit_ids: Array) -> Warband:
 	return b
 
 
+## A man joins it, alive, unseen by you, and at no cost to a gang (GangBank sets what it paid).
 func add_man(unit: String) -> void:
 	units.append(unit)
 	alive.append(true)
+	saw_you.append(false)
+	prices.append(0.0)
 
 
 ## Takes up a strategy: the objective and tactic StrategyBook names for it, or the tactic given when

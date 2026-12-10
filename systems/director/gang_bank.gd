@@ -139,7 +139,7 @@ static func haul(b: Warband) -> float:
 ## What a party that got out brings its gang: its living men's cost and twice its haul.
 static func got_out(b: Warband) -> float:
 	var back := 0.0
-	for i in mini(b.prices.size(), b.alive.size()):
+	for i in b.units.size():
 		if b.alive[i]:
 			back += b.prices[i]
 	return back + OUT_PAYS * haul(b)

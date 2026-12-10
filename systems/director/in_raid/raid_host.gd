@@ -220,7 +220,7 @@ func closing(exit_id: String, outcome: String) -> void:
 	for b in d.bands:
 		if b.faction != FactionDb.HOST:
 			continue
-		for i in mini(b.saw_you.size(), b.alive.size()):
+		for i in b.units.size():
 			if b.saw_you[i] and b.alive[i]:
 				n += 1
 	n = roundi(n * witness_share / float(d.party_size))   # a bigger party is seen by bigger parties: each counts its share
@@ -230,9 +230,6 @@ func closing(exit_id: String, outcome: String) -> void:
 
 ## A party of the Host has seen you: its men are witnesses unless they die.
 func saw_you(b: Warband) -> void:
-	if b.saw_you.size() != b.units.size():
-		b.saw_you.resize(b.units.size())
-		b.saw_you.fill(false)
 	for i in b.units.size():
 		if b.alive[i]:
 			b.saw_you[i] = true

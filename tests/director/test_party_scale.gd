@@ -129,4 +129,6 @@ func when_a_party_of_more_than_six_comes_then_it_is_cut_to_six_and_its_leader_st
 	PartyScale.trim(b)
 	expect_eq(b.units.size(), PartyScale.MOST_EACH)
 	expect_eq(b.alive.size(), PartyScale.MOST_EACH)
+	expect_eq(b.saw_you.size(), PartyScale.MOST_EACH, "who saw you is cut alike")
+	expect_eq(b.prices.size(), PartyScale.MOST_EACH, "and what each cost")
 	expect_eq(b.units[0], "knight")

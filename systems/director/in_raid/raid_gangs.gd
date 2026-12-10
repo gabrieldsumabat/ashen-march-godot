@@ -335,9 +335,7 @@ func buy_party(g: Gang) -> Warband:
 	b.want = str(d.dice.pick(s.wants))
 	if g.has_grudge("player"):
 		b.aggression = Aggression.SAVAGE
-	var cost := 0.0
-	for p in b.prices:
-		cost += p
+	var cost := GangBank.cost_of(b)
 	g.bank -= cost
 	_tell_bank(g, "%s pay %.0f for %s of the %s" % [Wording.sentence(g.called()), cost, "1 man" if men.size() == 1 else "%d men" % men.size(), kind], b)
 	return b
