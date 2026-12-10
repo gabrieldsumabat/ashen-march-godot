@@ -25,14 +25,14 @@ func when_a_gang_is_rich_then_it_spends_a_third_at_most_and_buys_better() -> voi
 	var cheap := GangBank.cheapest("deserters")
 	var poor := GangBank.choose("deserters", cheap * 3.0, Dice.new(1))
 	var rich := GangBank.choose("deserters", cheap * 30.0, Dice.new(1))
-	expect(float(rich.cost) > float(poor.cost), "richer, better")
-	expect(float(rich.cost) <= cheap * 30.0 / 3.0 + 0.01, "a third of its bank at most")
+	expect(GangBank.party_cost(rich, "deserters") > GangBank.party_cost(poor, "deserters"), "richer, better")
+	expect(GangBank.party_cost(rich, "deserters") <= cheap * 30.0 / 3.0 + 0.01, "a third of its bank at most")
 
 
-func when_a_gang_has_two_parties_left_then_its_lieutenant_comes_and_at_one_its_boss() -> void:
+func when_a_gang_has_two_parties_or_fewer_left_then_it_sends_its_cheapest() -> void:
 	var cheap := GangBank.cheapest("rabble")
-	expect_eq(GangBank.choose("rabble", cheap * 2.5, Dice.new(1)).lead, GangBank.LIEUTENANT)
-	expect_eq(GangBank.choose("rabble", cheap * 1.5, Dice.new(1)).lead, GangBank.BOSS)
+	expect_eq(GangBank.choose("rabble", cheap * 2.5, Dice.new(1)), GangBank.parties("rabble")[0])
+	expect_eq(GangBank.choose("rabble", cheap * 1.5, Dice.new(1)), GangBank.parties("rabble")[0])
 	expect(GangBank.choose("rabble", cheap * 0.5, Dice.new(1)).is_empty(), "nothing at all")
 
 

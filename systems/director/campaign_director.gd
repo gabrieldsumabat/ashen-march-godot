@@ -44,11 +44,6 @@ func abundance_of(map_id: String) -> float:
 	return float(abundance.get(map_id, 1.0))
 
 
-## 1 on the first days, up to 5: how hard the raids hit back.
-static func threat(day: int) -> int:
-	return mini(5, 1 + int((day - 1) / 5))
-
-
 ## The faction weights a raid on this map is built from.
 func presence_for_raid(map_id: String, day: int) -> Dictionary:
 	var out := {}

@@ -183,8 +183,7 @@ func buy_party(g: Gang) -> Warband:
 	var kind := _kind_to_buy(g.bank)
 	if kind == "":
 		return null
-	var choice := GangBank.choose(kind, g.bank, d.dice)
-	var men: Array = (choice.units as Array).filter(func(u: String) -> bool: return d.can_build(u))
+	var men: Array = GangBank.choose(kind, g.bank, d.dice).filter(func(u: String) -> bool: return d.can_build(u))
 	if men.is_empty():
 		return null
 	var s := GangStyles.style(kind)

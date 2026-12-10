@@ -183,10 +183,6 @@ func keeps_ground() -> bool:
 	return ground != null
 
 
-func strength() -> float:
-	return FactionDb.strength_of(alive_units())
-
-
 func has_elite() -> bool:
 	for u in alive_units():
 		if FactionDb.is_elite(u):

@@ -68,8 +68,6 @@ func when_the_host_knows_you_then_it_presses_harder() -> void:
 	var quiet := float(w.presence_for_raid("dunmere", 20).host)
 	w.notice.level = 60.0
 	expect(float(w.presence_for_raid("dunmere", 20).host) > quiet)
-	expect_eq(CampaignDirector.threat(1), 1)
-	expect_eq(CampaignDirector.threat(100), 5)
 
 
 func when_saved_and_loaded_then_influence_comes_back_clamped() -> void:
