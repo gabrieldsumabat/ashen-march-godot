@@ -137,15 +137,12 @@ func sworn_help() -> void:
 ## one; one fighting turns to another only if the first is gone or the other is much nearer and he
 ## is not in the middle of a blow.
 func mind_the_nearest() -> void:
-	for list in bridge.bodies.values():
-		for r in list:
-			if not WarbandBridge.is_up(r):
-				continue
-			var near := bridge.nearest_player(r.global_position)
-			if r.target == near or (r.target and is_instance_valid(r.target) and not bridge.is_player(r.target)):
-				continue
-			var gone: bool = r.target == null or not is_instance_valid(r.target) or r.target.dead or not r.target.visible
-			if not r.engaged or gone:
-				r.retarget(near)
-			elif r.state != RaiderState.ATTACK and near.global_position.distance_to(r.global_position) < NEARER_BY * r.target.global_position.distance_to(r.global_position):
-				r.retarget(near)
+	for r in bridge.standing():
+		var near := bridge.nearest_player(r.global_position)
+		if r.target == near or (r.target and is_instance_valid(r.target) and not bridge.is_player(r.target)):
+			continue
+		var gone: bool = r.target == null or not is_instance_valid(r.target) or r.target.dead or not r.target.visible
+		if not r.engaged or gone:
+			r.retarget(near)
+		elif r.state != RaiderState.ATTACK and near.global_position.distance_to(r.global_position) < NEARER_BY * r.target.global_position.distance_to(r.global_position):
+			r.retarget(near)

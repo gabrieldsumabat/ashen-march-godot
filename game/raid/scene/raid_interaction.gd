@@ -34,12 +34,10 @@ func _door_ahead() -> Door:
 func raiders_open_doors() -> void:
 	if scene.world.dress == null or scene.bridge == null:
 		return
-	for band: Array in scene.bridge.bodies.values():
-		for r: Variant in band:
-			if is_instance_valid(r) and not (r as Raider).dead:
-				var door := scene.world.dress.shut_door_by((r as Raider).global_position + RAIDER_CHEST, RAIDER_DOOR_REACH)
-				if door:
-					door.use((r as Raider).global_position)
+	for r in scene.bridge.standing():
+		var door := scene.world.dress.shut_door_by(r.global_position + RAIDER_CHEST, RAIDER_DOOR_REACH)
+		if door:
+			door.use(r.global_position)
 
 
 func update_target() -> void:

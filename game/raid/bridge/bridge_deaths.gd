@@ -90,8 +90,5 @@ func forget_freed() -> void:
 ## Takes a body out of the world. Anyone fighting him turns back to you first, so no fighter is
 ## left aiming at something that no longer exists.
 func remove(r: Raider) -> void:
-	for list in bridge.bodies.values():
-		for other in list:
-			if other and is_instance_valid(other) and other != r and other.target == r:
-				other.retarget(bridge.nearest_player(other.global_position))
+	bridge.turn_from(r, r)
 	r.queue_free()
