@@ -25,7 +25,7 @@ func dress_wounds(dt: float) -> bool:
 		man.back_to_idle(Blend.SLOW, RaiderState.TREAT)
 		Fx.sound(man, "cloth", man.global_position + Vector3.UP, -4.0)
 		man.say("Binds his wounds")
-	if Raider.layout:
+	if FightGround.layout:
 		man.senses.sense(dt)
 		if man.engaged:
 			return false

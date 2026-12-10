@@ -63,7 +63,7 @@ func _build() -> void:
 	var began := Time.get_ticks_msec()
 	_take_the_raid()
 	_make_parts()
-	Raider.hold_all()
+	FightGround.hold_all()
 	var place := str(raid.map.name)
 	loading = Game.loading_for(place)
 	await WarmUp.behind(loading, place)
@@ -120,7 +120,7 @@ func _make_parts() -> void:
 func _raise_world() -> void:
 	builder.build_sky()
 	debug.read()
-	Raider.nav = null   # the last raid's walk grid: this one draws its own (RaidBuilder.true_the_grid)
+	FightGround.begin()   # the last raid's ground is not this one's: this one draws its own walk grid (RaidBuilder.true_the_grid)
 	world = TileWorld.build(self, MapDb.layout(raid.map_id), raid.map, rng, camp.war.gone)
 	builder.find_quest_targets()
 	searching.place_containers()
@@ -181,7 +181,7 @@ func _wait_for_the_party() -> void:
 ## The raid begins: you and everyone in it are let go, the loading screen lifts.
 func _begin() -> void:
 	started = true
-	Raider.release()
+	FightGround.release()
 	_hold_the_player(false)
 	if bridge:
 		bridge.set_physics_process(true)
@@ -331,8 +331,8 @@ func _each_second() -> void:
 		sandbox.each_second()
 	vitals_part.tell()
 	perf.lap("vitals told")
-	if Raider.nav and world.dress:
-		world.dress.true_doors(Raider.nav)
+	if FightGround.nav and world.dress:
+		world.dress.true_doors(FightGround.nav)
 	perf.lap("doors on the walk grid")
 	debug.each_second()
 	war_dealings.each_second()
@@ -450,7 +450,7 @@ func pause_menu() -> void:
 
 
 func _exit_tree() -> void:
-	Raider.release()
+	FightGround.release()
 	if is_instance_valid(loading) and Game.loading == loading:
 		loading.lift()
 		Game.loading = null

@@ -250,7 +250,7 @@ func _print_trace() -> void:
 			for r in bridge.members(b):
 				var to := player.global_position - r.global_position
 				var facing := rad_to_deg(r.facing().angle_to(Vector3(to.x, 0, to.z)))
-				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, Raider.dusk, false, false, Raider.raid_time), str(r.sees_point(player.global_position)), Raider.dusk, Raider.raid_time, FLANK_NOTE if r.roles.on_flank() else ""])
+				print("    %-10s %-5s %4.1f m  %s aware %.2f, you %d deg off his face, sees %s (sight %.0f m, clear %s, dusk %.2f, t %.0f)%s" % [r.kind, r.role, to.length(), r.state, r.awareness, roundi(facing), str(r.sees_target), Senses.sight(r.view, FightGround.dusk, false, false, FightGround.raid_time), str(r.sees_point(player.global_position)), FightGround.dusk, FightGround.raid_time, FLANK_NOTE if r.roles.on_flank() else ""])
 
 
 ## --hunt: every man within reach of you is set on you, and knows where you are.
@@ -289,7 +289,7 @@ func _smite_nearest() -> void:
 ## --navmap=x,z: the walk grid for 12 m round a place, a letter to a cell ('#' shut, '.' open, 'o'
 ## on the way from the place to you), and how long that way took to find.
 func print_nav(middle: Vector2) -> void:
-	var nav := Raider.nav
+	var nav := FightGround.nav
 	var began := Time.get_ticks_usec()
 	var way := nav.path(middle, player.map_pos())
 	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), Polyline.length(PackedVector2Array([middle] + way)), str(nav.reached), Time.get_ticks_usec() - began])
@@ -318,7 +318,7 @@ func check_rules() -> void:
 	var stood := []
 	for c: RaidContainer in raid.containers.values():
 		stood.append({"id": c.id, "pos": c.pos})
-	var broken := MapRules.check(Raider.nav, plan, MapRules.places_of(raid.map), stood, scene.world.dress.floor_heights(plan, Raider.nav))
+	var broken := MapRules.check(FightGround.nav, plan, MapRules.places_of(raid.map), stood, scene.world.dress.floor_heights(plan, FightGround.nav))
 	for b in broken:
 		print("RULE %-10s at (%.1f, %.1f): %s" % [b.rule, b.at.x, b.at.y, b.text])
 	print("RULES %s: %d broken, of %d buildings, %d things to search and %d places" % [raid.map_id, broken.size(), plan.buildings.size(), stood.size(), MapRules.places_of(raid.map).size()])

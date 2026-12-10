@@ -49,11 +49,8 @@ var _perf: TutorialPerf
 
 
 func _ready() -> void:
-	SwingTurns.clear()
-	Raider.layout = null
-	Raider.nav = null
-	Raider.land = Relief.new()
-	Raider.hold_all()
+	FightGround.begin()
+	FightGround.hold_all()
 	_trace = Args.has("--trace")
 	FightTrace.on = _trace
 	loading = Game.loading_for(PLACE)
@@ -86,7 +83,7 @@ func _ready() -> void:
 		_perf = TutorialPerf.new(self)
 	if Args.has("--bot"):
 		_bot = TutorialBot.new(self)
-	Raider.release()
+	FightGround.release()
 	loading.lift()
 	Game.loading = null
 	started = true
@@ -251,7 +248,7 @@ func _open_pause() -> void:
 
 func _exit_tree() -> void:
 	Fighter.blow_heard = Callable()
-	Raider.release()
+	FightGround.release()
 	if is_instance_valid(loading) and Game.loading == loading:
 		loading.lift()
 		Game.loading = null

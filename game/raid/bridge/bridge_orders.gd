@@ -40,7 +40,7 @@ func walk(b: Warband, list: Array) -> void:
 	var at_post := b.objective_kind() == GuardObjective.KIND and b.pos.distance_to(b.post) <= Warband.ARRIVE
 	var middle := bridge.ground(b.post) if at_post else leader.global_position
 	var heading := Basis() if at_post else leader.global_transform.basis
-	var waypoint := b.dest if Raider.nav else _next_waypoint(b, leader)   # on a walk grid each man finds his own way (RaiderWays.toward)
+	var waypoint := b.dest if FightGround.nav else _next_waypoint(b, leader)   # on a walk grid each man finds his own way (RaiderWays.toward)
 	for i in list.size():
 		var r: Raider = list[i]
 		if r == null or r.dead:
@@ -62,7 +62,7 @@ func walk(b: Warband, list: Array) -> void:
 ## A man's place by the middle of his party (its leader, or its post): out from it by his slot's
 ## offset, or as much of it as can be walked straight (SLOT_NEARER), so no wall stands between.
 func _slot(middle: Vector3, out: Vector3) -> Vector3:
-	var nav := Raider.nav
+	var nav := FightGround.nav
 	if nav == null:
 		return middle + out
 	var from := Vector2(middle.x, middle.z)

@@ -114,7 +114,7 @@ func _duke_party(units: Array, back: float) -> Array[Raider]:
 		r.global_position = scene.ground(at.x, at.z) + LIFT
 		_face(r, scene.player.global_position)
 		men.append(r)
-	Raider.hold_a_frame()
+	FightGround.hold_a_frame()
 	return men
 
 

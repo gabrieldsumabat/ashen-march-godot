@@ -99,8 +99,8 @@ func _ready() -> void:
 	containers = SyncContainers.new(self)
 	_hear()
 	Net.received.connect(_on_message)
-	Raider.puppet_struck = blows.on_puppet_struck
-	Raider.puppet_shoved = blows.on_puppet_shoved
+	FightGround.puppet_struck = blows.on_puppet_struck
+	FightGround.puppet_shoved = blows.on_puppet_shoved
 	if host:
 		Fighter.blow_heard = blows.on_blow_heard
 		Fighter.voiced = blows.on_voiced
@@ -125,8 +125,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	Raider.puppet_struck = Callable()
-	Raider.puppet_shoved = Callable()
+	FightGround.puppet_struck = Callable()
+	FightGround.puppet_shoved = Callable()
 	Fighter.blow_heard = Callable()
 	Fighter.voiced = Callable()
 

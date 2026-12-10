@@ -50,7 +50,7 @@ func sense(dt: float) -> void:
 		if man.engaged:
 			return
 		var crouched := _crouched(target)
-		var sight_m := Senses.sight(man.view, Raider.dusk, crouched, false, Raider.raid_time) * target.seen_mult()
+		var sight_m := Senses.sight(man.view, FightGround.dusk, crouched, false, FightGround.raid_time) * target.seen_mult()
 		man.awareness += Senses.gain(man.global_position.distance_to(target.global_position), sight_m, crouched, band == "edge") * SENSE_EVERY
 		var lets_you_be := (man.friendly or not man.on_his_ground(target)) and target.is_player_side()
 		if man.awareness >= Senses.SURE and lets_you_be:
@@ -71,7 +71,7 @@ func view_band(t: Fighter) -> String:
 	var to := t.global_position - man.global_position
 	var flat := Vector2(to.x, to.z)
 	var crouched := _crouched(t)
-	if flat.length() > Senses.sight(man.view, Raider.dusk, crouched, man.engaged, Raider.raid_time) * t.seen_mult():
+	if flat.length() > Senses.sight(man.view, FightGround.dusk, crouched, man.engaged, FightGround.raid_time) * t.seen_mult():
 		return "none"
 	var face := man.facing()
 	var where := "fighting" if man.engaged else ("looking" if man.looking else "idle")
@@ -84,7 +84,7 @@ func view_band(t: Fighter) -> String:
 
 ## Whether no wall stands between him and a place.
 func sees_point(p: Vector3) -> bool:
-	return Raider.layout == null or Raider.layout.sees(man.map_pos(), Vector2(p.x, p.z))
+	return FightGround.layout == null or FightGround.layout.sees(man.map_pos(), Vector2(p.x, p.z))
 
 
 static func _crouched(t: Fighter) -> bool:
@@ -190,7 +190,7 @@ func hunt_lost(dt: float) -> void:
 ## warier with each, half as far through a wall, and past Senses.SUSPECT turn and come to look.
 ## Hearing alone never makes a man sure of you.
 static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
-	if Raider.layout == null or tree == null or reach <= 0.0:
+	if FightGround.layout == null or tree == null or reach <= 0.0:
 		return
 	var here := Vector2(at.x, at.z)
 	for f in tree.get_nodes_in_group("fighters"):
@@ -200,7 +200,7 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 		var d := r.global_position.distance_to(at)
 		if d >= reach:
 			continue
-		var heard_reach := reach * (Senses.THROUGH_WALL if Raider.layout.hushed(r.map_pos(), here) else 1.0)
+		var heard_reach := reach * (Senses.THROUGH_WALL if FightGround.layout.hushed(r.map_pos(), here) else 1.0)
 		var gain := Senses.hearing_gain(d, heard_reach)
 		if gain <= 0.0:
 			continue
@@ -215,7 +215,7 @@ static func hear_step(tree: SceneTree, at: Vector3, reach: float) -> void:
 ## sides they would not fall out with (FactionDb.will_quarrel: the Order hearing bandits and the Duke's
 ## men at it): those only turn their heads. side: the side of the man whose blow it was ("": you).
 static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH, side := "") -> void:
-	if Raider.layout == null or tree == null:
+	if FightGround.layout == null or tree == null:
 		return
 	for f in tree.get_nodes_in_group("fighters"):
 		var r := f as Raider
@@ -230,8 +230,8 @@ static func hear(tree: SceneTree, at: Vector3, reach := NOISE_REACH, side := "")
 ## Whether anything stands between him and his man (a table, a wall's end): looked at a few times
 ## a second. With something in the way he goes round it, and does not swing across it.
 func look_at_his_man() -> void:
-	if man.nav == null or Fighter.now() < _target_look:
+	if FightGround.nav == null or Fighter.now() < _target_look:
 		return
 	_target_look = Fighter.now() + LOOK_AT_HIS_MAN + man.ways.route.stagger * 0.2
 	var his := man.target.map_pos()
-	man.target_clear = man.nav.clear(man.map_pos(), his) or not man.nav.open_at(his)
+	man.target_clear = FightGround.nav.clear(man.map_pos(), his) or not FightGround.nav.open_at(his)
