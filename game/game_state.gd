@@ -104,8 +104,7 @@ func leave_tutorial() -> void:
 	tutorial = false
 	tutorial_begins = false
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU_SCENE)
+	_go_to(MENU_SCENE)
 
 
 ## From the main menu: the arena (the user, 2026-12-03), to try fighting. It is played with a
@@ -134,8 +133,7 @@ func leave_arena() -> void:
 	director = null
 	party.end_raid()
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU_SCENE)
+	_go_to(MENU_SCENE)
 
 
 ## From the main menu: back to the cellar of the campaign loaded.
@@ -236,24 +234,15 @@ func launch(map_id: String, start_id: String, options := {}) -> void:
 func finish_raid(outcome: String, exit_id := "", wounds := {}, killed_by := "") -> void:
 	var host_id := party.host().id
 	var result := raid.result_for(host_id, outcome, exit_id)
-	result.killed_by = killed_by if outcome == "died" else ""
 	if director:
 		director.closing(exit_id, outcome)
 		result.chronicle = director.chronicle.duplicate(true)
-	var lines := campaign.apply_raid_result(result)
-	campaign.take_wounds(wounds, outcome == "died")
+	var lines := _take_in(result, outcome, wounds, killed_by)
 	party.mark_out(host_id, outcome)
 	party.end_raid()
-	var over := campaign.is_over()
-	var morning := [] if over else campaign.end_day(Dice.new(raid_seed).fork("night"))
-	summary = {"outcome": outcome, "map": raid.map.name, "exit": MapDb.exit_def(raid.map_id, exit_id).get("name", ""),
-		"minutes": result.minutes, "kills": result.kills.size(), "freed": result.freed.size(), "lines": lines, "morning": morning,
-		"fallen": over}
-	raid = null
+	var morning: Array = [] if campaign.is_over() else campaign.end_day(Dice.new(raid_seed).fork("night"))
 	director = null
-	save()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU_SCENE if over else CAMP_SCENE)
+	_come_home(result, outcome, str(MapDb.exit_def(raid.map_id, exit_id).get("name", "")), lines, morning)
 
 
 ## A guest going up with the host's party (Net, RaidSync): the raid as the host sent it (a decoded
@@ -281,19 +270,37 @@ func join_raid(p: Dictionary) -> bool:
 ## still in the party; a hardcore run that fell goes to the main menu.
 func finish_guest_raid(member: int, outcome: String, exit_id := "", wounds := {}, killed_by := "") -> void:
 	var result := raid.result_for(member, outcome, exit_id)
+	var lines := _take_in(result, outcome, wounds, killed_by)
+	var morning: Array = [] if campaign.is_over() else ["No night passes for you: the day was %s's." % Net.name_of(0)]
+	guest_men = []
+	guest_fallen = []
+	_come_home(result, outcome, str(MapDb.exit_def(raid.map_id, exit_id).get("name", "your host's way")), lines, morning)
+
+
+## A raid taken into your campaign: who killed you if you fell, what you brought out and did, and
+## your wounds. Returns what it came to (Campaign.apply_raid_result).
+func _take_in(result: RaidResult, outcome: String, wounds: Dictionary, killed_by: String) -> Array[String]:
 	result.killed_by = killed_by if outcome == "died" else ""
 	var lines := campaign.apply_raid_result(result)
 	campaign.take_wounds(wounds, outcome == "died")
+	return lines
+
+
+## Home from a raid: what the camp shows of it (summary), the save, and the camp, or the main menu
+## for a hardcore run that fell. exit_name: the way you came out.
+func _come_home(result: RaidResult, outcome: String, exit_name: String, lines: Array[String], morning: Array) -> void:
 	var over := campaign.is_over()
-	summary = {"outcome": outcome, "map": raid.map.name, "exit": MapDb.exit_def(raid.map_id, exit_id).get("name", "your host's way"),
-		"minutes": result.minutes, "kills": result.kills.size(), "freed": result.freed.size(), "lines": lines,
-		"morning": [] if over else ["No night passes for you: the day was %s's." % Net.name_of(0)], "fallen": over}
+	summary = {"outcome": outcome, "map": raid.map.name, "exit": exit_name, "minutes": result.minutes, "kills": result.kills.size(),
+		"freed": result.freed.size(), "lines": lines, "morning": morning, "fallen": over}
 	raid = null
-	guest_men = []
-	guest_fallen = []
 	save()
+	_go_to(MENU_SCENE if over else CAMP_SCENE)
+
+
+## Out of this scene into another, the mouse free for its menus.
+func _go_to(scene: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU_SCENE if over else CAMP_SCENE)
+	get_tree().change_scene_to_file(scene)
 
 
 ## Spend a day at camp without going up: everyone still eats.
