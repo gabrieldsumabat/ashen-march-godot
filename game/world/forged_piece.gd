@@ -99,15 +99,10 @@ static func scatter(parent: Node3D, piece: String, places: Array[Transform3D], c
 			parts.append([mesh, _within(made, part as Node3D), leafy])
 		made.free()
 		_scattered[piece] = parts
-	var by_square := {}
-	for place in places:
-		var square := Vector2i(floori(place.origin.x / chunk), floori(place.origin.z / chunk))
-		if not by_square.has(square):
-			by_square[square] = []
-		by_square[square].append(place)
+	var by_square := Chunks.by_square(places, chunk, func(place: Transform3D) -> Vector3: return place.origin)
 	for square: Vector2i in by_square:
 		var here: Array = by_square[square]
-		var middle := Vector3((square.x + 0.5) * chunk, 0, (square.y + 0.5) * chunk)
+		var middle := Chunks.middle(square, chunk)
 		for part: Array in _scattered[piece]:
 			var many := MultiMesh.new()
 			many.transform_format = MultiMesh.TRANSFORM_3D
@@ -116,13 +111,7 @@ static func scatter(parent: Node3D, piece: String, places: Array[Transform3D], c
 			for i in here.size():
 				var place: Transform3D = here[i]
 				many.set_instance_transform(i, Transform3D(place.basis, place.origin - middle) * (part[1] as Transform3D))
-			var drawn := MultiMeshInstance3D.new()
-			drawn.multimesh = many
-			drawn.position = middle
-			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if range_end > 0.0:
-				drawn.visibility_range_end = range_end + chunk * 0.71
-			parent.add_child(drawn)
+			Chunks.draw(parent, many, square, chunk, shadows, range_end)
 
 
 ## Where a part sits within the piece it belongs to.

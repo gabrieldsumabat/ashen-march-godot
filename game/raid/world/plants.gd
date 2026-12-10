@@ -204,16 +204,10 @@ func _stones() -> void:
 
 ## Instances grouped into square chunks, each a MultiMesh shown out to range (0: always).
 func _scatter(mesh: Mesh, material: Material, list: Array, chunk: float, shadows: bool, range_end: float) -> void:
-	var by := {}
-	for e in list:
-		var xf: Transform3D = e[0]
-		var key := Vector2i(floori(xf.origin.x / chunk), floori(xf.origin.z / chunk))
-		if not by.has(key):
-			by[key] = []
-		by[key].append(e)
+	var by := Chunks.by_square(list, chunk, func(e: Array) -> Vector3: return (e[0] as Transform3D).origin)
 	for key: Vector2i in by:
 		var arr: Array = by[key]
-		var centre := Vector3((key.x + 0.5) * chunk, 0, (key.y + 0.5) * chunk)
+		var centre := Chunks.middle(key, chunk)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -223,11 +217,4 @@ func _scatter(mesh: Mesh, material: Material, list: Array, chunk: float, shadows
 			var xf: Transform3D = arr[i][0]
 			mm.set_instance_transform(i, Transform3D(xf.basis, xf.origin - centre))
 			mm.set_instance_color(i, arr[i][1])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.position = centre
-		mmi.material_override = material
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if range_end > 0.0:
-			mmi.visibility_range_end = range_end + chunk * 0.71
-		parent.add_child(mmi)
+		Chunks.draw(parent, mm, key, chunk, shadows, range_end, material)
