@@ -148,11 +148,3 @@ func _reward_row(r: Dictionary, quest_id: String) -> Control:
 		opens.add_child(NeedsView.of_gifts([[e.item, int(e.n)]]))
 		h.add_child(opens)
 	return h
-
-
-## The cart stage a quest asks you to build (its "cart" objective), or 0.
-static func _cart_stage_built(quest_id: String) -> int:
-	for o in QuestDb.find(quest_id).get("objectives", []):
-		if o.kind == "cart":
-			return int(o.n)
-	return 0

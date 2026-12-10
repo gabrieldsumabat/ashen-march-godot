@@ -54,11 +54,6 @@ func party_units(dice: Dice) -> Array[String]:
 	return GangStyles.roll_units(style, dice, renown)
 
 
-## Its scouts: the first it sends out in a raid, its common men and no named leader.
-func scout_units(dice: Dice) -> Array[String]:
-	return GangStyles.roll_units(style, dice)
-
-
 func to_dict() -> Dictionary:
 	return {"id": id, "name": name, "style": style, "boss": boss, "lieutenants": lieutenants.duplicate(),
 		"renown": renown, "grudges": grudges.duplicate(), "hold": hold, "bank": bank}

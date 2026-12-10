@@ -143,7 +143,6 @@ func when_a_bands_leader_is_killed_then_the_band_sends_no_more_and_its_men_out_b
 		expect(b.breaking, "his men out lose heart")
 	g.bank = 100000.0
 	expect(d.bandits.send_out(g) == null, "a broken band sends nothing")
-	expect_false(d.bandits.in_the_field(g))
 
 
 func when_a_bands_leader_is_killed_then_its_hold_pays_it_nothing_more() -> void:

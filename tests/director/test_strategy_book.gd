@@ -104,12 +104,3 @@ func when_a_party_adopts_a_strategy_with_a_tactic_then_the_objective_is_the_tabl
 	b.adopt(StrategyBook.MANHUNT, StrategyBook.LINE)
 	expect_eq(b.objective_kind(), HuntObjective.KIND)
 	expect_eq(b.tactic, StrategyBook.LINE, "the manhunt of the table flanks; this one was told to line up")
-
-
-func when_a_party_is_sent_hunting_then_it_hunts_the_place_and_is_savage() -> void:
-	var b := Warband.of(FactionDb.HOST, ["levy"])
-	b.adopt(StrategyBook.PATROL_LINE)
-	b.send_hunting(Vector2(7, 9))
-	expect_eq(b.objective_kind(), HuntObjective.KIND)
-	expect_eq(b.hunt_point, Vector2(7, 9))
-	expect_eq(b.aggression, Aggression.SAVAGE)

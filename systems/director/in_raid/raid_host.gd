@@ -45,7 +45,6 @@ const GUARDS := Vector2i(2, 3)    # and the guard parties it keeps at the places
 const SEES_LOOTING := 35.0        # metres within which a patrol sees bandits at their looting and goes to stop it
 const ROAD_SHY := 10.0            # metres past a bandits' hold or the church that no patrol's road runs
 const GARRISON := ["combat", "linemen", "captain_squad"]   # who keeps each of the castle's posts (MapDb "castle" garrison), the gate first
-const CASTLE_ROAD := "the castle road"
 const HUNTING := "hunting"        # the template it sends first to take the place of a guard cut down
 const HOLDS := ["smithy", "tithe_barn", "mill", "green"]   # the places it holds, the first first (a map names its own, nearest the castle first: "host_holds")
 const WAVE_AFTER := Vector2(20.0, 40.0)   # seconds from its strength falling below half to its fresh wave coming out (the user kept it when the gangs went to two minutes, 2026-12-05)

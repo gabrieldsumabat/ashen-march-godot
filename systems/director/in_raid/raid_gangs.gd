@@ -158,11 +158,6 @@ func hold_of(g: Gang) -> Dictionary:
 	return MapDb.hold_in(d.raid.map, g.hold) if g != null else {}
 
 
-## Whether a band still sends parties this raid: it keeps a hold here and its leader lives.
-func in_the_field(g: Gang) -> bool:
-	return not hold_of(g).is_empty() and not _broken.has(g.id)
-
-
 ## The band's leader and his guard, inside the main house of the hold (the user, 2026-12-07): they
 ## fight whoever comes into the house, and nobody outside it.
 func _keep_the_house(g: Gang, hold: Dictionary) -> void:

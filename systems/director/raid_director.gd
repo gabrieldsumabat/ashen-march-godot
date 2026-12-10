@@ -17,7 +17,6 @@ const STEP := 1.0
 const WAYS_A_STEP := 1            # ways found over the walk grid in one step, for all the parties with no bodies together: a long one takes 5 to 13 ms, and five in a step was a frame of 40
 const STUCK_AFTER := 12.0   # seconds a party may stand without headway toward its goal before it gives the goal up
 const HEADWAY := 1.5        # metres it must cover for that to count as headway
-const FAR_FROM_PLAYERS := 40.0
 const MAP_EDGE_MARGIN := 4.0       # metres a party keeps inside the map's edge
 const HEARS_FIGHT := 60.0          # metres off a prowling party hears a fight
 const SEES_LIGHT := 40.0           # and sees a light carried after dusk

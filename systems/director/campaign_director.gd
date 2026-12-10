@@ -96,9 +96,8 @@ func _host_notice(result: RaidResult) -> Array[String]:
 		if e.kind == "witnesses":
 			witnesses += int(e.n)
 	var has := func(kind: String) -> bool: return result.chronicle.any(func(e: Dictionary) -> bool: return e.kind == kind)
-	var captain_fell := kills.any(func(e: Dictionary) -> bool: return e.rank == LeaderRank.CAPTAIN)
 	_host_blood = _host_blood or not kills.is_empty()
-	return notice.after_raid(kills, witnesses, has.call("broke_through"), result.outcome == RaidOutcome.DIED, has.call("hunted"), captain_fell)
+	return notice.after_raid(kills, witnesses, has.call("broke_through"), result.outcome == RaidOutcome.DIED, has.call("hunted"))
 
 
 ## The world moves on overnight. gone: the sides of the holy war that have left the map. Returns

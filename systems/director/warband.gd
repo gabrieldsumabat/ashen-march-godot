@@ -108,13 +108,6 @@ func objective_kind() -> String:
 	return objective.kind if objective else ""
 
 
-## Sends it to hunt where something happened, as savage as it gets.
-func send_hunting(at: Vector2) -> void:
-	set_objective(HuntObjective.KIND)
-	hunt_point = at
-	aggression = Aggression.SAVAGE
-
-
 func send(to: Vector2, pace: float) -> void:
 	dest = to
 	has_dest = true

@@ -10,21 +10,21 @@ func _kills(n: int, unit := "marauder", rank := "") -> Array:
 
 func when_you_kill_the_hosts_men_then_it_knows_you_better() -> void:
 	var h := HostNotice.new()
-	h.after_raid(_kills(3), 0, false, false, false, false)
+	h.after_raid(_kills(3), 0, false, false, false)
 	expect_near(h.level, 3.0 * HostNotice.KILL, 0.01)
-	h.after_raid(_kills(1, "knight"), 0, false, false, false, false)
+	h.after_raid(_kills(1, "knight"), 0, false, false, false)
 	expect_near(h.level, 3.0 * HostNotice.KILL + HostNotice.KILL_ELITE, 0.01, "an elite counts for more")
 
 
 func when_men_who_saw_you_get_away_then_they_tell_it() -> void:
 	var h := HostNotice.new()
-	h.after_raid([], 2, false, false, false, false)
+	h.after_raid([], 2, false, false, false)
 	expect_near(h.level, 2.0 * HostNotice.WITNESS, 0.01)
 
 
 func when_you_break_through_a_way_out_it_held_then_it_is_counted() -> void:
 	var h := HostNotice.new()
-	h.after_raid([], 0, true, false, false, false)
+	h.after_raid([], 0, true, false, false)
 	expect_eq(h.breaks, 1)
 	expect_near(h.level, HostNotice.BREAK, 0.01)
 
@@ -32,7 +32,7 @@ func when_you_break_through_a_way_out_it_held_then_it_is_counted() -> void:
 func when_you_fall_then_half_of_its_notice_goes() -> void:
 	var h := HostNotice.new()
 	h.level = 60.0
-	h.after_raid([], 0, false, true, false, false)
+	h.after_raid([], 0, false, true, false)
 	expect_near(h.level, 30.0, 0.01)
 
 
@@ -54,55 +54,12 @@ func when_its_notice_climbs_then_it_escalates_stage_by_stage() -> void:
 		h.level = lvl
 		seen.append(h.stage())
 	expect_eq(seen, ["unknown", "armed", "watched", "hunted", "captains"])
-	h.level = 34.0
-	expect_eq(h.gates_held(), 0)
-	h.level = 40.0
-	expect_eq(h.gates_held(), 1)
-	h.level = 66.0
-	expect_eq(h.gates_held(), 3)
-
-
-func when_it_hunts_you_then_only_after_you_have_broken_through() -> void:
-	var h := HostNotice.new()
-	h.level = 70.0
-	expect_false(h.hunts())
-	h.breaks = 1
-	expect(h.hunts())
-
-
-func when_you_keep_getting_away_then_the_hunting_party_grows() -> void:
-	var h := HostNotice.new()
-	h.breaks = 1
-	var first := h.hunt_units().size()
-	h.escapes = 4
-	var later := h.hunt_units()
-	expect(later.size() > first)
-	expect_has(later, "knight")
-	expect(later.size() <= HostNotice.HUNT_MOST)
-
-
-func when_a_captain_is_sent_then_he_has_a_name_and_the_first_is_ser_joss() -> void:
-	var h := HostNotice.new()
-	expect_eq(h.current_captain(Dice.new(1)).name, HostNotice.FIRST_CAPTAIN)
-	h.after_raid([], 0, false, false, true, true)
-	expect(h.captain.is_empty(), "killed, he is gone")
-	var next := str(h.current_captain(Dice.new(2)).name)
-	expect_ne(next, HostNotice.FIRST_CAPTAIN)
-	expect(next.begins_with("Ser "))
-
-
-func when_a_captain_fails_to_take_you_then_he_comes_harder() -> void:
-	var h := HostNotice.new()
-	h.current_captain(Dice.new(1))
-	var before := h.captain_units().size()
-	h.after_raid([], 0, false, false, true, false)
-	expect(h.captain_units().size() > before)
 
 
 func when_the_stage_changes_then_the_morning_says_so() -> void:
 	var h := HostNotice.new()
 	h.level = 12.0
-	var lines := h.after_raid(_kills(2), 0, false, false, false, false)
+	var lines := h.after_raid(_kills(2), 0, false, false, false)
 	expect(lines.size() == 1 and lines[0].contains("asking after"), str(lines))
 	h.level = 16.0
 	lines = h.advance_day(true)
@@ -113,12 +70,10 @@ func when_the_notice_is_saved_then_it_loads_the_same() -> void:
 	var h := HostNotice.new()
 	h.level = 47.0
 	h.breaks = 2
-	h.current_captain(Dice.new(1))
 	var back := HostNotice.new()
 	back.load_from(JSON.parse_string(JSON.stringify(h.to_dict())))
 	expect_near(back.level, 47.0, 0.01)
 	expect_eq(back.breaks, 2)
-	expect_eq(str(back.captain.name), HostNotice.FIRST_CAPTAIN)
 
 
 # ------------------------------------------------------------------ across the campaign
@@ -182,13 +137,4 @@ func when_you_leave_by_a_way_out_it_holds_then_it_is_a_break_through() -> void:
 func when_a_notice_save_has_a_junk_value_then_the_rest_still_loads() -> void:
 	var h := HostNotice.new()
 	h.load_from({"level": [1], "breaks": 3, "used": 5, "captain": 5})
-	expect_eq(h.breaks, 3, "breaks after junk level, used and captain")
-	expect(h.captain.is_empty(), "a junk captain is none")
-
-
-func when_a_saved_captain_has_no_name_then_there_is_no_captain() -> void:
-	var h := HostNotice.new()
-	h.load_from({"captain": {"wins": 4}})
-	expect(h.captain.is_empty(), "a captain with no name is dropped: %s" % str(h.captain))
-	h.load_from({"captain": {"name": "Ser Hugh", "wins": "many"}})
-	expect_eq(h.captain, {"name": "Ser Hugh", "wins": 0}, "a named captain with junk wins")
+	expect_eq(h.breaks, 3, "breaks after a junk level and what old saves kept besides")
