@@ -16,7 +16,10 @@ const MAX_WORDS := 300
 const COORD_LIMIT := 10000.0
 const INT_LIMIT := 1000000
 const SEED_MOST := 0xFFFFFFFF   # a seed is a 32-bit hash: never clamped as an int is
+const GRID_MOST := Vector2i(40, 60)   # the widest and deepest a grid sent over the wire may be, cells
 const WORDS := ["name", "id", "clip", "text", "int", "seed", "float", "bool", "ids", "floats", "items", "grid"]
+## The words that are a list of another word, cleaned as an Array of it.
+const LIST_OF := {"ids": "id", "floats": "float"}
 
 ## One of the enemy's men, as the host made him: enough for another machine to give him the same body.
 const MAN := {"id": "int", "kind": "id", "slots": "ids", "kit": "items", "shirt": "floats", "paint": "floats",
@@ -149,6 +152,8 @@ static func gear_in(slots: Array, items: Array) -> Dictionary:
 static func _clean(kind: Variant, v: Variant) -> Variant:
 	if kind is Dictionary:
 		return _clean_object(kind, v)
+	if kind is String and LIST_OF.has(kind):
+		return _clean([LIST_OF[kind]], v)
 	if kind is Array:
 		if not v is Array or (v as Array).size() > MAX_LIST:
 			return null
@@ -175,39 +180,19 @@ static func _clean(kind: Variant, v: Variant) -> Variant:
 					s += ch
 			return s
 		"int":
-			if not (v is float or v is int):
+			if not SaveRead.is_number(v):
 				return null
 			return clampi(int(v), -INT_LIMIT, INT_LIMIT)
 		"seed":
-			if not (v is float or v is int):
+			if not SaveRead.is_number(v):
 				return null
 			return clampi(int(v), 0, SEED_MOST)
 		"float":
-			if not (v is float or v is int) or is_nan(float(v)) or is_inf(float(v)):
+			if not SaveRead.is_number(v) or is_nan(float(v)) or is_inf(float(v)):
 				return null
 			return clampf(float(v), -COORD_LIMIT, COORD_LIMIT)
 		"bool":
 			return v if v is bool else null
-		"ids":
-			if not v is Array or (v as Array).size() > MAX_LIST:
-				return null
-			var ids := []
-			for e in v:
-				var c: Variant = _clean_id(e, false)
-				if c == null:
-					return null
-				ids.append(c)
-			return ids
-		"floats":
-			if not v is Array or (v as Array).size() > MAX_LIST:
-				return null
-			var nums := []
-			for e in v:
-				var c: Variant = _clean("float", e)
-				if c == null:
-					return null
-				nums.append(c)
-			return nums
 		"items":
 			if not v is Array or (v as Array).size() > MAX_ITEMS:
 				return null
@@ -221,7 +206,7 @@ static func _clean(kind: Variant, v: Variant) -> Variant:
 		"grid":
 			if not v is Dictionary:
 				return null
-			var g := ItemGrid.new(clampi(int(v.get("w", 1)), 1, 40), clampi(int(v.get("h", 1)), 1, 60))
+			var g := ItemGrid.new(clampi(int(v.get("w", 1)), 1, GRID_MOST.x), clampi(int(v.get("h", 1)), 1, GRID_MOST.y))
 			if g.load_from(v) > 0:
 				return null
 			return g.to_dict()

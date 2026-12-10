@@ -23,11 +23,16 @@ static func number_at(d: Dictionary, key: Variant, fallback := 0.0) -> float:
 
 
 static func whole(v: Variant, fallback := 0) -> int:
-	return int(v) if v is int or v is float else fallback
+	return int(v) if is_number(v) else fallback
 
 
 static func number(v: Variant, fallback := 0.0) -> float:
-	return float(v) if v is int or v is float else fallback
+	return float(v) if is_number(v) else fallback
+
+
+## Whether a value read is a number of either kind: JSON gives every number as a float.
+static func is_number(v: Variant) -> bool:
+	return v is int or v is float
 
 
 static func flag_at(d: Dictionary, key: Variant) -> bool:

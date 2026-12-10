@@ -69,7 +69,7 @@ static func take_box(raid: RaidState, d: Dictionary) -> RaidContainer:
 
 ## What a container holds, from the wire (its grid and, for a body, what he wore).
 static func take_contents(c: RaidContainer, grid: Dictionary, slots: Array, gear: Array) -> void:
-	c.grid = ItemGrid.new(clampi(int(grid.get("w", c.grid.width)), 1, 40), clampi(int(grid.get("h", c.grid.height)), 1, 60))
+	c.grid = ItemGrid.new(clampi(int(grid.get("w", c.grid.width)), 1, PartyWire.GRID_MOST.x), clampi(int(grid.get("h", c.grid.height)), 1, PartyWire.GRID_MOST.y))
 	c.grid.load_from(grid)
 	c.gear = PartyWire.gear_in(slots, gear)
 	c.changes += 1

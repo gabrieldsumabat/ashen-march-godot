@@ -28,3 +28,11 @@ func when_a_flag_is_not_a_bool_then_it_reads_false() -> void:
 	expect(SaveRead.flag_at(d, "yes"), "a true flag")
 	for key in ["no", "n", "s", "missing"]:
 		expect_false(SaveRead.flag_at(d, key), "flag %s" % key)
+
+
+func when_a_value_is_an_int_or_a_float_then_it_is_a_number_and_nothing_else_is() -> void:
+	expect(SaveRead.is_number(3))
+	expect(SaveRead.is_number(2.5))
+	expect_false(SaveRead.is_number("3"), "a word is not")
+	expect_false(SaveRead.is_number(null))
+	expect_false(SaveRead.is_number(true), "nor a flag")
