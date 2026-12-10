@@ -233,7 +233,7 @@ func _check() -> void:
 func drop() -> void:
 	man.ap.speed_scale = 1.0
 	man.douse()
-	Raider.release_token(man)
+	SwingTurns.release(man)
 	man.next_attack = Fighter.now() + man.dice.range_f(DROPPED_NEXT.x, DROPPED_NEXT.y)
 
 
@@ -315,7 +315,7 @@ func finish() -> void:
 		man.next_attack = Fighter.now() + SwingPace.pause_after(man.dice.range_f(NEXT.x, NEXT.y), man.skill, DefenceOdds.patience(man.hurt())) * man.patience * float(man.rank_n.get("tempo", 1.0))
 		if man.dice.chance(DefenceOdds.give_ground_chance(man.hurt())):
 			man.backoff_t = man.dice.range_f(BACK_OFF.x, BACK_OFF.y)
-	Raider.release_token(man)
+	SwingTurns.release(man)
 
 
 ## The pace of a blow's move at this point of it, in the Stormvermin rhythm: a slow raise that

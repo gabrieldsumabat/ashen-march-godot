@@ -34,7 +34,7 @@ func handle(e: InputEvent) -> void:
 	if e.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif you.arena_controls and (e.is_action_pressed("restart") or (you.dead and e.is_action_pressed("weapon_special"))):
-		Raider.tokens.clear()
+		SwingTurns.clear()
 		you.get_tree().reload_current_scene()
 		return
 	if you.dead:

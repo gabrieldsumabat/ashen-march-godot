@@ -275,7 +275,7 @@ func _behind_the_line(fwd: Vector3) -> Vector3:
 ## reach of the blow he means to strike (Spacing). Waiting a turn to swing, he hangs back a little.
 ## A man who backs away from him he follows straight, with no footwork, until he has him.
 func press(dist: float, fwd: Vector3, right: Vector3) -> Vector3:
-	var waiting := man.is_waiting()
+	var waiting := SwingTurns.waiting(man)
 	var reach := man.blows.next_reach()
 	var near := Spacing.near(reach, waiting)
 	var far := Spacing.far(reach, waiting)
@@ -351,12 +351,12 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 	var will_land := man.target_clear and Spacing.commits(dist, man.blows.next_reach(), away, man.blows.next_tell_time(), man.top_speed())
 	var my_turn := may_strike(dist, flanked) and not giving_ground and (Fighter.now() >= man.next_attack or opening) and not (man.keeps_reach and dist < TOO_CLOSE)
 	var step := move(dist, fwd, right, flanked, winded, dt) * Raider.SPEED
-	if my_turn and not will_land and man.target_clear and Raider._holders(target) < man.attacker_limit():
+	if my_turn and not will_land and man.target_clear and SwingTurns.holders(target) < man.attacker_limit():
 		step = _into_reach(fwd)   # his turn, and his weapon will not reach from where he stands
 	if dist < Raider.FOOTWORK_WITHIN:
 		step = step.limit_length(Spacing.chase_speed(away, Burden.fight_speed(Player.WALK, man.pace, man.load_kg), man.top_speed()))
 	man.walk(step, dt)
-	if my_turn and will_land and man.blows.affordable() and Raider.take_token(man):
+	if my_turn and will_land and man.blows.affordable() and SwingTurns.take(man):
 		man.blows.start()
 
 

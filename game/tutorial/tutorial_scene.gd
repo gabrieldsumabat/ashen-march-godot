@@ -49,7 +49,7 @@ var _perf: TutorialPerf
 
 
 func _ready() -> void:
-	Raider.tokens.clear()
+	SwingTurns.clear()
 	Raider.layout = null
 	Raider.nav = null
 	Raider.land = Relief.new()
