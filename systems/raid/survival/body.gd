@@ -19,7 +19,6 @@ const BELLY_PASSES := 1.5     # and of a ruined belly's
 ## light bleed from 10, a heavy one from 20. Chips through plate never bleed a knight out.
 const BLEED_FROM := 10.0
 const HEAVY_BLEED_FROM := 20.0
-const SURGERY_KEEPS := 0.85
 const LEG_SLOW := 0.25         # each bad leg takes this much off the pace
 const ARM_SLOW := 0.2          # a bad right arm makes blows this much slower
 const ARM_WEAK := 0.15         # each bad arm takes this much off a blow and adds it to its recovery
@@ -58,6 +57,11 @@ func is_dead() -> bool:
 
 func ruined(part: String) -> bool:
 	return hp[part] <= 0.0
+
+
+## Whether a part is broken or ruined, whatever the pain does to how it is felt.
+func bad(part: String) -> bool:
+	return broken[part] or ruined(part)
 
 
 func fraction(part: String) -> float:
@@ -160,6 +164,11 @@ func bleeding() -> Vector2i:
 	return Vector2i(l, h)
 
 
+func is_bleeding() -> bool:
+	var b := bleeding()
+	return b.x + b.y > 0
+
+
 func numbed() -> bool:
 	return numb > 0.0
 
@@ -168,7 +177,7 @@ func numbed() -> bool:
 func arms_bad() -> int:
 	if numbed():
 		return 0
-	return int(broken.left_arm or ruined("left_arm")) + int(broken.right_arm or ruined("right_arm"))
+	return int(bad("left_arm")) + int(bad("right_arm"))
 
 
 ## One arm ("left" or "right") broken or ruined (not while numbed): a bad right arm slows your
@@ -176,14 +185,14 @@ func arms_bad() -> int:
 func arm_bad(side: String) -> bool:
 	if numbed():
 		return false
-	return broken[side + "_arm"] or ruined(side + "_arm")
+	return bad(side + "_arm")
 
 
 ## How many legs are broken or ruined (none while numbed): each slows your feet.
 func legs_bad() -> int:
 	if numbed():
 		return 0
-	return int(broken.left_leg or ruined("left_leg")) + int(broken.right_leg or ruined("right_leg"))
+	return int(bad("left_leg")) + int(bad("right_leg"))
 
 
 ## The share of the pace bad legs leave: never less than 0.4.
@@ -222,7 +231,7 @@ func in_pain() -> bool:
 	if numbed():
 		return false
 	for p in LIMBS:
-		if broken[p] or ruined(p):
+		if bad(p):
 			return true
 	return ruined("belly")
 
@@ -232,119 +241,6 @@ func has_fracture() -> bool:
 		if broken[p]:
 			return true
 	return false
-
-
-# ------------------------------------------------------------------ treating
-
-## Why a medicine would do nothing now, or "" if it would help. fx: the item's "fx".
-func treat_problem(fx: Dictionary) -> String:
-	var b := bleeding()
-	if fx.has("bleed") or fx.has("heavy"):
-		return "" if b.x + b.y > 0 else "You are not bleeding."
-	if fx.has("heal"):
-		for p in PARTS:
-			if hp[p] > 0.0 and hp[p] < max_hp[p] - 0.5:
-				return ""
-		return "Nothing a poultice can mend."
-	if fx.has("frac"):
-		return "" if has_fracture() else "Nothing is broken."
-	if fx.has("surgery"):
-		for p in LIMBS + ["belly"]:
-			if ruined(p):
-				return ""
-		return "No limb needs the needle."
-	if fx.has("pain"):
-		return ""
-	return "That does nothing for a wound."
-
-
-## Applies a medicine. pool: what is left in the pot (a salve's or poultice's health). Returns
-## {"spent": how much of the pool it used, "text": what happened}.
-func treat(fx: Dictionary, pool := 0.0) -> Dictionary:
-	if fx.has("bleed"):
-		var worst := ""
-		for p in PARTS:
-			if light[p] > 0 and (worst == "" or light[p] > light[worst]):
-				worst = p
-		if worst != "":
-			light[worst] = 0
-			var b := bleeding()
-			return {"spent": 1.0, "text": "You bind your %s.%s" % [NAMES[worst], " You are still bleeding elsewhere." if b.x + b.y > 0 else " The bleeding stops."]}
-		for p in PARTS:
-			if heavy[p]:
-				heavy[p] = false
-				light[p] = MAX_LIGHT_BLEEDS
-				return {"spent": 1.0, "text": "Linen will not stop a wound like the one in your %s. It slows it. It wants a ligature." % NAMES[p]}
-	if fx.has("heavy"):
-		for p in PARTS:
-			if heavy[p] or light[p] > 0:
-				heavy[p] = false
-				light[p] = 0
-				return {"spent": 1.0, "text": "You twist the ligature tight on your %s." % NAMES[p]}
-	if fx.has("heal"):
-		var left: float = minf(pool, 35.0)
-		var used := 0.0
-		for i in 8:
-			var worst := _worst_hurt()
-			if worst == "" or left <= 0.5:
-				break
-			var amount: float = minf(left, max_hp[worst] - hp[worst])
-			hp[worst] += amount
-			left -= amount
-			used += amount
-		return {"spent": maxf(1.0, roundf(used)), "text": "It burns, then eases."}
-	if fx.has("frac"):
-		for p in LIMBS:
-			if broken[p]:
-				broken[p] = false
-				return {"spent": 1.0, "text": "You set your %s and bind it tight." % NAMES[p]}
-	if fx.has("surgery"):
-		for p in ["belly", "left_leg", "right_leg", "right_arm", "left_arm"]:
-			if ruined(p):
-				max_hp[p] = roundf(max_hp[p] * SURGERY_KEEPS)
-				hp[p] = 1.0
-				broken[p] = false
-				return {"spent": 1.0, "text": "You sew your %s back into use. It will never be what it was today." % NAMES[p]}
-	if fx.has("pain"):
-		numb = maxf(numb, float(fx.pain))
-		return {"spent": 1.0, "text": "The pain goes somewhere far away."}
-	return {"spent": 0.0, "text": treat_problem(fx)}
-
-
-## The part a poultice should go to first: the most hurt, the head and chest before the rest.
-func _worst_hurt() -> String:
-	var best := ""
-	var best_score := INF
-	for p in PARTS:
-		if hp[p] <= 0.0 or hp[p] >= max_hp[p] - 0.5:
-			continue
-		var score: float = hp[p] / max_hp[p] * (0.7 if p == "head" or p == "chest" else 1.0)
-		if score < best_score:
-			best_score = score
-			best = p
-	return best
-
-
-## What H treats first: heavy bleeds, then bleeds, breaks, ruined limbs, hurts, pain. Returns
-## the fx keys in that order of need.
-func needs() -> Array[String]:
-	var out: Array[String] = []
-	var b := bleeding()
-	if b.y > 0:
-		out.append_array(["heavy", "bleed"])
-	if b.x > 0:
-		out.append_array(["bleed", "heavy"])
-	if has_fracture():
-		out.append("frac")
-	for p in LIMBS + ["belly"]:
-		if ruined(p):
-			out.append("surgery")
-			break
-	if _worst_hurt() != "":
-		out.append("heal")
-	if in_pain():
-		out.append("pain")
-	return out
 
 
 # ------------------------------------------------------------------ between raids

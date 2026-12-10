@@ -32,7 +32,7 @@ static func problem(item: Item, body: Body, weapon: Item = null) -> String:
 	if d.has("energy") or d.has("water"):
 		return ""
 	if d.has("fx"):
-		return body.treat_problem(d.fx)
+		return Treatment.problem(body, d.fx)
 	if item.id == "whetstone":
 		if not has_edge(weapon):
 			return "Nothing to sharpen."
@@ -75,7 +75,7 @@ static func use(item: Item, vitals: Vitals, body: Body, weapon: Item = null) -> 
 	var text := ""
 	var sound := "cloth"
 	if d.has("fx"):
-		var r := body.treat(d.fx, float(item.uses))
+		var r := Treatment.apply(body, d.fx, float(item.uses))
 		spent = int(r.spent)
 		text = str(r.text)
 	elif item.id == "whetstone":
@@ -112,14 +112,14 @@ static func quick(key: int, grids: Array[ItemGrid], body: Body, weapon: Item = n
 
 ## What H uses: the first thing you carry that treats the worst of what is wrong.
 static func treat_worst(grids: Array[ItemGrid], body: Body) -> Dictionary:
-	var needs := body.needs()
+	var needs := Treatment.needs(body)
 	if needs.is_empty():
 		return {"why": "You need no treating."}
 	for need in needs:
 		for g in grids:
 			for it in g.items():
 				var fx: Dictionary = it.def().get("fx", {})
-				if fx.has(need) and body.treat_problem(fx) == "":
+				if fx.has(need) and Treatment.problem(body, fx) == "":
 					return {"item": it, "grid": g}
 	return {"why": "You carry nothing that will help."}
 

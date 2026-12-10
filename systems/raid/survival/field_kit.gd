@@ -25,7 +25,7 @@ static func roll(dice: Dice) -> Array[Item]:
 ## What he reaches for now, his most pressing wound first (Body.needs), or null: nothing he carries
 ## would help.
 static func pick(meds: Array[Item], body: Body) -> Item:
-	for need in body.needs():
+	for need in Treatment.needs(body):
 		for it in meds:
 			if it.count > 0 and (it.def().get("fx", {}) as Dictionary).has(need) and ItemUse.problem(it, body) == "":
 				return it
@@ -40,8 +40,7 @@ static func may_dress(engaged: bool) -> bool:
 
 ## Whether a man is hurt enough to need seeing to: bleeding, or less than INJURED of him left.
 static func injured(body: Body) -> bool:
-	var b := body.bleeding()
-	return b.x + b.y > 0 or body.total() < body.total_max() * INJURED
+	return body.is_bleeding() or body.total() < body.total_max() * INJURED
 
 
 ## What a man who has something for this body's wound hands over to its owner, taken out of his own

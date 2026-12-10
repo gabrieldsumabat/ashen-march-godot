@@ -65,8 +65,7 @@ static func _body(body: Body) -> Dictionary:
 	for part: String in Body.PARTS:
 		if body.fraction(part) < 0.999:
 			hurt.append(str(Body.NAMES[part]))
-	var bleeding := body.bleeding()
-	if bleeding.x + bleeding.y > 0 or body.has_fracture():
+	if body.is_bleeding() or body.has_fracture():
 		return _line("Your body", BAD, "Bleeding or broken: get it tended first")
 	if hurt.is_empty():
 		return _line("Your body", GOOD, "Whole")
