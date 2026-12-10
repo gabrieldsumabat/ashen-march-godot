@@ -139,7 +139,7 @@ func _buttons(rows: Array) -> void:
 ## His goods, each with its price out of your pack; and for the dragoman, silver for your valuables.
 func _goods(war: HolyWar, kit: Loadout) -> void:
 	var offers := WarDealing.offers(war, side)
-	var worth := WarDealing.valuables_worth(kit) if side == FactionDb.MAMLUKS and war.deals(side) and int(war.next[side]) > 0 else 0
+	var worth := WarDealing.valuables_worth(kit) if side == FactionDb.MAMLUKS and war.deals(side) and war.chain(side).at > 0 else 0
 	if offers.is_empty() and worth <= 0:
 		return
 	_box.add_child(UiKit.label("His goods, for what is in your pack", TextSize.FINE, Palette.TEXT_DIM))

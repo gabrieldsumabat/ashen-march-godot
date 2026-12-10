@@ -171,7 +171,7 @@ func _wanted_leader(side: String) -> String:
 	if not war.has_taken(other):
 		return ""
 	for o: Dictionary in war.quest(other).objectives:
-		if o.kind == "kill_boss" and str(o.boss) == ERRAND_LEADERS[side] and not ("boss:" + str(o.boss)) in war.deeds[other]:
+		if o.kind == "kill_boss" and str(o.boss) == ERRAND_LEADERS[side] and not WarChain.killing(str(o.boss)) in war.chain(other).deeds:
 			return str(o.boss)
 	return ""
 

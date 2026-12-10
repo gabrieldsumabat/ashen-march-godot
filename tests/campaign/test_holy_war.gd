@@ -238,7 +238,7 @@ func when_a_save_is_nonsense_then_the_war_begins_anew_and_whole() -> void:
 	var w := HolyWar.new()
 	w.load_from({"side": "wolves", "next": {"order": 99, "mamluks": "x"}, "gone": ["order", "order", "nobody"], "castle": 7, "hiding_place": "the moon"})
 	expect_eq(w.side, "")
-	expect_eq(int(w.next[ORDER]), WarQuests.chain(ORDER).size(), "past the end is the end")
+	expect_eq(w.chain(ORDER).at, WarQuests.chain(ORDER).size(), "past the end is the end")
 	expect_eq(w.gone, [ORDER] as Array[String])
 	expect_eq(w.castle, "")
 	expect(w.hiding_place in HolyWar.HIDING_PLACES)

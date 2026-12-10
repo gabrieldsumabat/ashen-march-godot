@@ -96,7 +96,7 @@ static func take_gear(war: HolyWar, kit: Loadout) -> Dictionary:
 static func offers(war: HolyWar, side: String) -> Array:
 	if not war.deals(side):
 		return []
-	return (STOCK.get(side, []) as Array).filter(func(e: Dictionary) -> bool: return int(war.next[side]) >= int(e.after))
+	return (STOCK.get(side, []) as Array).filter(func(e: Dictionary) -> bool: return war.chain(side).at >= int(e.after))
 
 
 ## Why you cannot have an offer, or "" if you can: what you are short of.
