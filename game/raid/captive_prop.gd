@@ -36,17 +36,17 @@ func build(c: Dictionary, wanted: bool) -> void:
 	key = c.key
 	captive_name = c.name
 	var built := CharacterModel.build()
-	_body = built[0]
+	_body = built.root
 	_body.rotation.y = PI   # the models face +Z; we face -Z
 	add_child(_body)
 	var look := Faces.look_of(key)
-	_dresser = Dresser.new(built[1], str(look.body))
+	_dresser = Dresser.new(built.skeleton, str(look.body))
 	_dresser.hair = str(look.hair)
 	_dresser.beard = str(look.beard)
 	_wear = (look.wear as Dictionary).duplicate()
 	_wear["bonds"] = "rope_bonds"
 	_dresser.wear(WornLook.seen_in(_wear))
-	_ap = built[2]
+	_ap = built.player
 	if _ap.has_animation(KNEEL):
 		_ap.play(KNEEL)
 	_rock = create_tween().set_loops()

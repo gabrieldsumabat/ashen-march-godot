@@ -79,16 +79,16 @@ func when_the_looks_are_read_then_every_piece_and_picture_they_name_was_forged()
 
 func when_the_body_is_read_then_it_has_both_shapes_of_every_face() -> void:
 	var built := CharacterModel.build()
-	var body := WornMesh.on(built[1], "body")
+	var body := WornMesh.on(built.skeleton, "body")
 	for face: String in ManLook.FACES:
 		expect(body.find_blend_shape_by_name("face_" + face) >= 0, "face_" + face)
 		expect(body.find_blend_shape_by_name("jaw_" + face) >= 0, "jaw_" + face)
-	(built[0] as Node).free()
+	(built.root as Node).free()
 
 
 func when_a_man_is_dressed_in_a_hood_then_his_jaw_keeps_its_plain_shape() -> void:
 	var built := CharacterModel.build()
-	var dresser := Dresser.new(built[1])
+	var dresser := Dresser.new(built.skeleton)
 	dresser.be(ManLook.made({"face": "broad"}))
 	dresser.wear(WornLook.seen_in({}))
 	var jaw := dresser.body.find_blend_shape_by_name("jaw_broad")
@@ -97,14 +97,14 @@ func when_a_man_is_dressed_in_a_hood_then_his_jaw_keeps_its_plain_shape() -> voi
 	dresser.wear(WornLook.seen_in({"head": "kettle_coif"}))
 	expect_near(dresser.body.get_blend_shape_value(jaw), 0.0, 0.001)
 	expect_near(dresser.body.get_blend_shape_value(face), 1.0, 0.001)
-	(built[0] as Node).free()
+	(built.root as Node).free()
 
 
 func when_a_man_is_dressed_then_he_has_his_brows_whatever_is_on_his_head() -> void:
 	var built := CharacterModel.build()
-	var dresser := Dresser.new(built[1])
+	var dresser := Dresser.new(built.skeleton)
 	dresser.be(ManLook.made({"brows": "brows_c"}))
 	dresser.wear(WornLook.seen_in({"head": "kettle_coif"}))
 	expect(dresser.worn.has("brows_c"))
 	expect_false(dresser.worn.has("hair_short"), "his hair is under the hood")
-	(built[0] as Node).free()
+	(built.root as Node).free()

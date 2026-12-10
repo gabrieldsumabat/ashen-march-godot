@@ -43,9 +43,9 @@ static func clothes() -> void:
 	var built := CharacterModel.build()
 	for file in ResourceLoader.list_directory(PEOPLE):
 		if file.ends_with(".glb"):
-			WornMesh.on(built[1], file.get_basename())
+			WornMesh.on(built.skeleton, file.get_basename())
 			LongWork.breathe()
-	(built[0] as Node).free()
+	(built.root as Node).free()
 
 
 ## Whether this is the first time a thing is asked for (and from now on it is not).

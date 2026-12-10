@@ -29,9 +29,9 @@ var _wore: Array = []          # the slots of the kit he was given: stripped of 
 func build(scale: float) -> void:
 	man.add_collider(CAPSULE.x * scale, CAPSULE.y * scale)
 	var built := CharacterModel.build()
-	man.model = built[0]
-	man.skel = built[1]
-	man.ap = built[2]
+	man.model = built.root
+	man.skel = built.skeleton
+	man.ap = built.player
 	man.model.rotation.y = PI  # the models face +Z, we face -Z
 	_scale = scale
 	man.model.scale = Vector3.ONE * scale

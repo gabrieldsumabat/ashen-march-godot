@@ -107,9 +107,9 @@ func drawn(shape: String) -> float:
 ## head.
 func _build_figure(entry: Dictionary) -> void:
 	var built := CharacterModel.build()
-	_figure = built[0]
-	_skel = built[1]
-	_anim = built[2]
+	_figure = built.root
+	_skel = built.skeleton
+	_anim = built.player
 	add_child(_figure)
 	_figure.rotation.y = deg_to_rad(float(entry.turn))
 	var dresser := Dresser.new(_skel, str(entry.body))

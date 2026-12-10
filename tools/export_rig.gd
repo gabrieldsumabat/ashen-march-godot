@@ -11,8 +11,8 @@ const OUT := "res://forge/data/rig.json"
 
 func _initialize() -> void:
 	var built := CharacterModel.build()
-	var root: Node3D = built[0]
-	var skel: Skeleton3D = built[1]
+	var root: Node3D = built.root
+	var skel: Skeleton3D = built.skeleton
 	var bones: Array = []
 	for i in skel.get_bone_count():
 		var rest := skel.get_bone_global_rest(i)
