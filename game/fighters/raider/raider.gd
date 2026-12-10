@@ -41,27 +41,8 @@ const ORDER_THERE := 0.6       # metres from his order's place, he is there
 const NOTICE_BEHIND := -0.2    # in the arena he notices someone this far round behind him...
 const NOTICE_CLOSE := 0.35     # ...or anywhere within this share of his notice range
 const FLOOR_SNAP := 0.1        # metres a step down that he is kept to the ground over (the engine's own)
-const HELD_FOR_GOOD := 1 << 60 # a physics frame that never comes: until release (hold_all)
 const AT_REST := 0.01          # m/s: slower than this on the ground, he is standing, and his body is not moved at all
 const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still set against the world; then it lies where it is
-
-## Set by a raid: the grid (walls he cannot see through or walk through), the light, the clock.
-static var layout: TileLayout = null
-## And where a man can stand in it, for finding his way (NavGrid): null where there are no walls.
-static var nav: NavGrid = null
-## And the lie of its land (Relief): flat where there is none.
-static var land := Relief.new()
-## The physics frame through which every man holds still (hold_a_frame): -1, none.
-static var held_through := -1
-## Where the players are, for sparing the men far from all of them (RaiderFar): the raid sets it each frame.
-static var eyes := PackedVector3Array()
-static var dusk := 0.0
-static var night := 1.0        # how far night has fallen, 0 (dusk) to 1 (RaidState.sky): the raid sets it; dark anywhere else
-static var raid_time := 999.0
-## A blow or a shove that reaches a puppet goes to wherever his mind is (RaidSync):
-## (puppet, blow) and (puppet, by, dir).
-static var puppet_struck := Callable()
-static var puppet_shoved := Callable()
 
 @export var parry_skill := 0.3
 
@@ -81,14 +62,7 @@ var dmg_light := 0.0
 var dmg_heavy := 0.0
 var heavy_chance := 0.3
 var unblockable_chance := 0.0  # the share of his heavies no guard can stop (a red glint)
-# a gang leader's way (GangLeaders, Muster.lead):
-var never_blocks := false      # he never raises a guard: he dodges or springs back instead
-var dodge_share := -1.0        # the share of the blows he would guard that he dodges; -1: his rank's
-var recover_mult := 1.0        # times how long he stands open after a swing
-var swing_breath := 1.0        # times the breath his swings take
-var finisher := false          # he goes first for a man reeling or down
-var keeps_reach := false       # he keeps his foe at the end of his weapon and will not swing close in
-var hooks := false             # his heavy on a guard drags it aside, landing it trips (the foe reels)
+var leader_way := LeaderWay.new()   # how he fights if he leads a gang (Muster.lead): an ordinary man's way if not
 var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
 var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (Muster)
 var shield_mark := ""                   # and its device (ShieldModel)
@@ -127,9 +101,7 @@ var friendly := false          # his side lets you be (HolyWar): he watches you 
 var home_ground: Ground = null # the only place he sets on you (the lord's men, their hall); null: anywhere
 var keeps_to: Ground = null    # the ground his party holds, which he leaves to look at nothing (RaidDirector.ground_kept); null: none
 var engaged := true
-var order_pos := Vector3.ZERO
-var has_order := false
-var order_speed := 1.4
+var order: RaiderOrder = null  # where the bridge sends him while he is not fighting; null, nowhere
 var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
 var attackers := 0             # how many of his party may swing at once (0: MOST_ATTACKERS)
 ## A party not set on blood (wary or timid: Warband.stance) does not rush you once it has seen
@@ -234,7 +206,7 @@ func disengage() -> void:
 ## sees or hears he goes to look at, and once he is sure of you he commits. In the arena he notices
 ## anyone in front of him and within notice_range, or anywhere close.
 func _follow_order(dt: float) -> void:
-	if layout:
+	if FightGround.layout:
 		senses.sense(dt)
 		if engaged:
 			return
@@ -242,18 +214,18 @@ func _follow_order(dt: float) -> void:
 			senses.look_about(dt)
 			return
 	var v := Vector3.ZERO
-	if has_order:
-		var to := order_pos - global_position
+	if order:
+		var to := order.pos - global_position
 		to.y = 0.0
 		if to.length() > ORDER_THERE:
-			var way := ways.toward(order_pos)
-			v = way * order_speed
+			var way := ways.toward(order.pos)
+			v = way * order.speed
 			if way != Vector3.ZERO:
 				turn_to(way, dt, 5.0)
 	walk(v, dt)
-	if layout:
+	if FightGround.layout:
 		senses.glance(dt, v == Vector3.ZERO)
-	if layout or target == null or target.dead or notice_range <= 0.0:
+	if FightGround.layout or target == null or target.dead or notice_range <= 0.0:
 		return
 	var to_t := target.global_position - global_position
 	var d := to_t.length()
@@ -643,33 +615,13 @@ func shoved(result: String, dir: Vector3) -> void:
 # ------------------------------------------------------------------ one frame of him
 
 func _physics_process(dt: float) -> void:
-	if Engine.get_physics_frames() <= held_through:
+	if FightGround.holding():
 		return
 	var began := Time.get_ticks_usec()
 	if not puppet:
-		distance.step(dt, eyes)
+		distance.step(dt, FightGround.eyes)
 	_live(dt)
 	FightTrace.mind_us += Time.get_ticks_usec() - began
-
-
-## Every man holds still for the physics frame that follows this one. Called when anyone has just
-## been given a body (WarbandBridge) or the world has just been settled (RaidBuilder): until the
-## physics world has taken its next step, every question a man puts to it (a move, a ray) costs a
-## thousand times what it should, and a party's coming froze the game for half a second
-## (measured 2026-12-07; why the engine does it is not known). A sixtieth of a second standing
-## still is not seen.
-static func hold_a_frame() -> void:
-	held_through = maxi(held_through, Engine.get_physics_frames() + 1)
-
-
-## Every man holds still until release: a raid is being built round them, and has not begun (RaidScene).
-static func hold_all() -> void:
-	held_through = HELD_FOR_GOOD
-
-
-## The raid begins: every man is let go, after the frame the physics world takes them in by.
-static func release() -> void:
-	held_through = Engine.get_physics_frames() + 1
 
 
 ## One frame of him: a puppet is moved from the wire; a man of his own mind notices, thinks,
@@ -694,7 +646,7 @@ func _live(dt: float) -> void:
 	if target == null or target.dead:
 		walk(Vector3.ZERO, dt)
 		return
-	if layout and state != RaiderState.FLEE:
+	if FightGround.layout and state != RaiderState.FLEE:
 		senses.sense(dt)
 		if not sees_target and not party_sees and not state in [RaiderState.ATTACK, RaiderState.HURT, RaiderState.DOWN]:
 			senses.hunt_lost(dt)
@@ -722,7 +674,7 @@ func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 				back_to_idle(Blend.EASE)
 			walk(Vector3.ZERO, dt)
 		RaiderState.RECOVER:
-			if state_t >= RaiderBlows.RECOVER_TIME * recover_mult:
+			if state_t >= RaiderBlows.RECOVER_TIME * leader_way.recover_mult:
 				set_state(RaiderState.IDLE)
 			walk(-fwd * RECOVER_BACKS, dt)
 		RaiderState.FLEE:
@@ -900,23 +852,23 @@ func receive_blow(blow: Blow) -> String:
 		return super(blow)
 	if dead:
 		return BlowResult.MISS
-	if puppet_struck.is_valid():
-		puppet_struck.call(self, blow)
+	if FightGround.puppet_struck.is_valid():
+		FightGround.puppet_struck.call(self, blow)
 	return BlowResult.BLOCK if guard_up and not blow.unblockable else BlowResult.HIT
 
 
 func cleave_through(blow: Blow) -> void:
 	if not puppet:
 		super(blow)
-	elif puppet_struck.is_valid() and not dead:
-		puppet_struck.call(self, blow)
+	elif FightGround.puppet_struck.is_valid() and not dead:
+		FightGround.puppet_struck.call(self, blow)
 
 
 func take_shove(from: Fighter, dir: Vector3) -> String:
 	if not puppet:
 		return super(from, dir)
-	if puppet_shoved.is_valid() and not dead:
-		puppet_shoved.call(self, from, dir)
+	if FightGround.puppet_shoved.is_valid() and not dead:
+		FightGround.puppet_shoved.call(self, from, dir)
 	return "staggered"
 
 
@@ -946,4 +898,4 @@ func may_go_to(at: Vector3) -> bool:
 
 ## The share of the blows he would guard that he dodges: his own (a gang leader's way) or his rank's.
 func dodge_odds() -> float:
-	return dodge_share if dodge_share >= 0.0 else float(rank_n.get("dodge", 0.0))
+	return leader_way.dodge_share if leader_way.dodge_share >= 0.0 else float(rank_n.get("dodge", 0.0))

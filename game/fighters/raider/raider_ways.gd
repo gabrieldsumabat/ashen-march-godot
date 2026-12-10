@@ -22,9 +22,9 @@ var _dodge_until := 0.0        # ...until then
 func toward(goal: Vector3) -> Vector3:
 	var here := man.map_pos()
 	var step := Vector2(goal.x, goal.z)
-	if Raider.nav:
+	if FightGround.nav:
 		var began := Time.get_ticks_usec()
-		step = route.next(Raider.nav, here, step, Fighter.now(), RaiderWays._may_find_a_way)
+		step = route.next(FightGround.nav, here, step, Fighter.now(), RaiderWays._may_find_a_way)
 		FightTrace.way_us += Time.get_ticks_usec() - began
 	var d := Vector3(step.x - here.x, 0.0, step.y - here.y)
 	return d.normalized() if d.length() > 0.12 else Vector3.ZERO
@@ -43,16 +43,16 @@ static func _may_find_a_way() -> bool:
 
 ## Whether a man could stand at a place.
 static func open_at(p: Vector2) -> bool:
-	if Raider.nav:
-		return Raider.nav.open_at(p)
-	return Raider.layout == null or Raider.layout.walkable_at(p)
+	if FightGround.nav:
+		return FightGround.nav.open_at(p)
+	return FightGround.layout == null or FightGround.layout.walkable_at(p)
 
 
 ## The open ground nearest a place.
 static func open_near(p: Vector2) -> Vector2:
-	if Raider.nav:
-		return Raider.nav.nearest_open(p)
-	return Raider.layout.nearest_walkable(p) if Raider.layout else p
+	if FightGround.nav:
+		return FightGround.nav.nearest_open(p)
+	return FightGround.layout.nearest_walkable(p) if FightGround.layout else p
 
 
 ## A place he could stand, somewhere round a point.
@@ -121,13 +121,13 @@ func _pressed_against() -> String:
 ## A man who stands where no man can (in a wall he was set down in, or pushed into) is put on the
 ## open ground nearest him. True if he was moved.
 func reseat() -> bool:
-	var nav := Raider.nav
+	var nav := FightGround.nav
 	if nav == null or nav.open_at(man.map_pos()):
 		return false
 	var open := nav.nearest_open(man.map_pos())
 	if not nav.open_at(open):
 		return false
-	man.global_position = Raider.land.on_the_ground(open) + Vector3.UP * RESEAT_LIFT   # the open ground may lie higher or lower than where he was
+	man.global_position = FightGround.land.on_the_ground(open) + Vector3.UP * RESEAT_LIFT   # the open ground may lie higher or lower than where he was
 	man.velocity = Vector3.ZERO
 	route.forget()
 	return true

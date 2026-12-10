@@ -19,13 +19,13 @@ var _pip: MeshInstance3D
 
 func build(side: String) -> void:
 	var built := CharacterModel.build()
-	var body: Node3D = built[0]
+	var body: Node3D = built.root
 	body.rotation.y = PI   # the models face +Z; we face -Z
 	add_child(body)
-	var dresser := Dresser.new(built[1])
+	var dresser := Dresser.new(built.skeleton)
 	dresser.be(ManLook.of(LOOKS[side]))
 	dresser.wear(WornLook.of(WEARS[side], side))
-	var ap: AnimationPlayer = built[2]
+	var ap: AnimationPlayer = built.player
 	var idle: String = IDLE[side] if ap.has_animation(IDLE[side]) else STANDS
 	if ap.has_animation(idle):
 		ap.play(idle)

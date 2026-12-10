@@ -9,11 +9,11 @@ const MOVES := "res://assets/anims/forged_lib.res"   # MoveBook's moves, baked b
 static var _moves: AnimationLibrary
 
 
-## A rig of its own for one person. Returns [root, skeleton, animation_player].
-static func build() -> Array:
+## A rig of its own for one person.
+static func build() -> CharacterRig:
 	var root: Node3D = (load(RIG) as PackedScene).instantiate()
 	var skel: Skeleton3D = root.get_node("Armature/Skeleton3D")
-	return [root, skel, _player(root, skel)]
+	return CharacterRig.new(root, skel, _player(root, skel))
 
 
 ## The body's front in skeleton space (heel to toe, at rest).

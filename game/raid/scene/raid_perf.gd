@@ -68,7 +68,7 @@ func each_frame() -> void:
 			long_frames += 1
 			print("PERF LONG t=%.1f a frame of %.0f ms: minds %.1f, director %.1f, bridge %.1f (ways this second %d, the longest %.1f ms; bodies given %d, the longest %.1f ms)" % [scene.raid.elapsed, ms,
 				(FightTrace.mind_us - _mind_then) / US_PER_MS, (dir_us - _dir_then) / US_PER_MS, (bridge_us - _bridge_then) / US_PER_MS,
-				Raider.nav.found if Raider.nav else 0, (Raider.nav.found_worst_us if Raider.nav else 0) / US_PER_MS, spawns, spawn_worst_us / US_PER_MS])
+				FightGround.nav.found if FightGround.nav else 0, (FightGround.nav.found_worst_us if FightGround.nav else 0) / US_PER_MS, spawns, spawn_worst_us / US_PER_MS])
 			print("PERF LONG   of it: " + _longest_laps())
 	_began = now
 	_laps.clear()
@@ -133,10 +133,10 @@ func _reset_counters() -> void:
 	_bridge_then = 0
 	spawns = 0
 	spawn_worst_us = 0
-	if Raider.nav:
-		Raider.nav.found = 0
-		Raider.nav.found_us = 0
-		Raider.nav.found_worst_us = 0
+	if FightGround.nav:
+		FightGround.nav.found = 0
+		FightGround.nav.found_us = 0
+		FightGround.nav.found_worst_us = 0
 
 
 ## This second's figures: frame times since the last sample, and the counts as they stand.
@@ -167,7 +167,7 @@ func _sample() -> Dictionary:
 				if (r as Raider).distance.far:
 					spared += 1
 	var vp := scene.get_viewport().get_viewport_rid()
-	var nav := Raider.nav
+	var nav := FightGround.nav
 	var s := {
 		"frame": _mean(fresh),
 		"worst": _mean(sorted.slice(int(sorted.size() * (1.0 - WORST_SHARE)))),

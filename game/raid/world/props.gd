@@ -59,8 +59,8 @@ static func add(parent: Node3D, kind: String, xf: Transform3D, rng: RandomNumber
 ## the last moment of a fall.
 static func _fallen_man(parent: Node3D, xf: Transform3D) -> void:
 	var built := CharacterModel.build()
-	var root: Node3D = built[0]
-	var skel: Skeleton3D = built[1]
+	var root: Node3D = built.root
+	var skel: Skeleton3D = built.skeleton
 	for part in skel.get_children():
 		if part is MeshInstance3D:
 			part.visible = false
@@ -74,7 +74,7 @@ static func _fallen_man(parent: Node3D, xf: Transform3D) -> void:
 	dresser.wear(WornLook.of({}, ""))
 	root.transform = xf
 	parent.add_child(root)
-	var moves: AnimationPlayer = built[2]
+	var moves: AnimationPlayer = built.player
 	if moves.has_animation(LAIN):
 		moves.play(LAIN)
 		moves.seek(moves.current_animation_length, true)

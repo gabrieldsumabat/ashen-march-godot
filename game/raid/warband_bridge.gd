@@ -72,10 +72,8 @@ func setup(raid_scene: RaidScene, dir: RaidDirector, raid_state: RaidState, you:
 	deaths = BridgeDeaths.new(self)
 	chatter = BridgeChatter.new(self)
 	director.war.stances_changed.connect(take_stances)
-	SwingTurns.clear()
-	RaiderBlows.forget_learned()
-	Raider.layout = MapDb.layout(raid.map_id)
-	Raider.land = scene.world.land if scene.world else Relief.new()
+	FightGround.layout = MapDb.layout(raid.map_id)
+	FightGround.land = scene.world.land if scene.world else Relief.new()
 	everywhere = Args.has("--all-bodies")
 	reach = Args.number("--body-range", BodyRange.GAIN)
 	for b in director.bands:
@@ -94,7 +92,7 @@ func arrive(b: Warband) -> void:
 ## Once a second: parties come near a player or a foe get their bodies; those gone out of
 ## everyone's reach lose them, and are walked by the director (BodyRange).
 func mind_the_range() -> void:
-	director.nav = Raider.nav
+	director.nav = FightGround.nav
 	var spots := _player_spots()
 	for b: Warband in director.bands:
 		if b.is_gone():
@@ -148,10 +146,7 @@ func _player_spots() -> Array[Vector2]:
 
 
 func _exit_tree() -> void:
-	Raider.layout = null
-	Raider.land = Relief.new()
-	Raider.eyes = PackedVector3Array()
-	Raider.nav = null
+	FightGround.begin()
 
 
 func spawn(b: Warband) -> void:
@@ -159,7 +154,7 @@ func spawn(b: Warband) -> void:
 		return
 	var began := Time.get_ticks_usec()
 	_stand_up(b)
-	Raider.hold_a_frame()
+	FightGround.hold_a_frame()
 	scene.perf.spawns += 1
 	scene.perf.spawn_worst_us = maxi(scene.perf.spawn_worst_us, Time.get_ticks_usec() - began)
 
@@ -214,7 +209,7 @@ func _frame(dt: float) -> void:
 	var eyes := PackedVector3Array()
 	for p in live_players():
 		eyes.append(p.global_position)
-	Raider.eyes = eyes
+	FightGround.eyes = eyes
 	scene.perf.lap("between frames (the men, the physics, the drawing)")
 	alarms.blow_horns(dt)
 	scene.perf.lap("horns")
@@ -227,8 +222,8 @@ func _frame(dt: float) -> void:
 	deaths.forget_freed()
 	chatter.step(dt)
 	scene.perf.lap("the dead forgotten, chatter")
-	Raider.dusk = raid.darkness()
-	Raider.raid_time = raid.elapsed
+	FightGround.dusk = raid.darkness()
+	FightGround.raid_time = raid.elapsed
 	var deal := _roles.passed(dt)
 	if deal:
 		_deal_round()

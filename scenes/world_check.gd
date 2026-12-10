@@ -47,8 +47,8 @@ func _row(pieces: PackedStringArray, gap: float, turn: float) -> void:
 ## A dressed man standing by the door, for scale.
 func _man(at: Vector3, turn: float) -> void:
 	var built := CharacterModel.build()
-	var root: Node3D = built[0]
-	var skel: Skeleton3D = built[1]
+	var root: Node3D = built.root
+	var skel: Skeleton3D = built.skeleton
 	for part in skel.get_children():
 		if part is MeshInstance3D:
 			part.visible = false
@@ -60,7 +60,7 @@ func _man(at: Vector3, turn: float) -> void:
 	root.position = at
 	root.rotation_degrees.y = turn + 20.0
 	add_child(root)
-	(built[2] as AnimationPlayer).play("fm/ease_stand")
+	built.player.play("fm/ease_stand")
 
 
 func _stage() -> void:

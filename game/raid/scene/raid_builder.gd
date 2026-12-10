@@ -61,7 +61,7 @@ func build_sky() -> void:
 
 func apply_sky() -> void:
 	var now := scene.raid.sky()
-	Raider.night = float(now.t)
+	FightGround.night = float(now.t)
 	scene.world.set_horizon(sky.apply(now))
 
 
@@ -87,13 +87,13 @@ func true_the_grid() -> void:
 		return
 	scene.world.dress.correct(MapDb.layout(raid.map_id), MapDb.village(raid.map_id))
 	var began := Time.get_ticks_msec()
-	Raider.nav = scene.world.dress.walk_grid(MapDb.village(raid.map_id))
+	FightGround.nav = scene.world.dress.walk_grid(MapDb.village(raid.map_id))
 	var moved_men := 0
 	for f in scene.get_tree().get_nodes_in_group("fighters"):
 		if f is Raider and (f as Raider).reseat():
 			moved_men += 1
-	Raider.hold_a_frame()   # the world has just been settled under them
+	FightGround.hold_a_frame()   # the world has just been settled under them
 	if scene.debug.trace or scene.perf.on:
-		print(NAV_REPORT % [Time.get_ticks_msec() - began, Raider.nav.shut.count(1), Raider.nav.shut.size(), moved_men])
+		print(NAV_REPORT % [Time.get_ticks_msec() - began, FightGround.nav.shut.count(1), FightGround.nav.shut.size(), moved_men])
 	if Args.has("--rules"):
 		scene.debug.check_rules()

@@ -32,7 +32,7 @@ func _ready() -> void:
 	flame = Torch.flame()
 	torch.add_child(flame)
 	flame.position = Torch.head()
-	_show(TorchBearers.lit(Raider.night))
+	_show(TorchBearers.lit(FightGround.night))
 
 
 ## The torch goes out and is let fall from sight: its bearer is dead.
@@ -44,7 +44,7 @@ func put_out() -> void:
 ## By day and at dusk he carries no torch: it is lit when night has fallen far enough to need it
 ## (TorchBearers.lit), and his arm comes up to hold it.
 func _process(_dt: float) -> void:
-	if not dead and TorchBearers.lit(Raider.night) != torch.visible:
+	if not dead and TorchBearers.lit(FightGround.night) != torch.visible:
 		_show(not torch.visible)
 
 

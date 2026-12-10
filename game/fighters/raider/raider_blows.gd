@@ -76,7 +76,7 @@ func _can_pay(heavy_blow: bool) -> bool:
 
 
 func _cost(heavy_blow: bool) -> float:
-	return BreathRules.swing_cost(float(man.weapon_def.get("stam", Player.UNARMED_STAM)), heavy_blow) * man.swing_breath
+	return BreathRules.swing_cost(float(man.weapon_def.get("stam", Player.UNARMED_STAM)), heavy_blow) * man.leader_way.swing_breath
 
 
 ## Whether he can pay for the blow he means to strike next: a heavy he cannot afford becomes a
@@ -282,7 +282,7 @@ func _strike(t: Fighter, to: Vector3) -> void:
 	var r := t.receive_blow(blow)
 	if r == BlowResult.PARRY:
 		_parried = true
-	if man.hooks and heavy and not t.dead:   # the Fen Warden's hook: a guard dragged aside, or a man tripped
+	if man.leader_way.hooks and heavy and not t.dead:   # the Fen Warden's hook: a guard dragged aside, or a man tripped
 		if BlowResult.is_guarded(r) and r != BlowResult.PARRY:
 			t.stagger(HOOK_DRAG)
 		elif BlowResult.is_through(r):

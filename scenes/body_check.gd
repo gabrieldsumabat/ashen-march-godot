@@ -49,8 +49,8 @@ func _ready() -> void:
 		clips = []
 	for i in clips.size():
 		var built := CharacterModel.build()
-		var root: Node3D = built[0]
-		var ap: AnimationPlayer = built[2]
+		var root: Node3D = built.root
+		var ap: AnimationPlayer = built.player
 		add_child(root)
 		root.position.x = (i - (clips.size() - 1) * 0.5) * Args.number("--gap", 1.1)
 		var turns := Args.list("--turns")
@@ -61,31 +61,31 @@ func _ready() -> void:
 		if labels.size() > i:
 			_label(root, labels[i])
 		if Args.given("--men") or Args.given("--looks"):
-			_man(built[1], _look_of(i), shown)
+			_man(built.skeleton, _look_of(i), shown)
 			_pose(ap, clips[i], times[i] if not times.is_empty() else at)
 			continue
-		var body := WornMesh.on(built[1], Args.text("--body", "body"))
+		var body := WornMesh.on(built.skeleton, Args.text("--body", "body"))
 		if Args.text("--body", "body") == "body":
-			WornMesh.on(built[1], ManLook.PLAIN.brows)
+			WornMesh.on(built.skeleton, ManLook.PLAIN.brows)
 		var hidden: Array = Array(Args.list("--hide"))
 		var hair := Args.given("--show")
 		hair = hair or not shown.is_empty()
 		for piece in shown:   # worn as the game wears it: its skin hidden, hair under a hood gone (WornDb)
-			WornMesh.on(built[1], piece)
+			WornMesh.on(built.skeleton, piece)
 			hidden.append_array(WornDb.PIECES[piece].hides)
 			hair = hair and bool(WornDb.PIECES[piece].get("hair", true))
 		if hair and Args.text("--hair", "hair_short") != "":
-			WornMesh.on(built[1], Args.text("--hair", "hair_short"))
+			WornMesh.on(built.skeleton, Args.text("--hair", "hair_short"))
 		WornMesh.hide_regions(body, hidden)
 		for piece in Args.list("--pieces"):
-			WornMesh.on(built[1], piece)
+			WornMesh.on(built.skeleton, piece)
 		for shape in Args.list("--shapes"):   # a face made: "mouth_open:1,smile:0.5" on every mesh that has the shape
-			for mesh: MeshInstance3D in built[1].find_children("*", "MeshInstance3D", true, false):
+			for mesh: MeshInstance3D in built.skeleton.find_children("*", "MeshInstance3D", true, false):
 				var index := mesh.find_blend_shape_by_name(shape.get_slice(":", 0))
 				if index >= 0:
 					mesh.set_blend_shape_value(index, float(shape.get_slice(":", 1)))
 		if Args.given("--weapon"):
-			_arm(built[1], Args.text("--weapon"))
+			_arm(built.skeleton, Args.text("--weapon"))
 		_pose(ap, clips[i], times[i] if not times.is_empty() else at)
 	var cam := Camera3D.new()
 	cam.fov = 40.0 / zoom
