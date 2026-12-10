@@ -1,20 +1,9 @@
 class_name RaidPart
-extends RefCounted
+extends DirectorAide
 ## One faction's own rules in a raid, beside what the director does for every party (RaidWar,
 ## RaidHost, RaidGangs). The director calls each part at the same moments, in the same
 ## order: begin and setup while it populates the map, step and after_moves each second, on_death
 ## when a man falls, closing when the raid ends.
-
-## The director this part belongs to, held weakly: the director holds its parts, and a part holding
-## it back would keep both alive after the raid.
-var d: RaidDirector:
-	get:
-		return _director.get_ref() as RaidDirector
-var _director: WeakRef
-
-
-func _init(director: RaidDirector) -> void:
-	_director = weakref(director)
 
 
 ## Before the parties already on the map are rolled.
