@@ -77,7 +77,7 @@ static func candidate(r: Raider, o: Raider, mine: Array[Raider], foes: Array[Rai
 	c.in_reach = to_r.length() <= float(r.T.get("reach", BlowReach.BODY)) + IN_REACH_SLACK
 	c.in_formation = o.global_position.distance_to(centre) <= FORMATION_RANGE
 	c.reeling = o.stagger_t > 0.0
-	c.finisher = r.finisher
+	c.finisher = r.leader_way.finisher
 	return c
 
 

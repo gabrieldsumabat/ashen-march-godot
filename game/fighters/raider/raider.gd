@@ -62,14 +62,7 @@ var dmg_light := 0.0
 var dmg_heavy := 0.0
 var heavy_chance := 0.3
 var unblockable_chance := 0.0  # the share of his heavies no guard can stop (a red glint)
-# a gang leader's way (GangLeaders, Muster.lead):
-var never_blocks := false      # he never raises a guard: he dodges or springs back instead
-var dodge_share := -1.0        # the share of the blows he would guard that he dodges; -1: his rank's
-var recover_mult := 1.0        # times how long he stands open after a swing
-var swing_breath := 1.0        # times the breath his swings take
-var finisher := false          # he goes first for a man reeling or down
-var keeps_reach := false       # he keeps his foe at the end of his weapon and will not swing close in
-var hooks := false             # his heavy on a guard drags it aside, landing it trips (the foe reels)
+var leader_way := LeaderWay.new()   # how he fights if he leads a gang (Muster.lead): an ordinary man's way if not
 var shirt := Color(0, 0, 0, 0) # his gang's cloth (GangStyles), or none
 var shield_paint := Color(0, 0, 0, 0)   # his shield's face: his gang's or his side's colour (Muster)
 var shield_mark := ""                   # and its device (ShieldModel)
@@ -108,9 +101,7 @@ var friendly := false          # his side lets you be (HolyWar): he watches you 
 var home_ground: Ground = null # the only place he sets on you (the lord's men, their hall); null: anywhere
 var keeps_to: Ground = null    # the ground his party holds, which he leaves to look at nothing (RaidDirector.ground_kept); null: none
 var engaged := true
-var order_pos := Vector3.ZERO
-var has_order := false
-var order_speed := 1.4
+var order: RaiderOrder = null  # where the bridge sends him while he is not fighting; null, nowhere
 var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
 var attackers := 0             # how many of his party may swing at once (0: MOST_ATTACKERS)
 ## A party not set on blood (wary or timid: Warband.stance) does not rush you once it has seen
@@ -223,12 +214,12 @@ func _follow_order(dt: float) -> void:
 			senses.look_about(dt)
 			return
 	var v := Vector3.ZERO
-	if has_order:
-		var to := order_pos - global_position
+	if order:
+		var to := order.pos - global_position
 		to.y = 0.0
 		if to.length() > ORDER_THERE:
-			var way := ways.toward(order_pos)
-			v = way * order_speed
+			var way := ways.toward(order.pos)
+			v = way * order.speed
 			if way != Vector3.ZERO:
 				turn_to(way, dt, 5.0)
 	walk(v, dt)
@@ -683,7 +674,7 @@ func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 				back_to_idle(Blend.EASE)
 			walk(Vector3.ZERO, dt)
 		RaiderState.RECOVER:
-			if state_t >= RaiderBlows.RECOVER_TIME * recover_mult:
+			if state_t >= RaiderBlows.RECOVER_TIME * leader_way.recover_mult:
 				set_state(RaiderState.IDLE)
 			walk(-fwd * RECOVER_BACKS, dt)
 		RaiderState.FLEE:
@@ -907,4 +898,4 @@ func may_go_to(at: Vector3) -> bool:
 
 ## The share of the blows he would guard that he dodges: his own (a gang leader's way) or his rank's.
 func dodge_odds() -> float:
-	return dodge_share if dodge_share >= 0.0 else float(rank_n.get("dodge", 0.0))
+	return leader_way.dodge_share if leader_way.dodge_share >= 0.0 else float(rank_n.get("dodge", 0.0))

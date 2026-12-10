@@ -46,17 +46,13 @@ func walk(b: Warband, list: Array) -> void:
 		if r == null or r.dead:
 			continue
 		if r == leader:
-			r.has_order = b.has_dest
-			r.order_pos = bridge.ground(waypoint)
-			r.order_speed = b.speed
+			r.order = RaiderOrder.new(bridge.ground(waypoint), b.speed) if b.has_dest else null
 		else:
 			var off := FormationSlots.party_offset(i)
 			var slot := _slot(middle, heading * Vector3(off.x, 0, off.y))
 			var behind := r.global_position.distance_to(slot)
-			r.has_order = true
 			# far behind (a wall between them): follow the leader himself until caught up
-			r.order_pos = leader.global_position if behind > STRAGGLE else slot
-			r.order_speed = b.speed * (CATCH_UP_SPEED if behind > CATCH_UP_FAR else 1.0)
+			r.order = RaiderOrder.new(leader.global_position if behind > STRAGGLE else slot, b.speed * (CATCH_UP_SPEED if behind > CATCH_UP_FAR else 1.0))
 
 
 ## A man's place by the middle of his party (its leader, or its post): out from it by his slot's
@@ -86,9 +82,7 @@ func _work_bodies(b: Warband, list: Array) -> bool:
 		if r == null or r.dead:
 			continue
 		var c: RaidContainer = field[n % field.size()]
-		r.has_order = true
-		r.order_pos = bridge.ground(c.pos + STRIP_RING.rotated(n * STRIP_TURN))
-		r.order_speed = b.speed
+		r.order = RaiderOrder.new(bridge.ground(c.pos + STRIP_RING.rotated(n * STRIP_TURN)), b.speed)
 		n += 1
 	return true
 

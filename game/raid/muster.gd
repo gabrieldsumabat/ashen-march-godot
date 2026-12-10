@@ -65,8 +65,7 @@ static func lead(r: Raider, way: Dictionary) -> void:
 	if way.is_empty():
 		return
 	r.pace *= float(way.get("pace", 1.0))
-	r.never_blocks = bool(way.get("never_blocks", false))
-	r.dodge_share = float(way.get("dodge", -1.0))
+	r.leader_way = LeaderWay.of(way)
 	r.parry_stun = float(way.get("parry_stun", 0.0))
 	if way.has("feint"):
 		r.T["feint"] = float(way.feint)
@@ -74,8 +73,6 @@ static func lead(r: Raider, way: Dictionary) -> void:
 		r.heavy_chance = float(way.heavy)
 	if way.has("red"):
 		r.unblockable_chance = float(way.red)
-	r.recover_mult = float(way.get("recover", 1.0))
-	r.swing_breath = float(way.get("swing_breath", 1.0))
 	r.max_stamina *= float(way.get("breath", 1.0))
 	r.stamina = r.max_stamina
 	r.breath_back_mult = float(way.get("breath_back", 1.0))
@@ -83,9 +80,6 @@ static func lead(r: Raider, way: Dictionary) -> void:
 		r.parry_skill = 0.0
 		r.parry_odds_bonus = 0.0
 	r.skill = clampf(r.skill + float(way.get("guard", 0.0)), 0.0, FightNumbers.MOST_SKILL)
-	r.finisher = bool(way.get("finisher", false))
-	r.keeps_reach = bool(way.get("keeps_reach", false))
-	r.hooks = bool(way.get("hooks", false))
 
 
 ## What his kind brings beyond his rank (FactionDb.UNITS): a surer parry, a guard that comes up more

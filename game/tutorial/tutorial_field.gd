@@ -59,8 +59,7 @@ func send_scouts() -> void:
 func send_runner() -> void:
 	runner = _company_man("levy", COMPANY_KIT, scene.CLEARING + RUNNER_FROM)
 	runner.display_name = Prologue.RUNNER
-	runner.order_speed = RUNNER_SPEED
-	runner.has_order = true
+	runner.order = RaiderOrder.new(Vector3.ZERO, RUNNER_SPEED)
 
 
 func send_host() -> void:
@@ -155,7 +154,7 @@ func _run_the_runner() -> void:
 	if runner == null or not is_instance_valid(runner) or runner.dead:
 		return
 	var goal := scene.way_out.global_position if warned else scene.player.global_position
-	runner.order_pos = goal
+	runner.order.pos = goal
 	var off := goal - runner.global_position
 	off.y = 0.0
 	if not warned and off.length() <= RUNNER_REACHES:
