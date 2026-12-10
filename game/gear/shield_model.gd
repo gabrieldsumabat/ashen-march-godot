@@ -22,21 +22,13 @@ static func for_item(item: Item, paint := Color(0, 0, 0, 0), mark := "") -> Shie
 
 func _init(s := "round", paint := Color("6b4a2b"), mark := "") -> void:
 	shape = s if ABOVE.has(s) else "round"
-	var forged: Node3D = ForgedPiece.scene("res://assets/gear/shield_%s.gltf" % shape).instantiate()
-	for part: Node in forged.find_children("*", "MeshInstance3D", true, false):
-		var piece := part as MeshInstance3D
-		var at := piece.transform
-		piece.get_parent().remove_child(piece)
-		piece.owner = null
-		add_child(piece)
-		piece.transform = at
+	for piece in ForgedGear.adopt_meshes(self, "res://assets/gear/shield_%s.gltf" % shape):
 		var what := str(piece.name).get_slice("_", str(piece.name).get_slice_count("_") - 1)
 		if what == "face":
 			_painted(piece, paint)
 		elif what == "cross" or what == "fess":   # each side's mark is forged on every shield: only its own is shown
 			piece.visible = what == mark
 			_painted(piece, Color("a3221c") if what == "cross" else paint.lightened(0.55))
-	forged.free()
 	face = Vector3(0, 0.0 if shape in ["buckler", "round"] else 0.08, THICK * 0.5)
 
 

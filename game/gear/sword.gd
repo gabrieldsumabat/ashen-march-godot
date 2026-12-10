@@ -38,14 +38,7 @@ const STRIKES := {
 
 func _init(k := "sword") -> void:
 	kind = k if STRIKES.has(k) else "sword"
-	var forged: Node3D = ForgedPiece.scene("res://assets/gear/%s.gltf" % kind).instantiate()
-	for part: Node in forged.find_children("*", "MeshInstance3D", true, false):   # its meshes are this node's own, as the block ones were
-		var at := (part as Node3D).transform
-		part.get_parent().remove_child(part)
-		part.owner = null
-		add_child(part)
-		(part as Node3D).transform = at
-	forged.free()
+	ForgedGear.adopt_meshes(self, "res://assets/gear/%s.gltf" % kind)
 	_markers(STRIKES[kind][0], STRIKES[kind][1])
 
 

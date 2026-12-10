@@ -47,18 +47,19 @@ func end() -> void:
 	active = false
 
 
+## The part of the weapon that strikes, from its base to its tip.
 func _points() -> PackedVector3Array:
-	var b := _seen(sword.base_point())
-	var t := _seen(sword.tip_point(reach_extend))
-	var out := PackedVector3Array()
-	for i in POINTS:
-		out.append(b.lerp(t, float(i) / float(POINTS - 1)))
-	return out
+	return _along(sword.base_point())
 
 
 ## The weapon from the fist to the tip, for the rays from the eye.
 func _view_points() -> PackedVector3Array:
-	var b := _seen(sword.global_position)
+	return _along(sword.global_position)
+
+
+## POINTS evenly along the weapon from a point of it to its tip, where each is seen to be.
+func _along(from: Vector3) -> PackedVector3Array:
+	var b := _seen(from)
 	var t := _seen(sword.tip_point(reach_extend))
 	var out := PackedVector3Array()
 	for i in POINTS:
@@ -82,11 +83,7 @@ func _view_hits(space: PhysicsDirectSpaceState3D, prev: PackedVector3Array, cur:
 		for i in POINTS:
 			var through := prev[i].lerp(cur[i], k)
 			var dir := (through - origin).normalized()
-			var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * view_reach, Fighter.LAYER_HITBOXES)
-			q.collide_with_areas = true
-			q.collide_with_bodies = false
-			q.exclude = _exclude
-			_record(space.intersect_ray(q), found)
+			_record(space.intersect_ray(_ray(origin, origin + dir * view_reach)), found)
 
 
 ## Returns [{fighter, zone, part, point, again}] for new contacts this frame: each part of each
@@ -101,14 +98,20 @@ func step(space: PhysicsDirectSpaceState3D) -> Array:
 		_view_hits(space, _prev_view, cur_view, found)
 		_prev_view = cur_view
 	for i in POINTS:
-		var q := PhysicsRayQueryParameters3D.create(_prev[i], cur[i], Fighter.LAYER_HITBOXES)
-		q.collide_with_areas = true
-		q.collide_with_bodies = false
+		var q := _ray(_prev[i], cur[i])
 		q.hit_from_inside = true
-		q.exclude = _exclude
 		_record(space.intersect_ray(q), found)
 	_prev = cur
 	return found
+
+
+## A ray from one place to another that meets only the zones men are struck on, but ours and our allies'.
+func _ray(from: Vector3, to: Vector3) -> PhysicsRayQueryParameters3D:
+	var q := PhysicsRayQueryParameters3D.create(from, to, Fighter.LAYER_HITBOXES)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.exclude = _exclude
+	return q
 
 
 ## A ray's hit, if it struck a fighter, or a part of one, this blow has not yet struck: added to
