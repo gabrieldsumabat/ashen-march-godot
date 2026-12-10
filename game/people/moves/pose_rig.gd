@@ -189,11 +189,16 @@ func wrist_strain(global: Array[Transform3D], side: String) -> Dictionary:
 	var axis := (rest[hand].origin - rest[fore].origin).normalized()
 	var roll := _twist(q, axis)
 	var bend := (q * roll.inverse()).normalized()
-	var v := bend.get_axis().normalized() * rad_to_deg(bend.get_angle()) if bend.get_angle() > 1e-5 else Vector3.ZERO
+	var v := _bent_by(bend)
 	var to_thumb := roll * rest[hand].basis.x
 	var to_palm := roll * rest[hand].basis.z * (1.0 if side == "r" else -1.0)
 	return {"bend": rad_to_deg(bend.get_angle()), "roll": absf(rad_to_deg(_signed_angle(roll, axis))),
 		"to_thumb": v.dot(to_thumb), "to_palm": v.dot(to_palm)}
+
+
+## A wrist's bend as its axis scaled by its degrees; none for a bend too slight to have an axis.
+static func _bent_by(bend: Quaternion) -> Vector3:
+	return bend.get_axis().normalized() * rad_to_deg(bend.get_angle()) if bend.get_angle() > 1e-5 else Vector3.ZERO
 
 
 static func turned(degrees: Vector3) -> Basis:
@@ -240,7 +245,7 @@ func _wrist_cost(side: String, held: Vector3, held_at: Vector3, hand_turn: Basis
 	var between := (bent.inverse() * hand_turn).get_rotation_quaternion()
 	var roll := _twist(between, axis)
 	var bend := (between * roll.inverse()).normalized()
-	var v := bend.get_axis().normalized() * rad_to_deg(bend.get_angle()) if bend.get_angle() > 1e-5 else Vector3.ZERO
+	var v := _bent_by(bend)
 	var dev := v.dot(roll * rest[hand].basis.x)
 	var flex := v.dot(roll * rest[hand].basis.z) * (1.0 if side == "r" else -1.0)
 	var dev_share := dev / (WRIST_MOST.thumb if dev > 0.0 else WRIST_MOST.little)
@@ -338,7 +343,7 @@ func _arm(side: String, held: Vector3, held_at: Vector3, hand_turn: Basis, lean:
 func _within_wrist(bend: Quaternion, roll: Quaternion, hand: int, side: String) -> Quaternion:
 	var to_thumb := roll * rest[hand].basis.x      # the axis the hand turns about toward the thumb
 	var to_palm := roll * rest[hand].basis.z * (1.0 if side == "r" else -1.0)
-	var v := bend.get_axis().normalized() * rad_to_deg(bend.get_angle()) if bend.get_angle() > 1e-5 else Vector3.ZERO
+	var v := _bent_by(bend)
 	# held a degree inside each limit: bent two ways at once, a wrist measures a little further than it was set
 	var dev := clampf(v.dot(to_thumb), -WRIST_MOST.little + 1.0, WRIST_MOST.thumb - 1.0)
 	var flex := clampf(v.dot(to_palm), -WRIST_MOST.back + 1.0, WRIST_MOST.palm - 1.0)

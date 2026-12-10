@@ -51,7 +51,6 @@ const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
 const TORCH_SEEN := 1.5       # how much further off you are seen with a torch held up
 
 # what a raid sets (null or nothing in the arena)
-var progress: Progress = null   # your levels, skills and talents
 var mods := {}                   # what they give (Progress.mods)
 var free_kg := 0.0              # load your strength makes nothing of
 var full_breath := BreathRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
@@ -85,7 +84,6 @@ var learning := PlayerLearning.new(self)
 var head: Node3D
 var cam: Camera3D
 var view: ViewModel           # your weapon, your shield and the arms that hold them, as you see them
-var sword: Sword
 var sweep: BladeSweep
 var yaw := 0.0
 var pitch := 0.0
@@ -93,7 +91,6 @@ var pitch := 0.0
 # on your feet
 var crouching := false
 var sprinting := false
-var winded := false
 var shove := Vector3.ZERO     # knocked back by a blocked blow: it carries you whatever you press
 var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
 
@@ -105,7 +102,7 @@ var wdef: Dictionary = {}
 var phase := Phase.READY
 var phase_t := 0.0
 var phase_len := 0.0
-var swing := {}
+var swing: PlayerStrike = null   # the blow in hand, or the last one (PlayerBlow.begin); null before the first
 var hold := ViewHold.ONE_HAND     # how your weapon is held (ViewHold): it sets every stance and cut
 var pose_from := {}               # the weapon placed (ViewMoves) where the move in hand began
 var placed := {}                  # the weapon placed where it is now, before a step's bob and a blow's jolt are added
@@ -167,7 +164,7 @@ func equip(id: String, model := "") -> void:
 	wdef = Weapons.ALL[id]
 	hold = str(wdef.hold)
 	model_id = model if model != "" else str(wdef.model)
-	sword = Weapons.make_model(model_id)
+	sword = Sword.new(model_id)
 	view.take(sword, hold)
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	sweep.eye = cam
@@ -212,10 +209,6 @@ func cheats_death() -> bool:
 	return learning.cheats_death()
 
 
-func weapon_model() -> String:
-	return sword.kind if sword else ""
-
-
 func seen_mult() -> float:
 	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0) * lerpf(1.0, TORCH_SEEN, torch_raised)
 
@@ -249,12 +242,35 @@ func blow_reach() -> float:
 	return float(wdef.get("view_reach", WeaponStats.DEFAULT_REACH))
 
 
+## The part of a swing you are in: "windup" (and a charge), "strike" (and its follow-through),
+## "recover", or "" (at the ready, recoiling, pushing).
+func swing_part() -> String:
+	match phase:
+		Phase.WINDUP, Phase.CHARGE:
+			return "windup"
+		Phase.STRIKE, Phase.FOLLOW:
+			return "strike"
+		Phase.RECOVER:
+			return "recover"
+	return ""
+
+
+## The weight of the blow in hand: "heavy" (a charge always) or "light".
+func swing_weight() -> String:
+	return "heavy" if phase == Phase.CHARGE or heavy_in_hand() else "light"
+
+
+## Whether the blow in hand (or the last one) is a heavy.
+func heavy_in_hand() -> bool:
+	return swing != null and swing.heavy
+
+
 func swing_seen() -> Dictionary:
 	if phase == Phase.CHARGE:
-		return {"id": swing.hash(), "held": phase_t, "reach": blow_reach()}
+		return {"id": swing.id, "held": phase_t, "reach": blow_reach()}
 	if phase != Phase.WINDUP:
 		return {}
-	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": blow_reach()}
+	return {"id": swing.id, "left": phase_len - phase_t, "reach": blow_reach()}
 
 
 ## A side that lets you be (HolyWar: open to you, or yours): your blows pass through its men, so a swing
@@ -293,10 +309,6 @@ func cancel_into_guard() -> void:
 	swings.cancel_into_guard()
 
 
-func _start_light() -> bool:
-	return swings.start_light()
-
-
 func push() -> void:
 	swings.push()
 
@@ -321,26 +333,27 @@ func weapon_weight() -> float:
 	return float(wdef.get("weight", 1.0))
 
 
-func weapon_kg() -> float:
-	return float(weapon_item.def().weight) if weapon_item else super()
+## The weapon you carry; without one, the moveset's own guard.
+func held_def() -> Dictionary:
+	return weapon_item.def() if weapon_item else {"guard": float(wdef.get("block_cost", 1.0))}
 
 
 func carried_kg() -> float:
 	return load_kg + (SHOULDER_KG if mods.get("shoulder", false) else 0.0)
 
 
-func shoved(result: String, dir: Vector3) -> void:
-	feel.shoved(result, dir)
+## You are not told you were shoved back: you feel it (PlayerFeel.sent_back).
+func tell_shoved(_result: String) -> void:
+	pass
 
 
-func parries_free() -> bool:
-	return weapon_item != null and bool(weapon_item.def().get("parry_free", false))
+func sent_back(by: Vector3) -> void:
+	feel.sent_back(by)
 
 
 func guard_factor() -> float:
-	var weapon_guard := float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
 	var learned := float(mods.get("guard_cost", 1.0)) * (float(mods.get("shield_cost", 1.0)) if shield_on_arm else 1.0)
-	return ShieldRules.guard_of(weapon_guard, shield_def()) * learned
+	return super() * learned
 
 
 func on_stumble(t: float, push: Vector3) -> void:
@@ -403,12 +416,6 @@ func _physics_process(dt: float) -> void:
 	legs.move(dt)
 	swings.step(dt)
 	feel.camera_feel(dt)
-
-
-## Whether you run: Shift held and moving, not winded, and Shift let go since you last ran your
-## breath out.
-static func runs(wants_run: bool, is_winded: bool, spent_since: bool) -> bool:
-	return PlayerMovement.runs(wants_run, is_winded, spent_since)
 
 
 ## Your own footfalls: quieter crouched, louder running; mail and plate rattle as you go.

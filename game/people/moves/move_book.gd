@@ -33,7 +33,6 @@ static func _gaits() -> Dictionary:
 				_made["%s_%s" % [set_name, fall]] = (MoveKeys.FALLS[fall] as Dictionary).merged({"stance": set_name})
 			if set_name != "ease":   # nobody at ease is knocked down; "ease_rise" is a captive getting off his knees
 				_made["%s_rise" % set_name] = _rise(set_name)
-		_made["spear_advance"] = (MoveKeys.MOVES.pole_advance as Dictionary).merged({"stance": "spear"}, true)
 		_made["ease_stand"] = {"stance": "ease", "length": 3.0, "loop": true, "keys": [
 			{"t": 0.0}, {"t": 1.5, "hips": Vector3(0.0, -0.026, 0.004), "chest_turn": Vector3(4, 0, 0)}, {"t": 3.0, "back": true}]}
 	return _made

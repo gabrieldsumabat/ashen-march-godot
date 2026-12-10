@@ -1,5 +1,5 @@
 class_name PlayerPose
-extends RefCounted
+extends PlayerPart
 ## Where the player's weapon, shield, torch and arms are in view. A move (ViewMoves, Stroke) says
 ## where the weapon is placed; this adds what the body does on top (a step's bob, a blow's jolt),
 ## places the shield on the guard and the torch in the left hand, and turns the torso into a
@@ -28,13 +28,8 @@ const IDLE_SWAY := 0.004      # metres the weapon sways at the ready
 const IDLE_SWAY_RATE := 1.7
 const RECOIL_SHIFT := Vector3(0.08, 0.06, 0.1)   # how far a recoil throws the weapon back
 
-var you: Player
 var shield_punch := 0.0          # your shield out to meet a blow (a parry), 1 easing to 0
 var shield_knock := 0.0          # your shield knocked back by a blow, easing to 0
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 ## A stance of the hold your weapon is in (ViewMoves): the weapon placed.
@@ -149,7 +144,7 @@ static func ease_out(t: float) -> float:
 ## from above), unwind through the cut and a little past, settle back on recovery.
 func turn_torso(dt: float) -> void:
 	var want := Vector2.ZERO
-	if you.swing.has("keys") and (you.swing.keys as Array).size() >= 3 and you.phase in [Player.Phase.WINDUP, Player.Phase.CHARGE, Player.Phase.STRIKE, Player.Phase.FOLLOW]:
+	if you.swing != null and you.swing.keys.size() >= 3 and you.phase in [Player.Phase.WINDUP, Player.Phase.CHARGE, Player.Phase.STRIKE, Player.Phase.FOLLOW]:
 		var k: Array = you.swings.drawn_toward()
 		var travel: Vector3 = (k[2].at as Transform3D).origin - (k[0].at as Transform3D).origin
 		var side := clampf(travel.x * COIL_REACH, -1.0, 1.0)

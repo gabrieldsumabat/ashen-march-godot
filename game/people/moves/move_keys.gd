@@ -160,20 +160,6 @@ const MOVES := {
 			{"t": 2.6, "back": true},
 		],
 	},
-	# stepping forward on guard: the front foot goes, the back foot follows. In place: the game
-	# moves him ("stride" metres a cycle). Played backwards it is the step back.
-	"sword_advance": {
-		"stance": "sword", "length": 0.8, "loop": true, "stride": 0.3,
-		"keys": [
-			{"t": 0.0, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
-			{"t": 0.12, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.3), "heel_l": -8.0, "hips": Vector3(-0.03, -0.085, 0.0)},
-			{"t": 0.24, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.45), "heel_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.284), "hips": Vector3(-0.02, -0.095, 0.0)},
-			{"t": 0.4, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.364), "foot_r": Vector3(-0.19, 0, -0.37), "heel_r": 0.0, "hips": Vector3(-0.02, -0.09, 0.0)},
-			{"t": 0.52, "ease": "linear", "foot_r": Vector3(-0.19, 0.05, -0.22), "heel_r": 14.0, "hips": Vector3(-0.01, -0.085, 0.0)},
-			{"t": 0.64, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.236), "foot_r": Vector3(-0.19, 0, -0.07), "heel_r": 0.0, "hips": Vector3(-0.02, -0.095, 0.0)},
-			{"t": 0.8, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
-		],
-	},
 	# the falling cut from the right shoulder down to the left hip: the body coils back over the
 	# right foot, the hand leads and the blade trails, the weight goes forward as it lands
 	"sword_cut_high": {
@@ -350,18 +336,6 @@ const MOVES := {
 			{"t": 2.8, "back": true},
 		],
 	},
-	"long_advance": {
-		"stance": "long", "length": 0.8, "loop": true, "stride": 0.3,
-		"keys": [
-			{"t": 0.0, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
-			{"t": 0.12, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.3), "heel_l": -8.0, "hips": Vector3(-0.03, -0.085, 0.0)},
-			{"t": 0.24, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.45), "heel_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.284), "hips": Vector3(-0.02, -0.095, 0.0)},
-			{"t": 0.4, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.364), "foot_r": Vector3(-0.19, 0, -0.37), "heel_r": 0.0, "hips": Vector3(-0.02, -0.09, 0.0)},
-			{"t": 0.52, "ease": "linear", "foot_r": Vector3(-0.19, 0.05, -0.22), "heel_r": 14.0, "hips": Vector3(-0.01, -0.085, 0.0)},
-			{"t": 0.64, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.236), "foot_r": Vector3(-0.19, 0, -0.07), "heel_r": 0.0, "hips": Vector3(-0.02, -0.095, 0.0)},
-			{"t": 0.8, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
-		],
-	},
 	# the great falling cut: both arms carry the sword up over the head and on back until it hangs
 	# behind the shoulders, the body opening under it; then the hips lead it over and down, and it
 	# ends low on the left
@@ -507,18 +481,6 @@ const MOVES := {
 			{"t": 0.0},
 			{"t": 1.4, "hips": Vector3(-0.02, -0.1, 0.005), "chest_turn": Vector3(10, 8, 0), "grip": Vector3(-0.26, 0.995, -0.02)},
 			{"t": 2.8, "back": true},
-		],
-	},
-	"pole_advance": {
-		"stance": "pole", "length": 0.8, "loop": true, "stride": 0.3,
-		"keys": [
-			{"t": 0.0, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
-			{"t": 0.12, "ease": "linear", "foot_l": Vector3(0.14, 0.06, 0.3), "heel_l": -8.0, "hips": Vector3(-0.03, -0.085, 0.0)},
-			{"t": 0.24, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.45), "heel_l": 0.0, "foot_r": Vector3(-0.19, 0, -0.284), "hips": Vector3(-0.02, -0.095, 0.0)},
-			{"t": 0.4, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.364), "foot_r": Vector3(-0.19, 0, -0.37), "heel_r": 0.0, "hips": Vector3(-0.02, -0.09, 0.0)},
-			{"t": 0.52, "ease": "linear", "foot_r": Vector3(-0.19, 0.05, -0.22), "heel_r": 14.0, "hips": Vector3(-0.01, -0.085, 0.0)},
-			{"t": 0.64, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.236), "foot_r": Vector3(-0.19, 0, -0.07), "heel_r": 0.0, "hips": Vector3(-0.02, -0.095, 0.0)},
-			{"t": 0.8, "ease": "linear", "foot_l": Vector3(0.14, 0, 0.15), "foot_r": Vector3(-0.19, 0, -0.156), "hips": Vector3(-0.02, -0.09, 0.0)},
 		],
 	},
 	# the thrust with the head: drawn back along the hip, then driven out with the whole body, the

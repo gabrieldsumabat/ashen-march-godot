@@ -1,5 +1,5 @@
 class_name RaiderPuppet
-extends RefCounted
+extends RaiderPart
 ## A man whose mind is on another machine (co-op, RaidSync). On a guest's machine every enemy is a
 ## puppet of the host's man; on every machine another player's body is a puppet of that player
 ## (Raider.avatar_of). A puppet moves and plays what the wire says; a blow or a shove on it goes to
@@ -8,20 +8,14 @@ extends RefCounted
 const FOLLOW := 14.0           # how fast he eases to where the wire says he is
 const SNAP_FROM := 4.0         # metres off, he is put there at once
 const LEADS_BY := 0.2          # seconds a player's body is moved ahead to where they will be by now
-const STEPS_FROM := 0.6        # m/s he must go before his feet are heard
 const SEEK_FROM := 0.25        # seconds a clip may drift from the host's before it is put right
 const CROUCH_DROP := -0.3      # metres a crouching player's body sinks
 const SWING_DONE := 0.92       # of a player's swing move, it is over
 const SWING_PACE := 1.3
 
-var man: Raider
 var _net := {}                 # the last pose (PartyWire.POSE) or player state (PartyWire.PLAYER)
 var _net_t := 0.0              # when it came, in game time
 var _net_swing := 0            # the player's last swing begun here
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## A man's pose from the wire (PartyWire.POSE).
@@ -94,14 +88,7 @@ func step(dt: float) -> void:
 
 ## Footfalls by how fast the puppet goes (it never stands on the floor of its own accord).
 func _steps(dt: float) -> void:
-	var v := Vector2(man.velocity.x, man.velocity.z).length()
-	if v < STEPS_FROM:
-		man._stride = STEPS_FROM
-		return
-	man._stride += (Fighter.STEP_CADENCE + Fighter.STEP_CADENCE_PACE * v) * dt
-	if man._stride >= 1.0:
-		man._stride -= 1.0
-		man.footfall(v)
+	man.stride(Vector2(man.velocity.x, man.velocity.z).length(), dt)
 
 
 ## The clip the host's man plays, as far through it as he is; the bare state where he has no player.

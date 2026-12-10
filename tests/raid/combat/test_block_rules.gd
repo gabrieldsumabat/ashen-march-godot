@@ -108,7 +108,7 @@ func when_each_kind_of_man_is_armed_then_his_weapon_is_a_real_one() -> void:
 
 
 func when_you_run_your_breath_out_holding_shift_then_you_do_not_run_again_until_you_let_go() -> void:
-	expect(Player.runs(true, false, false), "fresh: you run")
-	expect_false(Player.runs(true, true, true), "winded: you walk")
-	expect_false(Player.runs(true, false, true), "breath back but Shift still held since: still walking")
-	expect(Player.runs(true, false, false), "let go and pressed again: you run")
+	expect(PlayerMovement.runs(true, false, false), "fresh: you run")
+	expect_false(PlayerMovement.runs(true, true, true), "winded: you walk")
+	expect_false(PlayerMovement.runs(true, false, true), "breath back but Shift still held since: still walking")
+	expect(PlayerMovement.runs(true, false, false), "let go and pressed again: you run")

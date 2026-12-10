@@ -1,5 +1,5 @@
 class_name PlayerInput
-extends RefCounted
+extends PlayerPart
 ## What the player's hands and mouse do: looking round (and how far a blow lets you turn), the keys
 ## that start a blow, a guard, a dodge or a jump, the guard held down through a swing, and the bot
 ## that plays the player in the arena. The keys call the player's own actions; nothing here moves
@@ -8,17 +8,11 @@ extends RefCounted
 const MOUSE_SENS := 0.0022
 const PITCH_LIMIT := 1.45         # radians you may look up or down
 const DODGE_LEAN := 0.3           # how far a direction must be pressed for Space to dodge that way, not jump
-const CHARGE_TURN_KIND := "heavy"
 const BOT_LOOK_RATE := 0.001      # fraction of the way to its target the bot's gaze has left after a second
 
-var you: Player
 var turn_left := INF   # radians you may still turn this frame (in a swing, SwingPace.turn_rate)
 var tilt_left := INF
 var guard_held := 0.0  # how long you have held your guard up for
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 func handle(e: InputEvent) -> void:
@@ -39,7 +33,7 @@ func handle(e: InputEvent) -> void:
 	if e.is_action_pressed("release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif you.arena_controls and (e.is_action_pressed("restart") or (you.dead and e.is_action_pressed("weapon_special"))):
-		Raider.tokens.clear()
+		SwingTurns.clear()
 		you.get_tree().reload_current_scene()
 		return
 	if you.dead:
@@ -78,26 +72,9 @@ func _weapon_key(e: InputEvent) -> String:
 ## What you may turn this frame: all you like at rest; in a swing, as fast as SwingPace.turn_rate
 ## lets the blow carry you round.
 func budget_turn(dt: float) -> void:
-	var rate := SwingPace.turn_rate(_turn_kind(), _turn_part(), you.blow_reach())
+	var rate := SwingPace.turn_rate(you.swing_weight(), you.swing_part(), you.blow_reach())
 	turn_left = rate * dt if rate < INF else INF
 	tilt_left = turn_left
-
-
-func _turn_kind() -> String:
-	if you.phase == Player.Phase.CHARGE:
-		return CHARGE_TURN_KIND
-	return "heavy" if you.swing.get("heavy", false) else "light"
-
-
-func _turn_part() -> String:
-	match you.phase:
-		Player.Phase.WINDUP, Player.Phase.CHARGE:
-			return "windup"
-		Player.Phase.STRIKE, Player.Phase.FOLLOW:
-			return "strike"
-		Player.Phase.RECOVER:
-			return "recover"
-	return ""
 
 
 ## The guard follows the button: held through a blow, it comes up as the blow is spent, as if

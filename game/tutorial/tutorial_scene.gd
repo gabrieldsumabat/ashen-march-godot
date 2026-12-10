@@ -49,11 +49,10 @@ var _perf: TutorialPerf
 
 
 func _ready() -> void:
-	Raider.tokens.clear()
+	SwingTurns.clear()
 	Raider.layout = null
 	Raider.nav = null
 	Raider.land = Relief.new()
-	Raider.max_attackers = 1
 	Raider.hold_all()
 	_trace = Args.has("--trace")
 	FightTrace.on = _trace

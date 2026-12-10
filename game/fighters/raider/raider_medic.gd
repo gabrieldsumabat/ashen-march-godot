@@ -1,15 +1,10 @@
 class_name RaiderMedic
-extends RefCounted
+extends RaiderPart
 ## A man seeing to himself out of a fight (FieldKit): he stands, binds a bleed or salves a hurt for
 ## as long as it takes (ItemUse.seconds), watching all the while. Set on again, or struck, he
 ## leaves it half done.
 
-var man: Raider
 var _treating := {}            # {"item", "left"}: a wound he is dressing
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## He leaves what he was dressing.
@@ -27,9 +22,7 @@ func dress_wounds(dt: float) -> bool:
 			return false
 		_treating = {"item": it, "left": ItemUse.seconds(it)}
 		man.raise_guard(false)
-		man.set_state(RaiderState.TREAT)
-		man.play(man.idle_anim, Blend.SLOW)
-		man.loco_anim = man.idle_anim
+		man.back_to_idle(Blend.SLOW, RaiderState.TREAT)
 		Fx.sound(man, "cloth", man.global_position + Vector3.UP, -4.0)
 		man.say("Binds his wounds")
 	if Raider.layout:

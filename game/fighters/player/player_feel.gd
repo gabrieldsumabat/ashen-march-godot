@@ -1,5 +1,5 @@
 class_name PlayerFeel
-extends RefCounted
+extends PlayerPart
 ## What a blow does to the player's view and body: the head thrown back by a blow on the guard, the
 ## world lurching when the guard breaks, the kick of a hit, the shove and reel of a stagger, and the
 ## camera that carries all of it (step bob, shake, the guard's jolt springing home, the lean into a
@@ -48,8 +48,6 @@ const HURT_KICK_SIDE := 0.05
 const SHOVED_IMPACT := 0.6
 const SHOVED_KICK := 0.05
 const SHOVED_KICK_SIDE := 0.03
-const SHOVED_DOWN := {"down": 1.0, "away": 0.75, "step": 0.3}
-const SHOVED_STAGGER_POWER := 0.5
 const STRIKE_LEAN_UP := 0.08     # the head goes with a blow: the camera leans along the cut
 const STRIKE_LEAN_SIDE := 0.12
 const HIT_BLADE_PICK := 0.55     # where along the blade steel meets steel on a guard
@@ -68,16 +66,11 @@ const LEAN_DODGE := 0.02
 const LEAN_WALK := 0.007
 const LEAN_FOLLOW := 0.001
 
-var you: Player
 var jolt_v := Vector3.ZERO       # the speed of the guard's jolt, which springs it home
 var block_roll := 0.0            # the head tipped by a blocked blow
 var lean_z := 0.0                # the head's lean into sideways movement
 var lean_in := 0.0               # metres the eye has gone forward with a thrust (Stroke.leant_in)
 var last_hand := Vector3.ZERO
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 func on_blocked(heavy: bool) -> void:
@@ -153,14 +146,10 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	Fx.sound(you, "flesh", you.head.global_position, 2.0)
 
 
-## Kicked or shoved by a heavier man: sent back (through the shove that carries you whatever you
-## press) and staggered, the head knocked about.
-func shoved(result: String, dir: Vector3) -> void:
-	if result == "unmoved":
-		you.say("Unmoved")
-		return
-	you.stagger(float(SHOVED_DOWN[result]), SHOVED_STAGGER_POWER)
-	you.shove += dir * float(ShoveRules.SHOVE_SPEED[result])
+## Kicked or shoved by a heavier man (Fighter.shoved staggers you): sent back through the shove that
+## carries you whatever you press, the head knocked about.
+func sent_back(by: Vector3) -> void:
+	you.shove += by
 	you.kick_rot += Vector2(SHOVED_KICK, randf_range(-SHOVED_KICK_SIDE, SHOVED_KICK_SIDE))
 	you.impact_flash = maxf(you.impact_flash, SHOVED_IMPACT)
 
@@ -225,6 +214,6 @@ func camera_feel(dt: float) -> void:
 ## How far you lean into the blow in hand: with a thrust as it is driven home and held there, and
 ## not at all with a cut.
 func _leaning_in() -> float:
-	if you.phase not in [Player.Phase.STRIKE, Player.Phase.FOLLOW] or str(you.swing.get("kind", "")) != "thrust":
+	if you.phase not in [Player.Phase.STRIKE, Player.Phase.FOLLOW] or you.swing.kind != "thrust":
 		return 0.0
 	return Stroke.leant_in(you.swing.keys, you.placed)

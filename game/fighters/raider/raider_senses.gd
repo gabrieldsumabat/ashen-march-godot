@@ -1,5 +1,5 @@
 class_name RaiderSenses
-extends RefCounted
+extends RaiderPart
 ## What a man notices in a raid, as the browser version had it: he sees you only where he is
 ## looking and no wall stands between, grows sure of you over a moment (Senses), comes to look at
 ## what he half saw or heard, and when he loses you in a fight he goes to where you were and
@@ -23,7 +23,7 @@ const CRIES := 0.7             # the chance he cries out on going to look
 const GRUMBLES := 0.6          # and grumbles on giving up
 const LOOK_AT_HIS_MAN := 0.25  # seconds between looks at whether anything stands between him and his man
 
-var man: Raider
+var search_left := 0           # corners round where he lost you still to search
 var _sense_t := 0.0
 var _glance_t := -1.0          # seconds to his next glance; -1 until his first look
 var _glance_left := 0.0
@@ -33,10 +33,6 @@ var _poi := Vector3.ZERO       # the place he is going to look at
 var _look_t := 0.0
 var _look_wait := 0.0
 var _target_look := 0.0        # when he next looks at whether anything stands between him and his man
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## A few times a second: whether he sees his man, and how sure of him that makes him.
@@ -144,7 +140,7 @@ func come_to_look(at: Vector3, aware := 0.35, cry := "huh", search := 0) -> void
 	_poi = at
 	_look_t = 0.0
 	_look_wait = man.dice.range_f(LOOK_WAIT.x, LOOK_WAIT.y)
-	man.search_left = maxi(man.search_left, search)
+	search_left = maxi(search_left, search)
 
 
 ## Going to look, then looking about, then searching the corners round where he lost you.
@@ -162,8 +158,8 @@ func look_about(dt: float) -> void:
 	_look_wait -= dt
 	if _look_wait > 0.0:
 		return
-	if man.search_left > 0:
-		man.search_left -= 1
+	if search_left > 0:
+		search_left -= 1
 		man.awareness = maxf(man.awareness, SEARCH_AWARE)
 		_poi = man.ways.spot_near(man.last_seen, SEARCH_ROUND)
 		_look_t = 0.0

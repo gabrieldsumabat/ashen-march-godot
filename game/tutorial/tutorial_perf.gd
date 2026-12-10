@@ -1,5 +1,5 @@
 class_name TutorialPerf
-extends RefCounted
+extends TutorialPart
 ## --perf: what the tutorial costs the machine, printed every PRINT_EVERY seconds (PERF): frames
 ## drawn a second, the longest frame of those seconds, Godot's own count of an idle and a physics
 ## frame, the men's minds (FightTrace.mind_us), and what was drawn. A frame longer than LONG_FRAME
@@ -8,7 +8,6 @@ extends RefCounted
 const PRINT_EVERY := 5.0
 const LONG_FRAME := 33.0   # ms: a frame this long is a hitch anyone sees
 
-var scene: TutorialScene
 var _t := 0.0
 var _frames := 0
 var _worst := 0.0
@@ -17,7 +16,7 @@ var _minds_us := 0
 
 
 func _init(owner_scene: TutorialScene) -> void:
-	scene = owner_scene
+	super(owner_scene)
 	_last_us = Time.get_ticks_usec()
 	_minds_us = FightTrace.mind_us
 

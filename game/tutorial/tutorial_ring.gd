@@ -1,5 +1,5 @@
 class_name TutorialRing
-extends RefCounted
+extends TutorialPart
 ## The captain's ring: its posts and rope, the watch kept on what you do (each deed is told to the
 ## Drill), and the man you spar with, who does what the lesson in hand wants of him (Drill's spar)
 ## with a blunted blade, and is never the worse for your blows while the drill lasts.
@@ -23,7 +23,6 @@ const STURDY := 3.0            # times a man's health, so no blow of yours break
 const HOLDS_OFF := 1.0         # seconds ahead his next blow or guard is put off, every frame
 const TOP_UP_BELOW := 0.5      # of your health: below it, you are made whole again
 
-var scene: TutorialScene
 var _shown := -1               # the lesson the HUD shows
 var _mode := ""
 var _real_harm := Vector2.ZERO
@@ -43,10 +42,6 @@ var _torch := false
 var _attacking := false
 var _attack_at := 0.0
 var _attack_health := 0.0
-
-
-func _init(owner_scene: TutorialScene) -> void:
-	scene = owner_scene
 
 
 ## The posts and the rope, a gap left on the south side; nothing of it stops anyone.
@@ -123,7 +118,7 @@ func on_blow(fighter: Fighter, blow: Blow, result: String) -> void:
 	var drill := scene.day.drill
 	var player := scene.player
 	if blow.from == player and fighter == scene.field.partner:
-		if player.swing.get("heavy", false):
+		if player.heavy_in_hand():
 			drill.did(Drill.HEAVY)
 		elif blow.kind == "pierce":
 			drill.did(Drill.THRUST)

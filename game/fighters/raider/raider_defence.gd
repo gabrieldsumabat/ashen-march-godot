@@ -1,5 +1,5 @@
 class_name RaiderDefence
-extends RefCounted
+extends RaiderPart
 ## How a man meets your blows: he reads your wind-up and gets his guard up by his skill, harder the
 ## more he is hurt (he is fighting for his life), or steps back out of reach (DefenceOdds); a
 ## cunning man times a parry, and shoves a guard you hold too long.
@@ -24,14 +24,12 @@ const DODGE_EARLY := 0.15     # seconds before a blow lands that his dodge start
 const DODGE_BACKS := 0.4      # how much of his sidestep also takes him back from the blow
 const DODGE_LATE := 0.25      # seconds past its moment a dodge he was too busy for is let go
 
-var man: Raider
 var no_block_until := 0.0     # after being baited by a feint
+var dodge_at := -1.0           # when the dodge he means comes, else -1
+var dodge_ready_at := 0.0      # and when he may dodge again
+var dodge_way := Vector3.ZERO  # which way it takes him
 var _answered := {}            # swing id -> when he answered it: each blow coming at him is answered once
 var _shoved_guard := false     # he has shoved the guard you hold now
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## His guard is up: a feint that drew it drops it for a moment (baited); another blow coming keeps
@@ -43,8 +41,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 		man.say("Baited")
 		man.raise_guard(false)
 		no_block_until = Fighter.now() + BAITED_FOR
-		man.set_state(RaiderState.IDLE)
-		man.play(man.idle_anim, Blend.SETTLE)
+		man.back_to_idle(Blend.SETTLE)
 		return
 	for o in threats():
 		var coming := o.swing_seen()
@@ -61,8 +58,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 				man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
-		man.set_state(RaiderState.IDLE)
-		man.play(man.idle_anim, Blend.EASE)
+		man.back_to_idle(Blend.EASE)
 	man.walk(-fwd * 0.3, dt)
 
 
@@ -156,26 +152,38 @@ func _affords(from: Fighter, coming: Dictionary) -> bool:
 
 
 ## A sidestep across the blow coming from fwd (the way to the man swinging), timed to be under way as
-## it lands (Raider.dodge_at; RaiderRoles.fight takes it): false if his rank does not dodge or he has
+## it lands (dodge_at; dodge_due takes it): false if his rank does not dodge or he has
 ## not the breath or is not ready (DefenceOdds.can_dodge).
 func _dodge_if_he_can(lead: float, react: float, fwd: Vector3) -> bool:
-	if man.dodge_at > 0.0 or not DefenceOdds.can_dodge(man.dodge_odds(), man.stamina, Fighter.now(), man.dodge_ready_at):
+	if dodge_at > 0.0 or not DefenceOdds.can_dodge(man.dodge_odds(), man.stamina, Fighter.now(), dodge_ready_at):
 		return false
 	var side := Vector3.UP.cross(fwd) * (1.0 if man.dice.chance(0.5) else -1.0)
-	man.dodge_way = (side - fwd * DODGE_BACKS).normalized()
-	man.dodge_at = Fighter.now() + maxf(react, lead - DODGE_EARLY)
+	dodge_way = (side - fwd * DODGE_BACKS).normalized()
+	dodge_at = Fighter.now() + maxf(react, lead - DODGE_EARLY)
 	return true
+
+
+## The dodge he meant, once its moment has come: taken now (true), or let go if he was busy when it
+## was due and the blow has come and gone.
+func dodge_due() -> bool:
+	if dodge_at <= 0.0 or Fighter.now() < dodge_at:
+		return false
+	if Fighter.now() - dodge_at < DODGE_LATE:
+		dodge()
+		return true
+	dodge_at = -1.0
+	return false
 
 
 ## The dodge he meant comes now, by your dodge's rules (PlayerMovement): its breath, its sidestep, the
 ## moment no blow touches him, and the wait before the next.
 func dodge() -> void:
-	man.dodge_at = -1.0
+	dodge_at = -1.0
 	man.raise_guard(false)
 	man.spend(PlayerMovement.DODGE_BREATH)
-	man.velocity += man.dodge_way * (PlayerMovement.DODGE_DIST / PlayerMovement.DODGE_TIME)
+	man.velocity += dodge_way * (PlayerMovement.DODGE_DIST / PlayerMovement.DODGE_TIME)
 	man.iframes = PlayerMovement.DODGE_IFRAMES
-	man.dodge_ready_at = Fighter.now() + PlayerMovement.DODGE_COOLDOWN
+	dodge_ready_at = Fighter.now() + PlayerMovement.DODGE_COOLDOWN
 	man.backoff_t = maxf(man.backoff_t, PlayerMovement.DODGE_TIME)
 	man.say("Dodged")
 	Fx.sound(man, "swoosh", man.global_position + Vector3.UP, PlayerMovement.DODGE_SWOOSH_VOLUME, PlayerMovement.DODGE_SWOOSH_PITCH)

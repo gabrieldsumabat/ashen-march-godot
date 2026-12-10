@@ -1,5 +1,5 @@
 class_name PlayerSwing
-extends RefCounted
+extends PlayerPart
 ## The player's melee flow: a tap begins a light blow that chains into the next; a held button turns
 ## the wind-up into a charged heavy; a guard raised in a wind-up is a feint; a shove with the guard
 ## becomes a push-stab. Each phase (ready, wind-up, charge, strike, follow-through, recover, recoil,
@@ -34,7 +34,6 @@ const STRIKE_SWOOSH_VOLUME := -4.0
 const STRIKE_SWOOSH_LIGHT := 1.25
 const STRIKE_SWOOSH_HEAVY := 0.9
 
-var you: Player
 var chain_i := -1                 # where he is in his chain of light blows, and of heavy ones
 var heavy_i := -1
 var chain_reset := 0.0            # seconds the chain goes on for, after a blow is spent
@@ -43,10 +42,6 @@ var released_early := false
 var wind_from := 0.0              # how far through the wind-up it was last set on a new course
 var buffer_t := 0.0
 var settle_t := 0.0               # easing out of a cancelled swing into the guard
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 ## A new weapon in hand begins its chains again.
@@ -173,11 +168,11 @@ func enter(p: Player.Phase, length: float) -> void:
 		if not you.blows.pay_breath():
 			# out of breath: the blow and what follows it come slow, and leave you open
 			length *= PlayerBlow.WINDED_SWING
-			you.swing.follow = float(you.swing.follow) * PlayerBlow.WINDED_SWING
-			you.swing.recover = float(you.swing.recover) * PlayerBlow.WINDED_SWING
+			you.swing.follow *= PlayerBlow.WINDED_SWING
+			you.swing.recover *= PlayerBlow.WINDED_SWING
 		you.sweep.begin()
-		if you.swing.get("lunge", 0.0) > 0.0:
-			you.legs.dodge_vel = you.facing() * float(you.swing.lunge)
+		if you.swing.lunge > 0.0:
+			you.legs.dodge_vel = you.facing() * you.swing.lunge
 		Fx.sound(you, "swoosh", you.sword.tip_point(), STRIKE_SWOOSH_VOLUME, STRIKE_SWOOSH_LIGHT if not you.swing.heavy else STRIKE_SWOOSH_HEAVY)
 	elif you.phase == Player.Phase.STRIKE:
 		you.sweep.end()
@@ -186,13 +181,16 @@ func enter(p: Player.Phase, length: float) -> void:
 	you.phase_len = max(length, 0.01)
 
 
-## Struck off your blow: the weapon recoils, and recovers once you are on your feet.
-func staggered() -> void:
+## Into another phase from wherever the weapon is now: the blow in hand, if any, is over.
+func from_here(p: Player.Phase, length: float) -> void:
 	you.sweep.end()
 	you.pose_from = you.placed
-	you.phase = Player.Phase.RECOIL
-	you.phase_t = 0.0
-	you.phase_len = RECOIL_TIME
+	enter(p, length)
+
+
+## Struck off your blow: the weapon recoils, and recovers once you are on your feet.
+func staggered() -> void:
+	from_here(Player.Phase.RECOIL, RECOIL_TIME)
 
 
 ## One frame of the swing: the hitstop holds it, else the phase in hand moves the weapon on.
@@ -223,8 +221,7 @@ func step(dt: float) -> void:
 			var back := you.posing.recoil_stance(u)
 			you.posing.apply(ViewMoves.between(you.pose_from, back, PlayerPose.ease_out(u)))
 			if u >= 1.0 and you.stagger_t <= 0.0:
-				you.pose_from = you.placed
-				enter(Player.Phase.RECOVER, RECOIL_END)
+				from_here(Player.Phase.RECOVER, RECOIL_END)
 		Player.Phase.PUSH:
 			_pushing(u, dt)
 
@@ -278,7 +275,7 @@ func _may_grow_heavy() -> bool:
 func drawn_toward() -> Array:
 	var heavies: Array = you.wdef.heavy
 	var next := str(heavies[(heavy_i + 1) % heavies.size()].cut)
-	return ViewMoves.cut(you.hold, WindUp.drawn_for(str(you.swing.kind), next, _may_grow_heavy()))
+	return ViewMoves.cut(you.hold, WindUp.drawn_for(you.swing.kind, next, _may_grow_heavy()))
 
 
 ## A heavy held back: drawn a little further, trembling with the strain. Let go, it falls.
@@ -306,8 +303,7 @@ func _following_through(u: float) -> void:
 	# the wrist turns over as the blow dies, so that the weapon goes back without turning over
 	you.posing.apply(Stroke.followed(you.swing.keys, u, you.weapon_weight()))
 	if u >= 1.0:
-		you.pose_from = you.placed
-		enter(Player.Phase.RECOVER, you.swing.recover)
+		from_here(Player.Phase.RECOVER, you.swing.recover)
 
 
 ## Back to the ready, or straight into the next blow if one was asked for. A blow ends below what

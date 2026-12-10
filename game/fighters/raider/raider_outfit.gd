@@ -1,5 +1,5 @@
 class_name RaiderOutfit
-extends RefCounted
+extends RaiderPart
 ## A man's body as it is seen and struck: the rigged model and the forged body on it, dressed in
 ## what his kit holds (WornLook, Dresser) with his side's sash or his gang's mark; his weapon in his
 ## hand and his shield on his arm; a torch if he carries one; and the hit zones on his bones.
@@ -13,7 +13,6 @@ const HIT_ZONES := [
 	["calf_", "leg", "_leg", Vector2(0.08, 0.44), 0.2],
 ]
 
-var man: Raider
 var look := {}                 # the forged pieces he wears and the skin they hide (WornLook)
 var dresser: Dresser           # puts them on him, and takes them off his corpse
 var mark := ""                 # his gang's mark, worn on a bare head (WornDb.MARKS)
@@ -23,10 +22,6 @@ var cloth := Color.WHITE       # the colour of his plain cloth: a gang boss's ow
 var own := {}                  # slot -> piece: what is his alone, a gang boss's (GangLeaders.wears)
 var _scale := 1.0              # how big his kind is drawn, before stand_tall
 var _wore: Array = []          # the slots of the kit he was given: stripped of it he is bare, not in his kind's usual
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## His body: a capsule to collide with, the rigged model, and on it the forged body dressed in
@@ -98,8 +93,7 @@ func _worn_ids() -> Dictionary:
 
 
 ## His weapon in his right hand, his fingers closed round the grip and the off hand on the shaft of
-## a two-handed one; the sweep that finds what it hits; his shield, if his kit has one and his
-## weapon leaves a hand for it.
+## a two-handed one; his shield, if his kit has one and his weapon leaves a hand for it.
 func arm(weapon: String) -> void:
 	var grip := BoneAttachment3D.new()
 	grip.bone_name = "hand_r"
@@ -108,7 +102,6 @@ func arm(weapon: String) -> void:
 	man.sword.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)   # the seat the moves were solved round
 	grip.add_child(man.sword)
 	man.skel.add_child(GripRig.new())
-	man.sweep = BladeSweep.new(man, man.sword, 0.1)
 	var shield := man.shield_item()
 	if shield:
 		man.shield_model = ShieldModel.for_item(shield, man.shield_paint, man.shield_mark)

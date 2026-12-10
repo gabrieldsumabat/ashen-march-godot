@@ -1,5 +1,5 @@
 class_name RaiderCorpse
-extends RefCounted
+extends RaiderPart
 ## A fallen body that lies the same on every machine (co-op). The host's body is the one that
 ## counts: the host sends where its bones are while it falls and once it lies still (RaidSync), and
 ## a guest's puppet lies the same way.
@@ -17,14 +17,9 @@ const SKELETON_NUMBERS := 12   # the skeleton's place: a basis and an origin
 const BONE_NUMBERS := 7        # each bone: a position and a turn
 const EASE := 18.0             # how fast a body eases to where the host's lies
 
-var man: Raider
 var told := false              # the host's body has been heard of: this one lies as it does
 var _skel_to := Transform3D()
 var _bones_to := {}            # bone index -> where the host's body has that bone (skeleton space), in RAG order
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## Where his fallen body lies, bone by bone: the skeleton's place in the world (12 numbers), then

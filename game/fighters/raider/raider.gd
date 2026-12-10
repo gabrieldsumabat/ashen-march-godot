@@ -15,12 +15,9 @@ signal noticed(who: Raider)
 signal provoked(who: Raider)
 
 const SPEED := 3.0
-
-# knocked down
-const FALL_TIME := 0.83
-const LIE_TIME := 0.6
-const RISE_PACE := 1.3
-const RISE_TIME := MoveKeys.RISE / RISE_PACE
+## One blade at a time: fights are a back-and-forth, not a mob. A party's tactic may let more
+## swing at once (attackers).
+const MOST_ATTACKERS := 1
 
 # struck
 const BREAKS_BELOW := 0.2      # fodder this hurt may break and run...
@@ -48,11 +45,8 @@ const HELD_FOR_GOOD := 1 << 60 # a physics frame that never comes: until release
 const AT_REST := 0.01          # m/s: slower than this on the ground, he is standing, and his body is not moved at all
 const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still set against the world; then it lies where it is
 
-## Only a few swing at a man at once; the rest circle and wait their turn (horde etiquette).
-static var tokens: Array = []
-## One blade at a time: fights are a back-and-forth, not a mob. A rushing party (the director's
-## "rush" tactic) raises it to two.
-static var max_attackers := 1
+static var tokens: Array = SwingTurns.holding   # until the callers outside are moved
+static var max_attackers := MOST_ATTACKERS   # until the callers outside are moved
 ## Set by a raid: the grid (walls he cannot see through or walk through), the light, the clock.
 static var layout: TileLayout = null
 ## And where a man can stand in it, for finding his way (NavGrid): null where there are no walls.
@@ -107,8 +101,6 @@ var model: Node3D
 var skel: Skeleton3D
 var torch_arm: TorchArm        # the torch he carries and the arm that holds it up, if he carries one
 var ap: AnimationPlayer
-var sword: Sword
-var sweep: BladeSweep
 var shield_model: ShieldModel
 var glint: OmniLight3D
 var told_wide := false         # his weapon is held in both hands: its blows are gathered, hung and let fall (SwingTell)
@@ -127,12 +119,8 @@ var next_attack := 1.5
 var circle_dir := 1.0
 var block_at := -1.0
 var block_until := 0.0
-var dodge_at := -1.0           # when the dodge he means comes (RaiderDefence), else -1
-var dodge_ready_at := 0.0      # and when he may dodge again
-var dodge_way := Vector3.ZERO  # which way it takes him
 var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
 var target_clear := true       # nothing stands between him and his man (looked at a few times a second)
-var _rising := false
 
 # the director's orders: in a raid it moves a party until one of them notices you (engaged =
 # false); in the arena everyone starts engaged
@@ -145,7 +133,7 @@ var order_pos := Vector3.ZERO
 var has_order := false
 var order_speed := 1.4
 var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
-var attackers := 0             # how many of his party may swing at once (0: the arena's max_attackers)
+var attackers := 0             # how many of his party may swing at once (0: MOST_ATTACKERS)
 ## A party not set on blood (wary or timid: Warband.stance) does not rush you once it has seen
 ## you: it faces you and keeps its distance. 1 wary: holds its ground and warns you off, and sets
 ## on you if you crowd it (crowd, metres) or will not go away. 2 timid: gives ground, and runs if
@@ -176,7 +164,6 @@ var party_sees := false        # one of his party who fights the same foe sees h
 var last_seen := Vector3.ZERO
 var lost_t := 0.0
 var looking := false
-var search_left := 0
 
 # co-op (RaidSync): a man whose mind is on another machine
 var puppet := false            # moved and posed from the wire, with no mind of his own here
@@ -196,46 +183,21 @@ var puppetry := RaiderPuppet.new(self)
 var corpse := RaiderCorpse.new(self)
 var medic := RaiderMedic.new(self)
 var distance := RaiderFar.new(self)
+var down := RaiderDown.new(self)
 
 
 # ------------------------------------------------------------------ whose turn to swing
 
-## Tokens are counted per target, so two factions fighting each other near you don't take turns
-## with the blades aimed at you. (In the arena everyone's target is you, as before.)
-static func take_token(r: Raider) -> bool:
-	tokens = tokens.filter(func(x): return is_instance_valid(x) and not x.dead)
-	if r in tokens:
-		return true
-	if _holders(r.target) >= r.attacker_limit():
-		return false
-	tokens.append(r)
-	return true
-
-
-## How many may swing at his target at once: his party's tactic says (attackers), else the arena's.
+## How many may swing at his target at once: his party's tactic says (attackers), else MOST_ATTACKERS.
 func attacker_limit() -> int:
-	return attackers if attackers > 0 else max_attackers
-
-
-static func release_token(r: Raider) -> void:
-	tokens.erase(r)
-
-
-static func _holders(t: Fighter) -> int:
-	return tokens.filter(func(x): return is_instance_valid(x) and not x.dead and x.target == t).size()
-
-
-func is_waiting() -> bool:
-	if self in Raider.tokens:
-		return false
-	return _holders(target) >= attacker_limit()
+	return attackers if attackers > 0 else MOST_ATTACKERS
 
 
 ## Turn on someone else (the director's bridge uses this when factions clash near you).
 func retarget(t: Fighter) -> void:
 	if t == target:
 		return
-	release_token(self)
+	SwingTurns.release(self)
 	target = t
 
 
@@ -267,7 +229,7 @@ func disengage() -> void:
 	engaged = false
 	party_sees = false
 	standoff = 0
-	release_token(self)
+	SwingTurns.release(self)
 
 
 ## Walk toward the director's order. In a raid he watches as he goes (RaiderSenses): what he half
@@ -448,10 +410,6 @@ func harden(rank: String) -> void:
 	stamina = max_stamina
 
 
-func weapon_model() -> String:
-	return sword.kind if sword else ""
-
-
 func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE, own_pieces := {}) -> void:
 	outfit.dress_as(gang_mark, colour, with_sash, own_cloth, own_pieces)
 
@@ -472,20 +430,12 @@ func weapon_weight() -> float:
 	return float(T.get("weight", 1.0))
 
 
-func weapon_kg() -> float:
-	return float(weapon_def.get("weight", super()))
+func held_def() -> Dictionary:
+	return weapon_def
 
 
 func carried_kg() -> float:
 	return load_kg
-
-
-func guard_factor() -> float:
-	return ShieldRules.guard_of(float(weapon_def.get("guard", 1.0)), shield_def())
-
-
-func parries_free() -> bool:
-	return bool(weapon_def.get("parry_free", false))
 
 
 func shield_item() -> Item:
@@ -529,9 +479,10 @@ func set_state(s: String) -> void:
 		douse()
 
 
-## Back to his stance, the blend this long.
-func back_to_idle(blend: float) -> void:
-	set_state(RaiderState.IDLE)
+## Back to his stance, the blend this long, in a state of his own (idle, unless he recovers from a
+## blow or binds a wound standing).
+func back_to_idle(blend: float, in_state := RaiderState.IDLE) -> void:
+	set_state(in_state)
 	play(idle_anim, blend)
 	loco_anim = idle_anim
 
@@ -682,44 +633,13 @@ func _fall(from: Vector3) -> void:
 
 
 # ------------------------------------------------------------------ knocked down
-# Shoved by a much heavier man he goes down (his set's "fall_back" lays him on his back, as it does
-# a dying man), lies a moment, then gets up (its "rise": MoveBook). Down, he can neither swing nor
-# guard: it is your moment.
 
+## A shove that would knock him down lays him on the ground (RaiderDown).
 func shoved(result: String, dir: Vector3) -> void:
 	if result == "down":
-		_knock_down(dir)
+		down.knock_down(dir)
 		return
 	super(result, dir)
-
-
-func _knock_down(dir: Vector3) -> void:
-	blows.drop()
-	raise_guard(false)
-	block_at = -1.0
-	say("Knocked down")
-	voice("oof")
-	set_state(RaiderState.DOWN)
-	_rising = false
-	stagger_t = FALL_TIME + LIE_TIME + RISE_TIME
-	velocity += dir * float(ShoveRules.SHOVE_SPEED.down)
-	play(gait + "fall_back", Blend.FELLED, 1.0)
-	get_tree().create_timer(0.35).timeout.connect(func() -> void:
-		if is_instance_valid(self) and not dead:
-			Sounds.bodyfall(get_parent(), global_position, Sounds.kit_of(armor)))
-
-
-## Down: falling, lying, then getting up; back on his feet he is himself again.
-func _lie(dt: float) -> void:
-	walk(Vector3.ZERO, dt)
-	if not _rising and state_t >= FALL_TIME + LIE_TIME:
-		_rising = true
-		play(gait + "rise", Blend.SETTLE, 1.0)
-		ap.speed_scale = RISE_PACE
-	if state_t >= FALL_TIME + LIE_TIME + RISE_TIME:
-		ap.speed_scale = 1.0
-		back_to_idle(Blend.EASE)
-		next_attack = maxf(next_attack, now() + 0.4)
 
 
 # ------------------------------------------------------------------ one frame of him
@@ -796,13 +716,12 @@ func _live(dt: float) -> void:
 func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 	match state:
 		RaiderState.DOWN:
-			_lie(dt)
+			down.lie(dt)
 		RaiderState.ATTACK:
 			blows.step(dist, fwd, dt)
 		RaiderState.HURT:
 			if state_t >= min(anim_len, HURT_FOR) and stagger_t <= 0.0:
-				set_state(RaiderState.IDLE)
-				play(idle_anim, Blend.EASE)
+				back_to_idle(Blend.EASE)
 			walk(Vector3.ZERO, dt)
 		RaiderState.RECOVER:
 			if state_t >= RaiderBlows.RECOVER_TIME * recover_mult:
