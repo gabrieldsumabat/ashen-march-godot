@@ -261,19 +261,19 @@ func closing(exit_id: String, outcome: String) -> void:
 
 ## The ground a party holds, which its men leave to go and look at nothing (a fight heard, a body
 ## seen): the ground it keeps to (Warband.ground: the lord's hall, a band's hold, the castle, a
-## side's base), the place a party of the Host holds (the user, 2026-12-03). {} for a party holding
-## nothing. {"pos", "radius"}.
-func ground_kept(b: Warband) -> Dictionary:
-	if not b.ground.is_empty():
+## side's base), the place a party of the Host holds (the user, 2026-12-03). null for a party
+## holding nothing.
+func ground_kept(b: Warband) -> Ground:
+	if b.keeps_ground():
 		return b.ground
 	var holding := b.objective_kind() == GuardObjective.KIND or (b.objective_kind() == StripObjective.KIND and b.after_strip == GuardObjective.KIND)
 	if not holding:
-		return {}
+		return null
 	if b.faction in FactionDb.CHURCH_SIDES:
 		return war.ground(b.faction)
 	if b.faction == FactionDb.HOST:
-		return {"pos": b.post, "radius": RaidHost.HOLD_REACH}
-	return {}
+		return Ground.new(b.post, RaidHost.HOLD_REACH)
+	return null
 
 
 func say(text: String, severity: String, faction: String) -> void:

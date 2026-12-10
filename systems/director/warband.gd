@@ -19,7 +19,7 @@ var style := ""              # bandits only: how its gang fights (GangStyles)
 var morale := 1.0            # times the chance it breaks when its elite falls
 var feud := -1               # a gang it has a grudge against, if that gang is here
 var in_hall := false         # it holds the hall (the map's boss post)
-var ground := {}             # {"pos", "radius"}: the ground it keeps to and fights nobody outside (the lord's hall, a band's hold, the castle); {} none
+var ground: Ground = null   # the ground it keeps to and fights nobody outside (the lord's hall, a band's hold, the castle), or null
 var home := Vector2.INF      # where it goes when it leaves: its hold's way in, the castle's ward; INF: a road off the map
 var home_name := ""          # that place's name ("Rock Woods"), for the news
 var template := ""
@@ -152,6 +152,10 @@ func alive_units() -> Array[String]:
 
 func is_gone() -> bool:
 	return left or alive_count() == 0
+
+
+func keeps_ground() -> bool:
+	return ground != null
 
 
 func strength() -> float:

@@ -51,7 +51,7 @@ func _patrols(d: RaidDirector) -> Array[Warband]:
 func _garrison(d: RaidDirector) -> Array[Warband]:
 	var out: Array[Warband] = []
 	for b in _hosts(d):
-		if not b.ground.is_empty():
+		if b.keeps_ground():
 			out.append(b)
 	return out
 
@@ -91,13 +91,13 @@ func when_the_raid_opens_then_a_garrison_keeps_the_castle() -> void:
 			expect_eq(b.template, RaidHost.GARRISON[i])
 			expect_eq(b.pos, castle.posts[i] as Vector2)
 			expect_eq(b.objective_kind(), GuardObjective.KIND)
-			expect_eq(b.ground, d.host.castle_ground())
+			expect_same_ground(b.ground, d.host.castle_ground())
 			expect_near(b.cost, 0.0, 0.001, "the garrison costs him nothing of what he may field")
 			expect_eq(b.home, castle.ward_pos as Vector2)
 
 
 func _out(d: RaidDirector) -> Array:
-	return _hosts(d).filter(func(b: Warband) -> bool: return b.ground.is_empty())
+	return _hosts(d).filter(func(b: Warband) -> bool: return not b.keeps_ground())
 
 
 func when_the_raid_opens_then_two_or_three_patrols_walk_the_roads_and_two_or_three_guards_keep_the_places_worth_most() -> void:
@@ -257,7 +257,7 @@ func when_the_host_holds_places_then_each_is_its_own_from_the_maps_list_and_neve
 	var d := _director(40)
 	var held: Array[String] = []
 	for b in _hosts(d):
-		if b.ground.is_empty() and b.holds != "":
+		if not b.keeps_ground() and b.holds != "":
 			held.append(b.holds)
 	for i in 12:
 		var b := d.host._party("guarding")
@@ -419,11 +419,11 @@ func when_a_dukes_party_wins_a_fight_then_it_loots_nothing_and_holds_to_its_erra
 func when_a_party_holds_ground_then_its_men_keep_to_it_and_others_go_where_they_will() -> void:
 	var d := _director(5)
 	var hall: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
-	expect_eq(d.ground_kept(hall), d.bandits.hall_ground(), "the lord's men: his hall")
-	expect_eq(d.ground_kept(_garrison(d)[0]), d.host.castle_ground(), "the garrison: the castle")
+	expect_same_ground(d.ground_kept(hall), d.bandits.hall_ground(), "the lord's men: his hall")
+	expect_same_ground(d.ground_kept(_garrison(d)[0]), d.host.castle_ground(), "the garrison: the castle")
 	var guard := _holder(d)
-	expect_eq(d.ground_kept(guard), {"pos": guard.post, "radius": RaidHost.HOLD_REACH}, "a guarding party: its place")
-	expect(d.ground_kept(_patrols(d)[0]).is_empty(), "a patrol: anywhere")
+	expect_same_ground(d.ground_kept(guard), Ground.new(guard.post, RaidHost.HOLD_REACH), "a guarding party: its place")
+	expect(d.ground_kept(_patrols(d)[0]) == null, "a patrol: anywhere")
 
 
 func when_a_horn_sounds_by_the_lords_hall_then_nobody_comes_into_it() -> void:
@@ -444,7 +444,7 @@ func when_the_lords_men_win_twice_while_stripping_then_they_still_go_back_to_the
 	d.after_fight(hall, hall.post, 0.0)
 	expect_eq(hall.objective_kind(), StripObjective.KIND)
 	expect_eq(hall.after_strip, GuardObjective.KIND)
-	expect_eq(d.ground_kept(hall), d.bandits.hall_ground())
+	expect_same_ground(d.ground_kept(hall), d.bandits.hall_ground())
 
 
 func when_a_party_that_came_against_a_place_wins_a_fight_then_it_goes_on_with_it_after() -> void:
@@ -493,7 +493,7 @@ func when_a_party_stands_near_a_road_then_nobody_comes_in_by_it() -> void:
 
 ## The gangs' parties out of their holds.
 func _gang_parties(d: RaidDirector) -> Array:
-	return d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall and b.ground.is_empty() and not b.is_gone())
+	return d.bands.filter(func(b: Warband) -> bool: return b.gang_id >= 0 and not b.in_hall and not b.keeps_ground() and not b.is_gone())
 
 
 func _clear_of_the_duke(d: RaidDirector) -> void:
@@ -588,7 +588,7 @@ func when_the_raid_ends_then_the_gangs_parties_still_out_get_away_with_what_they
 	d.bandits.settle_the_rest()
 	expect_near(g.bank, bank + back, 0.01, "and is paid for once")
 	expect(d.bands.filter(func(o: Warband) -> bool: return o.in_hall).all(func(o: Warband) -> bool: return not o.left), "the lord stays in his hall")
-	expect(d.bands.filter(func(o: Warband) -> bool: return o.gang_id >= 0 and not o.ground.is_empty()).all(func(o: Warband) -> bool: return not o.left), "the leaders stay in their holds")
+	expect(d.bands.filter(func(o: Warband) -> bool: return o.gang_id >= 0 and o.keeps_ground()).all(func(o: Warband) -> bool: return not o.left), "the leaders stay in their holds")
 
 
 func when_the_dukes_men_walk_past_a_holds_gate_then_no_party_sets_out_until_they_have_gone() -> void:

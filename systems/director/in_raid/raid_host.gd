@@ -106,10 +106,9 @@ func castle() -> Dictionary:
 	return d.raid.map.get("castle", {})
 
 
-## The castle's ground: {"pos", "radius"}, or {} on a map without one.
-func castle_ground() -> Dictionary:
-	var z := MapDb.zone_in(d.raid.map, str(castle().get("zone", "")))
-	return {} if z.is_empty() else {"pos": z.pos, "radius": float(z.radius)}
+## The castle's ground, or null on a map without one.
+func castle_ground() -> Ground:
+	return Ground.of_zone(MapDb.zone_in(d.raid.map, str(castle().get("zone", ""))))
 
 
 ## The garrison: a party at each of the castle's posts, which keeps to the castle whatever happens
@@ -180,7 +179,7 @@ func _feel_the_pressure() -> void:
 ## breaks it, and the garrison stands where it is.
 func _send_back_the_weak() -> void:
 	for b in _parties():
-		if not b.breaking and b.ground.is_empty() and b.alive_count() * 2 < b.units.size():
+		if not b.breaking and not b.keeps_ground() and b.alive_count() * 2 < b.units.size():
 			b.breaking = true
 			b.engaged = false
 
@@ -190,7 +189,7 @@ func _send_back_the_weak() -> void:
 func rungs_standing() -> Dictionary:
 	var out := {}
 	for b in _parties():
-		if b.breaking or not b.ground.is_empty():
+		if b.breaking or b.keeps_ground():
 			continue
 		for t: Dictionary in _templates():
 			if t.id == b.template:
@@ -325,7 +324,7 @@ func _give_an_errand(b: Warband) -> void:
 
 ## How many of its parties keep a place out of the castle now.
 func guards() -> int:
-	return _parties().filter(func(o: Warband) -> bool: return o.holds != "" and o.ground.is_empty() and not o.breaking).size()
+	return _parties().filter(func(o: Warband) -> bool: return o.holds != "" and not o.keeps_ground() and not o.breaking).size()
 
 
 ## How many of its parties walk the roads now.
@@ -457,7 +456,7 @@ func roads() -> Array:
 
 func _in_a_hold(p: Vector2) -> bool:
 	for hold: Dictionary in d.raid.map.get("holds", []):
-		if p.distance_to(MapDb.zone_in(d.raid.map, str(hold.id)).get("pos", hold.pos)) <= float(hold.radius):
+		if Ground.of_hold(d.raid.map, hold).holds(p):
 			return true
 	return false
 
@@ -466,10 +465,10 @@ func _a_patrol_may_walk(p: Vector2) -> bool:
 	if not d.bandits.clear_of_lord(p):
 		return false
 	for hold: Dictionary in d.raid.map.get("holds", []):
-		if p.distance_to(MapDb.zone_in(d.raid.map, str(hold.id)).get("pos", hold.pos)) <= float(hold.radius) + ROAD_SHY:
+		if Ground.of_hold(d.raid.map, hold).holds(p, ROAD_SHY):
 			return false
-	var church := MapDb.church_zone_in(d.raid.map)
-	return church.is_empty() or p.distance_to(church.pos) > float(church.get("radius", 8.0)) + ROAD_SHY
+	var church := Ground.of_zone(MapDb.church_zone_in(d.raid.map))
+	return church == null or not church.holds(p, ROAD_SHY)
 
 
 ## How many of its parties walk a road.

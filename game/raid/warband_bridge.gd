@@ -241,10 +241,10 @@ func _frame(dt: float) -> void:
 			continue
 		deaths.drop_offstage_dead(b, list)
 		if deal:
-			var kept := director.ground_kept(b)
+			var holding := director.ground_kept(b)
 			for r in list:
 				if r:
-					r.keeps_to = kept
+					r.keeps_to = holding
 					r.home_ground = b.ground
 		if b.left:
 			deaths.leave(b, list)

@@ -79,7 +79,7 @@ func begin() -> void:
 ## Parties of a gang with a grudge against a gang that is here go after it, and say so once.
 func after_moves() -> void:
 	for b in d.bands:
-		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall or not b.ground.is_empty():
+		if b.is_gone() or b.engaged or b.breaking or b.gang_id < 0 or b.objective_kind() in [LeaveObjective.KIND, FeudObjective.KIND] or b.in_hall or b.keeps_ground():
 			continue
 		var rival := nearest_rival(b)
 		if rival == null or not _mind(b, rival, b.pos.distance_to(rival.pos)):
@@ -115,7 +115,7 @@ func _band_breaks(g: Gang) -> void:
 	_owed = _owed.filter(func(o: Dictionary) -> bool: return int(o.gang) != g.id)
 	for o in d.bands:
 		if o.gang_id == g.id and not o.is_gone() and not o.breaking:
-			o.ground = {}
+			o.ground = null
 			o.breaking = true
 			o.engaged = false
 	d.say("%s is dead. %s are broken: %s is anyone's now." % [g.boss, Wording.sentence(g.called()), Gangs.hold_name(g.hold)], "good", FactionDb.BANDITS)
@@ -169,7 +169,7 @@ func _keep_the_house(g: Gang, hold: Dictionary) -> void:
 	b.title = g.boss
 	b.leader_rank = LeaderRank.BOSS
 	var house: Vector2 = hold.get("house", hold.pos)
-	_keeps(b, hold, house, {"pos": house, "radius": HOUSE_GROUND}, "hold_place")
+	_keeps(b, hold, house, Ground.new(house, HOUSE_GROUND), "hold_place")
 	_at_home[g.id] = b
 
 
@@ -187,12 +187,12 @@ func _keep_the_gate(g: Gang, hold: Dictionary) -> void:
 	if led:
 		b.title = g.lieutenants[0]
 		b.leader_rank = LeaderRank.LIEUTENANT
-	_keeps(b, hold, hold.gate, hold_ground(g, hold), StrategyBook.HOLD_POST)
+	_keeps(b, hold, hold.gate, Ground.of_hold(d.raid.map, hold), StrategyBook.HOLD_POST)
 	_at_gate[g.id] = b
 
 
 ## A party of a band stays at a post in its hold and keeps to the ground about it.
-func _keeps(b: Warband, hold: Dictionary, post: Vector2, ground: Dictionary, strategy: String) -> void:
+func _keeps(b: Warband, hold: Dictionary, post: Vector2, ground: Ground, strategy: String) -> void:
 	b.aggression = Aggression.SAVAGE
 	b.adopt(strategy)
 	b.post = post
@@ -202,11 +202,6 @@ func _keeps(b: Warband, hold: Dictionary, post: Vector2, ground: Dictionary, str
 	b.home_name = str(hold.name)
 	b.want = "anything"
 	d.add(b)
-
-
-## The ground of a band's hold: {"pos", "radius"}.
-func hold_ground(g: Gang, hold: Dictionary) -> Dictionary:
-	return {"pos": MapDb.zone_in(d.raid.map, g.hold).get("pos", hold.pos), "radius": float(hold.radius)}
 
 
 ## The band's hoard, in its hold: HOARD_SHARE of its bank lies in it as silver.
@@ -274,7 +269,7 @@ func send_out(g: Gang, arriving := false) -> Warband:
 	if hold.is_empty() or _broken.has(g.id):
 		return null
 	var home: Warband = _at_home.get(g.id)
-	if home != null and not home.is_gone() and not home.engaged and not home.ground.is_empty() and GangBank.parties_left(g.bank, g.style) <= 1:
+	if home != null and not home.is_gone() and not home.engaged and home.keeps_ground() and GangBank.parties_left(g.bank, g.style) <= 1:
 		return _leader_comes_out(g, home)
 	var b := buy_party(g)
 	if b == null:
@@ -292,7 +287,7 @@ func send_out(g: Gang, arriving := false) -> Warband:
 ## guard to loot as a party does. If he dies out there the band is finished (_band_breaks).
 func _leader_comes_out(g: Gang, home: Warband) -> Warband:
 	var s := GangStyles.style(g.style)
-	home.ground = {}
+	home.ground = null
 	home.strategy = str(s.strategy)
 	home.adopt(home.strategy)
 	home.want = str(d.dice.pick(s.wants))
@@ -368,7 +363,7 @@ func closing(_exit_id: String, _outcome: String) -> void:
 
 func settle_the_rest() -> void:
 	for b in d.bands:
-		if b.gang_id < 0 or b.in_hall or b.is_gone() or not b.ground.is_empty():
+		if b.gang_id < 0 or b.in_hall or b.is_gone() or b.keeps_ground():
 			continue
 		b.left = true
 		d.record.note(d.raid.elapsed, "left", "%s are still out when the raid ends and get away with %s" % [RaidLog.name_of(b), "%d men" % b.alive_count()], b.id, b.pos)
@@ -396,7 +391,7 @@ func _tell_bank(g: Gang, what: String, b: Warband, at := Vector2.INF) -> void:
 ## (false). A party of no gang (the Host, the arena's) always fights. foe_busy: you are fighting
 ## someone else.
 func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
-	if b.style == "" or b.in_hall or not b.ground.is_empty() or not d.weigh_odds:
+	if b.style == "" or b.in_hall or b.keeps_ground() or not d.weigh_odds:
 		return true
 	var choice := BanditNerve.decide(GangStyles.style(b.style), BanditNerve.strength(b.alive_units()), theirs, b.fill(), foe_busy, b.engaged)
 	if choice == BanditNerve.FIGHT:
@@ -410,7 +405,7 @@ func meets(b: Warband, at: Vector2, theirs: int, foe_busy: bool) -> bool:
 ## it goes round, or off with what it carries; if it does and that party is a gang's, it goes after
 ## it (FeudObjective). A party of no gang (the Host) always means to.
 func weigh(b: Warband, other: Warband, dist: float) -> bool:
-	if b.style == "" or b.in_hall or not b.ground.is_empty() or not d.weigh_odds:
+	if b.style == "" or b.in_hall or b.keeps_ground() or not d.weigh_odds:
 		return true
 	if _mind(b, other, dist) or _came_for_its_charge(b, other):
 		return true
@@ -566,10 +561,9 @@ func _join(b: Warband, g: Gang, kind: String) -> void:
 	b.morale = float(GangStyles.style(kind).morale)
 
 
-## The hall the bandit lord holds (the zone "reeve_hall"): {"pos", "radius"}, or {} if the map has none.
-func hall_ground() -> Dictionary:
-	var hall := MapDb.zone_in(d.raid.map, HALL_ZONE)
-	return {} if hall.is_empty() else {"pos": hall.pos, "radius": float(hall.radius)}
+## The hall the bandit lord holds (the zone "reeve_hall"), or null if the map has none.
+func hall_ground() -> Ground:
+	return Ground.of_zone(MapDb.zone_in(d.raid.map, HALL_ZONE))
 
 
 ## Whether a party may go to a place: a gang's party that is not the lord's own keeps out of his hall,
@@ -580,7 +574,7 @@ func may_go(b: Warband, at: Vector2) -> bool:
 	if b.faction != FactionDb.BANDITS:
 		return true
 	for ground in _kept_off(b):
-		if at.distance_to(ground.pos) <= float(ground.radius) + HALL_KEEP_OFF:
+		if ground.holds(at, HALL_KEEP_OFF):
 			return false
 	return true
 
@@ -626,42 +620,37 @@ func keep_out_of_the_hall(b: Warband) -> void:
 	if not b.has_dest or may_go(b, b.dest):
 		return
 	for ground in _kept_off(b):
-		var middle: Vector2 = ground.pos
-		if b.dest.distance_to(middle) > float(ground.radius) + HALL_KEEP_OFF:
-			continue
-		var off := b.dest - middle
-		if off.length() < 0.1:
-			off = b.pos - middle
-		b.dest = d.clamp_to_map(middle + off.normalized() * (float(ground.radius) + HALL_KEEP_OFF + 1.0))
+		if ground.holds(b.dest, HALL_KEEP_OFF):
+			b.dest = d.clamp_to_map(ground.clear_of(b.dest, b.pos, HALL_KEEP_OFF))
 
 
 ## The places a gang's party keeps out of (may_go): the church, the lord's hall unless it is his, the
 ## castle, and every hold but its own.
-func _kept_off(b: Warband) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var church := MapDb.church_zone_in(d.raid.map)
-	if not church.is_empty():
-		out.append({"pos": church.pos, "radius": float(church.get("radius", 8.0))})
+func _kept_off(b: Warband) -> Array[Ground]:
+	var out: Array[Ground] = []
+	var church := Ground.of_zone(MapDb.church_zone_in(d.raid.map))
+	if church:
+		out.append(church)
 	for side: String in FactionDb.CHURCH_SIDES:   # and the base of each side of the holy war that is still in it
 		if d.war.here(side):
 			out.append(d.war.ground(side))
 	var hall := hall_ground()
-	if not hall.is_empty() and not b.in_hall:
+	if hall and not b.in_hall:
 		out.append(hall)
-	var castle := MapDb.zone_in(d.raid.map, str(d.raid.map.get("castle", {}).get("zone", "")))
-	if not castle.is_empty():
-		out.append({"pos": castle.pos, "radius": float(castle.radius)})
+	var castle := d.host.castle_ground()
+	if castle:
+		out.append(castle)
 	var own := str(hold_of(gang_of(b)).get("id", ""))
 	for hold: Dictionary in d.raid.map.get("holds", []):
 		if str(hold.id) != own:
-			out.append({"pos": MapDb.zone_in(d.raid.map, str(hold.id)).get("pos", hold.pos), "radius": float(hold.radius)})
+			out.append(Ground.of_hold(d.raid.map, hold))
 	return out
 
 
 ## Whether a place is inside the lord's hall: his men set on nobody outside it (the user, 2026-12-03).
 func in_the_hall(at: Vector2) -> bool:
 	var hall := hall_ground()
-	return not hall.is_empty() and at.distance_to(hall.pos) <= float(hall.radius)
+	return hall != null and hall.holds(at)
 
 
 ## Whether two parties may come to blows as far as the ground each keeps goes (Warband.ground): the
@@ -673,7 +662,7 @@ func hall_allows(a: Warband, b: Warband) -> bool:
 
 ## Whether a place is on the ground a party keeps to, or the party keeps to none.
 static func on_its_ground(b: Warband, at: Vector2) -> bool:
-	return b.ground.is_empty() or at.distance_to(b.ground.pos) <= float(b.ground.radius)
+	return not b.keeps_ground() or b.ground.holds(at)
 
 
 ## The holds pay their bands on the tick, and what has gone from a hoard comes off its band's bank.
@@ -715,7 +704,7 @@ func gate_is_clear(g: Gang) -> bool:
 	if hold.is_empty():
 		return true
 	for o in d.bands:
-		if o.faction == FactionDb.HOST and not o.is_gone() and o.ground.is_empty() and o.holds == "" and o.pos.distance_to(hold.gate) < GATE_WATCH:
+		if o.faction == FactionDb.HOST and not o.is_gone() and not o.keeps_ground() and o.holds == "" and o.pos.distance_to(hold.gate) < GATE_WATCH:
 			return false
 	return true
 

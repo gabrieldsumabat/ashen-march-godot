@@ -34,7 +34,7 @@ func when_populated_twice_from_one_seed_then_the_parties_match() -> void:
 func when_a_faction_has_no_presence_then_none_of_its_parties_appear() -> void:
 	var d := _director(4, 1, {FactionDb.HOST: 1.0, FactionDb.BANDITS: 0.0, FactionDb.THE_ORDER: 0.0})
 	for b in d.bands:
-		if b.ground.is_empty():   # the lord in his hall and the bands at home in their holds are there whatever comes in
+		if not b.keeps_ground():   # the lord in his hall and the bands at home in their holds are there whatever comes in
 			expect_eq(b.faction, FactionDb.HOST)
 
 

@@ -24,11 +24,11 @@ func _of(d: RaidDirector, side: String) -> Array[Warband]:
 
 
 func _keepers(d: RaidDirector, side: String) -> Array[Warband]:
-	return _of(d, side).filter(func(b: Warband) -> bool: return not b.ground.is_empty())
+	return _of(d, side).filter(func(b: Warband) -> bool: return b.keeps_ground())
 
 
 func _abroad(d: RaidDirector, side: String) -> Array[Warband]:
-	return _of(d, side).filter(func(b: Warband) -> bool: return b.ground.is_empty())
+	return _of(d, side).filter(func(b: Warband) -> bool: return not b.keeps_ground())
 
 
 func _run(d: RaidDirector, seconds: int) -> void:
@@ -52,7 +52,7 @@ func when_both_sides_are_here_then_each_keeps_its_base_and_sends_one_party_out()
 		for b in keepers:
 			expect_eq(b.objective_kind(), GuardObjective.KIND)
 			expect(b.post.distance_to(zone.pos) <= float(zone.radius), "%s keeps a post in its base" % side)
-			expect_eq(d.ground_kept(b), d.war.ground(side), "and fights nobody off its ground")
+			expect_same_ground(d.ground_kept(b), d.war.ground(side), "and fights nobody off its ground")
 			expect_eq(b.morale, 0.0, "they never run")
 		var led := keepers.filter(func(b: Warband) -> bool: return b.boss_id == RaidWar.COMMANDERS[side])
 		expect_eq(led.size(), 1, "%s's commander is at home" % side)
@@ -254,7 +254,7 @@ func when_the_casket_is_handed_in_then_the_other_side_comes_in_two_waves_with_it
 	expect_eq(d.war.aim(first[0]), d.war.base(ORDER).post_pos, "they make for the Preceptor")
 	_run(d, int(RaidWar.SECOND_WAVE))
 	expect_eq(emir.objective_kind(), AssaultObjective.KIND)
-	expect(emir.ground.is_empty(), "he has left his own ground")
+	expect_false(emir.keeps_ground(), "he has left his own ground")
 	expect_eq(_of(d, SULTAN).filter(func(b: Warband) -> bool: return b.objective_kind() == AssaultObjective.KIND).size(), RaidWar.FIRST_WAVE + 3)
 	expect_false(d.war.assault_done)
 
@@ -322,7 +322,7 @@ func when_a_side_has_agreed_to_the_castle_then_its_whole_strength_sets_out_and_t
 	for b in order:
 		expect_eq(b.objective_kind(), AssaultObjective.KIND)
 		expect_eq(d.war.aim(b), castle.pos)
-		expect(b.ground.is_empty())
+		expect_false(b.keeps_ground())
 	var duke: Warband = _of(d, FactionDb.HOST)[0]
 	expect(d.war.may_fall_out(duke, order[0]))
 	expect(d.war.may_fall_out(order[0], duke))

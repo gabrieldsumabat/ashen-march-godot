@@ -31,6 +31,16 @@ func expect_near(actual: float, expected: float, tolerance: float, message := ""
 		failures.append("%s expected %f ± %f got %f" % [message, expected, tolerance, actual])
 
 
+func expect_same_ground(actual: Ground, expected: Ground, message := "") -> void:
+	var same := actual == expected or (actual != null and expected != null and actual.pos == expected.pos and actual.radius == expected.radius)
+	if not same:
+		failures.append("%s expected ground <%s> got <%s>" % [message, _ground(expected), _ground(actual)])
+
+
+static func _ground(g: Ground) -> String:
+	return "none" if g == null else "%s reaching %s" % [g.pos, g.radius]
+
+
 func expect_has(collection: Variant, value: Variant, message := "") -> void:
 	if not (value in collection):
 		failures.append("%s expected %s to contain <%s>" % [message, str(collection), str(value)])

@@ -87,7 +87,7 @@ func when_a_band_has_no_lieutenant_then_its_men_keep_the_gate_without_one() -> v
 	d.populate()
 	var g := gangs.list[0]
 	var gate: Vector2 = MapDb.hold_in(d.raid.map, g.hold).gate
-	var there := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and not b.ground.is_empty() and b.pos.distance_to(gate) < 1.0)
+	var there := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and b.keeps_ground() and b.pos.distance_to(gate) < 1.0)
 	expect_eq(there.size(), 1)
 	expect_eq((there[0] as Warband).leader_rank, "")
 	expect_eq((there[0] as Warband).units, GangBank.parties(g.style)[0])
@@ -97,7 +97,7 @@ func when_a_raid_begins_then_one_party_of_each_band_sets_out_from_its_holds_gate
 	var d := _raid()
 	for g: Gang in d.bandits.gangs.list:
 		var gate: Vector2 = MapDb.hold_in(d.raid.map, g.hold).gate
-		var out := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and b.ground.is_empty())
+		var out := d.bands.filter(func(b: Warband) -> bool: return b.gang_id == g.id and not b.keeps_ground())
 		expect_eq(out.size(), 1, g.hold)
 		var b: Warband = out[0]
 		expect(b.pos.distance_to(gate) < 1.0, "%s sets out from its gate" % g.hold)

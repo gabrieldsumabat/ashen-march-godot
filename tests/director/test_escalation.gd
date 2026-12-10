@@ -44,7 +44,7 @@ func _cheapest_kind() -> String:
 func when_a_raid_begins_then_no_party_out_of_a_hold_is_led_by_its_bands_leader() -> void:
 	var d := _raid()
 	for b: Warband in d.bands:
-		if b.faction == FactionDb.BANDITS and not b.in_hall and b.ground.is_empty():
+		if b.faction == FactionDb.BANDITS and not b.in_hall and not b.keeps_ground():
 			expect(b.leader_rank != LeaderRank.BOSS, "%s led by %s" % [b.gang_name, b.title])
 
 
@@ -52,7 +52,7 @@ func when_the_bands_are_rich_then_the_kinds_of_party_they_send_stay_in_balance()
 	var d := _raid()
 	var sent := {}
 	for b in d.bands:
-		if b.faction == FactionDb.BANDITS and not b.in_hall and b.ground.is_empty():
+		if b.faction == FactionDb.BANDITS and not b.in_hall and not b.keeps_ground():
 			sent[b.style] = int(sent.get(b.style, 0)) + 1
 	for i in 40:
 		var g: Gang = d.bandits.gangs.list[i % d.bandits.gangs.list.size()]
@@ -115,20 +115,20 @@ func when_a_band_can_pay_for_two_more_then_it_buys_its_cheapest_and_its_lieutena
 	expect_eq(b.units, GangBank.parties(b.style)[0], "its cheapest party")
 	var at_gate := d.bands.filter(func(o: Warband) -> bool: return o.gang_id == g.id and o.leader_rank == LeaderRank.LIEUTENANT)
 	expect_eq(at_gate.size(), 1)
-	expect_false((at_gate[0] as Warband).ground.is_empty(), "he keeps the gate")
+	expect((at_gate[0] as Warband).keeps_ground(), "he keeps the gate")
 
 
 func when_a_band_is_down_to_its_last_party_then_its_leader_comes_out_of_his_hold_with_his_guard() -> void:
 	var d := _raid()
 	var g := d.bandits.gangs.list[0]
 	var home := _home(d, g)
-	expect_false(home.ground.is_empty(), "he keeps his hold")
+	expect(home.keeps_ground(), "he keeps his hold")
 	var size := d.bands.size()
 	g.bank = GangBank.cheapest(g.style) * 1.2
 	var b := d.bandits.send_out(g)
 	expect(b == home, "the same party: him and his guard")
 	expect_eq(b.title, g.boss)
-	expect(b.ground.is_empty(), "he keeps to his hold no longer")
+	expect_false(b.keeps_ground(), "he keeps to his hold no longer")
 	expect_eq(d.bands.size(), size, "no new party")
 
 

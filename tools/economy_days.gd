@@ -34,9 +34,9 @@ func _a_day(gangs: Gangs, day: int) -> String:
 	var sent := {}
 	var host_out := 0
 	for b in d.bands:
-		if b.gang_id >= 0 and b.ground.is_empty() and not b.in_hall:
+		if b.gang_id >= 0 and not b.keeps_ground() and not b.in_hall:
 			sent[b.gang_id] = int(sent.get(b.gang_id, 0)) + 1
-		if b.faction == FactionDb.HOST and b.ground.is_empty():
+		if b.faction == FactionDb.HOST and not b.keeps_ground():
 			host_out += 1
 	var line := "DAY %2d" % day
 	for g in gangs.list:

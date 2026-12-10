@@ -138,8 +138,8 @@ var _rising := false
 # false); in the arena everyone starts engaged
 var meds: Array[Item] = []     # what he carries to dress his wounds (FieldKit); left on his body
 var friendly := false          # his side lets you be (HolyWar): he watches you but does not set on you unless struck
-var home_ground := {}          # {"pos": Vector2, "radius"}: the only place he sets on you (the lord's men, their hall); {} anywhere
-var keeps_to := {}             # {"pos": Vector2, "radius"}: the ground his party holds, which he leaves to look at nothing (RaidDirector.ground_kept); {} none
+var home_ground: Ground = null # the only place he sets on you (the lord's men, their hall); null: anywhere
+var keeps_to: Ground = null    # the ground his party holds, which he leaves to look at nothing (RaidDirector.ground_kept); null: none
 var engaged := true
 var order_pos := Vector3.ZERO
 var has_order := false
@@ -1019,14 +1019,12 @@ func swing_seen() -> Dictionary:
 
 ## Whether you are where he would set on you: anywhere, unless he keeps to his own ground (home_ground).
 func on_his_ground(f: Fighter) -> bool:
-	if home_ground.is_empty():
-		return true
-	return Vector2(f.global_position.x, f.global_position.z).distance_to(home_ground.pos) <= float(home_ground.radius)
+	return home_ground == null or home_ground.holds(Vector2(f.global_position.x, f.global_position.z))
 
 
 ## Whether he may go to look at a place: anywhere, unless his party holds ground he keeps to (keeps_to).
 func may_go_to(at: Vector3) -> bool:
-	return keeps_to.is_empty() or Vector2(at.x, at.z).distance_to(keeps_to.pos) <= float(keeps_to.radius)
+	return keeps_to == null or keeps_to.holds(Vector2(at.x, at.z))
 
 
 ## The share of the blows he would guard that he dodges: his own (a gang leader's way) or his rank's.

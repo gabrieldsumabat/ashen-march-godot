@@ -84,10 +84,9 @@ func step() -> void:
 	_run_the_assault()
 
 
-## The ground a side's men keep to: its base, a little past its zone. {} with no base.
-func ground(side: String) -> Dictionary:
-	var z := zone(side)
-	return {} if z.is_empty() else {"pos": z.pos, "radius": float(z.radius) + BASE_REACH}
+## The ground a side's men keep to: its base, a little past its zone. null with no base.
+func ground(side: String) -> Ground:
+	return Ground.of_zone(zone(side), BASE_REACH)
 
 
 ## The zone of the map a side's base is, or {}.
@@ -148,7 +147,7 @@ func _sets_out_from(b: Warband, side: String) -> void:
 
 ## A party gives up its own ground and comes against a place, to the last man.
 func _comes_against(b: Warband, home: Vector2) -> void:
-	b.ground = {}
+	b.ground = null
 	b.home = home
 	b.morale = 0.0
 	b.aggression = Aggression.SAVAGE
@@ -279,7 +278,7 @@ func _run_the_assault() -> void:
 		_assault_at = -1.0
 		_second_at = d.raid.elapsed + SECOND_WAVE
 		for b in d.live_bands():   # whoever of theirs is already abroad turns for the base
-			if b.faction == other and b.ground.is_empty():
+			if b.faction == other and not b.keeps_ground():
 				_falls_on(b)
 		for i in FIRST_WAVE:
 			_falls_on(_fresh(other))
