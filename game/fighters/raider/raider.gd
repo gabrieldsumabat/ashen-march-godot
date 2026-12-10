@@ -101,7 +101,6 @@ var model: Node3D
 var skel: Skeleton3D
 var torch_arm: TorchArm        # the torch he carries and the arm that holds it up, if he carries one
 var ap: AnimationPlayer
-var sword: Sword
 var shield_model: ShieldModel
 var glint: OmniLight3D
 var told_wide := false         # his weapon is held in both hands: its blows are gathered, hung and let fall (SwingTell)
@@ -411,10 +410,6 @@ func harden(rank: String) -> void:
 	stamina = max_stamina
 
 
-func weapon_model() -> String:
-	return sword.kind if sword else ""
-
-
 func dress_as(gang_mark: String, colour: Color, with_sash := true, own_cloth := Color.WHITE, own_pieces := {}) -> void:
 	outfit.dress_as(gang_mark, colour, with_sash, own_cloth, own_pieces)
 
@@ -435,20 +430,12 @@ func weapon_weight() -> float:
 	return float(T.get("weight", 1.0))
 
 
-func weapon_kg() -> float:
-	return float(weapon_def.get("weight", super()))
+func held_def() -> Dictionary:
+	return weapon_def
 
 
 func carried_kg() -> float:
 	return load_kg
-
-
-func guard_factor() -> float:
-	return ShieldRules.guard_of(float(weapon_def.get("guard", 1.0)), shield_def())
-
-
-func parries_free() -> bool:
-	return bool(weapon_def.get("parry_free", false))
 
 
 func shield_item() -> Item:

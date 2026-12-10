@@ -84,7 +84,6 @@ var learning := PlayerLearning.new(self)
 var head: Node3D
 var cam: Camera3D
 var view: ViewModel           # your weapon, your shield and the arms that hold them, as you see them
-var sword: Sword
 var sweep: BladeSweep
 var yaw := 0.0
 var pitch := 0.0
@@ -210,10 +209,6 @@ func cheats_death() -> bool:
 	return learning.cheats_death()
 
 
-func weapon_model() -> String:
-	return sword.kind if sword else ""
-
-
 func seen_mult() -> float:
 	return float(mods.get("seen", 1.0)) * (float(mods.get("seen_crouched", 1.0)) if crouching else 1.0) * lerpf(1.0, TORCH_SEEN, torch_raised)
 
@@ -315,26 +310,27 @@ func weapon_weight() -> float:
 	return float(wdef.get("weight", 1.0))
 
 
-func weapon_kg() -> float:
-	return float(weapon_item.def().weight) if weapon_item else super()
+## The weapon you carry; without one, the moveset's own guard.
+func held_def() -> Dictionary:
+	return weapon_item.def() if weapon_item else {"guard": float(wdef.get("block_cost", 1.0))}
 
 
 func carried_kg() -> float:
 	return load_kg + (SHOULDER_KG if mods.get("shoulder", false) else 0.0)
 
 
-func shoved(result: String, dir: Vector3) -> void:
-	feel.shoved(result, dir)
+## You are not told you were shoved back: you feel it (PlayerFeel.sent_back).
+func tell_shoved(_result: String) -> void:
+	pass
 
 
-func parries_free() -> bool:
-	return weapon_item != null and bool(weapon_item.def().get("parry_free", false))
+func sent_back(by: Vector3) -> void:
+	feel.sent_back(by)
 
 
 func guard_factor() -> float:
-	var weapon_guard := float(weapon_item.def().get("guard", 1.0)) if weapon_item else float(wdef.get("block_cost", 1.0))
 	var learned := float(mods.get("guard_cost", 1.0)) * (float(mods.get("shield_cost", 1.0)) if shield_on_arm else 1.0)
-	return ShieldRules.guard_of(weapon_guard, shield_def()) * learned
+	return super() * learned
 
 
 func on_stumble(t: float, push: Vector3) -> void:

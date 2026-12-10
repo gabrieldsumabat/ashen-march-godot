@@ -48,8 +48,6 @@ const HURT_KICK_SIDE := 0.05
 const SHOVED_IMPACT := 0.6
 const SHOVED_KICK := 0.05
 const SHOVED_KICK_SIDE := 0.03
-const SHOVED_DOWN := {"down": 1.0, "away": 0.75, "step": 0.3}
-const SHOVED_STAGGER_POWER := 0.5
 const STRIKE_LEAN_UP := 0.08     # the head goes with a blow: the camera leans along the cut
 const STRIKE_LEAN_SIDE := 0.12
 const HIT_BLADE_PICK := 0.55     # where along the blade steel meets steel on a guard
@@ -148,14 +146,10 @@ func on_hurt(heavy: bool, zone: String) -> void:
 	Fx.sound(you, "flesh", you.head.global_position, 2.0)
 
 
-## Kicked or shoved by a heavier man: sent back (through the shove that carries you whatever you
-## press) and staggered, the head knocked about.
-func shoved(result: String, dir: Vector3) -> void:
-	if result == "unmoved":
-		you.say("Unmoved")
-		return
-	you.stagger(float(SHOVED_DOWN[result]), SHOVED_STAGGER_POWER)
-	you.shove += dir * float(ShoveRules.SHOVE_SPEED[result])
+## Kicked or shoved by a heavier man (Fighter.shoved staggers you): sent back through the shove that
+## carries you whatever you press, the head knocked about.
+func sent_back(by: Vector3) -> void:
+	you.shove += by
 	you.kick_rot += Vector2(SHOVED_KICK, randf_range(-SHOVED_KICK_SIDE, SHOVED_KICK_SIDE))
 	you.impact_flash = maxf(you.impact_flash, SHOVED_IMPACT)
 

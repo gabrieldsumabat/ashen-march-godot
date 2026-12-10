@@ -23,6 +23,9 @@ const ZONE_MULT := {"head": 1.4, "chest": 1.0, "stomach": 1.1, "arm": 0.6, "leg"
 const BLOCKED := {"front": "Blocked", "flank": "Blocked on the flank", "back": "Blocked from behind"}
 const STEP_CADENCE := 1.4
 const STEP_CADENCE_PACE := 0.18   # more steps a second for each m/s
+const STEP_FROM := 0.6            # m/s he must go before his feet are heard; setting off, the first step comes at once
+## What a man says of a shove that moves him (ShoveRules.shove's results).
+const SHOVED_SAYS := {"down": "Knocked back", "away": "Knocked back", "step": "Gives a step"}
 
 @export var display_name := "Fighter"
 @export var team := "raiders"   # blades pass through allies (no friendly fire within a faction)
@@ -69,6 +72,7 @@ var speaker := randi() % 8      # whose voice (Sounds.voice): each man keeps his
 var boss_voice := false
 var _stride := 0.0
 var worn := {}                 # with a body: "head", "body", "legs" -> the armour Item on each
+var sword: Sword               # the weapon in his hand, as it is seen and swung
 var dice := Dice.new(randi())  # every roll of his own: Muster seeds it from the raid's seed
 
 
@@ -366,15 +370,19 @@ func voice(kind: String, volume_db := 0.0) -> void:
 func _footfalls(dt: float) -> void:
 	if dead or not is_on_floor():
 		return
-	var v := Vector2(velocity.x, velocity.z).length()
-	if v < 0.6:
-		_stride = 0.6   # setting off, the first step comes at once
+	stride(Vector2(velocity.x, velocity.z).length(), dt)
+
+
+## His stride on by dt at this speed (m/s), and a footfall each time one is done: about two steps a
+## second at a walk, a little more at a run (the stride lengthens with speed).
+func stride(speed: float, dt: float) -> void:
+	if speed < STEP_FROM:
+		_stride = STEP_FROM
 		return
-	# steps a second: about two at a walk, a little more at a run (the stride lengthens with speed)
-	_stride += (STEP_CADENCE + STEP_CADENCE_PACE * v) * dt
+	_stride += (STEP_CADENCE + STEP_CADENCE_PACE * speed) * dt
 	if _stride >= 1.0:
 		_stride -= 1.0
-		footfall(v)
+		footfall(speed)
 
 
 func footfall(speed: float) -> void:
@@ -445,7 +453,13 @@ func on_hurt(_heavy: bool, _zone: String) -> void:
 
 ## The model of the weapon in his hand (Sword.kind), or "" for none known.
 func weapon_model() -> String:
-	return ""
+	return sword.kind if sword else ""
+
+
+## The ItemDb def of the weapon in his hand (its weight, its guard, whether it parries free), or
+## {} for none known.
+func held_def() -> Dictionary:
+	return {}
 
 
 ## Whether the blow his guard last met rang on it: steel on steel, not on a shield's boards or a
@@ -487,12 +501,12 @@ func weapon_weight() -> float:
 
 ## The weapon in hand's weight in kg: how much breath its blows take from a guard (BreathRules).
 func weapon_kg() -> float:
-	return BreathRules.REFERENCE_KG * weapon_weight()
+	return float(held_def().get("weight", BreathRules.REFERENCE_KG * weapon_weight()))
 
 
 ## How well the weapon in hand guards, as a multiple of what a blocked blow costs (ItemDb "guard").
 func guard_factor() -> float:
-	return 1.0
+	return ShieldRules.guard_of(float(held_def().get("guard", 1.0)), shield_def())
 
 
 ## Breath his guard pays to hold a blow from that man (BreathRules.guard_damage): from_side as
@@ -503,7 +517,7 @@ func guard_cost(from: Fighter, heavy: bool, from_side := 1.0) -> float:
 
 ## Whether a parry costs him no breath: a sword's (ItemDb "parry_free").
 func parries_free() -> bool:
-	return false
+	return bool(held_def().get("parry_free", false))
 
 
 ## Seconds added to his parry window (your guard skill).
@@ -617,17 +631,22 @@ func take_shove(from: Fighter, dir: Vector3) -> String:
 ## A shove landed (ShoveRules.shove): knocked down, knocked back, a step, or nothing. dir: away
 ## from the shover.
 func shoved(result: String, dir: Vector3) -> void:
-	match result:
-		"down", "away":
-			say("Knocked back")
-			stagger(ShoveRules.SHOVE_STAGGER[result], ShoveRules.SHOVE_POWER)
-		"step":
-			say("Gives a step")
-			stagger(ShoveRules.SHOVE_STAGGER[result], ShoveRules.SHOVE_POWER)
-		_:
-			say("Unmoved")
-			return
-	velocity += dir * float(ShoveRules.SHOVE_SPEED[result])
+	if not SHOVED_SAYS.has(result):
+		say("Unmoved")
+		return
+	tell_shoved(result)
+	stagger(ShoveRules.SHOVE_STAGGER[result], ShoveRules.SHOVE_POWER)
+	sent_back(dir * float(ShoveRules.SHOVE_SPEED[result]))
+
+
+## What he says of a shove that moves him.
+func tell_shoved(result: String) -> void:
+	say(SHOVED_SAYS[result])
+
+
+## A shove sends him back by this much velocity.
+func sent_back(by: Vector3) -> void:
+	velocity += by
 
 
 ## A blocked blow still lands like a hit (BlockRules): the blocker is shoved back and stunned for a
