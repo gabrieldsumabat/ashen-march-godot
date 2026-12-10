@@ -24,3 +24,13 @@ func when_the_raid_runs_on_then_the_sky_goes_from_dusk_to_night() -> void:
 	expect(turning.from == "dusk" and turning.to == "night" and absf(float(turning.t) - 0.5) < 0.01, "halfway to night")
 	expect(float(at.call(0.6).t) < 1.0 and is_equal_approx(float(at.call(0.67).t), 1.0), "night has fallen with a third of the raid left")
 	expect(is_equal_approx(float(at.call(1.0).t), 1.0), "and it stays night")
+
+
+func when_a_raid_is_begun_then_it_has_its_map_day_seed_way_in_length_and_sky() -> void:
+	var r := RaidState.begun("dunmere", 3, 41, "cellar", 600.0)
+	expect_eq(r.map_id, "dunmere")
+	expect_eq(r.tier, int(MapDb.get_map("dunmere").tier))
+	expect_eq([r.day, r.seed_value, r.start_id, r.duration], [3, 41, "cellar", 600.0])
+	expect_eq(r.weather, Weather.for_day("dunmere", 3))
+	expect_eq(r.event, Weather.event_for_day("dunmere", 3))
+	expect_eq(r.elapsed, 0.0, "its clock not yet started")

@@ -12,17 +12,9 @@ static func create(options: Dictionary) -> RaidState:
 	var map_id := str(options.map_id)
 	var map := MapDb.get_map(map_id)
 	assert(not map.is_empty(), "unknown map " + map_id)
-	var raid := RaidState.new()
 	var dice := Dice.new(int(options.get("seed", 1)))
-	raid.map_id = map_id
-	raid.map = map
-	raid.tier = int(map.tier)
-	raid.day = int(options.get("day", 1))
-	raid.seed_value = dice.seed_value
-	raid.start_id = str(options.get("start_id", map.starts[0].id))
-	raid.duration = float(options.get("minutes", map.minutes)) * 60.0
-	raid.weather = Weather.for_day(map_id, raid.day)
-	raid.event = Weather.event_for_day(map_id, raid.day)
+	var raid := RaidState.begun(map_id, int(options.get("day", 1)), dice.seed_value, str(options.get("start_id", map.starts[0].id)),
+		float(options.get("minutes", map.minutes)) * 60.0)
 	raid.spent = options.get("spent", {})
 	_roll_loot(raid, dice.fork("loot"), float(options.get("abundance", 1.0)))
 	_place_captives(raid, options.get("rescued", {}))

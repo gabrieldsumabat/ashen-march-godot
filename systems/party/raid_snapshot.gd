@@ -21,18 +21,8 @@ static func of(raid: RaidState, member_id: int) -> Dictionary:
 
 ## A guest's RaidState from what the host sent (a decoded "raid").
 static func build(d: Dictionary) -> RaidState:
-	var map_id := str(d.map)
-	var raid := RaidState.new()
-	raid.map_id = map_id
-	raid.map = MapDb.get_map(map_id)
-	raid.tier = int(raid.map.get("tier", 1))
-	raid.day = int(d.day)
-	raid.seed_value = int(d.seed)
-	raid.start_id = str(d.start)
-	raid.duration = maxf(60.0, float(d.duration))
+	var raid := RaidState.begun(str(d.map), int(d.day), int(d.seed), str(d.start), maxf(60.0, float(d.duration)))
 	raid.elapsed = clampf(float(d.elapsed), 0.0, raid.duration)
-	raid.weather = Weather.for_day(map_id, raid.day)
-	raid.event = Weather.event_for_day(map_id, raid.day)
 	for k in d.turned:
 		raid.turned[str(k)] = true
 	for b in d.boxes:

@@ -25,6 +25,22 @@ var turned := {}           # keys turned in a lock this raid: each stays there, 
 var _bodies := 0
 
 
+## A raid on a map, its clock not yet started: the map and the way in, the day and its sky, the seed
+## it is rolled from and how many seconds it lasts.
+static func begun(on_map: String, on_day: int, seed_in: int, way_in: String, seconds: float) -> RaidState:
+	var raid := RaidState.new()
+	raid.map_id = on_map
+	raid.map = MapDb.get_map(on_map)
+	raid.tier = int(raid.map.get("tier", 1))
+	raid.day = on_day
+	raid.seed_value = seed_in
+	raid.start_id = way_in
+	raid.duration = seconds
+	raid.weather = Weather.for_day(on_map, on_day)
+	raid.event = Weather.event_for_day(on_map, on_day)
+	return raid
+
+
 func advance(dt: float) -> void:
 	elapsed = minf(duration, elapsed + dt)
 
