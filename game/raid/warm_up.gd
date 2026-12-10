@@ -13,9 +13,13 @@ const PEOPLE := "res://assets/people"
 static var _done := {}
 
 
-static func everything() -> void:
+## All three, behind the loading screen, which names each as it is done.
+static func behind(screen: LoadingScreen, place: String) -> void:
+	await screen.step(RaidLoading.SOUNDS, place)
 	sounds()
+	await screen.step(RaidLoading.ARMS, place)
 	arms()
+	await screen.step(RaidLoading.CLOTHES, place)
 	clothes()
 
 

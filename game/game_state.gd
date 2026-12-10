@@ -209,12 +209,7 @@ func expect_raid(map_id: String) -> void:
 		return
 	var place := str(MapDb.MAPS[map_id].name)
 	var screen := loading_for(place)
-	await screen.step(RaidLoading.SOUNDS, place)
-	WarmUp.sounds()
-	await screen.step(RaidLoading.ARMS, place)
-	WarmUp.arms()
-	await screen.step(RaidLoading.CLOTHES, place)
-	WarmUp.clothes()
+	await WarmUp.behind(screen, place)
 	await get_tree().create_timer(EXPECTS_FOR).timeout
 	if raid == null and loading == screen and is_instance_valid(screen):
 		screen.lift()

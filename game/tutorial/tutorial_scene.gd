@@ -58,12 +58,7 @@ func _ready() -> void:
 	_trace = Args.has("--trace")
 	FightTrace.on = _trace
 	loading = Game.loading_for(PLACE)
-	await loading.step(RaidLoading.SOUNDS, PLACE)
-	WarmUp.sounds()
-	await loading.step(RaidLoading.ARMS, PLACE)
-	WarmUp.arms()
-	await loading.step(RaidLoading.CLOTHES, PLACE)
-	WarmUp.clothes()
+	await WarmUp.behind(loading, PLACE)
 	await loading.step(RaidLoading.WORLD, PLACE)
 	rng.seed = 7
 	var sky := RaidSky.build(self, "clear")
