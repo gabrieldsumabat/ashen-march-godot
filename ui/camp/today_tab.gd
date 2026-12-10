@@ -1,5 +1,5 @@
 class_name TodayTab
-extends VBoxContainer
+extends CampPage
 ## The page the camp opens on: what to do next. The road south and how far along it is; the guided
 ## path's next step in its giver's own words and what it teaches; what you can do right now, each
 ## with its button; what you are nearly able to do and what it lacks; and what to bring back from
@@ -8,14 +8,9 @@ extends VBoxContainer
 const KIND_ICONS := {"claim": "check", "cart": "wheel", "work": "hand", "talent": "star", "tend": "cross"}
 const KIND_VERBS := {"claim": "Claim", "cart": "Build", "work": "Build", "talent": "Learn", "tend": "Tend"}
 
-var screen: CampScreen
-var camp: Campaign
-
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.APART)
+	super(s, UiSpace.APART)
 	add_child(_road())
 	add_child(_greeting())
 	var step := CampAgenda.next_step(camp)
@@ -178,8 +173,7 @@ func _do(e: Dictionary) -> void:
 		"tend":
 			if camp.tend_all():
 				screen.toast("Brother Anselm tends your wounds.", Palette.GOOD)
-	Game.save()
-	screen.refresh()
+	screen.done()
 
 
 func _nearly(list: Array[Dictionary]) -> Control:

@@ -1,10 +1,7 @@
 class_name TraderService
-extends VBoxContainer
+extends CampPage
 ## What a trader does for you besides barter (TraderDb "services"), shown on their page: each
 ## service is its own panel, so a new one is a new file and a word in the trader's entry.
-
-var screen: CampScreen
-var camp: Campaign
 
 
 static func make(service: String, s: CampScreen) -> TraderService:
@@ -22,13 +19,4 @@ static func make(service: String, s: CampScreen) -> TraderService:
 
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.CLOSE)
-
-
-## Saves and redraws the camp after the service did something, with a word about it.
-func _done(text: String, col: Color) -> void:
-	screen.toast(text, col)
-	Game.save()
-	screen.refresh()
+	super(s, UiSpace.CLOSE)

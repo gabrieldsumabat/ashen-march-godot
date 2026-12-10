@@ -15,7 +15,7 @@ func _init(s: CampScreen) -> void:
 		b.tooltip_text = "Old habits die hard: the price is %d silver a level." % Progress.RETRAIN_PER_LEVEL
 	b.pressed.connect(func() -> void:
 		if camp.retrain():
-			_done("A week of drill in a day. Your talents are yours to choose again.", Palette.GOOD)
+			screen.done("A week of drill in a day. Your talents are yours to choose again.", Palette.GOOD)
 		else:
 			screen.refresh())
 	add_child(b)

@@ -1,17 +1,12 @@
 class_name YouTab
-extends VBoxContainer
+extends CampPage
 ## You: your level and the experience to the next, your ten skills grown by use (each with what it
 ## grows from and what each level gives), and the three paths of the talent tree, side by side, each
 ## talent with its ranks, locked until its tier opens, and a button to put a point in (Progress).
 
-var screen: CampScreen
-var camp: Campaign
-
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.ROOMY)
+	super(s, UiSpace.ROOMY)
 	var p := camp.progress
 	add_child(UiKit.heading("You", TextSize.SECTION))
 	var head := UiKit.hbox(UiSpace.WIDE)
@@ -94,9 +89,9 @@ func _talent(t: Dictionary) -> Control:
 		var b := UiKit.act("Learn", why)
 		b.pressed.connect(func() -> void:
 			if p.take(t.id):
-				screen.toast("You have it: %s." % t.name, Palette.GOOD)
-				Game.save()
-			screen.refresh())
+				screen.done("You have it: %s." % t.name, Palette.GOOD)
+			else:
+				screen.refresh())
 		h.add_child(b)
 	return row
 

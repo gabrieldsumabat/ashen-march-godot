@@ -130,6 +130,16 @@ func toast(text: String, col := Palette.TEXT_DIM) -> void:
 	_toast.add_theme_color_override("font_color", col)
 
 
+## Something was done down here that changed the campaign: it is said (if there are words for it),
+## the campaign is saved, so nothing done in the camp is lost when the game closes, and the camp is
+## drawn again.
+func done(text := "", col := Palette.TEXT_DIM) -> void:
+	if text != "":
+		toast(text, col)
+	Game.save()
+	refresh()
+
+
 func offer_text(it: Item) -> String:
 	var offer := camp.trade.best_offer(it, camp)
 	if offer.is_empty():

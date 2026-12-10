@@ -56,9 +56,7 @@ func claim_quest(quest_id: String) -> void:
 	if not camp.quests.claim(quest_id, camp):
 		return
 	Sounds.flat(screen, "coin", -8.0)
-	screen.toast("%s: done." % q.name, Palette.GOLD)
-	Game.save()
-	screen.refresh()
+	screen.done("%s: done." % q.name, Palette.GOLD)
 	talk(q.by, Talk.quest(q, "done")).finished.connect(introduce)
 
 

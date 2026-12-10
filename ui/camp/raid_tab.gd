@@ -1,21 +1,17 @@
 class_name RaidTab
-extends VBoxContainer
+extends CampPage
 ## Going up: the one ground you raid, in full (its danger, raid length, today's sky and word from
 ## the hills, who holds it in faction colours, how much is left to find), what you go up with, and
 ## the button. You come up from the alehouse cellar and it is the only way back down.
 
 static var map_id := ""
 static var start_id := ""
-var screen: CampScreen
-var camp: Campaign
 
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
+	super(s, UiSpace.ROOMY)
 	map_id = MapDb.built()[0]
 	start_id = str(MapDb.get_map(map_id).starts[0].id)
-	add_theme_constant_override("separation", UiSpace.ROOMY)
 	add_child(UiKit.heading("Where you go", TextSize.SECTION))
 	add_child(_map_card(map_id))
 	add_child(_go_column())

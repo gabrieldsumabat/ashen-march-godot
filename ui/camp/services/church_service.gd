@@ -34,7 +34,7 @@ func _blood_price_row(side: String) -> Control:
 	b.disabled = camp.coin < HolyWar.BLOOD_PRICE
 	b.pressed.connect(func() -> void:
 		if camp.pay_blood_price(side):
-			_done("Brother Anselm takes the silver to %s." % HolyWar.name_of(side), Palette.GOOD)
+			screen.done("Brother Anselm takes the silver to %s." % HolyWar.name_of(side), Palette.GOOD)
 		else:
 			screen.refresh())
 	h.add_child(b)

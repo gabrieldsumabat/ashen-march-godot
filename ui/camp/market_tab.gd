@@ -1,5 +1,5 @@
 class_name MarketTab
-extends VBoxContainer
+extends CampPage
 ## Everything for sale, from every trader, in one list grouped by kind (Market): what each costs,
 ## how many are left today, and, when it is shut to you, what opens it, said as what to do. Who
 ## sells it is only a note. Drop anything on the sell box and it goes to whoever pays most; the
@@ -7,15 +7,11 @@ extends VBoxContainer
 
 static var search := ""   # kept while the camp redraws
 
-var screen: CampScreen
-var camp: Campaign
 var _body: VBoxContainer
 
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.GAP)
+	super(s)
 	add_child(_search_box())
 	add_child(SellZone.new(self))
 	add_child(_sell_valuables())
@@ -120,9 +116,9 @@ func _take(o: Dictionary) -> void:
 		var what := ItemDb.display_name(o.item)
 		var done := "Bought %s for %d silver." % [what, int(o.price)] if o.pay == "silver" else "Bartered for %s." % what
 		var word := Talk.trade(o.trader, "buy", camp.day + int(o.index))
-		screen.toast("%s  %s: “%s”" % [done, TraderDb.get_trader(o.trader).name, word[1]], Palette.GOLD)
-		Game.save()
-	screen.refresh()
+		screen.done("%s  %s: “%s”" % [done, TraderDb.get_trader(o.trader).name, word[1]], Palette.GOLD)
+	else:
+		screen.refresh()
 
 
 func _shut_service(sv: Dictionary) -> Control:
@@ -149,9 +145,7 @@ func _sell_valuables() -> Control:
 	b.pressed.connect(func() -> void:
 		var res := camp.sell_valuables()
 		Sounds.flat(screen, "coin", -6.0)
-		screen.toast("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD)
-		Game.save()
-		screen.refresh())
+		screen.done("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD))
 	return b
 
 
@@ -162,11 +156,10 @@ func sell(it: Item, from: ItemGrid) -> void:
 	if paid > 0:
 		Sounds.flat(screen, "coin", -6.0)
 		var word := Talk.trade(offer.trader, "sell", paid)
-		screen.toast("Sold %s to %s for %d silver.  “%s”" % [it.display_name(), TraderDb.get_trader(offer.trader).name, paid, word[1]], Palette.GOLD)
-		Game.save()
+		screen.done("Sold %s to %s for %d silver.  “%s”" % [it.display_name(), TraderDb.get_trader(offer.trader).name, paid, word[1]], Palette.GOLD)
 	else:
 		screen.toast("Nobody here will buy that.", Palette.BAD)
-	screen.refresh()
+		screen.refresh()
 
 
 ## Where you drop things to sell them: to whoever pays most.

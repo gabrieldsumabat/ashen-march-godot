@@ -1,5 +1,5 @@
 class_name BuildTab
-extends VBoxContainer
+extends CampPage
 ## What you build at the camp from what you bring back. First the cart, part by part, the next
 ## saying where it lies (Journey.CART_STAGES "from"). Then the cellar's works, each with its picture, what its next level does, and
 ## the materials it needs as pictures (how many handed over of how many: green when all are in,
@@ -9,14 +9,9 @@ extends VBoxContainer
 
 const PICTURE := 64.0
 
-var screen: CampScreen
-var camp: Campaign
-
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.GAP)
+	super(s)
 	add_child(_heading("The cart", "Built in stages from the stash. Each stage opens a deeper place to raid, with richer pickings."))
 	add_child(_cart())
 	add_child(_heading("Works", "Hand over materials as you find them; a level is built once all are in. Each work raises a trader's barters."))
@@ -79,8 +74,7 @@ func _work(id: String) -> Control:
 		else:
 			screen.toast("%d handed over to %s. %s" % [int(res.given), def.name, camp.works.why_not_build(id, camp)], Palette.TEXT_DIM)
 		Sounds.flat(screen, "cloth", -8.0)
-		Game.save()
-		screen.refresh())
+		screen.done())
 	row.add_child(b)
 	v.add_child(row)
 	return card
@@ -110,9 +104,9 @@ func _recipe(r: Dictionary) -> Control:
 	var b := UiKit.act("Make", why)
 	b.pressed.connect(func() -> void:
 		if camp.works.craft(r, camp):
-			screen.toast("Made %s." % ItemDb.display_name(r.out), Palette.GOOD)
-			Game.save()
-		screen.refresh())
+			screen.done("Made %s." % ItemDb.display_name(r.out), Palette.GOOD)
+		else:
+			screen.refresh())
 	h.add_child(b)
 	return row
 
@@ -142,9 +136,9 @@ func _cart() -> Control:
 	var b := UiKit.act("Build the %s" % str(stage.name).to_lower(), camp.journey.why_not_build(camp), Palette.GOOD, TextSize.COMPACT)
 	b.pressed.connect(func() -> void:
 		if camp.journey.build_next(camp):
-			screen.toast("The cart's %s is built." % str(stage.name).to_lower(), Palette.GOOD)
-			Game.save()
-		screen.refresh())
+			screen.done("The cart's %s is built." % str(stage.name).to_lower(), Palette.GOOD)
+		else:
+			screen.refresh())
 	build.add_child(b)
 	v.add_child(build)
 	return p

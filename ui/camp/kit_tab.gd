@@ -48,7 +48,7 @@ func _kit_column() -> Control:
 	unload.pressed.connect(func() -> void:
 		screen.toast("%d things into the stash." % camp.unload_carried(), Palette.GOOD)
 		Sounds.flat(screen, "cloth", -8.0)
-		_changed())
+		screen.done())
 	col.add_child(unload)
 	col.add_child(_grid_block("Secure pouch: kept if you fall", camp.loadout.pouch, Palette.GOLD))
 	keep_scroll(scroll, scrolled, "kit")
@@ -69,7 +69,7 @@ static func keep_scroll(scroll: ScrollContainer, memo: Dictionary, key: String) 
 func _slot(slot: String, px: Vector2) -> Control:
 	var view := SlotView.new().setup(camp.loadout, slot, px)
 	view.offer_for = screen.offer_text
-	view.changed.connect(_changed)
+	view.changed.connect(screen.done)
 	view.item_context.connect(func(it: Item, v: SlotView) -> void: ItemMenu.open(screen, it, v))
 	view.item_activated.connect(_slot_to_stash)
 	return view
@@ -98,7 +98,7 @@ func _stash_column() -> Control:
 	food.pressed.connect(func() -> void:
 		var p := camp.store_all_food()
 		screen.toast("+%d portions. The larder holds %d." % [int(p), int(camp.larder)], Palette.GOOD if p > 0 else Palette.TEXT_DIM)
-		_changed())
+		screen.done())
 	var stores := UiKit.hbox(UiSpace.GAP)
 	stores.add_child(food)
 	var worth := camp.valuables_worth()
@@ -109,12 +109,12 @@ func _stash_column() -> Control:
 		var res := camp.sell_valuables()
 		Sounds.flat(screen, "coin", -6.0)
 		screen.toast("Sold %d valuables for %d silver." % [int(res.sold), int(res.silver)], Palette.GOLD)
-		_changed())
+		screen.done())
 	head.add_child(sell)
 	var tidy := UiKit.button("Tidy", Palette.TEXT_DIM, TextSize.SMALL)
 	tidy.pressed.connect(func() -> void:
 		camp.stash.tidy()
-		_changed())
+		screen.done())
 	head.add_child(tidy)
 	col.add_child(head)
 	col.add_child(stores)
@@ -124,7 +124,7 @@ func _stash_column() -> Control:
 		var place := UiKit.button("Place them", Palette.WARN, TextSize.SMALL)
 		place.pressed.connect(func() -> void:
 			camp.clear_overflow()
-			_changed())
+			screen.done())
 		over.add_child(place)
 		col.add_child(over)
 	var scroll := ScrollContainer.new()
@@ -158,7 +158,7 @@ func _grid_view(g: ItemGrid, cell: int) -> GridView:
 	var gv := GridView.new().setup(g, cell)
 	gv.wanted = screen.wanted_ids()
 	gv.offer_for = screen.offer_text
-	gv.changed.connect(_changed)
+	gv.changed.connect(screen.done)
 	gv.item_context.connect(func(it: Item, v: GridView) -> void: ItemMenu.open(screen, it, v))
 	gv.item_activated.connect(_send_across)
 	return gv
@@ -173,7 +173,7 @@ func _send_across(it: Item, v: GridView) -> void:
 			screen.toast("No room in your belt or pack.", Palette.BAD)
 	elif v.grid.remove(it):
 		camp.receive(it)
-	_changed()
+	screen.done()
 
 
 func _slot_to_stash(it: Item, v: SlotView) -> void:
@@ -182,9 +182,4 @@ func _slot_to_stash(it: Item, v: SlotView) -> void:
 		return
 	camp.loadout.unequip(v.slot)
 	camp.receive(it)
-	_changed()
-
-
-func _changed() -> void:
-	Game.save()
-	screen.refresh()
+	screen.done()

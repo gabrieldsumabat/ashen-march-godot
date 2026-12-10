@@ -1,5 +1,5 @@
 class_name QuestsTab
-extends VBoxContainer
+extends CampPage
 ## Every quest, in the order that helps you most: the guided path's steps still to walk (gold), then
 ## the quests off the path you can work on (ready ones first, the day's contracts marked "today"),
 ## then those waiting on something (saying what), and last the ones done, folded into one line.
@@ -9,14 +9,9 @@ const ORDER := {"ready": 0, "active": 1, "locked": 2, "done": 3}
 
 static var show_done := false   # the done quests unfolded (kept while the camp redraws)
 
-var screen: CampScreen
-var camp: Campaign
-
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.ROOMY)
+	super(s, UiSpace.ROOMY)
 	var path: Array = QuestDb.PATH.map(func(id: String) -> Dictionary: return QuestDb.find(id)).filter(func(q: Dictionary) -> bool: return _state(q) != "done")
 	if not path.is_empty():
 		add_child(UiKit.label("The road south, step by step", TextSize.SUBHEAD, Palette.GOLD))

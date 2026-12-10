@@ -27,8 +27,7 @@ static func open(screen: CampScreen, item: Item, source: Object) -> void:
 			Sounds.flat(screen, said.sound, SOUND_DB)
 		if said.text != "":
 			screen.toast(said.text, TONES[said.tone])
-		Game.save()
-		screen.refresh())
+		screen.done())
 	menu.popup_hide.connect(menu.queue_free)
 	menu.position = Vector2i(screen.get_global_mouse_position())
 	menu.popup()

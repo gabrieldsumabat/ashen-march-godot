@@ -1,11 +1,8 @@
 class_name ChronicleTab
-extends VBoxContainer
+extends CampPage
 ## What the camp hears of the world (Chronicle), newest first and by day, each piece from whoever
 ## would hear it; then how things stand now: the Duke's Host and how well it knows you, the
 ## churches the Order and the Sultan's men fight over, and the gangs.
-
-var screen: CampScreen
-var camp: Campaign
 
 const HOST_SAYS := {
 	"unknown": "It does not know you are up there.",
@@ -16,9 +13,7 @@ const HOST_SAYS := {
 
 
 func _init(s: CampScreen) -> void:
-	screen = s
-	camp = s.camp
-	add_theme_constant_override("separation", UiSpace.WIDE)
+	super(s, UiSpace.WIDE)
 	add_child(_heard())
 	add_child(UiKit.heading("How things stand", TextSize.TITLE))
 	add_child(_host())

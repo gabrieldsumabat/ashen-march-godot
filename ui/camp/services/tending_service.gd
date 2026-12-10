@@ -19,7 +19,7 @@ static func button(screen: CampScreen) -> Button:
 	var b := UiKit.act(text, why)
 	b.pressed.connect(func() -> void:
 		if camp.tend_all():
-			screen.toast("%s tends your wounds. It hurts, and then it does not." % who, Palette.GOOD)
-			Game.save()
-		screen.refresh())
+			screen.done("%s tends your wounds. It hurts, and then it does not." % who, Palette.GOOD)
+		else:
+			screen.refresh())
 	return b

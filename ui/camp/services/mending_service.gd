@@ -39,7 +39,7 @@ func _mend_row(it: Item) -> Control:
 	b.pressed.connect(func() -> void:
 		if Mending.mend(it, camp):
 			Sounds.flat(screen, "metal_ring", -10.0)
-			_done("Osric mends your %s." % it.display_name().to_lower(), Palette.GOOD)
+			screen.done("Osric mends your %s." % it.display_name().to_lower(), Palette.GOOD)
 		else:
 			screen.refresh())
 	h.add_child(b)
