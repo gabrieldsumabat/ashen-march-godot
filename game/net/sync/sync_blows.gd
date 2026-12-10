@@ -1,5 +1,5 @@
 class_name SyncBlows
-extends RefCounted
+extends SyncPart
 ## Blows and shoves between machines. A blow on a puppet goes where its mind is: a guest's on the
 ## host's man ("hit"), the enemy's on a guest's body (on the host) to that guest ("struck"), whose
 ## own guard answers it ("struck_back"). The host tells the guests of every blow that lands so they
@@ -16,12 +16,6 @@ const DRAIN_MAX := 60.0
 const SHIELD_WEAR_MAX := 3.0
 const STAGGER_RANGE := Vector2(-1.0, 5.0)
 const KINDS := ["cut", "pierce", "blunt"]
-
-var sync: RaidSync
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 func on_puppet_struck(target: Raider, blow: Blow) -> void:

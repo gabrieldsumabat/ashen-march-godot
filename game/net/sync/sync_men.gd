@@ -1,5 +1,5 @@
 class_name SyncMen
-extends RefCounted
+extends SyncPart
 ## The host's men on the wire. On the host: each man is numbered, described to a guest who comes in,
 ## told of when a band spawns or a man dies, posed to the guests many times a second, and his body
 ## sent as it falls and again when it lies still (kept for a guest who drops in). On a guest: the
@@ -12,14 +12,9 @@ const PUPPET_LIFT := Vector3(0, 0.05, 0)
 const TRACE_AFTER := 1.0       # seconds after a corpse lies still that --net-trace reads where its pelvis is
 const DEFAULT_SPEED := 1.0
 
-var sync: RaidSync
 var _heard := {}         # guest: net id -> game time it was last posed
 var _corpses := {}       # host: wire id -> {"r", "t", "man"}: bodies still falling
 var _fallen := {}        # host: wire id -> {"man", "pose"}: bodies lying still, for a guest who drops in
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 ## The men of a band, by their wire ids (host).

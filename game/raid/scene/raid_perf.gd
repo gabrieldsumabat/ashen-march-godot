@@ -1,5 +1,5 @@
 class_name RaidPerf
-extends RefCounted
+extends ScenePart
 ## --perf: where a raid's frame time goes, printed every PRINT_EVERY seconds (PERF) and summed up
 ## when it ends (PERF SUM), for weighing what a larger map would cost. Run headless with
 ## --fixed-fps the frames follow each other as fast as they can be worked, so the time between
@@ -28,7 +28,6 @@ const US_PER_MS := 1000.0
 const WORST_SHARE := 0.1
 const LONG_FRAME := 33.0   # ms: a frame this long is a hitch anyone sees
 
-var scene: RaidScene
 var on := false
 var dir_us := 0
 var bridge_us := 0
@@ -52,7 +51,7 @@ var _men_seconds := 0     # body-seconds: every man standing, each second
 
 
 func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
+	super(owner_scene)
 	on = Args.has("--perf")
 	if on and DisplayServer.get_name() != "headless":
 		RenderingServer.viewport_set_measure_render_time(scene.get_viewport().get_viewport_rid(), true)
@@ -205,7 +204,7 @@ func _sample() -> Dictionary:
 func _player_spots() -> Array[Vector2]:
 	if scene.director and not scene.director.players.is_empty():
 		return scene.director.players
-	return [scene.player.map_pos()]
+	return [player.map_pos()]
 
 
 func _line(s: Dictionary) -> String:

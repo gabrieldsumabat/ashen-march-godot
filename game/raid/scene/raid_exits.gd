@@ -1,16 +1,11 @@
 class_name RaidExits
-extends RefCounted
+extends ScenePart
 ## The way out of the ruins: its marker, and the few seconds of standing in it that it takes to slip
 ## away. You come up by the way you go down: it takes you out only once you have stepped away from it.
 
 const EXTRACT_TIME := 5.0
 
-var scene: RaidScene
 var _stepped_away := false   # you have been outside every way out since you came up
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 func place() -> void:
@@ -40,7 +35,6 @@ func progress() -> float:
 
 ## Standing in the way out long enough takes you out by it.
 func update_extraction(dt: float) -> void:
-	var player := scene.player
 	var here: ExitMarker = null
 	for m in scene.exits:
 		var flat := Vector2(m.global_position.x - player.global_position.x, m.global_position.z - player.global_position.z)

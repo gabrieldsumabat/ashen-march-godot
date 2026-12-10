@@ -1,5 +1,5 @@
 class_name WorldStreams
-extends RefCounted
+extends WorldPart
 ## A village's streams, each in its channel: banks falling from the ground to a bed of mud, and the
 ## water lying between them, below the level of the land. A dry one is a ditch: the same channel,
 ## cut deeper, with nothing in it.
@@ -19,12 +19,6 @@ const WATER_COLOUR := Color(0.035, 0.05, 0.04)
 const WATER_ROUGHNESS := 0.06
 const WATER_METALLIC := 0.3
 const WATER_SPECULAR := 0.9
-
-var world: TileWorld
-
-
-func _init(owner_world: TileWorld) -> void:
-	world = owner_world
 
 
 func lay() -> void:

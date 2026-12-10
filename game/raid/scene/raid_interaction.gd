@@ -1,5 +1,5 @@
 class_name RaidInteraction
-extends RefCounted
+extends ScenePart
 ## What E does: finding the one thing you are looking at that can be acted on (a door, something to
 ## search, a captive to cut loose), putting it in RaidScene.target for the HUD, and acting on it.
 ## Raiders do not stand at a shut door either: one who comes up to it throws it open.
@@ -16,18 +16,12 @@ const ARM_LENGTH := 1.2
 const FACING_WEIGHT := 2.0
 const DOOR_SOUND_DB := -10.0
 
-var scene: RaidScene
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
-
 
 ## A door in reach that he is looking at, or null.
 func _door_ahead() -> Door:
 	if scene.world.dress == null:
 		return null
-	var cam := scene.player.cam
+	var cam := player.cam
 	var eye := cam.global_position
 	var ask := PhysicsRayQueryParameters3D.create(eye, eye - cam.global_transform.basis.z * DOOR_REACH, Fighter.LAYER_WORLD)
 	var hit := scene.get_world_3d().direct_space_state.intersect_ray(ask)
@@ -47,7 +41,6 @@ func raiders_open_doors() -> void:
 
 
 func update_target() -> void:
-	var player := scene.player
 	scene.target = {}
 	if player.dead or scene.loot.visible or scene.war_dealings.talking():
 		return
@@ -105,7 +98,7 @@ func interact() -> void:
 	var target := scene.target
 	var sync := scene.sync
 	if target.kind == "door":
-		(target.door as Door).use(scene.player.global_position)
+		(target.door as Door).use(player.global_position)
 		Sounds.flat(scene, "lock", DOOR_SOUND_DB)
 		return
 	if target.kind in ["warman", "burn"]:

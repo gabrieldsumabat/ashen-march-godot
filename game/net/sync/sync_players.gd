@@ -1,5 +1,5 @@
 class_name SyncPlayers
-extends RefCounted
+extends SyncPart
 ## The players in a co-op raid: where you are and what you play, sent to the others many times a
 ## second; what you wear and hold, sent again when it changes; and the other players' bodies
 ## (avatars) that every machine shows and the enemy hunts, made and dressed from what they sent.
@@ -7,16 +7,11 @@ extends RefCounted
 const SILENT_FOR := 30.0     # seconds: a guest the host has not heard from this long is not waited for
 const LOOK_SLOTS := ["weapon", "head", "body", "legs"]
 
-var sync: RaidSync
 var last_heard := {}    # host: member -> game time their state last came
 var _left := {}         # members out of the raid (got out, fell or dropped): what still comes from them is late
 var _swing_n := 0
 var _last_phase := 0
 var _my_look := ""
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 ## A player's party member, for a fighter on the players' side (you, or an avatar).

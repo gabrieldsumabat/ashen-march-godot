@@ -1,5 +1,5 @@
 class_name RaidDebugOptions
-extends RefCounted
+extends ScenePart
 ## What the command line asks of a raid for captures and checks, read through Args: where to stand,
 ## what to open, who to wound, and the prints that show how the director and the men are doing.
 ##   --at=x,z puts you somewhere, --face=degrees turns you, --open=<id>|kit|body opens a container
@@ -42,7 +42,6 @@ const MS_PER_S := 1000.0
 const ABOVE_FAR := 700.0           # how far the eye over the ground sees (--above)
 const ABOVE_NOON := 1.6            # the energy of the plain light it sees by
 
-var scene: RaidScene
 var at := Vector2.INF
 var face := 0.0
 var still := false
@@ -64,10 +63,6 @@ var _frame_ms := 0.0      # --trace: the time from each physics frame to the nex
 var _frames := 0
 var _frame_began := 0
 var _swing_t := 0.0
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 func read() -> void:
@@ -109,7 +104,7 @@ func apply() -> void:
 	if hurt:
 		_wound_the_player()
 	if open == "body":
-		var player_at := scene.player.map_pos() + OPEN_BODY_BESIDE
+		var player_at := player.map_pos() + OPEN_BODY_BESIDE
 		open = scene.raid.add_body(player_at, LootRoller.roll("pockets_rich", scene.raid.tier, Dice.new(OPEN_BODY_SEED)), "Knight (Order of the White Hart)", UnitKits.roll("knight", Dice.new(OPEN_BODY_SEED)))
 	if open == "kit":
 		scene.searching.open_window(null)
@@ -148,7 +143,7 @@ func _look_from_above(height: float) -> void:
 	noon.light_energy = ABOVE_NOON
 	noon.rotation_degrees = Vector3(-60.0, 30.0, 0.0)
 	scene.add_child(noon)
-	var from := scene.player.map_pos()
+	var from := player.map_pos()
 	var eye := Camera3D.new()
 	eye.far = ABOVE_FAR
 	scene.add_child(eye)
@@ -166,24 +161,24 @@ func _there_and_back(second: int) -> void:
 	var came_up: Vector2 = MapDb.start_def(scene.raid.map_id, scene.raid.start_id).pos
 	if _there_step == 0 and scene.raid.elapsed >= there_and_back:
 		_there_step = 1
-		scene.player.global_position = scene.ground(came_up.x + STEPPED_AWAY, came_up.y) + RaidBuilder.PLAYER_LIFT
+		player.global_position = scene.ground(came_up.x + STEPPED_AWAY, came_up.y) + RaidBuilder.PLAYER_LIFT
 	elif _there_step == 1 and scene.raid.elapsed >= there_and_back + 2.0:
 		_there_step = 2
-		scene.player.global_position = scene.ground(came_up.x, came_up.y) + RaidBuilder.PLAYER_LIFT
-	print("CELLAR t=%d: you are %.1f m from it, %d%% of the way to slipping out, ending '%s'" % [second, scene.player.map_pos().distance_to(came_up), roundi(scene.way_out.progress() * 100.0), scene.ending])
+		player.global_position = scene.ground(came_up.x, came_up.y) + RaidBuilder.PLAYER_LIFT
+	print("CELLAR t=%d: you are %.1f m from it, %d%% of the way to slipping out, ending '%s'" % [second, player.map_pos().distance_to(came_up), roundi(scene.way_out.progress() * 100.0), scene.ending])
 
 
 func _nearest_captive() -> String:
 	var props: Dictionary = scene.captive_props
 	var near: String = props.keys()[0]
 	for k in props:
-		if (props[k] as Node3D).global_position.distance_to(scene.player.global_position) < (props[near] as Node3D).global_position.distance_to(scene.player.global_position):
+		if (props[k] as Node3D).global_position.distance_to(player.global_position) < (props[near] as Node3D).global_position.distance_to(player.global_position):
 			near = k
 	return near
 
 
 func _wound_the_player() -> void:
-	var body := scene.player.body
+	var body := player.body
 	body.hurt("left_arm", HURT_ARM)
 	body.hurt("chest", HURT_CHEST)
 	body.heavy.left_arm = true
@@ -216,7 +211,6 @@ func each_second() -> void:
 
 ## --watch and --swing (co-op captures): look at the nearest other player; strike now and then.
 func _test_party(dt: float) -> void:
-	var player := scene.player
 	if watch and scene.sync:
 		var near: Raider = null
 		for r: Raider in scene.sync.avatars.values():
@@ -249,7 +243,6 @@ func _print_trace() -> void:
 	if director == null:
 		return
 	var raid := scene.raid
-	var player := scene.player
 	var bridge := scene.bridge
 	var frames := Engine.get_physics_frames()
 	print("RAID t=%.0f hp=%.0f at=%s sound=%.1f dB" % [raid.elapsed, player.health, str(Vector2i(int(player.global_position.x), int(player.global_position.z))), AudioServer.get_bus_peak_volume_left_db(0, 0)])
@@ -274,7 +267,6 @@ func _hunt() -> void:
 	var bridge := scene.bridge
 	if bridge == null:
 		return
-	var player := scene.player
 	for b: Warband in scene.director.bands:
 		for r in bridge.members(b):
 			var off := r.global_position.distance_to(player.global_position)
@@ -293,7 +285,6 @@ func _hunt() -> void:
 
 
 func _smite_nearest() -> void:
-	var player := scene.player
 	var best: Fighter = null
 	for f in scene.get_tree().get_nodes_in_group("fighters"):
 		if f != player and not f.dead and not f.is_player_side() and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
@@ -310,7 +301,6 @@ func _smite_nearest() -> void:
 ## on the way from the place to you), and how long that way took to find.
 func print_nav(middle: Vector2) -> void:
 	var nav := Raider.nav
-	var player := scene.player
 	var began := Time.get_ticks_usec()
 	var way := nav.path(middle, player.map_pos())
 	print("WAY from %s to you: %d corners, %.1f m, reached %s, %d us" % [str(middle), way.size(), NavGrid.length(middle, way), str(nav.reached), Time.get_ticks_usec() - began])
@@ -349,7 +339,6 @@ func check_rules() -> void:
 ## --watch-leader: you look at the nearest man who leads a party (a gang's boss or lieutenant), for
 ## capturing him (with --still).
 func _watch_leader() -> void:
-	var player := scene.player
 	var near: Raider = null
 	for f in scene.get_tree().get_nodes_in_group("fighters"):
 		var r := f as Raider

@@ -1,17 +1,12 @@
 class_name RaidEnding
-extends RefCounted
+extends ScenePart
 ## How your raid stops: you slip out, fall, or the night takes you; the party waits for whoever is
 ## still in the ruins; then the camp (or, a guest, your own camp) gets what you carry home.
 
 const END_DELAY := 2.5
 const STING_DB := -4.0
 
-var scene: RaidScene
 var _end_t := 0.0
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 ## Each physics frame once the raid is over for you (RaidScene.ending is set).
@@ -40,7 +35,7 @@ func finish(outcome: String) -> void:
 		scene.sync.tell_out(outcome, scene.extract_exit)
 	Sounds.music(scene, "sting_out" if outcome == "extracted" else "sting_dead", STING_DB)
 	_end_t = 0.0
-	scene.player.frozen = true
+	player.frozen = true
 
 
 ## The raid is over for you: home to the camp (or, a guest, to your own camp; from the arena, back to
@@ -53,7 +48,7 @@ func end_raid() -> void:
 	scene.ending = "done"
 	scene.waiting = false
 	var killer := _killer_of_you() if outcome == "died" else ""
-	var fractions := scene.player.body.fractions()
+	var fractions := player.body.fractions()
 	if scene.sync and not scene.sync.host:
 		Game.finish_guest_raid(scene.me, outcome, scene.extract_exit, fractions, killer)
 	else:
@@ -62,7 +57,6 @@ func end_raid() -> void:
 
 ## Who killed you, as the chronicle names them (on a guest, the side of the host's man).
 func _killer_of_you() -> String:
-	var player := scene.player
 	if scene.bridge:
 		return scene.bridge.killer_of(player.attacker())
 	if player.attacker():
@@ -74,9 +68,9 @@ func _killer_of_you() -> String:
 func _wait_for_party() -> void:
 	scene.waiting = true
 	if scene.bridge:
-		scene.bridge.remove_player(scene.player)
-	scene.player.visible = false
-	scene.player.process_mode = Node.PROCESS_MODE_DISABLED
+		scene.bridge.remove_player(player)
+	player.visible = false
+	player.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.hud.notice("You are out, but your party is still in the ruins. The raid runs on until they are out.", "info")
 
 

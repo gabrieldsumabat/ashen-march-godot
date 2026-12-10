@@ -1,5 +1,5 @@
 class_name RaidSearching
-extends RefCounted
+extends ScenePart
 ## Everything that can be gone through in the raid: the containers set out on the map and the bodies
 ## that fall on it, the window you search them in (and what it does to your kit, your lock and the
 ## fallen man himself when you close it), and the extra a sharp eye finds the first time in a place.
@@ -16,13 +16,8 @@ const CLOTH_DB := -10.0
 const KEY_DB := -4.0
 const LOCKED_DB := -6.0
 
-var scene: RaidScene
 var _searched_here := {}   # a guest: containers you have gone through yourself (your eye for them)
 var _corpses := {}         # a body's container id -> the fallen Raider it is
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 func place_containers() -> void:
@@ -79,7 +74,6 @@ func interact_container(id: String) -> void:
 ## The first time you go through a place your eye for it may turn up something more (Scavenging,
 ## Light Fingers), and your scavenging grows by every place you go through.
 func search_first(c: RaidContainer) -> void:
-	var player := scene.player
 	player.gain("scavenging", SCAVENGING_GAIN)
 	var dice := Dice.new(scene.raid.seed_value).fork("eye " + c.id)
 	if c.kind == "body" or not LootTables.TABLES.has(c.kind) or not dice.chance(float(player.mods.get("find", 0.0))):
@@ -93,7 +87,7 @@ func search_first(c: RaidContainer) -> void:
 ## Opening something to search it: a lid lifts on its hinge; a body or a sack is gone through by
 ## hand, a rustle and another as the hands go deeper.
 func search(c: RaidContainer) -> void:
-	var at := scene.player.global_position + scene.player.facing()
+	var at := player.global_position + player.facing()
 	if c.by_hand():
 		Sounds.at(scene, "rummage", at, RUMMAGE_DB, SOUND_REACH)
 		scene.get_tree().create_timer(RUMMAGE_AGAIN_AFTER).timeout.connect(func() -> void: Sounds.at(scene, "rummage", at, RUMMAGE_AGAIN_DB, SOUND_REACH))
@@ -103,7 +97,6 @@ func search(c: RaidContainer) -> void:
 
 
 func open_window(c: RaidContainer) -> void:
-	var player := scene.player
 	Sounds.flat(scene, "cloth", CLOTH_DB)
 	player.frozen = true
 	player.raise_guard(false)
@@ -121,7 +114,7 @@ func on_loot_closed(c: RaidContainer) -> void:
 		scene.raid.release_container(c.id, scene.me)
 		if scene.props.has(c.id):
 			(scene.props[c.id] as ContainerProp).refresh(c, scene.wanted)
-	scene.player.frozen = false
+	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -142,7 +135,7 @@ func add_body_prop(c: RaidContainer) -> void:
 ## A guest: the host has given you the container to search (with a key turned in its lock).
 func opened_by_host(container_id: String, used_key: String) -> void:
 	var c := scene.raid.container(container_id)
-	if c == null or scene.ending != "" or scene.player.dead:
+	if c == null or scene.ending != "" or player.dead:
 		return
 	if used_key != "" and scene.camp.loadout.use_key(used_key):
 		scene.hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(used_key), "info")

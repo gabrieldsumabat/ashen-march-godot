@@ -1,5 +1,5 @@
 class_name WorldContainers
-extends RefCounted
+extends WorldPart
 ## The map's containers stood in the world, and later settled: moved off whatever really stands
 ## where the map put them (a table forged into a hall, a rock, a wall) and out of every doorway.
 
@@ -8,12 +8,7 @@ const SETTLE_ROOM := 0.4                 # and have this much room round its mid
 const PROBE_HITS := 8
 const BLOCK_HEIGHT := 0.8
 
-var world: TileWorld
 var stood := {}   # a container's id -> {kind, at, held: what is drawn of it, block: what stops a man at it or null}
-
-
-func _init(owner_world: TileWorld) -> void:
-	world = owner_world
 
 
 func stand() -> void:

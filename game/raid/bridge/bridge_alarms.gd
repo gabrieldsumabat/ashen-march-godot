@@ -1,5 +1,5 @@
 class_name BridgeAlarms
-extends RefCounted
+extends BridgePart
 ## How a party finds out about you and spreads the word: a man who is sure of you turns his whole
 ## party on you by its mood (a bold or savage one fights, a wary one warns you off, a timid one gives
 ## ground; a gang's party first weighs the odds and its loot, and may go round you instead), a wary or timid party that has had enough sets on you, a shout brings men of the same
@@ -14,16 +14,11 @@ const HORN_STAGGER_WAIT := 0.4
 const SHOUT_DB := 4.0
 const YOU_BUSY_WITHIN := 25.0  # metres: another party fighting this near where a party sees you has you busy
 
-var bridge: WarbandBridge
 var _provoked := {}           # band id -> true once a wary or timid party has been given cause
 var _horns: Array[Dictionary] = []   # {"who": Raider, "band", "at", "t"}: a horn about to be blown
 var _horn_after := {}              # band id -> raid seconds before it may blow again
 var _fallen_first := {}           # band id -> true once a man of that party of the Host has fallen
 var _fallen: Array[Dictionary] = []   # {"at": Vector3, "faction", "t": raid seconds, "seen": {Raider: true}}: the dead their side may find
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
 
 
 func on_noticed(who: Raider, band_id: int) -> void:
@@ -103,9 +98,6 @@ func _alert_kin(b: Warband, who: Raider) -> void:
 		for r in bridge.members(other):
 			if r.global_position.distance_to(who.global_position) < KIN_HEAR:
 				r.come_to_look(who.target.global_position if who.target and is_instance_valid(who.target) else bridge.nearest_player(who.global_position).global_position, KIN_LOOK_AT, "huh")
-
-
-
 
 
 ## The first of a party of the Host down: whoever of it still stands blows the horn in a while.

@@ -1,5 +1,5 @@
 class_name BridgeOrders
-extends RefCounted
+extends BridgePart
 ## A party at peace doing what the director tells it: the leader goes to the destination and the
 ## rest keep formation, each by his own way round what stands between; on a map with no walk grid
 ## the leader follows a route round walls and trees; after a fight the men strip the dead; and out
@@ -15,12 +15,7 @@ const STRIP_TURN := 2.1
 const HEAD_RANKS := ["boss", "captain"]
 const SLOT_NEARER := [1.0, 0.6, 0.3]   # shares of the way out to his slot a man is stood at, the first the leader could walk straight to
 
-var bridge: WarbandBridge
 var _routes := {}    # band id -> {"dest": Vector2, "points": Array[Vector2]}
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
 
 
 ## Walk to the director's order: the leader goes to the destination, the rest keep formation,

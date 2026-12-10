@@ -1,5 +1,5 @@
 class_name RaidWarDealings
-extends RefCounted
+extends ScenePart
 ## The holy war as you meet it in a raid (HolyWar, RaidWar): the two men at their bases whom you
 ## speak to with E, the talk with each (WarTalk) and what comes of it, the Sultan's store tent you
 ## can set alight, and the word sent to the director while you carry the casket. Only the host's
@@ -13,16 +13,11 @@ const BURNT_PIECE := "store_tent_burnt"
 const STORES := "sultan_stores"
 const FLAME_SIZE := 2.2
 
-var scene: RaidScene
 var men := {}                  # side -> WarMan
 var talk: WarTalk
 var _targets: Array[Dictionary] = []   # what of the war E would act on, as things now stand (_mark_targets)
 var _heaps := 0
 var _stores_at := Vector3.INF
-
-
-func _init(raid_scene: RaidScene) -> void:
-	scene = raid_scene
 
 
 func war() -> HolyWar:
@@ -105,7 +100,6 @@ func act(target: Dictionary) -> void:
 # ------------------------------------------------------------------ the talk
 
 func speak(side: String, said := "") -> void:
-	var player := scene.player
 	player.frozen = true
 	player.raise_guard(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -113,7 +107,7 @@ func speak(side: String, said := "") -> void:
 
 
 func _closed() -> void:
-	scene.player.frozen = false
+	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -179,7 +173,7 @@ func _told_of(got: Dictionary) -> String:
 ## What will not fit on you, in a sack on the ground beside you.
 func _lay_heap(items: Array[Item]) -> void:
 	_heaps += 1
-	var c := RaidContainer.make("war_heap_%d" % _heaps, HEAP, scene.player.map_pos() + Vector2(0.6, 0.4))
+	var c := RaidContainer.make("war_heap_%d" % _heaps, HEAP, player.map_pos() + Vector2(0.6, 0.4))
 	c.label = "What he gave you"
 	c.hold(items)
 	scene.raid.containers[c.id] = c
@@ -245,4 +239,4 @@ func each_second() -> void:
 	if part() == null or part().war == null or (scene.sync and not scene.sync.host):
 		return
 	if WarDealing.carries(scene.camp.loadout, WarQuests.CASKET) > 0:
-		part().casket_carried(scene.player.map_pos())
+		part().casket_carried(player.map_pos())

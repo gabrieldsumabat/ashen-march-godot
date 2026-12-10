@@ -1,5 +1,5 @@
 class_name RaidSandbox
-extends RefCounted
+extends ScenePart
 ## The arena (raid.tscn -- --arena): a raid like any other (your body, your kit, the HUD, the director,
 ## the parties fighting as they do in a raid) on an empty map where nobody comes but whom you call up
 ## (ArenaConsole, the ` key; or --spawn=order,mamluks from the command line). Parties come out ahead
@@ -10,7 +10,6 @@ const AHEAD := 14.0            # metres ahead of you parties come out, by defaul
 const ASIDE := 7.0             # and to either side, by turns
 const LOG_LINES := 8
 
-var scene: RaidScene
 var invincible := true
 var let_be := true
 var ahead := AHEAD
@@ -21,7 +20,7 @@ var _dice := Dice.new(11)
 
 
 func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
+	super(owner_scene)
 	scene.director.weigh_odds = false
 	scene.vitals.drain = 0.0
 	set_invincible(true)
@@ -30,7 +29,7 @@ func _init(owner_scene: RaidScene) -> void:
 
 func set_invincible(on: bool) -> void:
 	invincible = on
-	scene.player.invincible = on
+	player.invincible = on
 
 
 ## Whether the parties let you be: they watch you but do not set on you unless struck.
@@ -53,9 +52,9 @@ func call_up(id: String, where := "") -> void:
 	if side == "":
 		side = "left" if _turn % 2 == 0 else "right"
 		_turn += 1
-	var fwd := Basis(Vector3.UP, scene.player.yaw) * Vector3(0, 0, -1)
+	var fwd := Basis(Vector3.UP, player.yaw) * Vector3(0, 0, -1)
 	var right := Vector3.UP.cross(fwd) * -1.0
-	var at3 := scene.player.global_position + fwd * ahead + right * (ASIDE if side == "right" else -ASIDE)
+	var at3 := player.global_position + fwd * ahead + right * (ASIDE if side == "right" else -ASIDE)
 	var b := SandboxParties.band(id, scene.director.clamp_to_map(Vector2(at3.x, at3.z)), scene.director.roller.new_band_no(), _dice)
 	if b == null:
 		return

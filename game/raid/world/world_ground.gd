@@ -1,5 +1,5 @@
 class_name WorldGround
-extends RefCounted
+extends WorldPart
 ## The photographed ground of a map: one plane under it all, blended tile by tile from the layers
 ## of the tiles' kinds and shaded by what stands on them (trees, water, walls, a fire's light), and
 ## the solid floor that holds everyone up. Where the land is not flat (Relief: a hill, a pit) the
@@ -27,12 +27,6 @@ const SHADE_RESOLUTION := 4       # pixels of the shade map to a tile
 const SHADE_MAX := 2048
 const CHANNEL_MARGIN := 0.35      # metres: the ground is cut away this near a stream's water
 const NEIGHBOURS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-
-var world: TileWorld
-
-
-func _init(owner_world: TileWorld) -> void:
-	world = owner_world
 
 
 func lay() -> void:

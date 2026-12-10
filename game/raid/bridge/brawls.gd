@@ -1,5 +1,5 @@
 class_name Brawls
-extends RefCounted
+extends BridgePart
 ## Fights between hostile parties, played out in 3D wherever on the map they meet: nothing is
 ## settled on paper. When two parties come near (BanditNerve.NOTICE), a bandit party weighs whether
 ## to fight at all (RaidGangs.weigh, BanditNerve.fight_chance): it may go round, go after them, or run
@@ -11,15 +11,10 @@ extends RefCounted
 const START_RANGE := 12.0
 const PROVOKED_RANGE := 8.0
 
-var bridge: WarbandBridge
 var fighting := {}   # band id -> true while it brawls with another party
 var began := {}      # band id -> raid seconds its brawl began (its dead since then are stripped after)
 var foe_of := {}     # band id -> the faction it fought (a church clash settles when one side wins)
 var _told := {}
-
-
-func _init(b: WarbandBridge) -> void:
-	bridge = b
 
 
 func step() -> void:

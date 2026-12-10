@@ -1,5 +1,5 @@
 class_name RaidLogFile
-extends RefCounted
+extends ScenePart
 ## Writes the raid's log (RaidLog) out as a page that plays it back on the map: every raid, to
 ## user://raid_logs/ (the newest also as latest.html), every half minute while it runs and once
 ## more when it ends. Each frame takes where the men's bodies stand. While the raid runs the page
@@ -12,13 +12,12 @@ const SLOT := "/*RAID_LOG*/null"
 const WRITE_EVERY := 30
 const KEEP := 20
 
-var scene: RaidScene
 var path := ""
 var _writing := -1   # the task writing the page on another thread (WorkerThreadPool), or -1
 
 
 func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
+	super(owner_scene)
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	path = "%s/raid_%s_%s.html" % [FOLDER, stamp, scene.raid.map_id]
 	if Args.given("--log-name"):   # a test run of several at once: its own file, and not latest.html

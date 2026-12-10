@@ -1,5 +1,5 @@
 class_name WorldHorizon
-extends RefCounted
+extends WorldPart
 ## Two ridges of far hills beyond the trees, long-backed and low, coloured like the haze so they
 ## give a horizon.
 
@@ -18,11 +18,6 @@ const FALLBACK_COLOUR := Color(0.5, 0.52, 0.52)
 const HORIZON_DARKEN := 0.62
 
 var hills: MeshInstance3D
-var world: TileWorld
-
-
-func _init(owner_world: TileWorld) -> void:
-	world = owner_world
 
 
 func raise() -> void:

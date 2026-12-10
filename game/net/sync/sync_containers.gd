@@ -1,16 +1,11 @@
 class_name SyncContainers
-extends RefCounted
+extends SyncPart
 ## Searching and freeing between machines: a guest asks the host to open a container (the keys it
 ## carries may open its lock), goes through it, and what is left goes back; the host's raid says
 ## whether it is theirs, and every machine is told of each container that changes and each body that
 ## drops.
 
-var sync: RaidSync
 var asked := ""   # guest: the container asked of the host, waiting for its answer
-
-
-func _init(owner_sync: RaidSync) -> void:
-	sync = owner_sync
 
 
 ## Guest: asks the host to search a container (the keys you carry may open its lock).

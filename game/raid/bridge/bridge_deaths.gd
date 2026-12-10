@@ -1,17 +1,11 @@
 class_name BridgeDeaths
-extends RefCounted
+extends BridgePart
 ## What becomes of the men who fall or go: a death goes back to the director (and to the ledger if
 ## a player struck it), the dead become searchable bodies with what they carried, men the director
 ## killed off-stage fall where they stand, and a party that walked off the map is taken out of the
 ## world once you can't see it. Nobody is ever left aiming at a body that no longer exists.
 
 const LEAVE_UNSEEN := 25.0   # metres: a party that has left is taken off the map once no player is this near
-
-var bridge: WarbandBridge
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
 
 
 func on_died(who: Fighter, band_id: int, index: int) -> void:

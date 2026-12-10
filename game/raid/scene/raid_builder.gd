@@ -1,5 +1,5 @@
 class_name RaidBuilder
-extends RefCounted
+extends ScenePart
 ## Setting the raid up: what the active quests want from this map, you at your way in wearing your
 ## kit, the light of the sky, and the settling of the built world once it has stood a moment (what
 ## can be searched moved off furniture and out of doorways, and the grid the men find their way over
@@ -10,12 +10,7 @@ const PARTY_SPACING := 1.4      # metres between party members coming in side by
 const SETTLE_FRAMES := 2        # physics frames the world stands before it is settled
 const NAV_REPORT := "NAV drawn in %d ms: %d of %d cells shut; %d men stood where no man can, and were moved"
 
-var scene: RaidScene
 var sky: RaidSky
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 func find_quest_targets() -> void:
@@ -31,8 +26,7 @@ func spawn_player() -> void:
 	var raid := scene.raid
 	var camp := scene.camp
 	var debug := scene.debug
-	var player := Player.new()
-	scene.player = player
+	scene.player = Player.new()
 	player.dice = Dice.new(raid.seed_value).fork("you")
 	player.arena_controls = false
 	scene.add_child(player)

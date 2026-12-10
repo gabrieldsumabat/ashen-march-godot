@@ -1,13 +1,7 @@
 class_name RaidCaptives
-extends RefCounted
+extends ScenePart
 ## The captives held in the ruins: their place on the map, and what happens when a party member cuts
 ## one loose: he runs for the nearest way out, and the others on the host or a guest are told.
-
-var scene: RaidScene
-
-
-func _init(owner_scene: RaidScene) -> void:
-	scene = owner_scene
 
 
 func place() -> void:

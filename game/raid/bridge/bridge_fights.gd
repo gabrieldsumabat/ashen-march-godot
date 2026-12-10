@@ -1,5 +1,5 @@
 class_name BridgeFights
-extends RefCounted
+extends BridgePart
 ## A party in a fight: what it shares of what it sees, the parts dealt out afresh each second (press,
 ## flank, hold), when it gives the fight up, how a brawl it won ends, the sworn parties that come to
 ## your side, and, with several players, whom each man minds.
@@ -13,12 +13,7 @@ const WINDED_SHARE := 0.22    # a man with less than this share of his breath dr
 const DROP_BACK := 4.5
 const NEARER_BY := 0.6        # one fighting turns to another player only if he is this much nearer than the first
 
-var bridge: WarbandBridge
 var _lost := {}      # band id -> seconds the player has been out of reach
-
-
-func _init(owner_bridge: WarbandBridge) -> void:
-	bridge = owner_bridge
 
 
 static func _fights(r: Variant) -> bool:
