@@ -35,7 +35,6 @@ const BOX := {"id": "id", "kind": "id", "x": "float", "z": "float", "lock": "id"
 	"label": "text", "searched": "bool", "unlocked": "bool", "rifled": "bool", "born": "float", "grid": "grid",
 	"slots": "ids", "gear": "items"}
 const CAPTIVE := {"key": "id", "id": "id", "name": "text", "x": "float", "z": "float", "by": "int"}
-const HELD := {"exit": "id", "by": "id"}
 const BLOW := {"man": "int", "zone": "id", "dmg": "float", "heavy": "bool", "crushing": "bool", "unblockable": "bool",
 	"kind": "id", "stagger": "float", "pen": "float", "part": "text", "cleave": "bool", "mix": "floats", "crush": "bool", "drain": "float", "shield_wear": "float"}
 
@@ -52,7 +51,7 @@ const KINDS := {
 	"go": {},
 	# a raid, from the host
 	"raid": {"member": "int", "map": "id", "start": "id", "seed": "seed", "day": "int", "duration": "float",
-		"elapsed": "float", "road": "id", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "held": [HELD], "men": [MAN],
+		"elapsed": "float", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "men": [MAN],
 		"fallen": [{"man": MAN, "pose": "floats"}]},
 	"band": {"faction": "id", "x": "float", "z": "float", "men": [MAN]},
 	"men": {"poses": [POSE]},
@@ -61,7 +60,7 @@ const KINDS := {
 	"voice": {"id": "int", "line": "id"},
 	"blow": {"id": "int", "result": "id", "x": "float", "y": "float", "z": "float"},
 	"say": {"who": "text", "line": "text", "faction": "id"},
-	"clock": {"t": "float", "held": [HELD]},
+	"clock": {"t": "float"},
 	"box": BOX,
 	"opened": {"container": "id", "ok": "bool", "why": "text", "key": "id"},
 	"freed": {"captive": "id", "by": "int"},

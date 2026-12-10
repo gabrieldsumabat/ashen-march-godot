@@ -45,7 +45,6 @@ var bandits := RaidGangs.new(self)
 var roller := PartyRoller.new(self)
 var arrivals := RaidArrivals.new(self)
 var fights := FightAftermath.new(self)
-var gates := RaidGates.new(self)
 var record := RaidLog.new()      # what happened, for reading after the raid
 var last_killer: Warband = null   # the party whose man struck down the last to fall (report_death), or null
 ## What happened that the campaign remembers (Gangs, CampaignDirector, HostNotice): who
@@ -131,7 +130,6 @@ func step() -> void:
 	for p in parts:
 		p.step()
 	_run_dusk()
-	gates.update_held()
 	for b in bands:
 		if b.is_gone():
 			continue
@@ -260,16 +258,6 @@ func closing(exit_id: String, outcome: String) -> void:
 
 
 # ------------------------------------------------------------------ helpers for objectives
-
-## A way out for a party to hold: the nearest one nobody else holds (RaidGates). "" if there is none.
-func free_gate(b: Warband) -> String:
-	return gates.free_gate(b)
-
-
-## Where a party holding a gate stands: a few metres inside it.
-func gate_post(exit_id: String) -> Vector2:
-	return gates.gate_post(exit_id)
-
 
 ## The ground a party holds, which its men leave to go and look at nothing (a fight heard, a body
 ## seen): the ground it keeps to (Warband.ground: the lord's hall, a band's hold, the castle, a

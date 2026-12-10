@@ -37,12 +37,6 @@ func when_a_key_is_on_a_key_ring_then_it_still_counts_as_carried() -> void:
 	expect_has(l.keys_carried(), "reeve_key")
 
 
-func when_wearing_mail_then_the_loadout_is_heavy() -> void:
-	var l := _kit()
-	l.equip(Item.make("mail_hauberk"), "body")
-	expect(l.wears_heavy())
-
-
 func when_the_wearer_dies_then_only_the_pouch_is_kept() -> void:
 	var l := _kit()
 	l.pouch.add(Item.make("silver_ring"))
@@ -59,12 +53,6 @@ func when_saved_and_loaded_then_the_kit_comes_back() -> void:
 	copy.load_from(l.to_dict())
 	expect_eq(copy.item_in("weapon").id, "hatchet")
 	expect_eq(copy.item_in("pack").contents.count("bread", true), 2)
-
-
-func when_coin_is_carried_then_the_carrier_view_counts_it_with_the_purse() -> void:
-	var l := _kit()
-	l.add_carried(Item.make("coin", 20))
-	expect_eq(l.carrier_view(15).coin, 35)
 
 
 func when_you_carry_something_you_already_have_a_stack_of_then_it_goes_onto_that_stack() -> void:
@@ -90,7 +78,7 @@ func when_a_key_on_a_key_ring_is_used_then_it_is_gone_and_the_ring_stays() -> vo
 
 
 func when_no_such_key_is_carried_then_none_is_used() -> void:
-	expect_false(_kit().use_key("postern_key"))
+	expect_false(_kit().use_key("sacristy_key"))
 
 
 func when_a_key_ring_is_carried_then_it_opens_as_storage_and_keys_go_on_it_first() -> void:
@@ -98,8 +86,8 @@ func when_a_key_ring_is_carried_then_it_opens_as_storage_and_keys_go_on_it_first
 	var ring := Item.make("keyring")
 	l.pouch.add(ring)
 	expect_eq(l.cases(), [ring] as Array[Item])
-	expect(l.add_carried(Item.make("postern_key")))
-	expect_eq(ring.contents.count("postern_key"), 1)
+	expect(l.add_carried(Item.make("sacristy_key")))
+	expect_eq(ring.contents.count("sacristy_key"), 1)
 	expect(l.add_carried(Item.make("bread")))
 	expect_eq(ring.contents.count("bread"), 0, "only keys go on the ring")
 

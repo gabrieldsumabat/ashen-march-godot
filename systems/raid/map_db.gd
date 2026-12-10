@@ -11,10 +11,8 @@ extends RefCounted
 ## place its kind says). What the containers hold is rolled fresh for every raid.
 ## Positions are metres on the ground plane: x east, y south (the 3D world's z).
 ##
-## Exit rules:
-##   cellar      always open: the alehouse cellar you came up from, the only way out. Nobody holds
-##               it, nobody comes or goes by it, and nobody follows you down
-##   key, toll, dusk, no_heavy, road, boss_road   the old ways out (RaidState keeps their rules; no map uses them now)
+## The one way out is the alehouse cellar you came up from ("exits"): always open. Nobody holds
+## it, nobody comes or goes by it, and nobody follows you down.
 ##
 ## Also:
 ##   roads_in    where the roads leave the map: the Order and the Sultan's men, and a guest's
@@ -44,7 +42,7 @@ const MAPS := {
 			"mamluks": {"zone": "sultan_lines", "gate": "sultan_gate", "post": "emir", "way": "sultan_way", "man": "dragoman"},
 		},
 		"starts": [{"id": "cellar", "name": "The Alehouse Cellar"}],
-		"exits": [{"id": "cellar", "name": "The Alehouse Cellar", "rule": "cellar"}],
+		"exits": [{"id": "cellar", "name": "The Alehouse Cellar"}],
 		"roads_in": [
 			{"id": "heath_road", "name": "The Heath Road"},
 			{"id": "west_road", "name": "The West Road"},

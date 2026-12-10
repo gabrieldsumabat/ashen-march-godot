@@ -10,7 +10,7 @@ const STORIES := {
 	"m_first_light": {
 		"offer": [["plain", "You're awake. Good. I wasn't sure, the state you came down those steps in."],
 			["stern", "There's a village up there that was mine yesterday, Grey. Now it's the Duke's men and the hill rats picking its bones."],
-			["plain", "Go up. Look about. Come back down alive, that's all I ask today. Find a road out with a green light on it, and take it."]],
+			["plain", "Go up. Look about. Come back down alive, that's all I ask today. The green light marks our cellar. Come back to it."]],
 		"nudge": [["stern", "Up, look, back. Don't get clever. Clever men are buried men."]],
 		"done": [["glad", "Well. You came back. Most don't."], ["plain", "Now we talk about what we eat."]],
 	},

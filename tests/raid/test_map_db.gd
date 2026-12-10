@@ -1,6 +1,5 @@
 extends TestCase
 
-const RULES := ["cellar", "boss_road", "road", "toll", "key", "dusk", "no_heavy"]
 
 
 func when_the_maps_are_listed_then_dunmere_is_the_only_one() -> void:
@@ -16,7 +15,6 @@ func when_dunmere_is_checked_then_the_alehouse_cellar_is_its_only_start_and_only
 	expect_eq(str(m.starts[0].id), "cellar")
 	expect_eq(m.exits.size(), 1)
 	expect_eq(str(m.exits[0].id), "cellar")
-	expect_eq(str(m.exits[0].rule), "cellar")
 	expect_eq(MapDb.exit_def("dunmere", "cellar").name, "The Alehouse Cellar")
 
 
@@ -37,16 +35,6 @@ func when_a_hold_is_looked_up_then_it_has_its_place_gate_and_income() -> void:
 		expect(float(h.radius) > 0.0, id + " radius")
 		expect_false(MapDb.zone_in(m, id).is_empty(), id + " is a zone")
 	expect(MapDb.hold_in(m, "nowhere").is_empty())
-
-
-func when_any_exit_is_checked_then_its_rule_is_known_and_complete() -> void:
-	for id in MapDb.MAPS:
-		for e in MapDb.get_map(id).exits:
-			expect_has(RULES, e.rule, "%s/%s" % [id, e.id])
-			if e.rule == "toll":
-				expect(int(e.get("cost", 0)) > 0, e.id + " cost")
-			if e.rule == "key":
-				expect_eq(ItemDb.category(str(e.get("key", ""))), "key", e.id + " key")
 
 
 func when_any_container_is_checked_then_its_kind_has_a_size_and_loot_table() -> void:

@@ -77,7 +77,7 @@ func when_options_are_given_then_the_raid_follows_them() -> void:
 func when_the_same_seed_is_launched_twice_then_the_raid_is_the_same() -> void:
 	var a := RaidLaunch.begin(Campaign.new_game(3), "dunmere", "south_ford", 21)
 	var b := RaidLaunch.begin(Campaign.new_game(3), "dunmere", "south_ford", 21)
-	expect_eq(a.raid.road_open, b.raid.road_open)
+	expect_eq(a.raid.containers.keys(), b.raid.containers.keys())
 	expect_eq(a.director.bands.size(), b.director.bands.size())
 
 

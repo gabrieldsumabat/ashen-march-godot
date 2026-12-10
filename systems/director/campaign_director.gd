@@ -88,16 +88,15 @@ func on_raid(result: RaidResult, containers_searched: int, dice: Dice = null) ->
 
 
 ## What the raid told the Host about you (HostNotice): its men you killed, those who saw you and
-## lived, a way out it held that you broke through, its hunters you got away from, and your fall.
+## lived, and your fall.
 func _host_notice(result: RaidResult) -> Array[String]:
 	var kills := result.chronicle.filter(func(e: Dictionary) -> bool: return e.kind == "death" and e.faction == FactionDb.HOST and e.by == "player")
 	var witnesses := 0
 	for e: Dictionary in result.chronicle:
 		if e.kind == "witnesses":
 			witnesses += int(e.n)
-	var has := func(kind: String) -> bool: return result.chronicle.any(func(e: Dictionary) -> bool: return e.kind == kind)
 	_host_blood = _host_blood or not kills.is_empty()
-	return notice.after_raid(kills, witnesses, has.call("broke_through"), result.outcome == RaidOutcome.DIED, has.call("hunted"))
+	return notice.after_raid(kills, witnesses, result.outcome == RaidOutcome.DIED)
 
 
 ## The world moves on overnight. gone: the sides of the holy war that have left the map. Returns

@@ -25,18 +25,11 @@ static func create(options: Dictionary) -> RaidState:
 	raid.event = Weather.event_for_day(map_id, raid.day)
 	raid.spent = options.get("spent", {})
 	_roll_loot(raid, dice.fork("loot"), float(options.get("abundance", 1.0)))
-	raid.road_open = roll_open_road(map_id, raid.start_id, dice.fork("exits"))
 	_place_captives(raid, options.get("rescued", {}))
 	return raid
 
 
-## One road out is open each raid, never the one you came in by.
-static func roll_open_road(map_id: String, start_id: String, dice: Dice) -> String:
-	var roads := []
-	for e in MapDb.get_map(map_id).exits:
-		if e.rule == "road" and e.id != start_id:
-			roads.append(e.id)
-	return str(dice.pick(roads)) if not roads.is_empty() else ""
+
 
 
 ## Each container draws by its kind and its place (LootTables.PLACES), better the nearer it stands to

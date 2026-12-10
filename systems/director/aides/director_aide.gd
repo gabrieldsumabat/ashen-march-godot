@@ -1,6 +1,6 @@
 class_name DirectorAide
 extends RefCounted
-## One job the RaidDirector hands off (PartyRoller, RaidArrivals, FightAftermath, RaidGates).
+## One job the RaidDirector hands off (PartyRoller, RaidArrivals, FightAftermath).
 
 ## The director this aide works for, held weakly: the director holds its aides, and an aide holding
 ## it back would keep both alive after the raid.

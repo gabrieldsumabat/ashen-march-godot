@@ -20,8 +20,6 @@ static func make(objective_kind: String) -> Objective:
 			return LeaveObjective.new()
 		FeudObjective.KIND:
 			return FeudObjective.new()
-		HoldGateObjective.KIND:
-			return HoldGateObjective.new()
 		StripObjective.KIND:
 			return StripObjective.new()
 		AssaultObjective.KIND:

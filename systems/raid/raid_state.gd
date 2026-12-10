@@ -17,10 +17,8 @@ var event := "none"
 var duration := 0.0
 var elapsed := 0.0
 var containers := {}       # id -> RaidContainer
-var road_open := ""        # the one road exit rolled open this raid
 var captives := {}         # key -> {"key", "id", "name", "pos", "freed_by"}
 var spent := {}            # quest items that no longer turn up (QuestLog.spent_items)
-var held_exits := {}       # exit id -> the faction whose party stands on it (RaidDirector)
 var ledgers := {}          # member id -> {"kills": [], "visited": [], "freed": []}
 var turned := {}           # keys turned in a lock this raid: each stays there, and opens every
                            # lock of its own on the map (a room of chests, the tunnel beyond)
@@ -63,66 +61,6 @@ func is_over() -> bool:
 	return elapsed >= duration
 
 
-# ------------------------------------------------------------------ exits
-
-## carrier: {"coin": int, "keys": [ids], "heavy": bool} (Loadout.carrier_view).
-## state: "open" (green), "conditional" (amber: open at a price) or "closed" (red).
-## A way out that a party holds stays open but shows amber: you can go, if you get past them.
-func exit_state(exit_id: String, carrier: Dictionary) -> Dictionary:
-	var st := _exit_by_rule(exit_id, carrier)
-	if held_exits.has(exit_id) and st.state != "closed":
-		return {"state": "conditional", "reason": "%s; held by %s" % [st.reason, FactionDb.called(str(held_exits[exit_id]))]}
-	return st
-
-
-func _exit_by_rule(exit_id: String, carrier: Dictionary) -> Dictionary:
-	var e := MapDb.exit_def(map_id, exit_id)
-	if e.is_empty():
-		return {"state": "closed", "reason": "No such way out"}
-	match str(e.rule):
-		"cellar":
-			return {"state": "open", "reason": "Your cellar: always open"}
-		"boss_road":
-			return {"state": "open", "reason": "Always open, past the boss"}
-		"road":
-			if exit_id == road_open:
-				return {"state": "open", "reason": "Open today"}
-			return {"state": "closed", "reason": "Blocked today"}
-		"toll":
-			var cost := int(e.cost)
-			if int(carrier.get("coin", 0)) >= cost:
-				return {"state": "conditional", "reason": "Costs %d silver" % cost}
-			return {"state": "closed", "reason": "Needs %d silver" % cost}
-		"key":
-			if turned.has(str(e.key)):
-				return {"state": "open", "reason": "The key is already in the lock"}
-			if str(e.key) in carrier.get("keys", []):
-				return {"state": "open", "reason": "Your key opens it, and stays in the lock"}
-			return {"state": "closed", "reason": "Needs the %s" % ItemDb.display_name(str(e.key))}
-		"dusk":
-			if is_dusk():
-				return {"state": "open", "reason": "Open after dusk"}
-			return {"state": "closed", "reason": "Opens at dusk"}
-		"no_heavy":
-			if carrier.get("heavy", false):
-				return {"state": "closed", "reason": "Too heavy to wade"}
-			return {"state": "open", "reason": "No heavy armour"}
-	return {"state": "closed", "reason": "Unknown rule"}
-
-
-func toll_for(exit_id: String) -> int:
-	var e := MapDb.exit_def(map_id, exit_id)
-	return int(e.get("cost", 0)) if str(e.get("rule", "")) == "toll" else 0
-
-
-## The key a way out takes from you: it stays in the gate (a key turns once). Nothing if that key
-## is already in a lock here.
-func key_for(exit_id: String) -> String:
-	var e := MapDb.exit_def(map_id, exit_id)
-	var key := str(e.get("key", "")) if str(e.get("rule", "")) == "key" else ""
-	return "" if turned.has(key) else key
-
-
 # ------------------------------------------------------------------ containers
 
 func container(container_id: String) -> RaidContainer:
@@ -133,7 +71,7 @@ func container(container_id: String) -> RaidContainer:
 ## have their hands in it. A lock opens for a carried key and then stays open; the key stays in it
 ## ("used_key": the caller takes it from whoever opened it, as a key turns once) and every other
 ## lock of that key here opens with it.
-func open_container(container_id: String, member_id: int, carrier: Dictionary) -> Dictionary:
+func open_container(container_id: String, member_id: int, keys: Array) -> Dictionary:
 	var c := container(container_id)
 	if c == null:
 		return {"ok": false, "reason": "Nothing there"}
@@ -141,7 +79,7 @@ func open_container(container_id: String, member_id: int, carrier: Dictionary) -
 		return {"ok": false, "reason": "Someone is already searching it"}
 	var used_key := ""
 	if c.is_locked():
-		if not c.lock_key in carrier.get("keys", []):
+		if not c.lock_key in keys:
 			return {"ok": false, "reason": "Locked: needs the %s" % ItemDb.display_name(c.lock_key)}
 		used_key = c.lock_key
 		turn_key(used_key)
@@ -242,8 +180,6 @@ func result_for(member_id: int, outcome: String, exit_id := "") -> RaidResult:
 	r.map_id = map_id
 	r.outcome = outcome
 	r.exit_id = exit_id
-	r.toll = toll_for(exit_id) if outcome == RaidOutcome.EXTRACTED else 0
-	r.key_used = key_for(exit_id) if outcome == RaidOutcome.EXTRACTED else ""
 	r.kills = l.kills.duplicate(true)
 	r.visited = l.visited.duplicate()
 	r.freed = l.freed.duplicate(true) if outcome == RaidOutcome.EXTRACTED else []

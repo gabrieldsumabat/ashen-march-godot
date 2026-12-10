@@ -19,7 +19,7 @@ func ask_open(container_id: String) -> void:
 		return
 	asked = container_id
 	var camp := sync.scene.camp
-	Net.to_host("open", {"container": container_id, "keys": camp.loadout.carrier_view(camp.coin).get("keys", [])})
+	Net.to_host("open", {"container": container_id, "keys": camp.loadout.keys_carried()})
 
 
 ## Guest: done searching; what is left goes back to the host.
@@ -40,7 +40,7 @@ func on_free(member: int, p: Dictionary) -> void:
 
 func on_open(member: int, p: Dictionary) -> void:
 	var raid := sync.scene.raid
-	var res := raid.open_container(str(p.container), member, {"keys": p.keys, "coin": 0, "heavy": false})
+	var res := raid.open_container(str(p.container), member, p.keys)
 	if res.ok:
 		Net.send(member, "box", RaidSnapshot.box(raid.container(str(p.container))))
 		sync.scene.refresh_prop(str(p.container))
@@ -98,4 +98,3 @@ func tell_turned(key: String) -> void:
 func on_turned(p: Dictionary) -> void:
 	for id in sync.scene.raid.turn_key(str(p.key)):
 		sync.scene.refresh_prop(id)
-	sync.scene.way_out.refresh()

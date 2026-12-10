@@ -22,7 +22,6 @@ var in_hall := false         # it holds the hall (the map's boss post)
 var ground := {}             # {"pos", "radius"}: the ground it keeps to and fights nobody outside (the lord's hall, a band's hold, the castle); {} none
 var home := Vector2.INF      # where it goes when it leaves: its hold's way in, the castle's ward; INF: a road off the map
 var home_name := ""          # that place's name ("Rock Woods"), for the news
-var gate := ""               # the way out it holds (HoldGateObjective)
 var template := ""
 var units: Array[String] = []
 var alive: Array[bool] = []

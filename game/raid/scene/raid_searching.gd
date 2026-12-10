@@ -61,7 +61,7 @@ func interact_container(id: String) -> void:
 	var hud := scene.hud
 	var loadout := scene.camp.loadout
 	var first := not raid.container(id).searched if raid.container(id) else false
-	var res := raid.open_container(id, 0, loadout.carrier_view(scene.camp.coin))
+	var res := raid.open_container(id, 0, loadout.keys_carried())
 	if not res.ok:
 		hud.notice(res.reason, "threat")
 		Sounds.flat(scene, "lock", LOCKED_DB)
@@ -123,7 +123,6 @@ func on_loot_closed(c: RaidContainer) -> void:
 			(scene.props[c.id] as ContainerProp).refresh(c, scene.wanted)
 	scene.player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	scene.way_out.refresh()
 
 
 ## A container changed elsewhere (a guest searched it, or the host told a guest of it).

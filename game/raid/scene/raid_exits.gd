@@ -1,8 +1,7 @@
 class_name RaidExits
 extends RefCounted
-## The ways out of the ruins: their markers on the map, what each is to you now (open, shut for want
-## of a key, barred), and the few seconds of standing in one that it takes to slip away by it. You
-## come up by the way you go down: it takes you out only once you have stepped away from it.
+## The way out of the ruins: its marker, and the few seconds of standing in it that it takes to slip
+## away. You come up by the way you go down: it takes you out only once you have stepped away from it.
 
 const EXTRACT_TIME := 5.0
 
@@ -21,13 +20,6 @@ func place() -> void:
 		m.build(e)
 		m.global_position = scene.ground(e.pos.x, e.pos.y)
 		scene.exits.append(m)
-	refresh()
-
-
-func refresh() -> void:
-	var carrier := scene.camp.loadout.carrier_view(scene.camp.coin)
-	for m in scene.exits:
-		m.set_state(scene.raid.exit_state(m.exit_id, carrier).state)
 
 
 func nearest_pos(from: Vector3) -> Vector3:
@@ -46,7 +38,7 @@ func progress() -> float:
 	return scene.extract_t / EXTRACT_TIME
 
 
-## Standing in an open way out long enough takes you out by it; a shut one only tells you so.
+## Standing in the way out long enough takes you out by it.
 func update_extraction(dt: float) -> void:
 	var player := scene.player
 	var here: ExitMarker = null
@@ -60,11 +52,6 @@ func update_extraction(dt: float) -> void:
 		scene.extract_t = 0.0
 		return
 	if not _stepped_away:
-		return
-	var st := scene.raid.exit_state(here.exit_id, scene.camp.loadout.carrier_view(scene.camp.coin))
-	if st.state == "closed":
-		scene.extract_exit = here.exit_id
-		scene.extract_t = 0.0
 		return
 	if scene.extract_exit != here.exit_id:
 		scene.extract_exit = here.exit_id

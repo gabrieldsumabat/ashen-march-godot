@@ -49,9 +49,12 @@ func when_a_clip_name_has_a_slash_then_it_is_kept_but_an_id_may_not() -> void:
 
 
 func when_one_entry_of_a_list_is_bad_then_the_whole_message_is_refused() -> void:
-	var good := {"exit": "north_road", "by": "host"}
-	expect(PartyWire.decode(PartyWire.encode("clock", {"t": 3.0, "held": [good]})).ok)
-	expect_false(PartyWire.decode(PartyWire.encode("clock", {"t": 3.0, "held": [good, {"exit": "north_road"}]})).ok)
+	var good := {"key": "osric", "id": "osric", "name": "Osric", "x": 1.0, "z": 2.0, "by": -1}
+	var raid := {"member": 1, "map": "dunmere", "start": "cellar", "seed": 3, "day": 2, "duration": 600.0, "elapsed": 1.0, "turned": [],
+		"boxes": [], "captives": [good], "men": [], "fallen": []}
+	expect(PartyWire.decode(PartyWire.encode("raid", raid)).ok)
+	raid.captives = [good, {"key": "osric"}]
+	expect_false(PartyWire.decode(PartyWire.encode("raid", raid)).ok)
 
 
 func when_a_list_is_too_long_then_it_is_refused() -> void:

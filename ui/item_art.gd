@@ -134,8 +134,6 @@ static func tooltip_text(item: Item, offer := "") -> String:
 		lines.append("Stops cut %d%% · pierce %d%% · blunt %d%% when whole" % [roundi(BlowRules.stops_worn(d, "cut") * 100.0), roundi(BlowRules.stops_worn(d, "pierce") * 100.0), roundi(BlowRules.stops_worn(d, "blunt") * 100.0)])
 		if d.get("closed", false):
 			lines.append("Closed helm: you see through a slit.")
-		if d.get("heavy", false):
-			lines.append("Heavy: there is no wading out by water in it.")
 	if d.has("box"):
 		var holds := "Holds %d×%d" % [int(d.box[0]), int(d.box[1])]
 		if d.has("only"):

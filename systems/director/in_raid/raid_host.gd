@@ -227,8 +227,6 @@ func closing(exit_id: String, outcome: String) -> void:
 	n = roundi(n * witness_share / float(d.party_size))   # a bigger party is seen by bigger parties: each counts its share
 	if n > 0:
 		d.chronicle.append({"kind": "witnesses", "faction": FactionDb.HOST, "n": n})
-	if outcome == RaidOutcome.EXTRACTED and str(d.raid.held_exits.get(exit_id, "")) == FactionDb.HOST:
-		d.chronicle.append({"kind": "broke_through", "exit": exit_id})
 
 
 ## A party of the Host has seen you: its men are witnesses unless they die.

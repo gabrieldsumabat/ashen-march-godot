@@ -68,7 +68,6 @@ const TRADERS := {
 			{"item": "reeve_key", "n": 1, "level": 2, "per_day": 1, "for": {"amber": 1, "tally": 2}},
 			{"item": "pouch_belt", "n": 1, "level": 2, "per_day": 1, "for": {"tally": 8}},
 			{"item": "sacristy_key", "n": 1, "level": 3, "per_day": 1, "for": {"silver_ring": 2, "rosary": 2}},
-			{"item": "postern_key", "n": 1, "level": 3, "per_day": 1, "for": {"dispatch": 4, "amber": 1}},
 			{"item": "rucksack", "n": 1, "level": 1, "per_day": 1, "for": {"dispatch": 2, "tally": 4}, "quest": "y_tallies"},
 		],
 	},

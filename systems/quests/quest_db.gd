@@ -18,8 +18,8 @@ extends RefCounted
 const QUESTS := [
 	# ---------------------------------------------------------------- Act I: the cellar
 	{"id": "m_first_light", "by": "maud", "path": true, "name": "First Light",
-		"text": "Nobody goes up those steps and comes back, Grey. Show me otherwise. Up into Dunmere, and out again by one of the roads.",
-		"teaches": "Kit up in the stash, choose a way in under Go up, and get out by a green light.",
+		"text": "Nobody goes up those steps and comes back, Grey. Show me otherwise. Up into Dunmere, and back down them alive.",
+		"teaches": "Kit up in the stash, go up, and come back down by the cellar: its green light is the one way out.",
 		"objectives": [{"kind": "extract", "map": "dunmere", "n": 1}], "reward": {"items": [["bread", 2], ["bandage", 2]]}},
 	{"id": "m_mouths", "by": "maud", "path": true, "after": "m_first_light", "name": "Mouths to Feed",
 		"text": "There are children under this floor. Fifteen portions in the larder and I'll stop counting heads at night.",

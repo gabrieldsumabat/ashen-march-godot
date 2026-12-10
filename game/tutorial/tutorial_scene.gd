@@ -204,7 +204,7 @@ func _turned(stage: String) -> void:
 	if _trace:
 		print("TUTORIAL t=%.0f %s: company %d, scouts %d, host %d" % [Fighter.now(), stage, field.standing(field.company).size(), field.scouts_standing(), field.standing(field.host).size()])
 		get_tree().create_timer(TRACE_FOES_AFTER).timeout.connect(field.print_foes)
-	way_out.set_state("open" if day.exit_open() else "closed")
+	way_out.set_open(day.exit_open())
 	if Prologue.SAID.has(stage):
 		hud.speak(str(Prologue.SAID[stage][0]), str(Prologue.SAID[stage][1]))
 	match stage:

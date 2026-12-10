@@ -38,11 +38,7 @@ func populate() -> void:
 				b.adopt(strategy)
 			else:
 				b.post = free_posts.pop_back()
-		if b.objective_kind() == HoldGateObjective.KIND:
-			b.gate = d.free_gate(b)
-			if b.gate != "":
-				b.post = d.gate_post(b.gate)
-		b.pos = b.post if b.objective_kind() in [GuardObjective.KIND, HoldGateObjective.KIND] and b.post != Vector2.ZERO else _spawn_point(b)
+		b.pos = b.post if b.objective_kind() == GuardObjective.KIND and b.post != Vector2.ZERO else _spawn_point(b)
 		d.add(b)
 	if gangs_at_the_ways:
 		d.bandits.send_out_the_first()

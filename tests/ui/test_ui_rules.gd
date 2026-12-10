@@ -41,12 +41,6 @@ func when_an_item_is_worth_exactly_a_tier_limit_then_it_belongs_to_the_next_tier
 	expect_eq(Palette.value_tier(350.0), Palette.VALUE_TIERS[4][1], "350 silver")
 
 
-func when_a_way_out_is_open_then_it_is_green_at_a_price_amber_and_shut_red() -> void:
-	expect_eq(Palette.EXIT_STATE.open, Palette.GOOD)
-	expect_eq(Palette.EXIT_STATE.conditional, Palette.WARN)
-	expect_eq(Palette.EXIT_STATE.closed, Palette.BAD)
-
-
 func when_a_meter_is_full_then_it_is_green_when_low_amber_and_when_nearly_empty_red() -> void:
 	expect_eq(Palette.meter(1.0), Palette.GOOD, "full")
 	expect_eq(Palette.meter(0.5), Palette.WARN, "half")

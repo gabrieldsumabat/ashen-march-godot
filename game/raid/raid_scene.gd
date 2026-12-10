@@ -204,7 +204,7 @@ func _open_arena() -> void:
 ## (or mamluks:5, or open, or over): the holy war's two sides are on the map and you are that far into that
 ## side's quests, the next in your hand (order:3:offered: not yet taken; order:6:assault: the casket
 ## just handed in; order:6:owed: the assault beaten; order:6:castle: the kit given and a raid gone by); --notice=N: the Host knows
-## you this well (0..100); --breaks=N: you have broken through N times; --gang-respawn=S: a gang party gone is followed in about
+## you this well (0..100); --gang-respawn=S: a gang party gone is followed in about
 ## S seconds. --arena: the arena, an empty map where
 ## nobody comes but whom you call up from its console (RaidSandbox, ArenaConsole), and nothing ends it.
 func _roll_own_raid() -> void:
@@ -212,8 +212,6 @@ func _roll_own_raid() -> void:
 	var start_id := Args.text("--start", str(MapDb.get_map(map_id).starts[0].id))
 	if Args.given("--notice"):
 		camp.world.notice.level = Args.number("--notice")
-	if Args.given("--breaks"):
-		camp.world.notice.breaks = Args.whole("--breaks")
 	Game.raid_seed = Game.fixed_seed if Game.fixed_seed >= 0 else 7
 	var options := {}
 	if Args.given("--war"):
@@ -336,7 +334,6 @@ func _each_second() -> void:
 		perf.each_second()
 	builder.apply_sky()
 	perf.lap("the sky")
-	way_out.refresh()
 	searching.refresh_props()
 	perf.lap("the way out, things to search")
 	var here := MapDb.zone_at(raid.map_id, player.map_pos())

@@ -113,7 +113,7 @@ func apply() -> void:
 		open = scene.raid.add_body(player_at, LootRoller.roll("pockets_rich", scene.raid.tier, Dice.new(OPEN_BODY_SEED)), "Knight (Order of the White Hart)", UnitKits.roll("knight", Dice.new(OPEN_BODY_SEED)))
 	if open == "kit":
 		scene.searching.open_window(null)
-	elif open != "" and scene.raid.open_container(open, 0, scene.camp.loadout.carrier_view(scene.camp.coin)).ok:
+	elif open != "" and scene.raid.open_container(open, 0, scene.camp.loadout.keys_carried()).ok:
 		scene.searching.search(scene.raid.container(open))
 	for pair: String in Args.text("--carry").split(",", false):   # --carry=bread:6,honey:2 puts things found this raid in your pack
 		var id := pair.get_slice(":", 0)

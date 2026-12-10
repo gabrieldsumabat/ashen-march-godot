@@ -31,7 +31,7 @@ const ICON := {
 	"reliquary": "open-treasure-chest", "psalter": "book-cover", "chalice": "holy-grail", "gold_cross": "crucifix",
 	"silver_dish": "metal-plate", "tapestry": "tattered-banner", "dispatch": "tied-scroll", "writ": "scroll-unfurled",
 	"tithe_ledger": "notebook", "company_colours": "knight-banner", "tom_seal": "wax-seal", "route_map": "treasure-map",
-	"reeve_key": "key", "undercroft_key": "skeleton-key", "sacristy_key": "boss-key", "postern_key": "house-keys",
+	"reeve_key": "key", "undercroft_key": "skeleton-key", "sacristy_key": "boss-key",
 }
 
 

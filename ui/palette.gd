@@ -128,7 +128,6 @@ const VALUE_TIERS := [[20.0, Color("6b6258")], [60.0, Color("6f9a5a")], [150.0, 
 ## Each player's colour in co-op (their sash, their name), by party member.
 const PLAYERS := [Color("5b8fd0"), Color("d0a24a"), Color("8fc06a"), Color("c070b0")]
 
-const EXIT_STATE := {"open": GOOD, "conditional": WARN, "closed": BAD}
 const QUEST_STATE := {"locked": TEXT_FAINT, "active": WARN, "ready": GOOD, "done": Color("5a5248")}
 const SEVERITY := {"threat": BAD, "info": WARN, "good": GOOD, "quest": GOLD}
 

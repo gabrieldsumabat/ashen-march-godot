@@ -165,16 +165,7 @@ func keys_carried() -> Array[String]:
 	return out
 
 
-func coin_carried() -> int:
-	return count_carried("coin")
 
-
-func wears_heavy() -> bool:
-	for s in ["head", "body", "legs"]:
-		var it: Item = slots[s]
-		if it and it.def().get("heavy", false):
-			return true
-	return false
 
 
 ## Going up with no weapon, you take the cellar's old hatchet: a real one in your hand, yours to
@@ -243,10 +234,6 @@ func total_value() -> float:
 			v += (slots[s] as Item).value()
 	return v
 
-
-## What the context for exit rules needs to know about you.
-func carrier_view(purse := 0) -> Dictionary:
-	return {"coin": coin_carried() + purse, "keys": keys_carried(), "heavy": wears_heavy()}
 
 
 ## A death: everything but the pouch is gone. Returns what was lost.

@@ -10,9 +10,8 @@ var camp: Campaign
 const HOST_SAYS := {
 	"unknown": "It does not know you are up there.",
 	"armed": "It has heard of a deserter in the ruins.",
-	"watched": "It is watching the ways out for you.",
-	"hunted": "It is hunting you.",
-	"captains": "The Duke has sent a captain after you by name.",
+	"watched": "It is watching for you.",
+	"marked": "Every man of it knows your face.",
 }
 
 

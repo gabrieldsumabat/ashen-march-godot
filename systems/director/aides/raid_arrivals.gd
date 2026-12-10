@@ -13,7 +13,6 @@ const CROWDED_SLOWDOWN := 1.6
 const STOP := 100.0                   # no new parties in the last 100 s
 const CLEAR := 45.0                   # new parties come in by a way that is this far from players
 const BUSY_ROAD := 20.0               # nobody comes in by a road with a party this near it already
-const ROADS := ["road", "boss_road", "dusk"]   # the exits a party comes in by (MapDb "rule"): the roads, the Old Road and the Drovers' Gate (the user, 2026-12-04); never the ferry, a tunnel or the mill race
 
 var next_in := 0.0
 var _reinforce_at := -1.0           # a guest dropped in: when their reinforcements come (raid seconds)
@@ -67,21 +66,10 @@ func quiet_ways_in() -> Array:
 	return d.dice.shuffled(ways)
 
 
-## The roads into the map, each once: where its roads leave it (MapDb "roads_in"); on a map that
-## names none, where the players start and the ways out that are roads (ROADS). Never your cellar.
+## The roads into the map, each once: where its roads leave it (MapDb "roads_in"). Never your cellar.
 func roads_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if d.raid.map.has("roads_in"):
-		out.assign(d.raid.map.roads_in)
-		return out
-	var seen := {}
-	for e: Dictionary in d.raid.map.get("starts", []):
-		seen[e.id] = true
-		out.append(e)
-	for e: Dictionary in d.raid.map.get("exits", []):
-		if not seen.has(e.id) and str(e.get("rule", "")) in ROADS:
-			seen[e.id] = true
-			out.append(e)
+	out.assign(d.raid.map.get("roads_in", []))
 	return out
 
 

@@ -112,9 +112,9 @@ func when_a_gang_loses_men_to_a_co_op_party_then_it_loses_renown_by_their_share(
 func when_the_host_loses_men_to_a_co_op_party_then_it_learns_of_you_by_their_share() -> void:
 	var alone := HostNotice.new()
 	var four := HostNotice.new()
-	alone.after_raid([{"unit": "levy", "rank": ""}], 0, false, false, false)
+	alone.after_raid([{"unit": "levy", "rank": ""}], 0, false)
 	four.after_raid([{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25},
-		{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25}], 0, false, false, false)
+		{"unit": "levy", "rank": "", "share": 0.25}, {"unit": "levy", "rank": "", "share": 0.25}], 0, false)
 	expect_near(four.level, alone.level, 0.001)
 
 

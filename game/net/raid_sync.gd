@@ -126,7 +126,7 @@ func _physics_process(dt: float) -> void:
 		_clock_t += dt
 		if _clock_t >= CLOCK_EVERY:
 			_clock_t = 0.0
-			Net.to_guests("clock", {"t": scene.raid.elapsed, "held": RaidSnapshot.held(scene.raid)})
+			Net.to_guests("clock", {"t": scene.raid.elapsed})
 			players.send_look()
 	else:
 		_clock_t += dt
@@ -271,7 +271,6 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 			scene.hud.speak(str(p.who), str(p.line), str(p.faction))
 		"clock":
 			scene.raid.elapsed = clampf(float(p.t), 0.0, scene.raid.duration)
-			RaidSnapshot.take_held(scene.raid, p.held)
 		"box":
 			containers.on_box(p)
 		"opened":

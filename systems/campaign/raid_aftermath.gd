@@ -51,11 +51,6 @@ static func _come_home(c: Campaign, result: RaidResult, lines: Array[String]) ->
 	var banked := bank_coins(c)
 	if banked > 0:
 		lines.append("%d silver counted into the purse." % banked)
-	if result.toll > 0:
-		c.coin = maxi(0, c.coin - result.toll)
-		lines.append("Paid %d silver for the way out." % result.toll)
-	if result.key_used != "" and c.loadout.use_key(result.key_used):
-		lines.append("The %s stays in the lock of the way out." % ItemDb.display_name(result.key_used))
 	for f in result.freed:
 		c.stats.freed += 1
 		c.flags.rescued[f.id] = true

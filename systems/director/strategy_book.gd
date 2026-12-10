@@ -13,7 +13,6 @@ extends RefCounted
 
 const PATROL_LINE := "patrol_line"
 const HOLD_POST := "hold_post"
-const HOLD_GATE := "hold_gate"
 const SCAVENGE := "scavenge"
 const MANHUNT := "manhunt"
 const ASSAULT := "assault"
@@ -44,7 +43,6 @@ const STRATEGIES := {
 	"scavenge": {"objective": "loot", "tactic": "skirmish", "label": "scavenging"},
 	"pillage": {"objective": "loot", "tactic": "rush", "label": "pillaging"},
 	"manhunt": {"objective": "hunt", "tactic": "flank", "label": "hunting"},
-	"hold_gate": {"objective": "gate", "tactic": "line", "label": "holding a gate"},
 	"range_harry": {"objective": "patrol", "tactic": "harry", "label": "ranging the roads"},
 	"assault": {"objective": "assault", "tactic": "harry", "label": "coming against a place"},
 	"shadow": {"objective": "shadow", "tactic": "line", "label": "keeping after the casket"},

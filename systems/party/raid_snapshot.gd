@@ -15,8 +15,8 @@ static func of(raid: RaidState, member_id: int) -> Dictionary:
 	for c: Dictionary in raid.captives.values():
 		captives.append({"key": str(c.key), "id": str(c.id), "name": str(c.name), "x": float(c.pos.x), "z": float(c.pos.y), "by": int(c.freed_by)})
 	return {"member": member_id, "map": raid.map_id, "start": raid.start_id, "seed": raid.seed_value, "day": raid.day,
-		"duration": raid.duration, "elapsed": raid.elapsed, "road": raid.road_open, "turned": raid.turned.keys(),
-		"boxes": boxes, "captives": captives, "held": held(raid), "men": [], "fallen": []}
+		"duration": raid.duration, "elapsed": raid.elapsed, "turned": raid.turned.keys(),
+		"boxes": boxes, "captives": captives, "men": [], "fallen": []}
 
 
 ## A guest's RaidState from what the host sent (a decoded "raid").
@@ -33,14 +33,12 @@ static func build(d: Dictionary) -> RaidState:
 	raid.elapsed = clampf(float(d.elapsed), 0.0, raid.duration)
 	raid.weather = Weather.for_day(map_id, raid.day)
 	raid.event = Weather.event_for_day(map_id, raid.day)
-	raid.road_open = str(d.road)
 	for k in d.turned:
 		raid.turned[str(k)] = true
 	for b in d.boxes:
 		take_box(raid, b)
 	for c in d.captives:
 		raid.captives[str(c.key)] = {"key": str(c.key), "id": str(c.id), "name": str(c.name), "pos": Vector2(float(c.x), float(c.z)), "freed_by": int(c.by)}
-	take_held(raid, d.held)
 	return raid
 
 
@@ -75,17 +73,3 @@ static func take_contents(c: RaidContainer, grid: Dictionary, slots: Array, gear
 	c.grid.load_from(grid)
 	c.gear = PartyWire.gear_in(slots, gear)
 	c.changes += 1
-
-
-## The ways out a party holds (PartyWire.HELD).
-static func held(raid: RaidState) -> Array:
-	var out := []
-	for e in raid.held_exits:
-		out.append({"exit": str(e), "by": str(raid.held_exits[e])})
-	return out
-
-
-static func take_held(raid: RaidState, list: Array) -> void:
-	raid.held_exits = {}
-	for h in list:
-		raid.held_exits[str(h.exit)] = str(h.by)

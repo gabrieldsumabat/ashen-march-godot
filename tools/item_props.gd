@@ -85,8 +85,6 @@ static func make(id: String) -> Node3D:
 			_key(thing, _plain(Color(0.3, 0.2, 0.15), 0.95, 0.4), 0.11, "ring", 3)
 		"sacristy_key":
 			_key(thing, _brass(), 0.08, "trefoil", 2)
-		"postern_key":
-			_key(thing, _steel(), 0.095, "lozenge", 3)
 		"keyring":
 			_ring(thing, 0.034, 0.04, Vector3.ZERO, _iron())
 			for k in 3:

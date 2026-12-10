@@ -18,7 +18,6 @@ extends Control
 ##               figure of his body as yours is drawn: where he is hurt, so you can choose where to strike
 ## Positions are pixels from an edge, or shares of the screen's height (_AT, _HIGH).
 
-const USABLE: Array[String] = ["open", "conditional"]   # the states of a way out the map shows
 
 # How long things last, and when they fade.
 const SPEECH_LIFE := 5.0
@@ -248,17 +247,13 @@ func _draw_map(font: Font, p: Player) -> void:
 	if village:
 		for zone: Dictionary in village.zones:
 			_map_label(font, o + layout.to_tile_units(zone.pos) * s, str(zone.name), MAP_ZONE_ORIGIN, MAP_ZONE_GROW)
-	var carrier: Dictionary = scene.camp.loadout.carrier_view(scene.camp.coin)
 	var to_map := func(wx: float, wz: float) -> Vector2:
 		var at := o + layout.to_tile_units(Vector2(wx, wz)) * s
 		return at.clamp(o + Vector2.ONE * MAP_MARK, o + area - Vector2.ONE * MAP_MARK)
 	for z in scene.visit_targets.values():
 		Icons.draw(self, "eye", to_map.call(z.pos.x, z.pos.y), MAP_EYE, Palette.GOLD)
 	for m in scene.exits:
-		var state := str(scene.raid.exit_state(m.exit_id, carrier).state)
-		if not USABLE.has(state):
-			continue   # a way out that is shut is not on the map: you find that out at it
-		var col: Color = Palette.EXIT_STATE[state]
+		var col := Palette.GOOD
 		var at: Vector2 = to_map.call(m.global_position.x, m.global_position.z)
 		draw_circle(at, MAP_MARK, Palette.SHADE_BACKING)
 		draw_circle(at, MAP_MARK - 3.0, col)
@@ -318,16 +313,12 @@ func _draw_extraction(font: Font) -> void:
 	if scene.extract_exit == "":
 		return
 	var c := Vector2(size.x * 0.5, size.y * 0.5 + EXTRACT_BELOW)
-	var st: Dictionary = scene.raid.exit_state(scene.extract_exit, scene.camp.loadout.carrier_view(scene.camp.coin))
 	var name: String = MapDb.exit_def(scene.raid.map_id, scene.extract_exit).name
-	if st.state == "closed":
-		_txt(font, Vector2(0, c.y), "%s is shut: %s" % [name, st.reason], HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.HEADING, Palette.BAD)
-		return
 	var frac := scene.way_out.progress()
-	var col: Color = Palette.EXIT_STATE[st.state]
+	var col := Palette.GOOD
 	draw_arc(c, EXTRACT_RADIUS, 0, TAU, 40, Palette.SHADE_BAR, EXTRACT_THICK)
 	draw_arc(c, EXTRACT_RADIUS, -PI / 2, -PI / 2 + TAU * frac, 40, col, EXTRACT_THICK)
-	var line := "Leaving by %s" % name + ("  (%s)" % st.reason if st.state == "conditional" else "")
+	var line := "Leaving by %s" % name
 	_txt(font, Vector2(0, c.y + EXTRACT_CAPTION_BELOW), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.SUBHEAD, col)
 
 

@@ -1,6 +1,6 @@
 extends TestCase
 
-const NOBODY := {"coin": 0, "keys": [], "heavy": false}
+const NOBODY: Array = []
 
 
 func _raid() -> RaidState:
@@ -45,7 +45,7 @@ func when_word_comes_that_a_key_turned_then_every_lock_of_it_here_opens() -> voi
 
 func when_the_key_opens_a_lock_then_it_stays_open_for_everyone() -> void:
 	var r := _raid()
-	expect(r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false}).ok)
+	expect(r.open_container("strongroom_coffer", 0, ["reeve_key"]).ok)
 	r.release_container("strongroom_coffer", 0)
 	expect(r.open_container("strongroom_coffer", 1, NOBODY).ok)
 
@@ -88,7 +88,7 @@ func when_a_body_or_a_sack_is_searched_then_it_is_by_hand_and_a_chest_has_a_lid(
 
 func when_a_key_opens_a_lock_then_it_stays_in_the_lock() -> void:
 	var r := _raid()
-	var res := r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false})
+	var res := r.open_container("strongroom_coffer", 0, ["reeve_key"])
 	expect_eq(res.used_key, "reeve_key")
 	r.release_container("strongroom_coffer", 0)
 	expect_eq(r.open_container("strongroom_coffer", 0, NOBODY).used_key, "")
@@ -97,7 +97,7 @@ func when_a_key_opens_a_lock_then_it_stays_in_the_lock() -> void:
 func when_a_key_turns_in_one_lock_then_every_lock_of_it_here_opens() -> void:
 	var r := _raid()
 	r.containers["test_box"] = RaidContainer.make("test_box", "chest", Vector2.ZERO, "reeve_key")
-	r.open_container("strongroom_coffer", 0, {"coin": 0, "keys": ["reeve_key"], "heavy": false})
+	r.open_container("strongroom_coffer", 0, ["reeve_key"])
 	expect_false(r.container("test_box").is_locked())
 	expect_eq(r.open_container("test_box", 1, NOBODY).used_key, "")
 

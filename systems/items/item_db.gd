@@ -14,7 +14,7 @@ extends RefCounted
 ##   shield_wear  times the wear a shield takes stopping its blows (an axe: 2)
 ##   parry_free   a sword: parrying with it costs no breath ("guard" 0.7: blocks 30% cheaper)
 ##   windup    times as long to draw back (a halberd; its "guard" 2.0: clumsy to block with)
-##   heavy     too heavy for the cliff path     portions  larder portions when stored at camp
+##   portions  larder portions when stored at camp
 ##   fx        what a medicine does to the body (Body.treat): bleed, heavy, heal (from its pool),
 ##             frac, surgery, pain (seconds)
 ##   use       seconds it takes to use in a raid    key   its quick-use number (1-9)
@@ -97,16 +97,16 @@ const ITEMS := {
 	"padded_jack": {"name": "Padded Jack", "cat": "body", "cls": 1, "prot": {"cut": 0.4, "pierce": 0.27, "blunt": 0.3}, "stuff": "cloth", "w": 2, "h": 2, "value": 48, "weight": 2.4, "cond": true, "armor": "none", "desc": "A short quilted jack, dark with other men's sweat."},
 	"gambeson": {"name": "Gambeson", "cat": "body", "cls": 2, "prot": {"cut": 0.45, "pierce": 0.3, "blunt": 0.35}, "stuff": "cloth", "arms": true, "w": 2, "h": 3, "value": 75, "weight": 3.0, "cond": true, "armor": "none", "desc": "Thirty layers of linen. Turns a lazy cut."},
 	"kaftan": {"name": "Quilted Kaftan", "cat": "body", "cls": 2, "prot": {"cut": 0.45, "pierce": 0.32, "blunt": 0.35}, "stuff": "cloth", "arms": true, "w": 2, "h": 3, "value": 85, "weight": 3.0, "cond": true, "armor": "none", "desc": "A saffron coat quilted thick, to the knee. The Sultan's men ride in them."},
-	"mail_hauberk": {"name": "Mail Hauberk", "cat": "body", "cls": 3, "prot": {"cut": 0.85, "pierce": 0.6, "blunt": 0.25}, "stuff": "mail", "arms": true, "w": 2, "h": 3, "value": 280, "weight": 10.0, "cond": true, "armor": "armored", "heavy": true, "desc": "Riveted rings. Proof against edges."},
+	"mail_hauberk": {"name": "Mail Hauberk", "cat": "body", "cls": 3, "prot": {"cut": 0.85, "pierce": 0.6, "blunt": 0.25}, "stuff": "mail", "arms": true, "w": 2, "h": 3, "value": 280, "weight": 10.0, "cond": true, "armor": "armored", "desc": "Riveted rings. Proof against edges."},
 	"brigandine": {"name": "Brigandine", "cat": "body", "cls": 4, "prot": {"cut": 0.8, "pierce": 0.72, "blunt": 0.45}, "stuff": "plate", "w": 2, "h": 3, "value": 360, "weight": 8.0, "cond": true, "armor": "armored", "desc": "Steel plates riveted inside canvas."},
 	"lamellar_coat": {"name": "Lamellar Coat", "cat": "body", "cls": 3, "prot": {"cut": 0.8, "pierce": 0.6, "blunt": 0.4}, "stuff": "plate", "w": 2, "h": 3, "value": 260, "weight": 7.0, "cond": true, "armor": "armored", "desc": "Hundreds of little iron plates laced together. Light for what it stops."},
-	"breastplate": {"name": "Breastplate", "cat": "body", "cls": 5, "prot": {"cut": 0.9, "pierce": 0.8, "blunt": 0.5}, "stuff": "plate", "w": 2, "h": 3, "value": 560, "weight": 9.5, "cond": true, "armor": "armored", "heavy": true, "desc": "A breast and back of steel over an arming coat. The arms are your own affair."},
-	"plate_harness": {"name": "Plate Harness", "cat": "body", "cls": 6, "prot": {"cut": 0.95, "pierce": 0.87, "blunt": 0.55}, "stuff": "plate", "arms": true, "w": 2, "h": 3, "value": 900, "weight": 15.0, "cond": true, "armor": "super", "heavy": true, "desc": "White harness. A fortune, and a slow way to walk."},
+	"breastplate": {"name": "Breastplate", "cat": "body", "cls": 5, "prot": {"cut": 0.9, "pierce": 0.8, "blunt": 0.5}, "stuff": "plate", "w": 2, "h": 3, "value": 560, "weight": 9.5, "cond": true, "armor": "armored", "desc": "A breast and back of steel over an arming coat. The arms are your own affair."},
+	"plate_harness": {"name": "Plate Harness", "cat": "body", "cls": 6, "prot": {"cut": 0.95, "pierce": 0.87, "blunt": 0.55}, "stuff": "plate", "arms": true, "w": 2, "h": 3, "value": 900, "weight": 15.0, "cond": true, "armor": "super", "desc": "White harness. A fortune, and a slow way to walk."},
 	"leg_wraps": {"name": "Leg Wraps", "cat": "legs", "cls": 0, "prot": {"cut": 0.18, "pierce": 0.1, "blunt": 0.15}, "stuff": "cloth", "w": 2, "h": 2, "value": 8, "weight": 0.5, "cond": true, "desc": "Strips of wool wound from ankle to knee. Keeps the brambles off."},
 	"padded_chausses": {"name": "Padded Chausses", "cat": "legs", "cls": 1, "prot": {"cut": 0.4, "pierce": 0.25, "blunt": 0.3}, "stuff": "cloth", "w": 2, "h": 2, "value": 35, "weight": 1.5, "cond": true, "desc": "Quilted leggings."},
 	"leather_greaves": {"name": "Leather Greaves", "cat": "legs", "cls": 2, "prot": {"cut": 0.55, "pierce": 0.4, "blunt": 0.35}, "stuff": "cloth", "w": 2, "h": 2, "value": 75, "weight": 2.0, "cond": true, "desc": "Hide boiled hard and laced round the shins."},
 	"mail_chausses": {"name": "Mail Chausses", "cat": "legs", "cls": 3, "prot": {"cut": 0.8, "pierce": 0.55, "blunt": 0.25}, "stuff": "mail", "w": 2, "h": 2, "value": 160, "weight": 5.0, "cond": true, "desc": "Ring-mail leggings."},
-	"plate_greaves": {"name": "Plate Greaves", "cat": "legs", "cls": 5, "prot": {"cut": 0.92, "pierce": 0.8, "blunt": 0.5}, "stuff": "plate", "w": 2, "h": 2, "value": 320, "weight": 6.0, "cond": true, "heavy": true, "desc": "Steel for the shins and knees."},
+	"plate_greaves": {"name": "Plate Greaves", "cat": "legs", "cls": 5, "prot": {"cut": 0.92, "pierce": 0.8, "blunt": 0.5}, "stuff": "plate", "w": 2, "h": 2, "value": 320, "weight": 6.0, "cond": true, "desc": "Steel for the shins and knees."},
 	# ---------------------------------------------------------------- carrying
 	"sack": {"name": "Grain Sack", "cat": "pack", "w": 2, "h": 2, "value": 12, "weight": 0.4, "box": [4, 4], "desc": "Holds 4×4."},
 	"satchel": {"name": "Satchel", "cat": "pack", "w": 2, "h": 2, "value": 55, "weight": 0.8, "box": [5, 6], "desc": "Holds 5×6."},
@@ -193,7 +193,6 @@ const ITEMS := {
 	"reeve_key": {"name": "Reeve's Key", "cat": "key", "w": 1, "h": 1, "value": 90, "weight": 0.05, "desc": "Opens the strongroom of the Reeve's Hall. Good for one turn: it stays in the lock."},
 	"undercroft_key": {"name": "Undercroft Key", "cat": "key", "w": 1, "h": 1, "value": 70, "weight": 0.05, "desc": "Opens the undercroft by the tithe barn, and the tunnel beyond. Good for one turn: it stays in the lock."},
 	"sacristy_key": {"name": "Sacristy Key", "cat": "key", "w": 1, "h": 1, "value": 180, "weight": 0.05, "desc": "Opens the sacristy beside the abbey church. Good for one turn: it stays in the lock."},
-	"postern_key": {"name": "Postern Key", "cat": "key", "w": 1, "h": 1, "value": 260, "weight": 0.05, "desc": "Opens the postern gate of the Hold. Good for one turn: it stays in the lock."},
 }
 
 

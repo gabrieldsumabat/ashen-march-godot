@@ -18,7 +18,6 @@ func when_a_raid_is_sent_to_a_guest_then_the_guest_has_the_same_map_way_in_and_c
 	var back := _over_the_wire(raid)
 	expect_eq(back.map_id, "dunmere")
 	expect_eq(back.start_id, raid.start_id)
-	expect_eq(back.road_open, raid.road_open)
 	expect_eq(back.weather, raid.weather)
 	expect_near(back.duration, raid.duration, 0.01)
 	expect_near(back.elapsed, 120.0, 0.01)
@@ -64,14 +63,6 @@ func when_a_guest_closes_a_container_then_its_contents_are_what_the_guest_left()
 	RaidSnapshot.take_contents(raid.container(id), left.to_dict(), [], [])
 	expect_eq(raid.container(id).grid.items().size(), 1)
 	expect_eq(raid.container(id).grid.count("bandage"), 2)
-
-
-func when_a_party_holds_a_way_out_then_the_guest_hears_of_it() -> void:
-	var raid := _raid()
-	var back := _over_the_wire(raid)
-	raid.held_exits = {"north_road": "host"}
-	RaidSnapshot.take_held(back, RaidSnapshot.held(raid))
-	expect_eq(back.held_exits, {"north_road": "host"})
 
 
 func when_a_raid_with_a_full_size_seed_is_sent_then_the_guest_rolls_from_the_same_seed() -> void:
