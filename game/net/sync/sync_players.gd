@@ -55,10 +55,7 @@ func send_player() -> void:
 		"held": p.now() - p.guard_since if p.guard_up else 0.0, "swing": _swing_n, "phase": phase,
 		"windup": float(p.swing.get("windup", 0.0)), "pt": p.phase_t, "cut": "", "heavy": bool(p.swing.get("heavy", false)),
 		"reach": p.blow_reach(), "dead": p.dead}
-	if sync.host:
-		Net.to_guests("pl", state, false)
-	else:
-		Net.to_host("pl", state, false)
+	Net.to_party("pl", state, false)
 
 
 ## What you wear and hold (PartyWire.LOOK).
@@ -81,15 +78,12 @@ func send_look() -> void:
 	if sign == _my_look:
 		return
 	_my_look = sign
-	if sync.host:
-		Net.to_guests("look", mine)
-	else:
-		Net.to_host("look", mine)
+	Net.to_party("look", mine)
 
 
 ## Another player's body, made (or made again in new kit) from their look.
 func avatar(member: int) -> Raider:
-	var r: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.body_of(member)
 	if r:
 		return r
 	var seen: Dictionary = sync.looks.get(member, {})
@@ -116,7 +110,7 @@ func leave(member: int, body_stays := false) -> void:
 
 
 func drop_avatar(member: int) -> void:
-	var r: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.body_of(member)
 	sync.avatars.erase(member)
 	if r:
 		if sync.host:
@@ -141,7 +135,7 @@ func on_look(member: int, p: Dictionary) -> void:
 	if member == Net.me or _left.has(member):
 		return
 	sync.looks[member] = p
-	var r: Raider = RaidSync.living(sync.avatars.get(member))
+	var r: Raider = sync.body_of(member)
 	if r and not r.dead:
 		var at := r.global_position
 		drop_avatar(member)

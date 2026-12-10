@@ -24,6 +24,8 @@ var avatars := {}        # party member -> Raider: the other players' bodies
 var looks := {}          # party member -> PartyWire.LOOK, the last each sent
 var loaded := {}         # host: party member -> true once it has said it has built the raid (PartyReady)
 var go := false          # guest: the host has said the raid begins
+var _host_hears := {}    # message kind -> Callable(member, p): what the host does with it
+var _guest_hears := {}   # and what a guest does
 var players: SyncPlayers
 var host_men: SyncMen
 var blows: SyncBlows
@@ -73,11 +75,29 @@ static func living(v: Variant) -> Raider:
 	return v as Raider if is_instance_valid(v) else null
 
 
+## The host's man of a wire id, or null if he is gone.
+func man(id: int) -> Raider:
+	return living(men.get(id))
+
+
+## Another player's body, or null if there is none.
+func body_of(member: int) -> Raider:
+	return living(avatars.get(member))
+
+
+## Forgets the men gone from the scene (one who fled or walked off is freed).
+func prune_men() -> void:
+	for id in men.keys():
+		if living(men[id]) == null:
+			men.erase(id)
+
+
 func _ready() -> void:
 	players = SyncPlayers.new(self)
 	host_men = SyncMen.new(self)
 	blows = SyncBlows.new(self)
 	containers = SyncContainers.new(self)
+	_hear()
 	Net.received.connect(_on_message)
 	Raider.puppet_struck = blows.on_puppet_struck
 	Raider.puppet_shoved = blows.on_puppet_shoved
@@ -190,101 +210,105 @@ func _on_kill_made(member: int, kill: Dictionary) -> void:
 
 
 func _on_message(member: int, kind: String, p: Dictionary) -> void:
-	match kind:
-		"loaded":
-			if host:
-				loaded[member] = true
-				if scene.started:   # one who dropped in after the raid began: it begins for him as soon as he has built it
-					Net.send(member, "go", {})
-		"go":
-			if not host:
-				go = true
-		"pl":
-			if host:
-				players.last_heard[member] = scene.player.now()
-			players.on_player(member if host else int(p.member), p)
-			if host:
-				Net.to_guests("pl", p.merged({"member": member}, true), false, member)
-		"look":
-			var look: Dictionary = p.merged({"member": member}, true) if host else p
-			players.on_look(int(look.member), look)
-			if host:
-				Net.to_guests("look", look, true, member)
-		"gone":
-			if host and int(p.member) != member:
-				return   # only the lobby, as one leaves, says who has gone; a guest may not say it of another
-			players.leave(int(p.member))
-		"out":
-			_on_out(member, p)
-		"hit":
-			if host:
-				blows.on_hit(member, p)
-		"struck":
-			if not host:
-				blows.on_struck(p)
-		"struck_back":
-			if host:
-				blows.on_struck_back(p)
-		"shoved":
-			blows.on_shoved(member, p)
-		"open":
-			if host:
-				containers.on_open(member, p)
-		"close":
-			if host:
-				containers.on_close(member, p)
-		"free":
-			if host:
-				containers.on_free(member, p)
-		_:
-			if not host:
-				_guest_heard(kind, p)
+	var heard: Callable = (_host_hears if host else _guest_hears).get(kind, Callable())
+	if heard.is_valid():
+		heard.call(member, p)
 
 
-func _guest_heard(kind: String, p: Dictionary) -> void:
-	match kind:
-		"men":
-			host_men.on_poses(p.poses)
-		"band":
-			scene.soundscape.herald_at(str(p.faction), Vector2(float(p.x), float(p.z)), p.men.size())
-			for d in p.men:
-				host_men.make_puppet(d)
-		"died":
-			var f := fighter(int(p.id))
-			if f is Raider:
-				(f as Raider).puppet_dies()
-		"corpse":
-			host_men.on_corpse(p)
-		"voice":
-			var f := fighter(int(p.id))
-			if f and f != scene.player:
-				f.voice(str(p.line))
-		"blow":
-			if int(p.id) != RaidSync.body_id(Net.me):
-				blows.show_blow(p)
-		"say":
-			scene.hud.speak(str(p.who), str(p.line), str(p.faction))
-		"clock":
-			scene.raid.elapsed = clampf(float(p.t), 0.0, scene.raid.duration)
-		"box":
-			containers.on_box(p)
-		"opened":
-			containers.on_opened(p)
-		"freed":
-			scene.captives.freed(str(p.captive), int(p.by))
-		"turned":
-			containers.on_turned(p)
-		"kill":
-			scene.raid.record_kill(Net.me, str(p.unit), str(p.faction), str(p.boss))
+## What each message is to the host, and to a guest: a kind not in a side's table is nothing to it.
+func _hear() -> void:
+	_host_hears = {
+		"loaded": _guest_loaded,
+		"pl": _guest_player,
+		"look": _guest_look,
+		"gone": _guest_gone,
+		"out": _on_out,
+		"hit": blows.on_hit,
+		"struck_back": func(_m: int, p: Dictionary) -> void: blows.on_struck_back(p),
+		"shoved": blows.on_shoved,
+		"open": containers.on_open,
+		"close": containers.on_close,
+		"free": containers.on_free,
+	}
+	_guest_hears = {
+		"go": func(_m: int, _p: Dictionary) -> void: go = true,
+		"pl": func(_m: int, p: Dictionary) -> void: players.on_player(int(p.member), p),
+		"look": func(_m: int, p: Dictionary) -> void: players.on_look(int(p.member), p),
+		"gone": func(_m: int, p: Dictionary) -> void: players.leave(int(p.member)),
+		"struck": func(_m: int, p: Dictionary) -> void: blows.on_struck(p),
+		"shoved": blows.on_shoved,
+		"men": func(_m: int, p: Dictionary) -> void: host_men.on_poses(p.poses),
+		"band": _band_came,
+		"died": _died,
+		"corpse": func(_m: int, p: Dictionary) -> void: host_men.on_corpse(p),
+		"voice": _voiced,
+		"blow": _blow_landed,
+		"say": func(_m: int, p: Dictionary) -> void: scene.hud.speak(str(p.who), str(p.line), str(p.faction)),
+		"clock": func(_m: int, p: Dictionary) -> void: scene.raid.elapsed = clampf(float(p.t), 0.0, scene.raid.duration),
+		"box": func(_m: int, p: Dictionary) -> void: containers.on_box(p),
+		"opened": func(_m: int, p: Dictionary) -> void: containers.on_opened(p),
+		"freed": func(_m: int, p: Dictionary) -> void: scene.captives.freed(str(p.captive), int(p.by)),
+		"turned": func(_m: int, p: Dictionary) -> void: containers.on_turned(p),
+		"kill": func(_m: int, p: Dictionary) -> void: scene.raid.record_kill(Net.me, str(p.unit), str(p.faction), str(p.boss)),
+	}
+
+
+## Host: a guest has built the raid; one who dropped in after it began begins as soon as he has.
+func _guest_loaded(member: int, _p: Dictionary) -> void:
+	loaded[member] = true
+	if scene.started:
+		Net.send(member, "go", {})
+
+
+## Host: where a guest is and what he plays, shown here and passed on to the others.
+func _guest_player(member: int, p: Dictionary) -> void:
+	players.last_heard[member] = scene.player.now()
+	players.on_player(member, p)
+	Net.to_guests("pl", p.merged({"member": member}, true), false, member)
+
+
+## Host: what a guest wears and holds, shown here and passed on to the others.
+func _guest_look(member: int, p: Dictionary) -> void:
+	var look: Dictionary = p.merged({"member": member}, true)
+	players.on_look(member, look)
+	Net.to_guests("look", look, true, member)
+
+
+## Host: only the lobby, as one leaves, says who has gone; a guest may not say it of another.
+func _guest_gone(member: int, p: Dictionary) -> void:
+	if int(p.member) == member:
+		players.leave(member)
+
+
+## Guest: a party has come: heard from where it comes, and its men stood up.
+func _band_came(_m: int, p: Dictionary) -> void:
+	scene.soundscape.herald_at(str(p.faction), Vector2(float(p.x), float(p.z)), p.men.size())
+	for d in p.men:
+		host_men.make_puppet(d)
+
+
+func _died(_m: int, p: Dictionary) -> void:
+	var f := fighter(int(p.id))
+	if f is Raider:
+		(f as Raider).puppet_dies()
+
+
+func _voiced(_m: int, p: Dictionary) -> void:
+	var f := fighter(int(p.id))
+	if f and f != scene.player:
+		f.voice(str(p.line))
+
+
+func _blow_landed(_m: int, p: Dictionary) -> void:
+	if int(p.id) != RaidSync.body_id(Net.me):
+		blows.show_blow(p)
 
 
 ## Someone got out or fell: their body goes (falls) here, and the rest hear it.
 func _on_out(member: int, p: Dictionary) -> void:
-	if not host:
-		return
 	Game.party.mark_out(member, str(p.outcome))
 	players.leave(member, str(p.outcome) == "died")
-	var r: Raider = living(avatars.get(member))
+	var r := body_of(member)
 	if str(p.outcome) == "died" and r:
 		r.puppet_dies()
 		scene.bridge.remove_player(r)

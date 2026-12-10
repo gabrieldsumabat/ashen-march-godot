@@ -64,7 +64,7 @@ func on_spawned(b: Warband) -> void:
 
 func on_killed(b: Warband, i: int) -> void:
 	var id := RaidSync.man_id(b.id, i)
-	var r: Raider = RaidSync.living(sync.men.get(id))
+	var r: Raider = sync.man(id)
 	var at: Vector3 = r.global_position if r else Vector3.ZERO
 	Net.to_guests("died", {"id": id, "x": at.x, "z": at.z})
 	if r:
@@ -102,11 +102,9 @@ func _send_corpses() -> void:
 ## Where every man stands and what he plays (host, many times a second).
 func send_poses() -> void:
 	var poses := []
-	for id in sync.men.keys():
-		var r: Raider = RaidSync.living(sync.men[id])
-		if r == null:
-			sync.men.erase(id)
-			continue
+	sync.prune_men()
+	for id in sync.men:
+		var r: Raider = sync.men[id]
 		if r.dead:
 			continue
 		var clip := ("w/" + r.state) if r.ap == null else String(r.ap.current_animation)
@@ -151,7 +149,7 @@ func make_fallen(f: Dictionary) -> void:
 
 func on_poses(poses: Array) -> void:
 	for pose in poses:
-		var r: Raider = RaidSync.living(sync.men.get(int(pose.id)))
+		var r: Raider = sync.man(int(pose.id))
 		if r == null:
 			continue
 		r.take_pose(pose)
@@ -160,11 +158,9 @@ func on_poses(poses: Array) -> void:
 
 ## A man the host no longer poses has fled or walked off: he goes here too.
 func forget_lost() -> void:
+	sync.prune_men()
 	for id in sync.men.keys():
-		var r: Raider = RaidSync.living(sync.men[id])
-		if r == null:
-			sync.men.erase(id)
-			continue
+		var r: Raider = sync.men[id]
 		if not r.dead and r.now() - float(_heard.get(id, r.now())) > LOST_AFTER:
 			sync.men.erase(id)
 			r.queue_free()
