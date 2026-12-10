@@ -15,14 +15,3 @@ var strength := 0.0           # how much of a fighter he is: his rank by the sha
 var struck_me := false        # his blow came at the man a moment ago
 var in_reach := false         # he stands within the man's reach
 var in_formation := false     # he stands within reach of the man's formation (PartyFight.FORMATION_RANGE)
-
-
-## Candidates from Dictionaries of these same names.
-static func from_dicts(list: Array) -> Array[FoeCandidate]:   # until the callers outside are moved
-	var out: Array[FoeCandidate] = []
-	for d: Dictionary in list:
-		var c := FoeCandidate.new()
-		for key: String in d:
-			c.set(key, d[key])
-		out.append(c)
-	return out

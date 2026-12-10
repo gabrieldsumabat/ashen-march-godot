@@ -82,7 +82,3 @@ func when_no_foe_is_in_a_halberdiers_reach_then_he_goes_to_one_a_fellow_is_on() 
 	var free := _foe(4.0)
 	var fellows_foe := _foe(6.0, {"marks": 1})
 	expect_eq(FoeChoice.choose([free, fellows_foe] as Array[FoeCandidate], FoeChoice.TEAM), 1)
-
-
-func when_foes_come_as_dictionaries_then_pick_weighs_them_as_candidates() -> void:
-	expect_eq(FoeChoice.pick([{"dist": 6.0, "current": true}, {"dist": 1.5, "at_me": true}], FoeChoice.SPREAD), 1)

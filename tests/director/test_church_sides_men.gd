@@ -2,6 +2,14 @@ extends TestCase
 ## The Order's and the Sultan's men (the user, 2026-12-02).
 
 
+## A foe so far off with so many of the man's party on him.
+func _foe(dist: float, marks := 0) -> FoeCandidate:
+	var c := FoeCandidate.new()
+	c.dist = dist
+	c.marks = marks
+	return c
+
+
 func when_the_order_sends_a_party_then_it_is_a_knight_two_men_at_arms_and_a_halberdier() -> void:
 	var t: Dictionary = FactionDb.FACTIONS.order.templates[0]
 	expect_eq(t.units, ["order_knight", "order_man_at_arms", "order_man_at_arms", "order_halberdier"])
@@ -71,9 +79,9 @@ func when_the_sultans_men_fight_then_the_halqa_harry_and_the_royal_mamluk_presse
 
 
 func when_a_halberdier_chooses_his_foe_then_he_teams_up_with_a_fellow() -> void:
-	var near := {"dist": 2.0}
-	var a_fellows := {"dist": 4.0, "marks": 1}
-	expect_eq(FoeChoice.pick([near, a_fellows], FoeChoice.TEAM), 1)
+	var near := _foe(2.0)
+	var a_fellows := _foe(4.0, 1)
+	expect_eq(FoeChoice.choose([near, a_fellows] as Array[FoeCandidate], FoeChoice.TEAM), 1)
 
 
 func when_a_man_at_arms_chooses_his_foe_then_he_does_not_follow_his_knights() -> void:
@@ -81,20 +89,24 @@ func when_a_man_at_arms_chooses_his_foe_then_he_does_not_follow_his_knights() ->
 
 
 func when_a_halqa_chooses_his_foe_then_he_pairs_up_on_one_a_fellow_is_on_alone() -> void:
-	var free := {"dist": 2.0, "marks": 0}
-	var one_on := {"dist": 3.5, "marks": 1}
-	var crowded := {"dist": 1.0, "marks": 3}
-	expect_eq(FoeChoice.pick([free, one_on, crowded], FoeChoice.PAIR), 1)
+	var free := _foe(2.0)
+	var one_on := _foe(3.5, 1)
+	var crowded := _foe(1.0, 3)
+	expect_eq(FoeChoice.choose([free, one_on, crowded] as Array[FoeCandidate], FoeChoice.PAIR), 1)
 
 
 func when_a_halqa_chooses_his_foe_then_he_leaves_the_royal_mamluks_duel_to_him() -> void:
-	expect_eq(FoeChoice.pick([{"dist": 1.0, "marks": 1, "duel_target": true}, {"dist": 5.0}], FoeChoice.PAIR), 1)
+	var his_duel := _foe(1.0, 1)
+	his_duel.duel_target = true
+	expect_eq(FoeChoice.choose([his_duel, _foe(5.0)] as Array[FoeCandidate], FoeChoice.PAIR), 1)
 
 
 func when_a_royal_mamluk_goes_in_then_he_duels_the_strongest() -> void:
-	var worn_knight := {"dist": 2.0, "strength": 1.5}
-	var fresh_man := {"dist": 6.0, "strength": 3.0}
-	expect_eq(FoeChoice.pick([worn_knight, fresh_man], FoeChoice.DUEL), 1)
+	var worn_knight := _foe(2.0)
+	worn_knight.strength = 1.5
+	var fresh_man := _foe(6.0)
+	fresh_man.strength = 3.0
+	expect_eq(FoeChoice.choose([worn_knight, fresh_man] as Array[FoeCandidate], FoeChoice.DUEL), 1)
 
 
 func when_a_bandit_walks_through_the_orders_fight_with_the_sultans_men_then_their_blows_pass_him_by() -> void:

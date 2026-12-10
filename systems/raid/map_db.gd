@@ -18,7 +18,7 @@ extends RefCounted
 ##   roads_in    where the roads leave the map: the Order and the Sultan's men, and a guest's
 ##               reinforcements, come in by them
 ##   holds       the bandits' holds, each {"id": its zone and its leader's place, "name", "income":
-##               silver every RaidGangs.INCOME_EVERY of a raid}; parties set out from and come home
+##               silver every GangSupply.INCOME_EVERY of a raid}; parties set out from and come home
 ##               to "<id>_gate"
 ##   castle      the Duke's: "gate" where his patrols come out, "ward" where they form up, "garrison"
 ##               the posts his men at home keep, "zone" its ground

@@ -86,11 +86,6 @@ static func choose(candidates: Array[FoeCandidate], intent: String) -> int:
 	return _best(candidates, intent, func(_c: FoeCandidate) -> bool: return true)
 
 
-## choose, of candidates given as Dictionaries of FoeCandidate's names.
-static func pick(candidates: Array, intent: String) -> int:   # until the callers outside are moved
-	return choose(FoeCandidate.from_dicts(candidates), intent)
-
-
 static func _best(candidates: Array[FoeCandidate], intent: String, fits: Callable) -> int:
 	var best := -1
 	var best_s := INF
