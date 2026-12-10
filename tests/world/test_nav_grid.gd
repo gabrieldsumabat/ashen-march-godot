@@ -135,10 +135,10 @@ func when_dunmere_is_drawn_from_its_plan_then_every_building_can_be_walked_into(
 	var plan := MapDb.village("dunmere")
 	var nav := NavGrid.of_layout(MapDb.layout("dunmere"))
 	for b in plan.buildings:
-		for way: Array in VillagePlan.ways_through(b, 0.9):
+		for way: Array in b.ways_through(0.9):
 			nav.draw_line(way[0], way[1], 0.2)
 	for b in plan.buildings:
-		var steps := VillagePlan.doorsteps(b)
+		var steps := b.doorsteps()
 		if steps.is_empty():
 			continue
 		var from := nav.nearest_open(plan.hub)

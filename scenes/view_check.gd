@@ -72,17 +72,17 @@ func _process(dt: float) -> void:
 	var which := int(_played) % cuts.size()
 	var through := fmod(_played, 1.0)
 	var keys := ViewMoves.cut(hold, str(cuts[which]))
-	var place := ViewMoves.between(ViewMoves.stance(hold, "ready"), keys[0], smoothstep(0.0, 0.3, through))
+	var place := ViewMoves.stance(hold, "ready").between(keys[0], smoothstep(0.0, 0.3, through))
 	if through > 0.3:
 		place = ViewMoves.along(keys, smoothstep(0.3, 0.7, through), smoothstep(0.3, 0.7, through))
 	if through > 0.8:
-		place = ViewMoves.between(keys[2], ViewMoves.stance(hold, "ready"), smoothstep(0.8, 1.0, through))
+		place = (keys[2] as PlacedWeapon).between(ViewMoves.stance(hold, "ready"), smoothstep(0.8, 1.0, through))
 	label.text = "%s  %s" % [hold, cuts[which]]
 	_show(place, Args.text("--view", "eye"))
 
 
 ## The place asked for on the command line: a stance, or a moment of a cut.
-func _asked() -> Dictionary:
+func _asked() -> PlacedWeapon:
 	if Args.given("--cut"):
 		var through := Args.number("--at", 0.5)
 		return ViewMoves.along(ViewMoves.cut(hold, Args.text("--cut")), through, through)
@@ -90,7 +90,7 @@ func _asked() -> Dictionary:
 
 
 ## Puts the weapon at a place and the camera where a view looks from.
-func _show(placed: Dictionary, view: String, raised := -1.0) -> void:
+func _show(placed: PlacedWeapon, view: String, raised := -1.0) -> void:
 	if raised < 0.0:
 		raised = 1.0 if Args.text("--stance").begins_with("guard") else 0.0
 	var size := get_viewport().get_visible_rect().size

@@ -53,13 +53,13 @@ static func build(plan: VillagePlan, layout: TileLayout, entry: Dictionary) -> D
 static func _buildings(plan: VillagePlan, layout: TileLayout) -> Array:
 	var out := []
 	for b in plan.buildings:
-		var box := Polyline.corners(VillagePlan.footprint(b))
+		var box := Polyline.corners(b.footprint())
 		var rect := Rect2i(layout.to_tile(box[0]), layout.to_tile(box[1]) - layout.to_tile(box[0]) + Vector2i.ONE)
 		out.append({
 			"id": b.id, "kind": b.kind, "rect": rect, "walled": true, "pos": b.at, "size": b.size, "turn": b.turn, "piece": b.piece,
 			"roof": "thatch" if b.roofed else "rafters", "wall_kind": TileLayout.STONE_WALL if b.stone else TileLayout.TIMBER_WALL,
 			"floor_kind": TileLayout.STONE if b.stone else TileLayout.WOOD, "wall_height": float(b.height),
-			"doors": VillagePlan.doorsteps(b), "door_tiles": [],
+			"doors": b.doorsteps(), "door_tiles": [],
 		})
 	return out
 

@@ -48,7 +48,7 @@ static func check(nav: NavGrid, plan: VillagePlan, places: Array, containers: Ar
 	out.append_array(bridges(plan))
 	out.append_array(level(plan))
 	out.append_array(indoors(plan, places))
-	out.append_array(searchable(nav, ground, containers, plan.buildings))
+	out.append_array(searchable(nav, ground, containers, plan))
 	out.append_array(places_open(nav, ground, places))
 	return out
 
@@ -95,20 +95,12 @@ static func near_ground(nav: NavGrid, ground: PackedByteArray, at: Vector2, reac
 	return false
 
 
-## Which building a place is in (its place in the list), or -1 out of doors.
-static func building_at(buildings: Array, at: Vector2) -> int:
-	for i in buildings.size():
-		if Geometry2D.is_point_in_polygon(at, VillagePlan.footprint(buildings[i])):
-			return i
-	return -1
-
-
 ## A building's ways in that cannot be walked through: an end of one (a stride outside, a stride
 ## inside) with no ground a man can walk to beside it.
-static func ways_in(nav: NavGrid, ground: PackedByteArray, b: Dictionary) -> Array[Dictionary]:
+static func ways_in(nav: NavGrid, ground: PackedByteArray, b: PlanBuilding) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var walls := VillagePlan.footprint(b)
-	for way: Array in VillagePlan.ways_through(b):
+	var walls := b.footprint()
+	for way: Array in b.ways_through():
 		for end: Vector2 in way:
 			if near_ground(nav, ground, end, PLACE_REACH):
 				continue
@@ -119,7 +111,7 @@ static func ways_in(nav: NavGrid, ground: PackedByteArray, b: Dictionary) -> Arr
 
 
 ## The floor of a building that is open but cannot be walked to, if it is a room's worth.
-static func rooms(nav: NavGrid, ground: PackedByteArray, b: Dictionary) -> Array[Dictionary]:
+static func rooms(nav: NavGrid, ground: PackedByteArray, b: PlanBuilding) -> Array[Dictionary]:
 	var cut := 0
 	var middle := Vector2.ZERO
 	for c in _floor(nav, b):
@@ -135,7 +127,7 @@ static func rooms(nav: NavGrid, ground: PackedByteArray, b: Dictionary) -> Array
 
 ## A building a man gets into, but only by brushing past something (easy: the ground walked to
 ## without any squeeze).
-static func squeezes(nav: NavGrid, ground: PackedByteArray, easy: PackedByteArray, b: Dictionary) -> Array[Dictionary]:
+static func squeezes(nav: NavGrid, ground: PackedByteArray, easy: PackedByteArray, b: PlanBuilding) -> Array[Dictionary]:
 	var reached := false
 	var at := Vector2.ZERO
 	for c in _floor(nav, b, WELL_INSIDE):
@@ -152,12 +144,13 @@ static func squeezes(nav: NavGrid, ground: PackedByteArray, easy: PackedByteArra
 
 
 ## Things to search that nobody can come up to: from inside the building a thing is in, or from
-## out of doors if it is out of doors (ground on the far side of a wall does not count).
-static func searchable(nav: NavGrid, ground: PackedByteArray, containers: Array, buildings: Array = []) -> Array[Dictionary]:
+## out of doors if it is out of doors (ground on the far side of a wall does not count). plan: the
+## village whose buildings they may be in; with none, everything is out of doors.
+static func searchable(nav: NavGrid, ground: PackedByteArray, containers: Array, plan: VillagePlan = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for c: Dictionary in containers:
-		var home := building_at(buildings, c.pos)
-		var same_side := func(p: Vector2) -> bool: return building_at(buildings, p) == home
+		var home := plan.building_index(c.pos) if plan else -1
+		var same_side := func(p: Vector2) -> bool: return (plan.building_index(p) if plan else -1) == home
 		if not near_ground(nav, ground, c.pos, SEARCH_REACH, same_side):
 			out.append(_broken("searchable", c.pos, "%s cannot be come up to" % str(c.id)))
 	return out
@@ -189,7 +182,7 @@ static func level(plan: VillagePlan) -> Array[Dictionary]:
 	if land.flat:
 		return out
 	for b in plan.buildings:
-		var span := land.span_under(VillagePlan.footprint(b, LEVEL_ROOM))
+		var span := land.span_under(b.footprint(LEVEL_ROOM))
 		if span.y - span.x > LEVEL:
 			out.append(_broken("level", b.at, "%s stands on ground that falls %.2f m under it" % [_called(b), span.y - span.x]))
 	for length in plan.wall_lengths() + plan.bridges():
@@ -205,14 +198,14 @@ static func level(plan: VillagePlan) -> Array[Dictionary]:
 static func indoors(plan: VillagePlan, places: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for p: Dictionary in places:
-		if bool(p.get("indoors", false)) and plan.building_over(p.at) == "":
+		if bool(p.get("indoors", false)) and plan.building_index(p.at) < 0:
 			out.append(_broken("indoors", p.at, "%s is not inside any building" % str(p.what)))
 	return out
 
 
 ## Floors in a building raised a step that no walker climbs: wide and flat, and between a hand
 ## and a table high above the lowest floor of the building. heights: cell -> metres.
-static func platforms(nav: NavGrid, heights: Dictionary, b: Dictionary) -> Array[Dictionary]:
+static func platforms(nav: NavGrid, heights: Dictionary, b: PlanBuilding) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if heights.is_empty():
 		return out
@@ -246,8 +239,8 @@ static func _flat_about(heights: Dictionary, c: Vector2i, h: float) -> bool:
 
 
 ## The cells of a building's floor: those whose middles are inside its walls (by so much more).
-static func _floor(nav: NavGrid, b: Dictionary, deeper := 0.0) -> Array[Vector2i]:
-	var inside := VillagePlan.footprint(b, -float(b.get("thick", 0.16)) - deeper)
+static func _floor(nav: NavGrid, b: PlanBuilding, deeper := 0.0) -> Array[Vector2i]:
+	var inside := b.footprint(-b.thick - deeper)
 	var box := Polyline.corners(inside)
 	var out: Array[Vector2i] = []
 	var from := nav.cell_of(box[0])
@@ -259,8 +252,8 @@ static func _floor(nav: NavGrid, b: Dictionary, deeper := 0.0) -> Array[Vector2i
 	return out
 
 
-static func _called(b: Dictionary) -> String:
-	return "the %s at (%.0f, %.0f)" % [str(b.get("id", b.get("piece", "building"))), b.at.x, b.at.y]
+static func _called(b: PlanBuilding) -> String:
+	return "the %s at (%.0f, %.0f)" % [b.id if b.id != "" else b.piece, b.at.x, b.at.y]
 
 
 static func _broken(rule: String, at: Vector2, text: String) -> Dictionary:

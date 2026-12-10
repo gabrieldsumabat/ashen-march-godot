@@ -9,21 +9,24 @@ func when_a_building_is_turned_to_a_place_then_its_front_looks_at_it() -> void:
 
 
 func when_a_building_is_turned_then_its_footprint_turns_with_it() -> void:
-	var square := {"at": Vector2.ZERO, "turn": 0.0, "size": Vector2(8, 4)}
-	var turned := {"at": Vector2.ZERO, "turn": PI / 2.0, "size": Vector2(8, 4)}
-	expect_near(VillagePlan.footprint(square)[1].x, 4.0, 0.001)
-	expect_near(absf(VillagePlan.footprint(turned)[1].y), 4.0, 0.001, "its length now runs north and south")
-	expect_near(absf(VillagePlan.footprint(turned)[1].x), 2.0, 0.001)
+	var square := PlanBuilding.new()
+	square.size = Vector2(8, 4)
+	var turned := PlanBuilding.new()
+	turned.size = Vector2(8, 4)
+	turned.turn = PI / 2.0
+	expect_near(square.footprint()[1].x, 4.0, 0.001)
+	expect_near(absf(turned.footprint()[1].y), 4.0, 0.001, "its length now runs north and south")
+	expect_near(absf(turned.footprint()[1].x), 2.0, 0.001)
 
 
 ## The buildings of the village itself: those of Dunmere's file that stand at no site of the land
 ## round it (the castle, the abbey, the holds and the rest carry "site").
-func _the_village(plan: VillagePlan) -> Array[Dictionary]:
+func _the_village(plan: VillagePlan) -> Array[PlanBuilding]:
 	var sites := {}
 	for b: Dictionary in VillagePlan._json("res://data/villages/dunmere.json").buildings:
 		if b.has("site"):
 			sites[str(b.id)] = true
-	var out: Array[Dictionary] = []
+	var out: Array[PlanBuilding] = []
 	for b in plan.buildings:
 		if not sites.has(b.id):
 			out.append(b)
@@ -56,7 +59,7 @@ func when_dunmere_is_laid_out_then_every_building_of_the_village_is_a_short_walk
 
 func when_dunmere_is_laid_out_then_the_village_looks_looted_not_razed() -> void:
 	var village := _the_village(VillagePlan.load_plan("dunmere"))
-	var burnt := village.filter(func(b: Dictionary) -> bool: return b.burnt).size()
+	var burnt := village.filter(func(b: PlanBuilding) -> bool: return b.burnt).size()
 	expect(burnt * 3 >= village.size(), "a third of it burnt at least")
 	expect(burnt * 3 <= village.size() * 2, "and a third of it still standing")
 
@@ -112,10 +115,10 @@ func when_scrub_is_scattered_then_none_lies_where_people_come_in_or_go_out() -> 
 func when_a_building_has_a_door_then_the_way_through_it_runs_from_outside_to_inside() -> void:
 	var plan := VillagePlan.load_plan("dunmere")
 	var hall := plan.building("hall")
-	var ways := VillagePlan.ways_through(hall)
-	expect_eq(ways.size(), VillagePlan.wall_runs(hall).ways.size(), "one for each way in")
+	var ways := hall.ways_through()
+	expect_eq(ways.size(), hall.wall_runs().ways.size(), "one for each way in")
 	for way: Array in ways:
-		var inside := VillagePlan.footprint(hall)
+		var inside := hall.footprint()
 		expect(Geometry2D.is_point_in_polygon(way[0], inside) != Geometry2D.is_point_in_polygon(way[1], inside), "one end in, one end out: %s" % str(way))
 
 
@@ -124,3 +127,34 @@ func when_a_length_is_laid_at_a_turn_then_half_along_runs_from_its_middle_to_one
 	var north := VillagePlan.half_along(PI / 2.0, 6.0)
 	expect_near(north.x, 0.0, 0.0001)
 	expect_near(north.y, -3.0, 0.0001, "a quarter turn, it runs north")
+
+
+func _hut() -> PlanBuilding:
+	var b := PlanBuilding.new()
+	b.id = "hut"
+	b.size = Vector2(6, 4)
+	b.openings = {"front": [["door", 3.0, 1.0]]}
+	return b
+
+
+func when_a_place_is_inside_a_buildings_walls_then_building_index_names_it_and_a_margin_reaches_further() -> void:
+	var plan := VillagePlan.new()
+	plan.buildings = [_hut()]
+	expect_eq(plan.building_index(Vector2(1, 1)), 0)
+	expect_eq(plan.building_index(Vector2(3.5, 0)), -1, "just outside its end wall")
+	expect_eq(plan.building_index(Vector2(3.5, 0), 1.0), 0, "but within a metre of it")
+
+
+func when_a_spot_is_asked_for_in_a_room_then_it_stands_inside_the_walls_off_them() -> void:
+	var hut := _hut()
+	var corner := hut.spot_in(Vector2(1, 1))
+	expect(Geometry2D.is_point_in_polygon(corner, hut.footprint()), "inside: %s" % str(corner))
+	expect_near(corner.x, 3.0 - hut.thick - PlanBuilding.ROOM_OFF_WALLS, 0.0001)
+
+
+func when_a_building_has_a_door_then_its_doorstep_is_outside_it() -> void:
+	var hut := _hut()
+	var steps := hut.doorsteps()
+	expect_eq(steps.size(), 1)
+	expect_false(Geometry2D.is_point_in_polygon(steps[0], hut.footprint()))
+	expect_near(steps[0].y, 2.0 + PlanBuilding.DOORSTEP, 0.0001, "a pace out of its front wall")

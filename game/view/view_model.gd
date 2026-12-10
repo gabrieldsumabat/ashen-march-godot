@@ -157,7 +157,7 @@ func light_torch(out: bool) -> void:
 ## placed: the weapon placed (ViewMoves), in the eye's frame. shield_place: likewise. aspect: how
 ## wide the view is for its height, for what counts as seen. torch_place: where the torch is, if
 ## it is out; lit: how far it burns (0 to 1).
-func pose(placed: Dictionary, shield_place := Transform3D.IDENTITY, aspect := ViewHold.VIEW_ASPECT, torch_place := Transform3D.IDENTITY, lit := 1.0) -> void:
+func pose(placed: PlacedWeapon, shield_place := Transform3D.IDENTITY, aspect := ViewHold.VIEW_ASPECT, torch_place := Transform3D.IDENTITY, lit := 1.0) -> void:
 	grip.transform = placed.at
 	solved = ViewHold.arms_on(hold, placed, radii, arms, ViewHold.VIEW_FOV, aspect)
 	if torch:

@@ -7,14 +7,14 @@ const SWORD_HOLDS: Array[String] = ["one_hand", "two_hand"]
 
 
 ## Fails for each elbow that is not clear of the view with the weapon placed so.
-func _expect_no_elbow(hold: String, placed: Dictionary, called: String) -> void:
+func _expect_no_elbow(hold: String, placed: PlacedWeapon, called: String) -> void:
 	var solved := ViewHold.arms_on(hold, placed, ViewHold.USUAL, ViewMoves.arms())
 	for side: String in solved:
 		var clear := ViewHold.out_of_view(solved[side].elbow)
 		expect(clear >= BLOW_CLEAR, "%s: the %s elbow is %.3f m out of the view" % [called, side, clear])
 
 
-func _same_place(a: Dictionary, b: Dictionary) -> bool:
+func _same_place(a: PlacedWeapon, b: PlacedWeapon) -> bool:
 	return (a.at as Transform3D).is_equal_approx(b.at as Transform3D)
 
 
@@ -40,7 +40,7 @@ func when_a_weapon_is_brought_back_after_any_blow_then_no_elbow_comes_into_view(
 	for hold: String in ViewMoves.CUTS:
 		var ready := ViewMoves.stance(hold, "ready")
 		for called: String in ViewMoves.CUTS[hold]:
-			var settled: Dictionary = ViewMoves.cut(hold, called)[3]
+			var settled: PlacedWeapon = ViewMoves.cut(hold, called)[3]
 			for heft in HEFTS:
 				for step in 21:
 					_expect_no_elbow(hold, Stroke.brought_back(settled, ready, step / 20.0, heft), "%s %s, %d/20 back, heft %.1f" % [hold, called, step, heft])
@@ -95,7 +95,7 @@ func when_a_pole_is_thrust_then_the_hand_that_leads_comes_from_under_the_view_de
 func when_a_thrust_is_driven_home_then_the_eye_leans_in_with_it_and_not_before() -> void:
 	var keys := ViewMoves.cut("pole", "thrust")
 	expect_near(Stroke.leant_in(keys, keys[0]), 0.0, 0.0001, "drawn back")
-	var held_back := ViewMoves.nudged(keys[0], Transform3D(Basis.IDENTITY, WindUp.HELD_BACK))
+	var held_back := (keys[0] as PlacedWeapon).nudged(Transform3D(Basis.IDENTITY, WindUp.HELD_BACK))
 	expect_near(Stroke.leant_in(keys, held_back), 0.0, 0.0001, "held back further still")
 	var most := 0.0
 	for step in 21:
@@ -123,7 +123,7 @@ func when_a_follow_through_ends_then_the_weapon_is_where_it_settles() -> void:
 func when_a_follow_through_is_under_way_then_the_weight_carries_the_weapon_on_past_the_cut() -> void:
 	var keys := ViewMoves.cut("one_hand", "right")
 	var on := ((keys[2].at as Transform3D).origin - (keys[1].at as Transform3D).origin).normalized()
-	var plain := ViewMoves.between(keys[2], keys[3], 0.5)
+	var plain := (keys[2] as PlacedWeapon).between(keys[3], 0.5)
 	var light: Vector3 = (Stroke.followed(keys, 0.5, 0.5).at as Transform3D).origin - (plain.at as Transform3D).origin
 	var heavy: Vector3 = (Stroke.followed(keys, 0.5, 1.6).at as Transform3D).origin - (plain.at as Transform3D).origin
 	expect(light.dot(on) > 0.0, "carried on the way the cut was going")
@@ -132,14 +132,14 @@ func when_a_follow_through_is_under_way_then_the_weight_carries_the_weapon_on_pa
 
 func when_a_weapon_is_brought_back_then_it_ends_at_the_ready() -> void:
 	var ready := ViewMoves.stance("pole", "ready")
-	var settled: Dictionary = ViewMoves.cut("pole", "right")[3]
+	var settled: PlacedWeapon = ViewMoves.cut("pole", "right")[3]
 	expect(_same_place(Stroke.brought_back(settled, ready, 0.0, 1.4), settled))
 	expect(_same_place(Stroke.brought_back(settled, ready, 1.0, 1.4), ready))
 
 
 func when_a_weapon_is_brought_back_then_it_comes_quickly_at_first() -> void:
 	var ready := ViewMoves.stance("one_hand", "ready")
-	var settled: Dictionary = ViewMoves.cut("one_hand", "diag_r")[3]
+	var settled: PlacedWeapon = ViewMoves.cut("one_hand", "diag_r")[3]
 	var whole := (settled.at as Transform3D).origin.distance_to((ready.at as Transform3D).origin)
 	var by_a_third := (Stroke.brought_back(settled, ready, 0.33, 0.0).at as Transform3D).origin.distance_to((settled.at as Transform3D).origin)
 	expect(by_a_third > whole * 0.5, "over half the way in a third of the time: %.2f of %.2f m" % [by_a_third, whole])

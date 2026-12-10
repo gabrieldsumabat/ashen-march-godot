@@ -12,10 +12,10 @@ func when_a_bandit_is_made_then_his_rank_is_his_kinds_whatever_his_place() -> vo
 
 
 func when_a_bandit_is_made_then_his_body_is_sized_by_what_he_is() -> void:
-	expect_eq(Body.rank_of("bandit_levy"), "man")
-	expect_eq(Body.rank_of("bandit_raider"), "man_at_arms")
-	expect_eq(Body.rank_of("bandit_lieutenant"), "lieutenant")
-	expect_eq(Body.rank_of("bandit_boss"), "boss")
+	expect_eq(BodySize.rank_of("bandit_levy"), "man")
+	expect_eq(BodySize.rank_of("bandit_raider"), "man_at_arms")
+	expect_eq(BodySize.rank_of("bandit_lieutenant"), "lieutenant")
+	expect_eq(BodySize.rank_of("bandit_boss"), "boss")
 
 
 func when_a_bandit_lieutenant_is_armed_then_he_has_mail_and_a_polearm() -> void:

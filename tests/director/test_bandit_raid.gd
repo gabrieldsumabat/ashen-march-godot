@@ -57,7 +57,7 @@ func when_a_raid_begins_then_each_bands_leader_is_inside_the_main_house_of_its_h
 		expect_eq(b.units[0], Gang.BOSS_UNIT)
 		expect(b.units.size() > 1, "with his guard")
 		expect(b.pos.distance_to(hold.house) < 1.0, "in the house of " + g.hold)
-		expect(MapDb.village("dunmere").building_over(hold.house) != "", "%s: its house is a building" % g.hold)
+		expect(MapDb.village("dunmere").building_index(hold.house) >= 0, "%s: its house is a building" % g.hold)
 		expect_eq(b.home, hold.gate as Vector2)
 		expect_eq(b.ground.pos, hold.house as Vector2, "he fights whoever comes into his house")
 		expect_near(float(b.ground.radius), RaidGangs.HOUSE_GROUND, 0.001, "and nobody outside it")

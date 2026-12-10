@@ -30,7 +30,7 @@ func _init() -> void:
 	quit()
 
 
-func _line(hold: String, called: String, placed: Dictionary) -> void:
+func _line(hold: String, called: String, placed: PlacedWeapon) -> void:
 	var weapon: Transform3D = placed.at
 	var text := "%-20s grip %s blade mid %s tip %s" % [called, _on_view(weapon.origin), _on_view(weapon * Vector3(0, 0.5, 0)), _on_view(weapon * Vector3(0, 0.95, 0))]
 	var solved := ViewHold.arms_on(hold, placed, ViewHold.USUAL, ViewMoves.arms())

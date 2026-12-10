@@ -12,7 +12,7 @@ func when_a_village_is_drawn_then_the_grid_covers_it_at_its_own_tile() -> void:
 
 func when_a_house_is_drawn_then_its_walls_stop_a_man_and_its_door_lets_him_in() -> void:
 	var house := plan.building("c2")
-	var runs := VillagePlan.wall_runs(house)
+	var runs := house.wall_runs()
 	var wall: Array = runs.walls[0]
 	expect(grid.solid(grid.to_tile((wall[0] + wall[1]) / 2.0)), "the middle of a wall")
 	var way: Array = runs.ways[0]
@@ -110,7 +110,7 @@ func when_a_wall_is_raised_then_it_is_broken_where_a_road_crosses_it_and_where_a
 		var half := float(length.long) / 2.0
 		var at: Vector2 = length.at
 		expect(absf(at.x) - half >= road_gap - 0.3, "a length at %s runs into the road" % str(at))
-		expect_false(Geometry2D.is_point_in_polygon(at, VillagePlan.footprint(store)), "a length at %s stands in the store" % str(at))
+		expect_false(Geometry2D.is_point_in_polygon(at, store.footprint()), "a length at %s stands in the store" % str(at))
 		expect(str(length.piece).begins_with("palisade"), str(length.piece))
 	var layout := VillageGrid.build(small)
 	expect_eq(layout.kind_at(Vector2(10, -20)), TileLayout.TIMBER_WALL, "a palisade stops a man")

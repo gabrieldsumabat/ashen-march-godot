@@ -129,8 +129,8 @@ static func _streams(plan: VillagePlan, layout: TileLayout) -> void:
 
 ## A building: its floor, its walls as the forge raised them, a way through at every door, and
 ## the chimney stack against its left gable. Under a whole roof its tiles are marked roofed.
-static func _building(layout: TileLayout, b: Dictionary, roofed: Dictionary) -> void:
-	var corners := VillagePlan.footprint(b)
+static func _building(layout: TileLayout, b: PlanBuilding, roofed: Dictionary) -> void:
+	var corners := b.footprint()
 	var box := Polyline.corners(corners)
 	var low := layout.to_tile(box[0])
 	var high := layout.to_tile(box[1])
@@ -141,7 +141,7 @@ static func _building(layout: TileLayout, b: Dictionary, roofed: Dictionary) -> 
 				layout.put(t, TileLayout.STONE if b.stone else TileLayout.WOOD)
 				if b.roofed:
 					roofed[t] = float(b.height)
-	var runs := VillagePlan.wall_runs(b)
+	var runs := b.wall_runs()
 	var reach := maxf(float(b.thick) / 2.0, layout.tile * 0.55)
 	for run: Array in runs.walls:
 		_along(layout, PackedVector2Array([run[0], run[1]]), reach, TileLayout.STONE_WALL if b.stone else TileLayout.TIMBER_WALL)
@@ -150,4 +150,4 @@ static func _building(layout: TileLayout, b: Dictionary, roofed: Dictionary) -> 
 		_along(layout, PackedVector2Array([way[0] + along, way[1] - along]), reach + layout.tile * 0.5, TileLayout.DOOR)
 	if b.chimney:
 		var half: float = b.size.x / 2.0
-		_along(layout, PackedVector2Array([VillagePlan.out_of(b, -half - 0.4, -0.3), VillagePlan.out_of(b, -half - 0.4, 0.3)]), 0.45, TileLayout.STONE_WALL)
+		_along(layout, PackedVector2Array([b.out_of(-half - 0.4, -0.3), b.out_of(-half - 0.4, 0.3)]), 0.45, TileLayout.STONE_WALL)

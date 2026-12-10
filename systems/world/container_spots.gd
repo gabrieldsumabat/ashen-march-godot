@@ -30,7 +30,7 @@ static func clear_of(at: Vector2, others: Array) -> bool:
 
 
 ## Whether a thing that keeps a walker off by so much (blocks, m) would stand in a way in: ways are
-## the lines walked through each doorway (VillagePlan.ways_through), each [from, to].
+## the lines walked through each doorway (PlanBuilding.ways_through), each [from, to].
 static func in_a_way(at: Vector2, blocks: float, ways: Array) -> bool:
 	for way: Array in ways:
 		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, way[0], way[1])) < blocks + WAY_ROOM:

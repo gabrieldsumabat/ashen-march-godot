@@ -33,30 +33,30 @@ var shield_knock := 0.0          # your shield knocked back by a blow, easing to
 
 
 ## A stance of the hold your weapon is in (ViewMoves): the weapon placed.
-func stance(called: String) -> Dictionary:
+func stance(called: String) -> PlacedWeapon:
 	return ViewMoves.stance(you.hold, called)
 
 
 ## Where your weapon is on guard. Behind a shield it stays cocked by your shoulder while the
 ## shield takes the blows.
-func guard_stance() -> Dictionary:
+func guard_stance() -> PlacedWeapon:
 	if you.shield_on_arm and (ViewMoves.STANCES[you.hold] as Dictionary).has("guard_behind_shield"):
 		return stance("guard_behind_shield")
 	return stance("guard")
 
 
 ## A placed weapon moved bodily by so much, in the eye's frame.
-func shifted(of: Dictionary, by: Vector3) -> Dictionary:
-	return ViewMoves.nudged(of, Transform3D(Basis.IDENTITY, by))
+func shifted(of: PlacedWeapon, by: Vector3) -> PlacedWeapon:
+	return of.nudged(Transform3D(Basis.IDENTITY, by))
 
 
 ## The weapon at the ready, swaying a little.
-func idle_stance() -> Dictionary:
+func idle_stance() -> PlacedWeapon:
 	return shifted(stance("ready"), Vector3(0, sin(Fighter.now() * IDLE_SWAY_RATE) * IDLE_SWAY, 0))
 
 
 ## The weapon thrown back by a recoil, u of the way through it.
-func recoil_stance(u: float) -> Dictionary:
+func recoil_stance(u: float) -> PlacedWeapon:
 	return shifted(stance("ready"), RECOIL_SHIFT * sin(u * PI))
 
 
@@ -113,9 +113,9 @@ func carry_torch(dt: float) -> void:
 ## to you. They once lagged a turn, shifted and swung about the grip by how fast you turned, and
 ## the arms, worked back from the hands afresh, went with them: "turning my screen results in my
 ## arms moving all over. The arms should be in a fixed location" (the user, 2026-12-01).
-func apply(to: Dictionary) -> void:
+func apply(to: PlacedWeapon) -> void:
 	you.placed = to
-	var grip: Vector3 = (to.at as Transform3D).origin
+	var grip := to.at.origin
 	var step := clampf(Vector2(you.velocity.x, you.velocity.z).length() / Player.WALK, 0.0, 1.0)
 	var bob := Vector3(cos(you.bob_phase) * STEP_BOB.x, -absf(sin(you.bob_phase)) * STEP_BOB.y, STEP_BOB.z) * step
 	var turn := Basis.IDENTITY.rotated(Vector3.FORWARD, -you.jolt.x * JOLT_TURN).rotated(Vector3.RIGHT, you.jolt.z * JOLT_PITCH).orthonormalized()
@@ -123,7 +123,7 @@ func apply(to: Dictionary) -> void:
 	var size := you.get_viewport().get_visible_rect().size if you.is_inside_tree() else FALLBACK_SCREEN
 	var torch_place := ViewMoves.torch(you.torch_raised)
 	torch_place.origin += bob * TORCH_BOB
-	you.view.pose(ViewMoves.nudged(to, about_grip), shield_place(), size.x / maxf(size.y, 1.0), torch_place, you.torch_raised)
+	you.view.pose(to.nudged(about_grip), shield_place(), size.x / maxf(size.y, 1.0), torch_place, you.torch_raised)
 
 
 ## Ease out with an overshoot of strength s (0 = none): goes a little past 1 and settles.

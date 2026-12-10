@@ -30,7 +30,7 @@ func called() -> String:
 	return name
 
 
-## How big its boss's body is, as a share of a boss's (Body.for_rank): a gang that has grown has a
+## How big its boss's body is, as a share of a boss's (BodySize.body_for): a gang that has grown has a
 ## bigger man at its head.
 func boss_size() -> float:
 	return minf(1.6, 1.0 + 0.02 * renown)

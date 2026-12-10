@@ -63,7 +63,7 @@ func when_a_heavy_blow_is_held_back_then_a_hand_or_some_of_the_weapon_is_in_view
 		var moveset: Dictionary = Weapons.ALL[id]
 		var hold := str(moveset.hold)
 		for blow: Dictionary in moveset.heavy:
-			var drawn: Dictionary = ViewMoves.cut(hold, str(blow.cut))[0]
+			var drawn: PlacedWeapon = ViewMoves.cut(hold, str(blow.cut))[0]
 			var solved := ViewHold.arms_on(hold, drawn, ViewHold.USUAL, ViewMoves.arms())
 			var shown := false
 			for side: String in solved:
