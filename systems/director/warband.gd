@@ -82,6 +82,19 @@ static func of(faction_id: String, unit_ids: Array) -> Warband:
 	return b
 
 
+## A named man of FactionDb.BOSSES with his guard, those of them who can be given a body (can_build:
+## unit id -> bool); null if he cannot be.
+static func of_boss(boss: String, can_build: Callable) -> Warband:
+	var def: Dictionary = FactionDb.BOSSES.get(boss, {})
+	if def.is_empty() or not can_build.call(def.unit):
+		return null
+	var b := Warband.of(def.faction, [def.unit] + (def.guard as Array).filter(func(u: String) -> bool: return can_build.call(u)))
+	b.boss_id = boss
+	b.title = str(def.name)
+	b.leader_rank = LeaderRank.BOSS
+	return b
+
+
 ## A man joins it, alive, unseen by you, and at no cost to a gang (GangBank sets what it paid).
 func add_man(unit: String) -> void:
 	units.append(unit)
@@ -96,6 +109,15 @@ func adopt(strategy_id: String, tactic_override := "") -> void:
 	strategy = strategy_id
 	tactic = tactic_override if tactic_override != "" else StrategyBook.tactic_of(strategy_id)
 	set_objective(StrategyBook.objective_of(strategy_id))
+
+
+## It holds a post: it takes up a strategy (adopt), stands there, and keeps to that ground (null:
+## to none).
+func take_post(at: Vector2, kept: Ground, strategy_id: String, tactic_override := "") -> void:
+	adopt(strategy_id, tactic_override)
+	post = at
+	pos = at
+	ground = kept
 
 
 func set_objective(kind: String) -> void:
@@ -284,6 +306,12 @@ func who() -> String:
 ## The rank of a member, for the chronicle: the leader (index 0) of a led party is its rank.
 func rank_of(index: int) -> String:
 	return leader_rank if index == 0 else ""
+
+
+## It loses heart and runs, out of whatever fight it was in.
+func break_off() -> void:
+	breaking = true
+	engaged = false
 
 
 ## Returns true if the member was alive.

@@ -128,12 +128,9 @@ func _keep_the_base(side: String) -> void:
 
 
 func _posted(b: Warband, side: String, post: Vector2) -> void:
-	b.adopt(StrategyBook.HOLD_POST, tactic_of(side))
 	b.morale = 0.0
 	_sets_out_from(b, side)
-	b.post = post
-	b.pos = post
-	b.ground = ground(side)
+	b.take_post(post, ground(side), StrategyBook.HOLD_POST, tactic_of(side))
 	d.add(b)
 	(_keepers[side] as Array).append(b)
 
@@ -157,15 +154,11 @@ func _comes_against(b: Warband, home: Vector2) -> void:
 ## A party under one of a side's named men (FactionDb.BOSSES), or the side's plain party if he
 ## has fallen for good. null if nobody of it can be given a body.
 func _led_party(side: String, boss: String, fallen: Array) -> Warband:
-	var def: Dictionary = FactionDb.BOSSES.get(boss, {})
-	if def.is_empty() or boss in fallen or not d.can_build(def.unit):
+	var b := Warband.of_boss(boss, d.can_build) if not boss in fallen else null
+	if b == null:
 		return d.make_band(side)
-	var b := Warband.of(side, [def.unit] + (def.guard as Array).filter(func(u: String) -> bool: return d.can_build(u)))
 	b.aggression = int(FactionDb.FACTIONS[side].aggression)
 	b.adopt(StrategyBook.HOLD_POST, tactic_of(side))
-	b.boss_id = boss
-	b.title = str(def.name)
-	b.leader_rank = LeaderRank.BOSS
 	return b
 
 
@@ -389,13 +382,8 @@ func aim_name(b: Warband) -> String:
 func defender(attacker: Warband) -> Warband:
 	var foe := FactionDb.HOST if attacker in _marching else assault_on
 	var at := aim(attacker)
-	var best: Warband = null
-	for b in d.live_bands():
-		if b.faction != foe or b.breaking or b.pos.distance_to(at) > DEFENDS_WITHIN:
-			continue
-		if best == null or b.pos.distance_to(attacker.pos) < best.pos.distance_to(attacker.pos):
-			best = b
-	return best
+	return d.nearest_band(attacker.pos, func(b: Warband) -> bool:
+		return not b.is_gone() and b.faction == foe and not b.breaking and b.pos.distance_to(at) <= DEFENDS_WITHIN)
 
 
 ## Nobody stands there any longer: those who came for the castle take what they can carry and go

@@ -116,8 +116,7 @@ func _band_breaks(g: Gang) -> void:
 	for o in d.bands:
 		if o.gang_id == g.id and not o.is_gone() and not o.breaking:
 			o.ground = null
-			o.breaking = true
-			o.engaged = false
+			o.break_off()
 	d.say("%s is dead. %s are broken: %s is anyone's now." % [g.boss, Wording.sentence(g.called()), Gangs.hold_name(g.hold)], "good", FactionDb.BANDITS)
 	d.record.note(d.raid.elapsed, "bank", "%s is dead: %s are broken" % [g.boss, g.called()])
 
@@ -129,8 +128,7 @@ func _leader_falls(b: Warband) -> void:
 		b.morale = float(s.morale)
 		b.aggression = int(s.aggression)
 	if way.get("line_breaks", false) and not b.breaking:
-		b.breaking = true
-		b.engaged = false
+		b.break_off()
 		d.say("%s has fallen, and %s break at once." % [b.title, b.called()], "good", b.faction)
 
 
@@ -140,8 +138,7 @@ func leader_hurt(b: Warband, health_share: float) -> void:
 	var at := float(b.leader_way().get("flees_hurt", 0.0))
 	if at <= 0.0 or health_share >= at or b.breaking or b.is_gone():
 		return
-	b.breaking = true
-	b.engaged = false
+	b.break_off()
 	d.say("%s is hurt and slips away, and %s go with him." % [b.title, b.called()], "info", b.faction)
 
 
@@ -194,10 +191,7 @@ func _keep_the_gate(g: Gang, hold: Dictionary) -> void:
 ## A party of a band stays at a post in its hold and keeps to the ground about it.
 func _keeps(b: Warband, hold: Dictionary, post: Vector2, ground: Ground, strategy: String) -> void:
 	b.aggression = Aggression.SAVAGE
-	b.adopt(strategy)
-	b.post = post
-	b.pos = post
-	b.ground = ground
+	b.take_post(post, ground, strategy)
 	b.home = hold.gate
 	b.home_name = str(hold.name)
 	b.want = "anything"
@@ -499,13 +493,8 @@ func nearest_rival(b: Warband) -> Warband:
 	var g := gang_of(b)
 	if g == null or g.grudges.is_empty():
 		return null
-	var best: Warband = null
-	for o in d.bands:
-		if o.is_gone() or o == b or not g.has_grudge(o.who()):
-			continue
-		if o.pos.distance_to(b.pos) <= FEUD_SEEK and (best == null or o.pos.distance_to(b.pos) < best.pos.distance_to(b.pos)):
-			best = o
-	return best
+	return d.nearest_band(b.pos, func(o: Warband) -> bool:
+		return not o.is_gone() and o != b and g.has_grudge(o.who()) and o.pos.distance_to(b.pos) <= FEUD_SEEK)
 
 
 ## Two parties whose gangs have a grudge between them, either way.
@@ -521,33 +510,18 @@ func feuding(a: Warband, b: Warband) -> bool:
 ## the next of HallBosses, or nobody). He is a boss of the quests: no band's man, with no bank, no
 ## parties and no hold.
 func _add_hall_band(at: Vector2) -> void:
-	var b := _boss_band(hall_boss)
+	var b := Warband.of_boss(hall_boss, d.can_build)
 	if b == null:
 		return
-	b.title = str(FactionDb.BOSSES[hall_boss].name)
 	b.style = str(FactionDb.BOSSES[hall_boss].get("style", HALL_STYLE))
 	b.morale = float(GangStyles.style(b.style).morale)
 	b.gang_name = "%s's men" % b.title
 	b.band_no = 0
-	b.leader_rank = LeaderRank.BOSS
 	b.in_hall = true
-	b.ground = hall_ground()
 	b.aggression = Aggression.SAVAGE
-	b.adopt(StrategyBook.HOLD_POST)
-	b.post = at
-	b.pos = at
+	b.take_post(at, hall_ground(), StrategyBook.HOLD_POST)
 	b.want = "silver"
 	d.add(b)
-
-
-## A boss from FactionDb.BOSSES with his guard, or null if his body can't be built.
-func _boss_band(boss_id: String) -> Warband:
-	var def: Dictionary = FactionDb.BOSSES.get(boss_id, {})
-	if def.is_empty() or not d.can_build(def.unit):
-		return null
-	var b := Warband.of(def.faction, [def.unit] + (def.guard as Array).filter(func(u: String) -> bool: return d.can_build(u)))
-	b.boss_id = boss_id
-	return b
 
 
 ## A party is its band's: kind, the kind of party it is (GangStyles).

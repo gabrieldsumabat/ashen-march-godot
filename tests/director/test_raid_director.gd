@@ -296,3 +296,15 @@ func when_a_party_sees_you_then_its_mood_says_whether_it_fights_warns_or_backs_o
 func when_a_party_commits_then_the_log_says_how_it_comes_on() -> void:
 	expect_eq(StrategyBook.says(StrategyBook.LINE), "close up and come on in a line")
 	expect_eq(StrategyBook.says(StrategyBook.HARRY), "come on", "a tactic with no words of its own")
+
+
+func when_the_nearest_of_some_parties_is_asked_then_it_is_the_nearest_that_fits_and_the_first_on_a_tie() -> void:
+	var d := RaidDirector.new(_raid(), {}, Dice.new(1))
+	for at: Vector2 in [Vector2(10, 0), Vector2(4, 0), Vector2(-4, 0), Vector2(2, 0)]:
+		var b := Warband.of(FactionDb.HOST, ["levy"])
+		b.pos = at
+		d.add(b)
+	var not_the_nearest := func(b: Warband) -> bool: return b.pos != Vector2(2, 0)
+	expect_eq(d.nearest_band(Vector2.ZERO, not_the_nearest).pos, Vector2(4, 0), "of two as near, the first")
+	expect_eq(d.nearest_band(Vector2.ZERO, func(_b: Warband) -> bool: return true).pos, Vector2(2, 0))
+	expect(d.nearest_band(Vector2.ZERO, func(_b: Warband) -> bool: return false) == null, "none fits")

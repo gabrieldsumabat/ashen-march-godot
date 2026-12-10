@@ -120,11 +120,8 @@ func _keep_the_castle() -> void:
 		if b == null:
 			continue
 		b.cost = 0.0
-		b.adopt("hold_place")
+		b.take_post(posts[i], castle_ground(), "hold_place")
 		b.holds = str(castle().zone)
-		b.post = posts[i]
-		b.pos = posts[i]
-		b.ground = castle_ground()
 		_from_the_castle(b)
 		d.add(b)
 
@@ -180,8 +177,7 @@ func _feel_the_pressure() -> void:
 func _send_back_the_weak() -> void:
 	for b in _parties():
 		if not b.breaking and not b.keeps_ground() and b.alive_count() * 2 < b.units.size():
-			b.breaking = true
-			b.engaged = false
+			b.break_off()
 
 
 ## How many of its parties stand in the field on each rung of its ladder (HostBudget.rung_open):
@@ -242,18 +238,12 @@ func horn(band_id: int, at: Vector2) -> void:
 	var from := d.band(band_id)
 	if from == null:
 		return
-	var best: Warband = null
-	for o in _parties():
-		if o == from or o.engaged or o.breaking or o.objective_kind() != RoadPatrolObjective.KIND or o.pos.distance_to(from.pos) > HORN_REACH:
-			continue
-		if best == null or o.pos.distance_to(at) < best.pos.distance_to(at):
-			best = o
+	var best := d.nearest_band(at, func(o: Warband) -> bool:
+		return _is_ours(o) and o != from and not o.engaged and not o.breaking and o.objective_kind() == RoadPatrolObjective.KIND and o.pos.distance_to(from.pos) <= HORN_REACH)
 	var answered := best != null and d.bandits.clear_of_lord(at)
 	d.record.note(d.raid.elapsed, "horn", "%s blow a horn: %s" % [RaidLog.name_of(from), "%s come to it" % RaidLog.name_of(best) if answered else ("nobody comes into the lord's hall" if best else "nobody walking a road is near enough to come")], from.id, at)
 	if answered:
-		best.hunt_point = at
-		best.search_left = ANSWER_SEARCH
-		best.send(at, Warband.HURRY)
+		_comes_to(best, at)
 	if d.near_player(from.pos, HORN_REACH * HORN_HEARD_BY_YOU):
 		d.say("A horn, short and angry: the Duke's men are calling for help.", "threat", FactionDb.HOST)
 
@@ -262,9 +252,21 @@ func horn(band_id: int, at: Vector2) -> void:
 func _parties() -> Array[Warband]:
 	var out: Array[Warband] = []
 	for b in d.bands:
-		if b.faction == FactionDb.HOST and not b.is_gone() and b.alive_count() > 0:
+		if _is_ours(b):
 			out.append(b)
 	return out
+
+
+static func _is_ours(b: Warband) -> bool:
+	return b.faction == FactionDb.HOST and not b.is_gone() and b.alive_count() > 0
+
+
+## A party of it walking a road hurries to a place and searches round about it (ANSWER_SEARCH)
+## before it takes up its road again.
+static func _comes_to(b: Warband, at: Vector2) -> void:
+	b.hunt_point = at
+	b.search_left = ANSWER_SEARCH
+	b.send(at, Warband.HURRY)
 
 
 ## Every party of it wiped out lets it field more (HostBudget.beaten), once. One that falls back frees
@@ -338,17 +340,11 @@ func _stop_the_looting() -> void:
 			continue
 		if not d.bandits.clear_of_lord(looters.pos):
 			continue
-		var nearest: Warband = null
-		for o in _parties():
-			if o.engaged or o.breaking or o.search_left > 0.0 or o.objective_kind() != RoadPatrolObjective.KIND or o.pos.distance_to(looters.pos) > SEES_LOOTING:
-				continue
-			if nearest == null or o.pos.distance_to(looters.pos) < nearest.pos.distance_to(looters.pos):
-				nearest = o
+		var nearest := d.nearest_band(looters.pos, func(o: Warband) -> bool:
+			return _is_ours(o) and not o.engaged and not o.breaking and o.search_left <= 0.0 and o.objective_kind() == RoadPatrolObjective.KIND and o.pos.distance_to(looters.pos) <= SEES_LOOTING)
 		if nearest == null:
 			continue
-		nearest.hunt_point = looters.pos
-		nearest.search_left = ANSWER_SEARCH
-		nearest.send(looters.pos, Warband.HURRY)
+		_comes_to(nearest, looters.pos)
 		d.record.note(d.raid.elapsed, "errand", "%s see %s at their looting and go to stop it" % [RaidLog.name_of(nearest), RaidLog.name_of(looters)], nearest.id, looters.pos)
 
 

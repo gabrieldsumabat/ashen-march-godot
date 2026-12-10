@@ -67,9 +67,7 @@ static func band(id: String, at: Vector2, band_no: int, dice: Dice) -> Warband:
 		b.template = str(c.template)
 		tactic = StrategyBook.HARRY if faction == FactionDb.MAMLUKS else (StrategyBook.CLOSE if faction == FactionDb.HOST else StrategyBook.LINE)
 	b.band_no = band_no
-	b.adopt(StrategyBook.HOLD_POST, tactic)
-	b.post = at
-	b.pos = at
+	b.take_post(at, null, StrategyBook.HOLD_POST, tactic)
 	b.aggression = Aggression.SAVAGE
 	return b
 

@@ -231,8 +231,7 @@ func report_death(band_id: int, index: int, by_player: bool, at: Vector2, killer
 		return
 	if was_elite and not b.has_elite() and b.aggression < Aggression.SAVAGE and b.faction != FactionDb.HOST:   # the Host's break by strength alone (RaidHost)
 		if dice.chance(float(StrategyBook.TACTICS[b.tactic].break_chance) * b.morale):
-			b.breaking = true
-			b.engaged = false
+			b.break_off()
 			say("%s lose heart and run." % b.called(), "good", b.faction)
 			return
 	b.aggression = maxi(b.aggression, Aggression.BOLD)
@@ -376,6 +375,16 @@ func clamp_to_map(at: Vector2) -> Vector2:
 	var half := float(raid.map.half_size)
 	var ground: Rect2 = (raid.map.get("bounds", Rect2(-half, -half, half * 2.0, half * 2.0)) as Rect2).grow(-MAP_EDGE_MARGIN)
 	return at.clamp(ground.position, ground.end)
+
+
+## Of the parties that fit (fits: Warband -> bool), the one nearest a place; the first of them on a
+## tie, null for none.
+func nearest_band(to: Vector2, fits: Callable) -> Warband:
+	var best: Warband = null
+	for b in bands:
+		if fits.call(b) and (best == null or b.pos.distance_to(to) < best.pos.distance_to(to)):
+			best = b
+	return best
 
 
 func live_bands() -> Array[Warband]:
