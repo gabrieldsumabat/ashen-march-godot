@@ -142,7 +142,7 @@ func step() -> void:
 				b.has_dest = false
 		elif not b.engaged:
 			b.objective.step(b, self)
-			bandits.keep_out_of_the_hall(b)
+			bandits.ground.keep_out_of_the_hall(b)
 		if not b.bodily and b.has_dest and not b.engaged:
 			b.walk_alone(nav, STEP, raid.elapsed, _may_find_a_way)
 		_watch_headway(b)
@@ -247,7 +247,7 @@ func note_death(b: Warband, index: int, by: String) -> void:
 ## A party walked off the map (LeaveObjective), with what it took.
 func note_left(b: Warband) -> void:
 	chronicle.append({"kind": "left", "faction": b.faction, "who": b.who(), "haul": b.haul, "breaking": b.breaking})
-	bandits.on_left(b)
+	bandits.supply.on_left(b)
 
 
 ## The raid is over: each part leaves what the campaign should know in the chronicle.
@@ -336,15 +336,15 @@ func patrol_points() -> Array:
 
 
 ## Where this party may walk its rounds: the Host keeps clear of the bandit lord in his hall
-## (RaidGangs.LORD_CLEAR), so the raid opens with them apart; another gang's party keeps out of his
-## hall (RaidGangs.may_go).
+## (GangGround.LORD_CLEAR), so the raid opens with them apart; another gang's party keeps out of his
+## hall (GangGround.may_go).
 func patrol_points_for(b: Warband) -> Array:
 	var all := patrol_points()
 	var clear := all
 	if b.faction == FactionDb.HOST:
-		clear = all.filter(func(p: Vector2) -> bool: return bandits.clear_of_lord(p))
+		clear = all.filter(func(p: Vector2) -> bool: return bandits.ground.clear_of_lord(p))
 	else:
-		clear = all.filter(func(p: Vector2) -> bool: return bandits.may_go(b, p))
+		clear = all.filter(func(p: Vector2) -> bool: return bandits.ground.may_go(b, p))
 	return clear if not clear.is_empty() else all
 
 

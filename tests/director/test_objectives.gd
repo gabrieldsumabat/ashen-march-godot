@@ -112,7 +112,7 @@ func when_a_non_gang_band_comes_for_iron_then_it_makes_first_for_the_smithy() ->
 func _nearest_to(d: RaidDirector, b: Warband, fits: Callable) -> float:
 	var nearest := INF
 	for c: RaidContainer in d.raid.containers.values():
-		if c.kind != "body" and not c.is_locked() and c.place in LootObjective.HOUSES and fits.call(c) and d.bandits.may_go(b, c.pos) and not d.bandits.shies_from(b, c.pos):
+		if c.kind != "body" and not c.is_locked() and c.place in LootObjective.HOUSES and fits.call(c) and d.bandits.ground.may_go(b, c.pos) and not d.bandits.nerve.shies_from(b, c.pos):
 			nearest = minf(nearest, c.pos.distance_to(b.pos))
 	return nearest
 
@@ -179,18 +179,18 @@ func when_a_party_leaves_nothing_it_came_for_in_a_container_then_the_next_of_its
 	expect(theirs != null, "it chose somewhere")
 	if theirs == null:
 		return
-	d.bandits.note_picked_clean(first, theirs.id)
+	d.bandits.nerve.note_picked_clean(first, theirs.id)
 	var after := d.make_band(FactionDb.BANDITS)
 	after.gang_id = 0
 	after.want = "food"
 	after.pos = first.pos
-	expect(d.bandits.picked_clean(after, theirs.id), "its own gang has been through it")
+	expect(d.bandits.nerve.picked_clean(after, theirs.id), "its own gang has been through it")
 	var rival := d.make_band(FactionDb.BANDITS)
 	rival.gang_id = 1
 	rival.want = "food"
-	expect_false(d.bandits.picked_clean(rival, theirs.id), "another gang knows nothing of it")
+	expect_false(d.bandits.nerve.picked_clean(rival, theirs.id), "another gang knows nothing of it")
 	after.want = "silver"
-	expect_false(d.bandits.picked_clean(after, theirs.id), "and a party after something else looks for itself")
+	expect_false(d.bandits.nerve.picked_clean(after, theirs.id), "and a party after something else looks for itself")
 
 
 func when_a_gangs_party_empties_a_container_of_what_it_came_for_then_its_gang_knows_it_is_picked_clean() -> void:
@@ -211,7 +211,7 @@ func when_a_gangs_party_empties_a_container_of_what_it_came_for_then_its_gang_kn
 	for id: String in been:
 		var c := d.raid.container(id)
 		var left := c.grid.items().any(func(it: Item) -> bool: return LootObjective.would_take(b, it))
-		expect_eq(d.bandits.picked_clean(b, id), not left, id)
+		expect_eq(d.bandits.nerve.picked_clean(b, id), not left, id)
 
 
 func when_a_band_comes_for_silver_then_it_makes_first_for_the_church_unless_it_is_a_gangs() -> void:
@@ -385,7 +385,7 @@ func when_a_party_will_not_fight_you_then_it_leaves_the_houses_near_you_alone() 
 	if target == null:
 		return
 	b.style = "knifemen"
-	expect_false(d.bandits.meets(b, target.pos, 99, false), "it is no match for that many")
+	expect_false(d.bandits.nerve.meets(b, target.pos, 99, false), "it is no match for that many")
 	expect_ne(b.target_container, target.id)
 
 

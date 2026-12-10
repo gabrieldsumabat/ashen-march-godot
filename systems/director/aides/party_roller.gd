@@ -16,14 +16,14 @@ var _wants := {}                      # bandit band number -> what it came for
 ## The parties already on the map when you come up (the user, 2026-12-06): the bandit lord in his
 ## hall, each band's leader in his house and its lieutenant at its gate (RaidGangs.begin); the Duke's garrison in his castle and his
 ## patrols out guarding the loot (RaidHost.open); and a party of each band setting out from its hold,
-## come to loot (RaidGangs.send_out_the_first). Where the gangs have no part (tests of one faction, a map without
+## come to loot (GangSupply.send_out_the_first). Where the gangs have no part (tests of one faction, a map without
 ## them), the rest are rolled from the factions' presence as before.
 func populate() -> void:
 	for p in d.parts:
 		p.begin()
 	if d.host.musters():
 		d.host.open()
-	var free_posts := d.dice.shuffled(d.post_points().filter(func(p: Vector2) -> bool: return d.bandits.clear_of_lord(p)))
+	var free_posts := d.dice.shuffled(d.post_points().filter(func(p: Vector2) -> bool: return d.bandits.ground.clear_of_lord(p)))
 	var count := PARTIES_AT_FIRST + d.raid.tier   # a bigger party meets bigger parties, not more of them (PartyScale)
 	if d.raid.event == "muster":
 		count += EXTRA_ON_MUSTER
@@ -41,7 +41,7 @@ func populate() -> void:
 		b.pos = b.post if b.objective_kind() == GuardObjective.KIND and b.post != Vector2.ZERO else _spawn_point(b)
 		d.add(b)
 	if gangs_at_the_ways:
-		d.bandits.send_out_the_first()
+		d.bandits.supply.send_out_the_first()
 	for p in d.parts:
 		p.setup()
 	if d.raid.event == "fever":
@@ -72,7 +72,7 @@ func roll_band(arriving := false) -> Warband:
 ## added). Bandits come from the gangs unless a template is asked for.
 func make_band(faction: String, template_id := "") -> Warband:
 	if faction == FactionDb.BANDITS and template_id == "" and d.bandits.has_gangs():
-		return d.bandits.make_band()
+		return d.bandits.supply.make_band()
 	var templates := _templates(faction)
 	if templates.is_empty():
 		return null
@@ -105,7 +105,7 @@ func _spawn_point(b: Warband) -> Vector2:
 	var p := Vector2.ZERO
 	for attempt in SPAWN_TRIES:
 		p = d.clamp_to_map(d.dice.pick(d.patrol_points()) + Vector2(d.dice.range_f(-SPAWN_SPREAD, SPAWN_SPREAD), d.dice.range_f(-SPAWN_SPREAD, SPAWN_SPREAD)))
-		var clear := d.bandits.clear_of_lord(p) or b.faction != FactionDb.HOST
+		var clear := d.bandits.ground.clear_of_lord(p) or b.faction != FactionDb.HOST
 		for o in d.bands:
 			if FactionDb.are_hostile(b.faction, o.faction, b.band_no, o.band_no) and o.pos.distance_to(p) < SPAWN_APART:
 				clear = false

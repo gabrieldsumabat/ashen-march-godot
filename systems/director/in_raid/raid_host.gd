@@ -149,7 +149,7 @@ func step() -> void:
 			_send_a_wave()
 		return
 	if d.raid.time_left() > RaidArrivals.STOP and (_tick_wave or budget.wants_more(standing())):
-		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), maxf(last_wave + WAVE_GAP, d.bandits.last_arrival + RaidGangs.WAVE_GRACE))
+		wave_at = maxf(d.raid.elapsed + d.dice.range_f(WAVE_AFTER.x, WAVE_AFTER.y), maxf(last_wave + WAVE_GAP, d.bandits.supply.last_arrival + GangSupply.WAVE_GRACE))
 
 
 ## What he may field rises on the tick, and with each fight his men hear (once in FIGHT_HEARD_EVERY).
@@ -240,7 +240,7 @@ func horn(band_id: int, at: Vector2) -> void:
 		return
 	var best := d.nearest_band(at, func(o: Warband) -> bool:
 		return _is_ours(o) and o != from and not o.engaged and not o.breaking and o.objective_kind() == RoadPatrolObjective.KIND and o.pos.distance_to(from.pos) <= HORN_REACH)
-	var answered := best != null and d.bandits.clear_of_lord(at)
+	var answered := best != null and d.bandits.ground.clear_of_lord(at)
 	d.record.note(d.raid.elapsed, "horn", "%s blow a horn: %s" % [RaidLog.name_of(from), "%s come to it" % RaidLog.name_of(best) if answered else ("nobody comes into the lord's hall" if best else "nobody walking a road is near enough to come")], from.id, at)
 	if answered:
 		_comes_to(best, at)
@@ -338,7 +338,7 @@ func _stop_the_looting() -> void:
 	for looters in d.bands:
 		if looters.faction != FactionDb.BANDITS or looters.is_gone() or looters.objective_kind() != LootObjective.KIND or (looters.objective as LootObjective).work <= 0.0:
 			continue
-		if not d.bandits.clear_of_lord(looters.pos):
+		if not d.bandits.ground.clear_of_lord(looters.pos):
 			continue
 		var nearest := d.nearest_band(looters.pos, func(o: Warband) -> bool:
 			return _is_ours(o) and not o.engaged and not o.breaking and o.search_left <= 0.0 and o.objective_kind() == RoadPatrolObjective.KIND and o.pos.distance_to(looters.pos) <= SEES_LOOTING)
@@ -374,7 +374,7 @@ func _hold_a_place(b: Warband, only := "") -> bool:
 	var held := _parties().map(func(o: Warband) -> String: return o.holds)
 	for id: String in ([only] if only != "" else d.raid.map.get("host_holds", HOLDS)):
 		var z := MapDb.zone_in(d.raid.map, id)
-		if z.is_empty() or id in held or not d.bandits.clear_of_lord(z.pos):
+		if z.is_empty() or id in held or not d.bandits.ground.clear_of_lord(z.pos):
 			continue
 		b.adopt("hold_place")
 		b.holds = id
@@ -455,7 +455,7 @@ func _in_a_hold(p: Vector2) -> bool:
 
 
 func _a_patrol_may_walk(p: Vector2) -> bool:
-	if not d.bandits.clear_of_lord(p):
+	if not d.bandits.ground.clear_of_lord(p):
 		return false
 	for hold: Dictionary in d.raid.map.get("holds", []):
 		if Ground.of_hold(d.raid.map, hold).holds(p, ROAD_SHY):

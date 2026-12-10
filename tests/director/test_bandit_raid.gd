@@ -35,7 +35,7 @@ func when_a_raid_begins_then_the_host_holds_the_village_out_of_the_lords_sight()
 		var host := d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.HOST)
 		expect(not host.is_empty(), "seed %d: the Host is there" % s)
 		for b: Warband in host:
-			expect(b.pos.distance_to(lord.pos) >= RaidGangs.LORD_CLEAR, "seed %d: a Host party %.0f m from the lord" % [s, b.pos.distance_to(lord.pos)])
+			expect(b.pos.distance_to(lord.pos) >= GangGround.LORD_CLEAR, "seed %d: a Host party %.0f m from the lord" % [s, b.pos.distance_to(lord.pos)])
 
 
 func when_the_host_walks_its_rounds_then_it_keeps_clear_of_the_lord() -> void:
@@ -43,7 +43,7 @@ func when_the_host_walks_its_rounds_then_it_keeps_clear_of_the_lord() -> void:
 	var lord := _lord(d)
 	var host := Warband.of(FactionDb.HOST, ["levy"])
 	for p: Vector2 in d.patrol_points_for(host):
-		expect(p.distance_to(lord.pos) >= RaidGangs.LORD_CLEAR)
+		expect(p.distance_to(lord.pos) >= GangGround.LORD_CLEAR)
 
 
 func when_a_raid_begins_then_each_bands_leader_is_inside_the_main_house_of_its_hold_with_his_guard() -> void:
@@ -135,22 +135,22 @@ func when_a_thrall_carries_a_sack_then_he_carries_off_more_than_a_levy() -> void
 
 func when_a_party_meets_a_stronger_one_with_loot_then_it_runs_round_it_for_a_way_out() -> void:
 	var d := _raid()
-	var b := d.bandits.buy_party(d.bandits.gangs.list[0])
+	var b := d.bandits.supply.buy_party(d.bandits.gangs.list[0])
 	b.style = "knifemen"
 	b.pos = Vector2(0, 0)
 	d.add(b)
 	while b.fill() < BanditNerve.FLEES_WITH:
 		b.loot.append(Item.make("silver_ring"))
-	expect_false(d.bandits.meets(b, Vector2(5, 0), 99, false))
+	expect_false(d.bandits.nerve.meets(b, Vector2(5, 0), 99, false))
 	expect_eq(b.objective_kind(), LeaveObjective.KIND)
 	expect(b.is_going_round())
 
 
 func when_a_party_already_in_the_fight_weighs_the_odds_then_it_fights() -> void:
 	var d := _raid()
-	var b := d.bandits.buy_party(d.bandits.gangs.list[0])
+	var b := d.bandits.supply.buy_party(d.bandits.gangs.list[0])
 	b.engaged = true
-	expect(d.bandits.meets(b, Vector2(5, 0), 99, false))
+	expect(d.bandits.nerve.meets(b, Vector2(5, 0), 99, false))
 
 
 func when_crows_prowl_and_a_fight_is_heard_then_they_go_to_it() -> void:
@@ -212,8 +212,8 @@ func when_the_dukes_men_guard_a_place_and_a_party_is_no_match_for_them_then_it_l
 	var at := Vector2(60, 60)
 	_guard(d, ["host_sergeant", "host_footman", "host_levy", "host_levy"], at)
 	var weak := _looters(d, "knifemen", ["bandit_levy", "bandit_levy"])
-	expect(d.bandits.shies_from(weak, at + Vector2(3, 0)))
-	expect_false(d.bandits.shies_from(weak, at + Vector2(RaidGangs.HOST_SHY + 5.0, 0)), "what nobody guards it does not shy from")
+	expect(d.bandits.nerve.shies_from(weak, at + Vector2(3, 0)))
+	expect_false(d.bandits.nerve.shies_from(weak, at + Vector2(GangNerve.HOST_SHY + 5.0, 0)), "what nobody guards it does not shy from")
 
 
 func when_the_dukes_men_guard_a_place_and_a_party_is_more_than_a_match_for_them_then_it_comes_for_what_they_guard() -> void:
@@ -221,7 +221,7 @@ func when_the_dukes_men_guard_a_place_and_a_party_is_more_than_a_match_for_them_
 	var at := Vector2(60, 60)
 	_guard(d, ["host_levy", "host_levy"], at)
 	var strong := _looters(d, "brutes", ["bandit_raider", "bandit_raider", "bandit_marauder", "bandit_marauder"])
-	expect_false(d.bandits.shies_from(strong, at + Vector2(3, 0)))
+	expect_false(d.bandits.nerve.shies_from(strong, at + Vector2(3, 0)))
 
 
 func when_a_party_that_would_take_the_guard_on_has_full_sacks_then_it_leaves_them_be() -> void:
@@ -229,11 +229,11 @@ func when_a_party_that_would_take_the_guard_on_has_full_sacks_then_it_leaves_the
 	var at := Vector2(60, 60)
 	_guard(d, ["host_footman", "host_levy"], at)
 	var party := _looters(d, "deserters", ["bandit_raider", "bandit_marauder"])
-	expect_false(d.bandits.shies_from(party, at), "with nothing to lose it takes them on")
+	expect_false(d.bandits.nerve.shies_from(party, at), "with nothing to lose it takes them on")
 	for i in 40:
 		party.loot.append(Item.make("grain"))
 	expect(party.fill() > 0.5, "its sacks are full: %.2f" % party.fill())
-	expect(d.bandits.shies_from(party, at), "with much to lose it wants better odds")
+	expect(d.bandits.nerve.shies_from(party, at), "with much to lose it wants better odds")
 
 
 ## A party of five raiders on its way to a container, and the Duke's party that guards it.
@@ -256,13 +256,13 @@ func _come_for_guarded_loot(d: RaidDirector, units: Array, style: String, guard_
 func when_a_party_has_come_for_what_the_dukes_guard_keeps_then_it_takes_the_guard_on() -> void:
 	var d := _raid()
 	var met := _come_for_guarded_loot(d, ["bandit_raider", "bandit_raider", "bandit_raider", "bandit_raider", "bandit_raider"], "brutes", ["host_levy"])
-	expect_false(d.bandits.shies_from(met[0], met[1].pos), "it is more than a match for the guard")
-	expect(d.bandits.weigh(met[0], met[1], 15.0))
+	expect_false(d.bandits.nerve.shies_from(met[0], met[1].pos), "it is more than a match for the guard")
+	expect(d.bandits.nerve.weigh(met[0], met[1], 15.0))
 
 
 func when_a_party_is_no_match_for_the_guard_of_what_it_was_making_for_then_it_goes_round_and_gives_it_up() -> void:
 	var d := _raid()
 	var met := _come_for_guarded_loot(d, ["bandit_levy"], "knifemen", ["host_footman", "host_footman", "host_footman", "host_footman"])
-	expect(d.bandits.shies_from(met[0], met[1].pos))
-	expect_false(d.bandits.weigh(met[0], met[1], 15.0))
+	expect(d.bandits.nerve.shies_from(met[0], met[1].pos))
+	expect_false(d.bandits.nerve.weigh(met[0], met[1], 15.0))
 	expect_eq(met[0].target_container, "", "it looks elsewhere")
