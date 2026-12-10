@@ -83,10 +83,9 @@ func why_not_buy(trader_id: String, index: int, camp: Campaign) -> String:
 		return shut
 	if stock_left(trader_id, index) <= 0:
 		return "None left today"
-	var price := cost(trader_id, index, camp)
-	for id in price:
-		if camp.stash.count(id) < int(price[id]):
-			return "Needs %d %s" % [int(price[id]), ItemDb.display_name(id)]
+	var short := camp.can_afford({"stuff": cost(trader_id, index, camp)})
+	if short != "":
+		return short
 	if camp.stash.find_spot(Item.make(e.item, int(e.n))).is_empty() and not ItemDb.is_stackable(e.item):
 		return "No room in the stash"
 	return ""
@@ -97,9 +96,7 @@ func buy(trader_id: String, index: int, camp: Campaign) -> bool:
 	if why_not_buy(trader_id, index, camp) != "":
 		return false
 	var e: Dictionary = TraderDb.stock(trader_id)[index]
-	var price := cost(trader_id, index, camp)
-	for id in price:
-		camp.stash.take(id, int(price[id]))
+	camp.pay({"stuff": cost(trader_id, index, camp)})
 	camp.receive(Item.make(e.item, int(e.n)))
 	var key := "%s:%d" % [trader_id, index]
 	bought[key] = int(bought.get(key, 0)) + 1
@@ -150,8 +147,9 @@ func why_not_buy_for_silver(trader_id: String, index: int, camp: Campaign) -> St
 		return arrival(trader_id)
 	if silver_left(trader_id, index) <= 0:
 		return "None left today"
-	if camp.coin < silver_price(trader_id, index, camp):
-		return "Needs %d silver" % silver_price(trader_id, index, camp)
+	var short := camp.can_afford({"silver": silver_price(trader_id, index, camp)})
+	if short != "":
+		return short
 	if camp.stash.find_spot(Item.make(e.item, int(e.n))).is_empty() and not ItemDb.is_stackable(e.item):
 		return "No room in the stash"
 	return ""
@@ -161,7 +159,7 @@ func buy_for_silver(trader_id: String, index: int, camp: Campaign) -> bool:
 	if why_not_buy_for_silver(trader_id, index, camp) != "":
 		return false
 	var e: Dictionary = silver_goods(trader_id)[index]
-	camp.coin -= silver_price(trader_id, index, camp)
+	camp.pay({"silver": silver_price(trader_id, index, camp)})
 	camp.receive(Item.make(e.item, int(e.n)))
 	var key := _silver_key(trader_id, index)
 	bought[key] = int(bought.get(key, 0)) + 1

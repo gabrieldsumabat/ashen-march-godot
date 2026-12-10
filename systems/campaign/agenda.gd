@@ -54,7 +54,7 @@ static func nearly(camp: Campaign) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var stage := camp.journey.next_stage()
 	if not stage.is_empty():
-		var short := _short(stage.need, camp)
+		var short := camp.short_of(stage.need)
 		if _count(short) in range(1, NEARLY + 1):
 			out.append({"kind": "cart", "id": str(camp.journey.cart_stage), "text": "The cart's %s" % _stage_name(camp), "missing": short})
 	for m in CampWorks.ORDER:
@@ -109,15 +109,6 @@ static func _want(items: Dictionary, key: String, item: String, have: int, need:
 		items[key] = {"item": item, "have": have, "need": 0, "for": [], "found": found, "where": LootTables.found_at(item)}
 	items[key].need = int(items[key].need) + need
 	(items[key]["for"] as Array).append(wanted_by)
-
-
-static func _short(need: Dictionary, camp: Campaign) -> Dictionary:
-	var out := {}
-	for id in need:
-		var short := int(need[id]) - camp.stash.count(id)
-		if short > 0:
-			out[id] = short
-	return out
 
 
 static func _count(missing: Dictionary) -> int:

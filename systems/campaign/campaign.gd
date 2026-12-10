@@ -373,13 +373,31 @@ func can_afford(cost: Dictionary) -> String:
 	return ""
 
 
+## Pays a cost (can_afford's shape): the silver out of the purse, the stuff out of the stash.
+func pay(cost: Dictionary) -> void:
+	coin -= int(cost.get("silver", 0))
+	var stuff: Dictionary = cost.get("stuff", {})
+	for id in stuff:
+		stash.take(id, int(stuff[id]))
+
+
+## What the stash is short of these things: {item id: n} of each it lacks, nothing for what it has.
+func short_of(need: Dictionary) -> Dictionary:
+	var out := {}
+	for id in need:
+		var short := int(need[id]) - stash.count(id)
+		if short > 0:
+			out[id] = short
+	return out
+
+
 ## Sergeant Brand drills the habits out of you: every talent point back, for his price
 ## (Progress.retrain_cost). False if you have none to unlearn or not the silver.
 func retrain() -> bool:
 	var cost := progress.retrain_cost()
 	if progress.spent() == 0 or can_afford({"silver": cost}) != "":
 		return false
-	coin -= cost
+	pay({"silver": cost})
 	progress.retrain()
 	return true
 

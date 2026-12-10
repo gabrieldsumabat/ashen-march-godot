@@ -180,6 +180,24 @@ func when_both_silver_and_stuff_are_short_then_the_silver_is_named_first() -> vo
 	c.coin = 0
 	expect_eq(c.can_afford({"silver": 5, "stuff": {"nails": 99}}), "Needs 5 silver")
 
+
+func when_a_cost_is_paid_then_its_silver_leaves_the_purse_and_its_stuff_the_stash() -> void:
+	var c := Campaign.new_game(2)
+	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
+	c.stash.add(Item.make("nails", 5))
+	c.coin = 40
+	c.pay({"silver": 15, "stuff": {"nails": 3}})
+	expect_eq(c.coin, 25)
+	expect_eq(c.stash.count("nails"), 2)
+
+
+func when_the_stash_is_short_of_some_things_then_it_says_how_many_of_each_it_lacks() -> void:
+	var c := Campaign.new_game(2)
+	c.stash = ItemGrid.new(Campaign.STASH_W, Campaign.STASH_H)
+	c.stash.add(Item.make("nails", 2))
+	expect_eq(c.short_of({"nails": 5, "timber": 2}), {"nails": 3, "timber": 2})
+	expect_eq(c.short_of({"nails": 2}), {}, "it has all of that")
+
 func when_a_new_game_begins_then_only_maud_is_met_and_the_intro_is_still_to_see() -> void:
 	var c := Campaign.new_game(1)
 	expect(c.has_met("maud"), "Maud is the one who took you in")
