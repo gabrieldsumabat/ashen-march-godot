@@ -144,36 +144,12 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	var space := pieces.get_world_3d().direct_space_state
 	var tall := PROBE_BAND.y - PROBE_BAND.x
 	var middle_y := (PROBE_BAND.x + PROBE_BAND.y) / 2.0
-	var wide := PhysicsShapeQueryParameters3D.new()
 	var block := BoxShape3D.new()
 	block.size = Vector3(PROBE_BLOCK + PROBE_BODY * 2.0, tall, PROBE_BLOCK + PROBE_BODY * 2.0)
-	wide.shape = block
-	wide.collision_mask = Fighter.LAYER_WORLD
-	wide.exclude = ground_bodies
-	var narrow := PhysicsShapeQueryParameters3D.new()
-	var body := CylinderShape3D.new()
-	body.radius = PROBE_BODY
-	body.height = tall
-	body.margin = PROBE_EXACT
-	narrow.shape = body
-	narrow.collision_mask = Fighter.LAYER_WORLD
-	narrow.exclude = ground_bodies
-	var squeeze := PhysicsShapeQueryParameters3D.new()
-	var turned := CylinderShape3D.new()
-	turned.radius = PROBE_SQUEEZE
-	turned.height = tall
-	turned.margin = PROBE_EXACT
-	squeeze.shape = turned
-	squeeze.collision_mask = Fighter.LAYER_WORLD
-	squeeze.exclude = ground_bodies
-	var hopeless := PhysicsShapeQueryParameters3D.new()
-	var thin := CylinderShape3D.new()
-	thin.radius = PROBE_HOPELESS
-	thin.height = tall
-	thin.margin = PROBE_EXACT
-	hopeless.shape = thin
-	hopeless.collision_mask = Fighter.LAYER_WORLD
-	hopeless.exclude = ground_bodies
+	var wide := _probe(block)
+	var narrow := _probe(_body(PROBE_BODY, tall))
+	var squeeze := _probe(_body(PROBE_SQUEEZE, tall))
+	var hopeless := _probe(_body(PROBE_HOPELESS, tall))
 	var grounds: Array[PackedVector2Array] = []
 	for b in plan.buildings:
 		grounds.append(VillagePlan.footprint(b, PROBE_INDOORS))
@@ -200,12 +176,9 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 						nav.put(Vector2i(x, y), true)
 						continue
 					var stopped := _stopped_at(space, narrow, at, middle_y + land.height_at(at))
-					if stopped and indoors and not _stopped_at(space, hopeless, at, middle_y + land.height_at(at)):
-						for off in nudges:
-							if not _stopped_at(space, squeeze, at + off, middle_y + land.height_at(at + off)):
-								stopped = false
-								nav.mark_tight(Vector2i(x, y))
-								break
+					if stopped and indoors and _squeezes_by(space, hopeless, squeeze, nudges, at, middle_y):
+						stopped = false
+						nav.mark_tight(Vector2i(x, y))
 					if stopped:
 						nav.put(Vector2i(x, y), true)
 	nav.shut_beyond(plan.bounds)
@@ -263,6 +236,36 @@ func floor_heights(plan: VillagePlan, nav: NavGrid) -> Dictionary:
 				if not hit.is_empty():
 					out[Vector2i(x, y)] = float(hit.position.y) - ground
 	return out
+
+
+## A probe for what stops a walker: the world's walls and things, not the ground itself.
+func _probe(shape: Shape3D) -> PhysicsShapeQueryParameters3D:
+	var probe := PhysicsShapeQueryParameters3D.new()
+	probe.shape = shape
+	probe.collision_mask = Fighter.LAYER_WORLD
+	probe.exclude = ground_bodies
+	return probe
+
+
+## A man's body for a probe: as wide as radius, as tall as tall, and touching only what it reaches.
+static func _body(radius: float, tall: float) -> CylinderShape3D:
+	var body := CylinderShape3D.new()
+	body.radius = radius
+	body.height = tall
+	body.margin = PROBE_EXACT
+	return body
+
+
+## Whether a man who brushes what he passes gets by a cell a body is stopped at: somewhere a little
+## to a side of its middle (nudges), unless not even a thin man fits at the middle itself. middle_y:
+## the probes' middle over the ground.
+func _squeezes_by(space: PhysicsDirectSpaceState3D, hopeless: PhysicsShapeQueryParameters3D, squeeze: PhysicsShapeQueryParameters3D, nudges: Array[Vector2], at: Vector2, middle_y: float) -> bool:
+	if _stopped_at(space, hopeless, at, middle_y + land.height_at(at)):
+		return false
+	for off in nudges:
+		if not _stopped_at(space, squeeze, at + off, middle_y + land.height_at(at + off)):
+			return true
+	return false
 
 
 static func _stopped_at(space: PhysicsDirectSpaceState3D, probe: PhysicsShapeQueryParameters3D, at: Vector2, height: float) -> bool:
