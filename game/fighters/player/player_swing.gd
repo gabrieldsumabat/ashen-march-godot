@@ -168,11 +168,11 @@ func enter(p: Player.Phase, length: float) -> void:
 		if not you.blows.pay_breath():
 			# out of breath: the blow and what follows it come slow, and leave you open
 			length *= PlayerBlow.WINDED_SWING
-			you.swing.follow = float(you.swing.follow) * PlayerBlow.WINDED_SWING
-			you.swing.recover = float(you.swing.recover) * PlayerBlow.WINDED_SWING
+			you.swing.follow *= PlayerBlow.WINDED_SWING
+			you.swing.recover *= PlayerBlow.WINDED_SWING
 		you.sweep.begin()
-		if you.swing.get("lunge", 0.0) > 0.0:
-			you.legs.dodge_vel = you.facing() * float(you.swing.lunge)
+		if you.swing.lunge > 0.0:
+			you.legs.dodge_vel = you.facing() * you.swing.lunge
 		Fx.sound(you, "swoosh", you.sword.tip_point(), STRIKE_SWOOSH_VOLUME, STRIKE_SWOOSH_LIGHT if not you.swing.heavy else STRIKE_SWOOSH_HEAVY)
 	elif you.phase == Player.Phase.STRIKE:
 		you.sweep.end()
@@ -273,7 +273,7 @@ func _may_grow_heavy() -> bool:
 func drawn_toward() -> Array:
 	var heavies: Array = you.wdef.heavy
 	var next := str(heavies[(heavy_i + 1) % heavies.size()].cut)
-	return ViewMoves.cut(you.hold, WindUp.drawn_for(str(you.swing.kind), next, _may_grow_heavy()))
+	return ViewMoves.cut(you.hold, WindUp.drawn_for(you.swing.kind, next, _may_grow_heavy()))
 
 
 ## A heavy held back: drawn a little further, trembling with the strain. Let go, it falls.

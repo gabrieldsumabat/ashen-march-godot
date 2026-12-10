@@ -53,18 +53,24 @@ func begin(entry: Dictionary, heavy: bool, speed: float) -> void:
 	var blow := of(entry, heavy, speed)
 	speed = float(blow.speed)
 	var kind: String = entry.cut
-	you.swing = {
-		"kind": kind, "keys": ViewMoves.cut(you.hold, kind), "heavy": heavy, "dmg": blow.dmg,
-		"cleave": int(entry.get("cleave", 1)) + (int(you.mods.get("cleave", 0)) if heavy else 0), "stagger": float(entry.get("stagger", DEFAULT_STAGGER)),
-		"lunge": float(entry.get("lunge", 0.0)), "weapon": blow.weapon,
-		"thrust": bool(entry.get("pierce", false)),
-		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
-		"windup": float(entry.windup) * speed * WINDUP_WEIGHT * float((blow.weapon as Dictionary).get("windup", 1.0)),   # a halberd is slow to draw back
-		# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
-		"strike": (float(entry.strike) * STRIKE_WEIGHT + STRIKE_ARC) * speed,
-		# the wrist turns over out of sight in a short follow-through; the weapon's weight tells in how long it takes to bring back
-		"follow": FOLLOW * speed, "recover": (float(entry.recover) * RECOVER_WEIGHT * (1.0 + Body.ARM_WEAK * int(blow.arms)) + RECOVER_PER_WEIGHT * float(you.wdef.get("weight", 1.0))) * speed,
-	}
+	var s := PlayerStrike.new()
+	s.kind = kind
+	s.keys = ViewMoves.cut(you.hold, kind)
+	s.heavy = heavy
+	s.dmg = blow.dmg
+	s.cleave = int(entry.get("cleave", 1)) + (int(you.mods.get("cleave", 0)) if heavy else 0)
+	s.stagger = float(entry.get("stagger", DEFAULT_STAGGER))
+	s.lunge = float(entry.get("lunge", 0.0))
+	s.weapon = blow.weapon
+	s.thrust = bool(entry.get("pierce", false))
+	# weight: the blade is slow to draw back and to recover, but the cut itself is quick
+	s.windup = float(entry.windup) * speed * WINDUP_WEIGHT * float((blow.weapon as Dictionary).get("windup", 1.0))   # a halberd is slow to draw back
+	# the swing covers the whole arc: a quick acceleration into the blow and a follow-through
+	s.strike = (float(entry.strike) * STRIKE_WEIGHT + STRIKE_ARC) * speed
+	# the wrist turns over out of sight in a short follow-through; the weapon's weight tells in how long it takes to bring back
+	s.follow = FOLLOW * speed
+	s.recover = (float(entry.recover) * RECOVER_WEIGHT * (1.0 + Body.ARM_WEAK * int(blow.arms)) + RECOVER_PER_WEIGHT * float(you.wdef.get("weight", 1.0))) * speed
+	you.swing = s
 	hits_this_swing = 0
 	cut_into = {}
 	you.pose_from = you.placed
@@ -110,7 +116,7 @@ func _weapon_stam() -> float:
 ## less with the weapon family's skill. Winding up, holding a heavy and feinting cost nothing. False
 ## if you were out of breath for it.
 func pay_breath() -> bool:
-	var cost := breath_cost(bool(you.swing.heavy))
+	var cost := breath_cost(you.swing.heavy)
 	you.gain("vigor", VIGOR_PER_BLOW)
 	var had := you.stamina >= cost
 	if not had:
@@ -121,8 +127,8 @@ func pay_breath() -> bool:
 
 ## What the weapon in hand makes of this swing's blow (Blow.of_weapon): a thrust is all point.
 func _arm_blow(blow: Blow) -> void:
-	blow.of_weapon(you.swing.get("weapon", {}), bool(you.swing.heavy))
-	if bool(you.swing.get("thrust", false)):
+	blow.of_weapon(you.swing.weapon, you.swing.heavy)
+	if you.swing.thrust:
 		blow.as_thrust()
 
 

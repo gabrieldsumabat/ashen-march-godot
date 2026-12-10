@@ -58,7 +58,7 @@ func send_player() -> void:
 	var state := {"member": Net.me, "x": p.global_position.x, "y": p.global_position.y, "z": p.global_position.z,
 		"yaw": p.yaw, "pitch": p.pitch, "vx": p.velocity.x, "vz": p.velocity.z, "crouch": p.crouching, "guard": p.guard_up,
 		"held": p.now() - p.guard_since if p.guard_up else 0.0, "swing": _swing_n, "phase": phase,
-		"windup": float(p.swing.get("windup", 0.0)), "pt": p.phase_t, "cut": "", "heavy": bool(p.swing.get("heavy", false)),
+		"windup": p.swing.windup if p.swing else 0.0, "pt": p.phase_t, "cut": "", "heavy": p.heavy_in_hand(),
 		"reach": p.blow_reach(), "dead": p.dead}
 	if sync.host:
 		Net.to_guests("pl", state, false)

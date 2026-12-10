@@ -81,7 +81,7 @@ func budget_turn(dt: float) -> void:
 func _turn_kind() -> String:
 	if you.phase == Player.Phase.CHARGE:
 		return CHARGE_TURN_KIND
-	return "heavy" if you.swing.get("heavy", false) else "light"
+	return "heavy" if you.heavy_in_hand() else "light"
 
 
 func _turn_part() -> String:

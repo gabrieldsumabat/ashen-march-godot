@@ -214,6 +214,6 @@ func camera_feel(dt: float) -> void:
 ## How far you lean into the blow in hand: with a thrust as it is driven home and held there, and
 ## not at all with a cut.
 func _leaning_in() -> float:
-	if you.phase not in [Player.Phase.STRIKE, Player.Phase.FOLLOW] or str(you.swing.get("kind", "")) != "thrust":
+	if you.phase not in [Player.Phase.STRIKE, Player.Phase.FOLLOW] or you.swing.kind != "thrust":
 		return 0.0
 	return Stroke.leant_in(you.swing.keys, you.placed)

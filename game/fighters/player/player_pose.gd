@@ -144,7 +144,7 @@ static func ease_out(t: float) -> float:
 ## from above), unwind through the cut and a little past, settle back on recovery.
 func turn_torso(dt: float) -> void:
 	var want := Vector2.ZERO
-	if you.swing.has("keys") and (you.swing.keys as Array).size() >= 3 and you.phase in [Player.Phase.WINDUP, Player.Phase.CHARGE, Player.Phase.STRIKE, Player.Phase.FOLLOW]:
+	if you.swing != null and you.swing.keys.size() >= 3 and you.phase in [Player.Phase.WINDUP, Player.Phase.CHARGE, Player.Phase.STRIKE, Player.Phase.FOLLOW]:
 		var k: Array = you.swings.drawn_toward()
 		var travel: Vector3 = (k[2].at as Transform3D).origin - (k[0].at as Transform3D).origin
 		var side := clampf(travel.x * COIL_REACH, -1.0, 1.0)

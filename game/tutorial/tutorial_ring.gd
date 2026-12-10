@@ -118,7 +118,7 @@ func on_blow(fighter: Fighter, blow: Blow, result: String) -> void:
 	var drill := scene.day.drill
 	var player := scene.player
 	if blow.from == player and fighter == scene.field.partner:
-		if player.swing.get("heavy", false):
+		if player.heavy_in_hand():
 			drill.did(Drill.HEAVY)
 		elif blow.kind == "pierce":
 			drill.did(Drill.THRUST)

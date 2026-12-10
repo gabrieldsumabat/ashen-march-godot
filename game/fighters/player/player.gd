@@ -102,7 +102,7 @@ var wdef: Dictionary = {}
 var phase := Phase.READY
 var phase_t := 0.0
 var phase_len := 0.0
-var swing := {}
+var swing: PlayerStrike = null   # the blow in hand, or the last one (PlayerBlow.begin); null before the first
 var hold := ViewHold.ONE_HAND     # how your weapon is held (ViewHold): it sets every stance and cut
 var pose_from := {}               # the weapon placed (ViewMoves) where the move in hand began
 var placed := {}                  # the weapon placed where it is now, before a step's bob and a blow's jolt are added
@@ -242,12 +242,17 @@ func blow_reach() -> float:
 	return float(wdef.get("view_reach", WeaponStats.DEFAULT_REACH))
 
 
+## Whether the blow in hand (or the last one) is a heavy.
+func heavy_in_hand() -> bool:
+	return swing != null and swing.heavy
+
+
 func swing_seen() -> Dictionary:
 	if phase == Phase.CHARGE:
-		return {"id": swing.hash(), "held": phase_t, "reach": blow_reach()}
+		return {"id": swing.id, "held": phase_t, "reach": blow_reach()}
 	if phase != Phase.WINDUP:
 		return {}
-	return {"id": swing.hash(), "left": phase_len - phase_t, "reach": blow_reach()}
+	return {"id": swing.id, "left": phase_len - phase_t, "reach": blow_reach()}
 
 
 ## A side that lets you be (HolyWar: open to you, or yours): your blows pass through its men, so a swing

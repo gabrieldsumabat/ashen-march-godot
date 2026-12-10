@@ -181,7 +181,7 @@ func _swing_kind() -> String:
 		Player.Phase.CHARGE:
 			return "heavy"
 		Player.Phase.WINDUP, Player.Phase.STRIKE, Player.Phase.FOLLOW:
-			return "heavy" if you.swing.get("heavy", false) else "light"
+			return "heavy" if you.heavy_in_hand() else "light"
 		Player.Phase.PUSH:
 			return "light"
 		Player.Phase.RECOVER:
