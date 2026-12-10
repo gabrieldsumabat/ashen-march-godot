@@ -81,8 +81,8 @@ func true_the_grid() -> void:
 		var at: Vector2 = moved[id]
 		if raid.container(id):
 			raid.container(id).pos = at
-		if scene.props.has(id):
-			(scene.props[id] as Node3D).global_position = scene.ground(at.x, at.y)
+		if scene.searching.props.has(id):
+			(scene.searching.props[id] as Node3D).global_position = scene.ground(at.x, at.y)
 	if scene.world.dress == null:
 		return
 	scene.world.dress.correct(MapDb.layout(raid.map_id), MapDb.village(raid.map_id))

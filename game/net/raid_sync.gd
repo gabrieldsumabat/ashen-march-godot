@@ -167,6 +167,11 @@ func ask_free(key: String) -> void:
 	containers.ask_free(key)
 
 
+## Host: a key turned in a lock here; every guest's locks of it open.
+func tell_turned(key: String) -> void:
+	containers.tell_turned(key)
+
+
 ## You are out (host or guest): the others see you go or fall.
 func tell_out(outcome: String, exit_id: String) -> void:
 	if host:
@@ -251,7 +256,7 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 		"men":
 			host_men.on_poses(p.poses)
 		"band":
-			scene.herald_at(str(p.faction), Vector2(float(p.x), float(p.z)), p.men.size())
+			scene.soundscape.herald_at(str(p.faction), Vector2(float(p.x), float(p.z)), p.men.size())
 			for d in p.men:
 				host_men.make_puppet(d)
 		"died":
@@ -276,7 +281,7 @@ func _guest_heard(kind: String, p: Dictionary) -> void:
 		"opened":
 			containers.on_opened(p)
 		"freed":
-			scene.captive_freed(str(p.captive), int(p.by))
+			scene.captives.freed(str(p.captive), int(p.by))
 		"turned":
 			containers.on_turned(p)
 		"kill":
@@ -300,4 +305,4 @@ func _on_out(member: int, p: Dictionary) -> void:
 
 
 func _on_lost_host() -> void:
-	scene.host_gone()
+	scene.finale.host_gone()

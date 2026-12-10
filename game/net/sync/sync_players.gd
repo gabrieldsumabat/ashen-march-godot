@@ -110,7 +110,7 @@ func leave(member: int, body_stays := false) -> void:
 	_left[member] = true
 	if sync.host:
 		for id in sync.scene.raid.release_all(member):
-			sync.scene.refresh_prop(id)
+			sync.scene.searching.refresh_prop(id)
 	if not body_stays:
 		drop_avatar(member)
 

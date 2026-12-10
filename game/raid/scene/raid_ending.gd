@@ -6,6 +6,7 @@ extends ScenePart
 const END_DELAY := 2.5
 const STING_DB := -4.0
 
+var waiting := false   # the host is out and their party is not: the raid runs on until it is
 var _end_t := 0.0
 
 
@@ -13,7 +14,7 @@ var _end_t := 0.0
 func step(dt: float) -> void:
 	_end_t += dt
 	var sync := scene.sync
-	if scene.waiting:
+	if waiting:
 		if sync.guests_up():
 			scene.advance_world(dt)
 		else:
@@ -32,7 +33,7 @@ func finish(outcome: String) -> void:
 	if scene.loot.visible:
 		scene.loot.close()   # first: what you leave in it reaches the host before the word that you are out
 	if scene.sync:
-		scene.sync.tell_out(outcome, scene.extract_exit)
+		scene.sync.tell_out(outcome, scene.way_out.leaving_by)
 	Sounds.music(scene, "sting_out" if outcome == "extracted" else "sting_dead", STING_DB)
 	_end_t = 0.0
 	player.frozen = true
@@ -46,13 +47,13 @@ func end_raid() -> void:
 		return
 	var outcome := scene.ending
 	scene.ending = "done"
-	scene.waiting = false
+	waiting = false
 	var killer := _killer_of_you() if outcome == "died" else ""
 	var fractions := player.body.fractions()
 	if scene.sync and not scene.sync.host:
-		Game.finish_guest_raid(scene.me, outcome, scene.extract_exit, fractions, killer)
+		Game.finish_guest_raid(scene.me, outcome, scene.way_out.leaving_by, fractions, killer)
 	else:
-		Game.finish_raid(outcome, scene.extract_exit, fractions, killer)
+		Game.finish_raid(outcome, scene.way_out.leaving_by, fractions, killer)
 
 
 ## Who killed you, as the chronicle names them (on a guest, the side of the host's man).
@@ -66,7 +67,7 @@ func _killer_of_you() -> String:
 
 ## The host is out but their party is not: the raid runs on, unseen by the enemy, until they are.
 func _wait_for_party() -> void:
-	scene.waiting = true
+	waiting = true
 	if scene.bridge:
 		scene.bridge.remove_player(player)
 	player.visible = false

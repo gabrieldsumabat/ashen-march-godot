@@ -8,7 +8,6 @@ extends Node3D
 ## Run directly (no raid rolled at camp) it rolls one for itself, for testing:
 ##   godot --path . res://scenes/raid.tscn -- --raid-minutes=3
 
-const HERALD_REACH := RaidSoundscape.HERALD_REACH
 const EACH_SECOND := 1.0
 const ARENA_MINUTES := 600.0   # the arena's clock: long enough never to matter
 const DEATH_BY_NIGHT := "Night has fallen on you in the ruins. Nobody finds their way out in this."
@@ -27,21 +26,13 @@ var _pause: PauseMenu
 var sandbox: RaidSandbox      # the arena (--arena): an empty map, parties called up from its console
 var console: ArenaConsole
 var sync: RaidSync         # co-op (Net on): the raid kept in step with the other machines
-var waiting := false       # the host is out and their party is not: the raid runs on until it is
 var started := false       # the raid has begun: until it is built, and in a party until everyone has built it, nothing in it moves (_build, _begin)
 var loading: LoadingScreen # what you look at until then
 var me := 0                # your party member id (0 alone or hosting)
 var vitals := Vitals.new()
 var vitals_part: RaidVitals
-var using := {}            # an item being used: {"item", "grid", "t", "dur", "health"}
-var props := {}            # container id -> ContainerProp
-var exits: Array[ExitMarker] = []
-var captive_props := {}    # captive key -> CaptiveProp
 var wanted := {}           # item ids active quests want
 var visit_targets := {}    # zone id -> zone dict, for active "visit" objectives on this map
-var target := {}           # what E acts on: {"kind", "id", "label", "colour"}
-var extract_exit := ""
-var extract_t := 0.0
 var zone := ""
 var ending := ""
 var rng := RandomNumberGenerator.new()
@@ -70,6 +61,31 @@ func _ready() -> void:
 ## waits until every machine has built it (_wait_for_the_party). Nothing moves until it begins.
 func _build() -> void:
 	var began := Time.get_ticks_msec()
+	_take_the_raid()
+	_make_parts()
+	Raider.hold_all()
+	var place := str(raid.map.name)
+	loading = Game.loading_for(place)
+	await WarmUp.behind(loading, place)
+	await loading.step(RaidLoading.WORLD, place)
+	_raise_world()
+	await loading.step(RaidLoading.GRID, place)
+	if world.dress:
+		await builder.true_the_grid()
+	await loading.step(RaidLoading.MEN, place)
+	_stand_people()
+	_open_screens()
+	if Net.is_on():
+		sync = RaidSync.attach(self)
+		await loading.step(RaidLoading.PARTY, place)
+		await _wait_for_the_party()
+	if perf.on:
+		print("PERF LOAD %d ms to build the raid" % (Time.get_ticks_msec() - began))
+	_begin()
+
+
+## The raid rolled at camp (or, run on its own, rolled here), its director and its dice.
+func _take_the_raid() -> void:
 	Game.ensure_campaign()
 	camp = Game.campaign
 	me = Net.me if Net.is_on() else 0
@@ -78,6 +94,10 @@ func _build() -> void:
 	raid = Game.raid
 	director = Game.director
 	rng.seed = raid.seed_value
+
+
+## Every part of the scene, each working on it (game/raid/scene/).
+func _make_parts() -> void:
 	debug = RaidDebugOptions.new(self)
 	if Args.has("--trace"):
 		print("PRESENCE ", director.presence)
@@ -93,11 +113,11 @@ func _build() -> void:
 	log_file = RaidLogFile.new(self)
 	perf = RaidPerf.new(self)
 	vitals_part = RaidVitals.new(self)
-	Raider.hold_all()
-	var place := str(raid.map.name)
-	loading = Game.loading_for(place)
-	await WarmUp.behind(loading, place)
-	await loading.step(RaidLoading.WORLD, place)
+
+
+## The sky, the world, and what stands in it before anyone does: things to search, the way out,
+## the captives and the holy war's men.
+func _raise_world() -> void:
 	builder.build_sky()
 	debug.read()
 	Raider.nav = null   # the last raid's walk grid: this one draws its own (RaidBuilder.true_the_grid)
@@ -107,10 +127,10 @@ func _build() -> void:
 	way_out.place()
 	captives.place()
 	war_dealings.place()
-	await loading.step(RaidLoading.GRID, place)
-	if world.dress:
-		await builder.true_the_grid()
-	await loading.step(RaidLoading.MEN, place)
+
+
+## You at your way in, held still, and the director's parties given their bodies.
+func _stand_people() -> void:
 	builder.spawn_player()
 	_hold_the_player(true)
 	if director:
@@ -119,6 +139,11 @@ func _build() -> void:
 		bridge.setup(self, director, raid, player)
 		bridge.body_dropped.connect(searching.on_body_dropped)
 		bridge.set_physics_process(false)
+
+
+## The HUD, the inventory, the holy war's talk and (in the arena) its console; the sky and what the
+## command line asks for, once the raid stands.
+func _open_screens() -> void:
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
 	hud = RaidHud.new()
@@ -133,13 +158,6 @@ func _build() -> void:
 		_open_arena()
 	builder.apply_sky()
 	debug.apply()
-	if Net.is_on():
-		sync = RaidSync.attach(self)
-		await loading.step(RaidLoading.PARTY, place)
-		await _wait_for_the_party()
-	if perf.on:
-		print("PERF LOAD %d ms to build the raid" % (Time.get_ticks_msec() - began))
-	_begin()
 
 
 ## In a party the raid begins for everyone at once (PartyReady): the host waits until every guest
@@ -308,11 +326,6 @@ func finish(outcome: String) -> void:
 	finale.finish(outcome)
 
 
-## A guest whose host has gone: you make your way home with what you carry.
-func host_gone() -> void:
-	finale.host_gone()
-
-
 func _each_second() -> void:
 	if sandbox:
 		sandbox.each_second()
@@ -380,7 +393,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("interact"):
 		if loot.visible:
 			loot.close()
-		elif not target.is_empty():
+		elif not interaction.target.is_empty():
 			interaction.interact()
 	elif e.is_action_pressed("inventory"):
 		if loot.visible:
@@ -420,32 +433,6 @@ func pause_menu() -> void:
 		if ending == "" and not loot.visible:
 			player.frozen = false
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
-
-
-# ------------------------------------------------------------------ co-op (RaidSync)
-
-func free_captive_for(key: String, member: int) -> bool:
-	return captives.free_for(key, member)
-
-
-func captive_freed(key: String, by: int) -> void:
-	captives.freed(key, by)
-
-
-func herald_at(faction: String, pos: Vector2, voice_id: int) -> void:
-	soundscape.herald_at(faction, pos, voice_id)
-
-
-func refresh_prop(container_id: String) -> void:
-	searching.refresh_prop(container_id)
-
-
-func add_body_prop(c: RaidContainer) -> void:
-	searching.add_body_prop(c)
-
-
-func opened_by_host(container_id: String, used_key: String) -> void:
-	searching.opened_by_host(container_id, used_key)
 
 
 func _exit_tree() -> void:

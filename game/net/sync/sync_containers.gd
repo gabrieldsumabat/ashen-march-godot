@@ -29,7 +29,7 @@ func ask_free(key: String) -> void:
 
 ## Host: a guest cut a captive loose.
 func on_free(member: int, p: Dictionary) -> void:
-	if sync.scene.free_captive_for(str(p.captive), member):
+	if sync.scene.captives.free_for(str(p.captive), member):
 		Net.to_guests("freed", {"captive": str(p.captive), "by": member})
 
 
@@ -38,7 +38,7 @@ func on_open(member: int, p: Dictionary) -> void:
 	var res := raid.open_container(str(p.container), member, p.keys)
 	if res.ok:
 		Net.send(member, "box", RaidSnapshot.box(raid.container(str(p.container))))
-		sync.scene.refresh_prop(str(p.container))
+		sync.scene.searching.refresh_prop(str(p.container))
 		if str(res.used_key) != "":
 			tell_turned(str(res.used_key))
 	Net.send(member, "opened", {"container": str(p.container), "ok": res.ok, "why": str(res.reason), "key": str(res.get("used_key", ""))})
@@ -51,7 +51,7 @@ func on_close(member: int, p: Dictionary) -> void:
 		return
 	RaidSnapshot.take_contents(c, p.grid, p.slots, p.gear)
 	scene.raid.release_container(c.id, member)
-	scene.refresh_prop(c.id)
+	scene.searching.refresh_prop(c.id)
 	Net.to_guests("box", RaidSnapshot.box(c))
 
 
@@ -63,9 +63,9 @@ func on_box(p: Dictionary) -> void:
 		return   # yours while you search it: what you leave goes back when you close it
 	var c := RaidSnapshot.take_box(scene.raid, p)
 	if known:
-		scene.refresh_prop(c.id)
+		scene.searching.refresh_prop(c.id)
 	else:
-		scene.add_body_prop(c)
+		scene.searching.add_body_prop(c)
 
 
 func on_opened(p: Dictionary) -> void:
@@ -73,7 +73,7 @@ func on_opened(p: Dictionary) -> void:
 		return
 	asked = ""
 	if bool(p.ok):
-		sync.scene.opened_by_host(str(p.container), str(p.key))
+		sync.scene.searching.opened_by_host(str(p.container), str(p.key))
 	else:
 		sync.scene.hud.notice(str(p.why), "threat")
 
@@ -92,4 +92,4 @@ func tell_turned(key: String) -> void:
 ## Guest: a key turned on the host's machine.
 func on_turned(p: Dictionary) -> void:
 	for id in sync.scene.raid.turn_key(str(p.key)):
-		sync.scene.refresh_prop(id)
+		sync.scene.searching.refresh_prop(id)

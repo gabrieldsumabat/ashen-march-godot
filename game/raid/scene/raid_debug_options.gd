@@ -94,12 +94,12 @@ func apply() -> void:
 	if Args.given("--navmap"):
 		print_nav(Args.vec2("--navmap"))   # here, not as the grid is drawn: the raid is built before you are put in it
 	if trace:
-		for k in scene.captive_props:
-			var cp: Node3D = scene.captive_props[k]
+		for k in scene.captives.props:
+			var cp: Node3D = scene.captives.props[k]
 			print("CAPTIVE %s at (%.0f, %.0f)" % [k, cp.global_position.x, cp.global_position.z])
 	if pause:
 		scene.pause_menu.call_deferred()
-	if cut_free and not scene.captive_props.is_empty():
+	if cut_free and not scene.captives.props.is_empty():
 		scene.captives.free_captive(_nearest_captive())
 	if hurt:
 		_wound_the_player()
@@ -169,7 +169,7 @@ func _there_and_back(second: int) -> void:
 
 
 func _nearest_captive() -> String:
-	var props: Dictionary = scene.captive_props
+	var props: Dictionary = scene.captives.props
 	var near: String = props.keys()[0]
 	for k in props:
 		if (props[k] as Node3D).global_position.distance_to(player.global_position) < (props[near] as Node3D).global_position.distance_to(player.global_position):

@@ -3,6 +3,8 @@ extends ScenePart
 ## The captives held in the ruins: their place on the map, and what happens when a party member cuts
 ## one loose: he runs for the nearest way out, and the others on the host or a guest are told.
 
+var props := {}   # captive key -> CaptiveProp
+
 
 func place() -> void:
 	var quests_want := scene.camp.quests.captives_wanted(scene.camp)
@@ -11,7 +13,7 @@ func place() -> void:
 		scene.add_child(p)
 		p.build(c, quests_want.has(str(c.id)))
 		p.global_position = scene.ground(c.pos.x, c.pos.y)
-		scene.captive_props[c.key] = p
+		props[c.key] = p
 
 
 ## You cut one loose (on the host, the guests are told).
@@ -38,9 +40,9 @@ func freed(key: String, by: int) -> void:
 
 func _runs_for_it(key: String, by: int) -> void:
 	var c: Dictionary = scene.raid.captives.get(key, {})
-	if not scene.captive_props.has(key) or not is_instance_valid(scene.captive_props[key]):
+	if not props.has(key) or not is_instance_valid(props[key]):
 		return
-	var cp: CaptiveProp = scene.captive_props[key]
+	var cp: CaptiveProp = props[key]
 	var exit := scene.way_out.nearest_pos(cp.global_position)
 	var route: Array[Vector3] = []
 	for p in MapDb.layout(scene.raid.map_id).path(Vector2(cp.global_position.x, cp.global_position.z), Vector2(exit.x, exit.z)):

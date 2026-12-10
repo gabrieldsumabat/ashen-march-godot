@@ -16,6 +16,7 @@ const CLOTH_DB := -10.0
 const KEY_DB := -4.0
 const LOCKED_DB := -6.0
 
+var props := {}           # container id -> ContainerProp
 var _searched_here := {}   # a guest: containers you have gone through yourself (your eye for them)
 var _corpses := {}         # a body's container id -> the fallen Raider it is
 
@@ -34,14 +35,14 @@ func add_prop(c: RaidContainer, turned := true) -> void:
 	if turned:
 		p.rotation.y = scene.rng.randf() * TAU
 	p.refresh(c, scene.wanted)
-	scene.props[c.id] = p
+	props[c.id] = p
 
 
 func refresh_props() -> void:
-	for id in scene.props:
+	for id in props:
 		var c := scene.raid.container(id)
 		if c:
-			(scene.props[id] as ContainerProp).refresh(c, scene.wanted)
+			(props[id] as ContainerProp).refresh(c, scene.wanted)
 
 
 func on_body_dropped(container_id: String) -> void:
@@ -65,7 +66,7 @@ func interact_container(id: String) -> void:
 		hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info")
 		Sounds.flat(scene, "lock", KEY_DB)
 		if scene.sync and scene.sync.host:
-			scene.sync.containers.tell_turned(res.used_key)
+			scene.sync.tell_turned(res.used_key)
 	if first:
 		search_first(raid.container(id))
 	search(raid.container(id))
@@ -112,8 +113,8 @@ func on_loot_closed(c: RaidContainer) -> void:
 		sync.closed(c)
 	if c:
 		scene.raid.release_container(c.id, scene.me)
-		if scene.props.has(c.id):
-			(scene.props[c.id] as ContainerProp).refresh(c, scene.wanted)
+		if props.has(c.id):
+			(props[c.id] as ContainerProp).refresh(c, scene.wanted)
 	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -122,13 +123,13 @@ func on_loot_closed(c: RaidContainer) -> void:
 func refresh_prop(container_id: String) -> void:
 	var c := scene.raid.container(container_id)
 	strip_corpse(c)
-	if c and scene.props.has(container_id):
-		(scene.props[container_id] as ContainerProp).refresh(c, scene.wanted)
+	if c and props.has(container_id):
+		(props[container_id] as ContainerProp).refresh(c, scene.wanted)
 
 
 ## A body the host dropped, on a guest's machine.
 func add_body_prop(c: RaidContainer) -> void:
-	if not scene.props.has(c.id):
+	if not props.has(c.id):
 		add_prop(c, false)
 
 
