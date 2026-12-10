@@ -28,9 +28,9 @@ var players: SyncPlayers
 var host_men: SyncMen
 var blows: SyncBlows
 var containers: SyncContainers
-var _pose_t := 0.0
-var _player_t := 0.0
-var _clock_t := 0.0
+var _send_poses := Every.new(POSE_EVERY)
+var _send_player := Every.new(PLAYER_EVERY)
+var _clock := Every.new(CLOCK_EVERY)
 
 
 ## The sync for a raid scene, when Net is on.
@@ -114,26 +114,16 @@ func _exit_tree() -> void:
 func _physics_process(dt: float) -> void:
 	if not scene.started:
 		return   # nothing moves until the raid begins, so nothing is told: a machine still building it answers nothing, and what was sent it meanwhile only held up the word to begin
-	_player_t += dt
-	if _player_t >= PLAYER_EVERY:
-		_player_t = 0.0
+	if _send_player.passed(dt):
 		players.send_player()
-	if host:
-		_pose_t += dt
-		if _pose_t >= POSE_EVERY:
-			_pose_t = 0.0
-			host_men.send_poses()
-		_clock_t += dt
-		if _clock_t >= CLOCK_EVERY:
-			_clock_t = 0.0
+	if host and _send_poses.passed(dt):
+		host_men.send_poses()
+	if _clock.passed(dt):
+		if host:
 			Net.to_guests("clock", {"t": scene.raid.elapsed})
-			players.send_look()
-	else:
-		_clock_t += dt
-		if _clock_t >= CLOCK_EVERY:
-			_clock_t = 0.0
+		else:
 			host_men.forget_lost()
-			players.send_look()
+		players.send_look()
 
 
 # ------------------------------------------------------------------ what the raid asks of the sync

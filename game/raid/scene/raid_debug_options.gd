@@ -62,7 +62,7 @@ var _hunt_reached := {}   # Raider -> seconds he took to come to you
 var _frame_ms := 0.0      # --trace: the time from each physics frame to the next, summed (run headless, that is all a frame costs)
 var _frames := 0
 var _frame_began := 0
-var _swing_t := 0.0
+var _swing := Every.new(SWING_EVERY)
 
 
 func read() -> void:
@@ -213,9 +213,7 @@ func _test_party(dt: float) -> void:
 			player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
 			player.bot_has_look = true
 	if swing:
-		_swing_t += dt
-		if _swing_t >= SWING_EVERY:
-			_swing_t = 0.0
+		if _swing.passed(dt):
 			player.press_attack()
 			scene.get_tree().create_timer(SWING_HOLD).timeout.connect(player.release_attack)
 

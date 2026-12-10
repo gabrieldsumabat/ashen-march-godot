@@ -41,9 +41,9 @@ var fights: BridgeFights
 var alarms: BridgeAlarms
 var deaths: BridgeDeaths
 var chatter: BridgeChatter
-var _brawl_t := 0.0
-var _roles_t := 0.0
-var _fallen_t := 0.0
+var _brawl := Every.new(BRAWL_EVERY)
+var _roles := Every.new(ROLES_EVERY)
+var _fallen := Every.new(FALLEN_EVERY)
 var everywhere := false   # --all-bodies: every party has its bodies wherever it is (the old way, to measure against)
 var kept := {}            # band id -> {member index: {"kit", "body", "meds"}}: the men of a party whose bodies were put away
 var reach := BodyRange.GAIN   # --body-range=metres: a shorter reach, standing in for a bigger map
@@ -207,14 +207,10 @@ func _frame(dt: float) -> void:
 	scene.perf.lap("between frames (the men, the physics, the drawing)")
 	alarms.blow_horns(dt)
 	scene.perf.lap("horns")
-	_fallen_t += dt
-	if _fallen_t >= FALLEN_EVERY:
-		_fallen_t = 0.0
+	if _fallen.passed(dt):
 		alarms.find_the_fallen()
 		scene.perf.lap("finding the fallen")
-	_brawl_t += dt
-	if _brawl_t >= BRAWL_EVERY:
-		_brawl_t = 0.0
+	if _brawl.passed(dt):
 		brawls.step()
 		scene.perf.lap("brawls")
 	deaths.forget_freed()
@@ -222,10 +218,8 @@ func _frame(dt: float) -> void:
 	scene.perf.lap("the dead forgotten, chatter")
 	Raider.dusk = raid.darkness()
 	Raider.raid_time = raid.elapsed
-	_roles_t += dt
-	var deal := _roles_t >= ROLES_EVERY
+	var deal := _roles.passed(dt)
 	if deal:
-		_roles_t = 0.0
 		_deal_round()
 	for b: Warband in director.bands:
 		var list: Array = bodies.get(b.id, [])
