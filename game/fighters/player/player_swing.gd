@@ -1,5 +1,5 @@
 class_name PlayerSwing
-extends RefCounted
+extends PlayerPart
 ## The player's melee flow: a tap begins a light blow that chains into the next; a held button turns
 ## the wind-up into a charged heavy; a guard raised in a wind-up is a feint; a shove with the guard
 ## becomes a push-stab. Each phase (ready, wind-up, charge, strike, follow-through, recover, recoil,
@@ -34,7 +34,6 @@ const STRIKE_SWOOSH_VOLUME := -4.0
 const STRIKE_SWOOSH_LIGHT := 1.25
 const STRIKE_SWOOSH_HEAVY := 0.9
 
-var you: Player
 var chain_i := -1                 # where he is in his chain of light blows, and of heavy ones
 var heavy_i := -1
 var chain_reset := 0.0            # seconds the chain goes on for, after a blow is spent
@@ -43,10 +42,6 @@ var released_early := false
 var wind_from := 0.0              # how far through the wind-up it was last set on a new course
 var buffer_t := 0.0
 var settle_t := 0.0               # easing out of a cancelled swing into the guard
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 ## A new weapon in hand begins its chains again.

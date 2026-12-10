@@ -1,5 +1,5 @@
 class_name RaiderBlows
-extends RefCounted
+extends RaiderPart
 ## A man's blows: which he means to strike next and whether he can pay for it, its pace (a slow,
 ## readable wind-up, a held beat, then fast into the impact, as Vermintide's Stormvermin swing),
 ## where it lands, and the moment he is open after it. Every blow is one of MoveBook's moves; the
@@ -35,7 +35,6 @@ const WIDE := {"fm/pole_cut_side": -0.2, "fm/long_cut_side": -0.4}
 static var _reaches := {}      # move and weapon -> how far that blow was last seen to reach (BlowReach.seen)
 static var _tells := {}        # move and weapon -> seconds that blow last took from its start to its landing
 
-var man: Raider
 var heavy := false
 var feint := false
 var unblockable := false
@@ -47,10 +46,6 @@ var _tip_out := 0.0            # how far from his middle his weapon's tip has co
 var _next := {}                # the blow he means to strike next: {"anim", "heavy"}; he stands where it will reach
 var _parried := false          # a blow of this swing was parried: a halqa does not spring back from it
 var _swing_no := 0             # which of his swings this is, for another man reading it (seen)
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## A new raid: what the last one's men learned of their blows (how far, how long) is not known here.

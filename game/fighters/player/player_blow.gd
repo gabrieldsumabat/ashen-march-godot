@@ -1,5 +1,5 @@
 class_name PlayerBlow
-extends RefCounted
+extends PlayerPart
 ## What a blow of the player's is made of and what it does where it lands. A swing begins as the
 ## moveset's numbers scaled by the weapon in hand, its edge, a bad arm, a riposte and what you have
 ## learned; its breath is paid as it falls; where the blade meets a man it harms him, wears the
@@ -44,13 +44,8 @@ const MIN_CONDITION := 0.05
 const STAGGERS_AT := 1.0       # a blow with this much stagger power is a heavy one to him that takes it
 const DEFAULT_STAGGER := 0.6
 
-var you: Player
 var hits_this_swing := 0
 var cut_into := {}             # this swing: man -> {"harm", "parts"} it has cut into, to go on through his other parts
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 ## Makes the swing of a blow: its keys, harm, pace and what it wounds with.

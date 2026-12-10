@@ -1,5 +1,5 @@
 class_name RaiderWays
-extends RefCounted
+extends RaiderPart
 ## How a man finds his way about a raid: straight where nothing is in the way, else corner to
 ## corner over the walk grid (Route, NavGrid), through doorways and round tables and fences. And
 ## whether he is getting anywhere (StuckWatch): held fast, he steps clear.
@@ -12,15 +12,10 @@ const RESEAT_LIFT := 0.1       # metres over the ground a man is put down when h
 static var _ways_frame := -1
 static var _ways_found := 0
 
-var man: Raider
 var route := Route.new()       # his way to where he is going, round what stands in it
 var watch := StuckWatch.new()  # whether he is going nowhere
 var _dodge := Vector3.ZERO     # stuck, the way he steps to get clear...
 var _dodge_until := 0.0        # ...until then
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## Which way to go to reach a place, as a flat unit direction (zero once there).

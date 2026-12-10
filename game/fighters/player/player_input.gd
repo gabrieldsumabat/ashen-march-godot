@@ -1,5 +1,5 @@
 class_name PlayerInput
-extends RefCounted
+extends PlayerPart
 ## What the player's hands and mouse do: looking round (and how far a blow lets you turn), the keys
 ## that start a blow, a guard, a dodge or a jump, the guard held down through a swing, and the bot
 ## that plays the player in the arena. The keys call the player's own actions; nothing here moves
@@ -11,14 +11,9 @@ const DODGE_LEAN := 0.3           # how far a direction must be pressed for Spac
 const CHARGE_TURN_KIND := "heavy"
 const BOT_LOOK_RATE := 0.001      # fraction of the way to its target the bot's gaze has left after a second
 
-var you: Player
 var turn_left := INF   # radians you may still turn this frame (in a swing, SwingPace.turn_rate)
 var tilt_left := INF
 var guard_held := 0.0  # how long you have held your guard up for
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 func handle(e: InputEvent) -> void:

@@ -1,15 +1,10 @@
 class_name RaiderMedic
-extends RefCounted
+extends RaiderPart
 ## A man seeing to himself out of a fight (FieldKit): he stands, binds a bleed or salves a hurt for
 ## as long as it takes (ItemUse.seconds), watching all the while. Set on again, or struck, he
 ## leaves it half done.
 
-var man: Raider
 var _treating := {}            # {"item", "left"}: a wound he is dressing
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## He leaves what he was dressing.

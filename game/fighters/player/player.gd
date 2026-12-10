@@ -51,7 +51,6 @@ const SHOULDER_KG := 15.0   # Shoulder: you shove as if this much heavier
 const TORCH_SEEN := 1.5       # how much further off you are seen with a torch held up
 
 # what a raid sets (null or nothing in the arena)
-var progress: Progress = null   # your levels, skills and talents
 var mods := {}                   # what they give (Progress.mods)
 var free_kg := 0.0              # load your strength makes nothing of
 var full_breath := BreathRules.BREATH   # your breath at its fullest (talents add to it); starving halves it (Vitals)
@@ -93,7 +92,6 @@ var pitch := 0.0
 # on your feet
 var crouching := false
 var sprinting := false
-var winded := false
 var shove := Vector3.ZERO     # knocked back by a blocked blow: it carries you whatever you press
 var reel := Vector3.ZERO      # staggering backwards after a broken guard (fades over about a second)
 
@@ -399,12 +397,6 @@ func _physics_process(dt: float) -> void:
 	legs.move(dt)
 	swings.step(dt)
 	feel.camera_feel(dt)
-
-
-## Whether you run: Shift held and moving, not winded, and Shift let go since you last ran your
-## breath out.
-static func runs(wants_run: bool, is_winded: bool, spent_since: bool) -> bool:
-	return PlayerMovement.runs(wants_run, is_winded, spent_since)
 
 
 ## Your own footfalls: quieter crouched, louder running; mail and plate rattle as you go.

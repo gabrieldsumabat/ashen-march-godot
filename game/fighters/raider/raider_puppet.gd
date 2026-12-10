@@ -1,5 +1,5 @@
 class_name RaiderPuppet
-extends RefCounted
+extends RaiderPart
 ## A man whose mind is on another machine (co-op, RaidSync). On a guest's machine every enemy is a
 ## puppet of the host's man; on every machine another player's body is a puppet of that player
 ## (Raider.avatar_of). A puppet moves and plays what the wire says; a blow or a shove on it goes to
@@ -14,14 +14,9 @@ const CROUCH_DROP := -0.3      # metres a crouching player's body sinks
 const SWING_DONE := 0.92       # of a player's swing move, it is over
 const SWING_PACE := 1.3
 
-var man: Raider
 var _net := {}                 # the last pose (PartyWire.POSE) or player state (PartyWire.PLAYER)
 var _net_t := 0.0              # when it came, in game time
 var _net_swing := 0            # the player's last swing begun here
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## A man's pose from the wire (PartyWire.POSE).

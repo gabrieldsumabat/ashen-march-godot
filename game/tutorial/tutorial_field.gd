@@ -1,5 +1,5 @@
 class_name TutorialField
-extends RefCounted
+extends TutorialPart
 ## The men of the tutorial's day: the Grey Company (its captain, the man you spar with and two
 ## more, who let you be and are let be by your blows), the Duke's scouts, your own scout who comes
 ## running with the news, and the Duke's heavy foot behind him. Twice a second each side's men
@@ -24,7 +24,6 @@ const RUNNER_SPEED := 5.0
 const RUNNER_REACHES := 3.0    # metres from you at which he gasps it out
 const RUNNER_GONE := 2.5       # metres from the way out at which he is away
 
-var scene: TutorialScene
 var captain: Raider
 var partner: Raider
 var company: Array[Raider] = []
@@ -35,10 +34,6 @@ var warned := false            # your scout has reached you
 var _on_you: Array[Raider] = []
 var _command_t := 0.0
 var _dice := Dice.new(7)
-
-
-func _init(owner_scene: TutorialScene) -> void:
-	scene = owner_scene
 
 
 func muster_company() -> void:

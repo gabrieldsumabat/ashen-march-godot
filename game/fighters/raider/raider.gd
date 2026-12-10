@@ -127,9 +127,6 @@ var next_attack := 1.5
 var circle_dir := 1.0
 var block_at := -1.0
 var block_until := 0.0
-var dodge_at := -1.0           # when the dodge he means comes (RaiderDefence), else -1
-var dodge_ready_at := 0.0      # and when he may dodge again
-var dodge_way := Vector3.ZERO  # which way it takes him
 var backoff_t := 0.0           # giving ground: after a swing, from a raised guard, short of breath
 var target_clear := true       # nothing stands between him and his man (looked at a few times a second)
 var _rising := false
@@ -176,7 +173,6 @@ var party_sees := false        # one of his party who fights the same foe sees h
 var last_seen := Vector3.ZERO
 var lost_t := 0.0
 var looking := false
-var search_left := 0
 
 # co-op (RaidSync): a man whose mind is on another machine
 var puppet := false            # moved and posed from the wire, with no mind of his own here

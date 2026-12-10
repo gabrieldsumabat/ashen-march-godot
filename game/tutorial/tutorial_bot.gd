@@ -1,5 +1,5 @@
 class_name TutorialBot
-extends RefCounted
+extends TutorialPart
 ## --bot: a crude pair of hands that goes through the captain's ring on its own, doing each
 ## lesson's deed the way a player's keys would (the same actions, pressed for it), so a check can
 ## see that every lesson can be passed and is seen to be. It does nothing once the drill is done.
@@ -12,14 +12,9 @@ const HEAVY_HELD := 1.0        # seconds a heavy is held before it is let go
 const PARRY_LEFT := 0.12       # seconds before his blow lands that the guard goes up
 const DODGE_LEFT := 0.22       # and that a dodge begins
 
-var scene: TutorialScene
 var _t := 0.0
 var _lesson := ""
 var _held := false
-
-
-func _init(owner_scene: TutorialScene) -> void:
-	scene = owner_scene
 
 
 func tick(dt: float) -> void:

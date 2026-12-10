@@ -1,5 +1,5 @@
 class_name PlayerLearning
-extends RefCounted
+extends PlayerPart
 ## What the player takes into a raid from Progress (levels, skills, talents) and what living teaches
 ## in turn: skills grow by use, hardiness from being hurt, fieldcraft from moving low and unseen
 ## near men who would kill you, and Hard to Kill keeps you alive once.
@@ -10,20 +10,16 @@ const HARDINESS_PER_HEALTH := 0.08
 const FIELDCRAFT_PER_SNEAK := 0.15
 const SLIVER := 0.05           # the share of a part's health Hard to Kill leaves
 
-var you: Player
+var progress: Progress = null   # your levels, skills and talents (a raid sets it: take_up)
 var cheated := false
 var last_health := -1.0
 var sneak_t := 0.0
 
 
-func _init(player: Player) -> void:
-	you = player
-
-
 ## What you have learned, taken into a raid (Progress.mods): more breath and quicker breath back, a
 ## steadier stance on the guard, a longer riposte, strength that makes light of a load.
 func take_up(p: Progress) -> void:
-	you.progress = p
+	progress = p
 	you.mods = p.mods()
 	you.full_breath = BreathRules.BREATH + float(you.mods.breath)
 	you.max_stamina = you.full_breath
@@ -36,9 +32,9 @@ func take_up(p: Progress) -> void:
 
 ## Points into a skill by use (Progress): you are told when it grows.
 func gain(skill: String, pts: float) -> void:
-	if you.progress == null:
+	if progress == null:
 		return
-	var up := you.progress.add_skill(skill, pts)
+	var up := progress.add_skill(skill, pts)
 	if up != "":
 		you.say(up)
 
@@ -58,7 +54,7 @@ func cheats_death() -> bool:
 ## Hardiness grows from being hurt and living; fieldcraft from moving low and unseen near men who
 ## would kill you (a second at a time, within SNEAK_NEAR of one who has not seen you).
 func live(dt: float) -> void:
-	if you.progress == null or you.dead:
+	if progress == null or you.dead:
 		return
 	if last_health >= 0.0 and you.health < last_health:
 		gain("hardiness", (last_health - you.health) * HARDINESS_PER_HEALTH)

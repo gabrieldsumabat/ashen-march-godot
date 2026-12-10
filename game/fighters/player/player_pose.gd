@@ -1,5 +1,5 @@
 class_name PlayerPose
-extends RefCounted
+extends PlayerPart
 ## Where the player's weapon, shield, torch and arms are in view. A move (ViewMoves, Stroke) says
 ## where the weapon is placed; this adds what the body does on top (a step's bob, a blow's jolt),
 ## places the shield on the guard and the torch in the left hand, and turns the torso into a
@@ -28,13 +28,8 @@ const IDLE_SWAY := 0.004      # metres the weapon sways at the ready
 const IDLE_SWAY_RATE := 1.7
 const RECOIL_SHIFT := Vector3(0.08, 0.06, 0.1)   # how far a recoil throws the weapon back
 
-var you: Player
 var shield_punch := 0.0          # your shield out to meet a blow (a parry), 1 easing to 0
 var shield_knock := 0.0          # your shield knocked back by a blow, easing to 0
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 ## A stance of the hold your weapon is in (ViewMoves): the weapon placed.

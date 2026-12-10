@@ -1,5 +1,5 @@
 class_name PlayerFeel
-extends RefCounted
+extends PlayerPart
 ## What a blow does to the player's view and body: the head thrown back by a blow on the guard, the
 ## world lurching when the guard breaks, the kick of a hit, the shove and reel of a stagger, and the
 ## camera that carries all of it (step bob, shake, the guard's jolt springing home, the lean into a
@@ -68,16 +68,11 @@ const LEAN_DODGE := 0.02
 const LEAN_WALK := 0.007
 const LEAN_FOLLOW := 0.001
 
-var you: Player
 var jolt_v := Vector3.ZERO       # the speed of the guard's jolt, which springs it home
 var block_roll := 0.0            # the head tipped by a blocked blow
 var lean_z := 0.0                # the head's lean into sideways movement
 var lean_in := 0.0               # metres the eye has gone forward with a thrust (Stroke.leant_in)
 var last_hand := Vector3.ZERO
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 func on_blocked(heavy: bool) -> void:

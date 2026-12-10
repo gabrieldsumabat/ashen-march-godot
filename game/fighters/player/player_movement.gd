@@ -1,5 +1,5 @@
 class_name PlayerMovement
-extends RefCounted
+extends PlayerPart
 ## How the player gets about: walking, running and crouching, the pace your load, wounds, a swing's
 ## footwork and your guard allow, momentum, dodges and jumps, the breath they cost, and the sounds
 ## of your feet and your lungs. The body is the player's own CharacterBody3D; this drives it.
@@ -60,7 +60,7 @@ const LAND_GRUNT := -6.0
 const DODGE_SWOOSH_VOLUME := -10.0
 const DODGE_SWOOSH_PITCH := 0.6
 
-var you: Player
+var winded := false           # you ran your breath out and it is not back past WINDED_UNTIL
 var walk_vel := Vector3.ZERO
 var dodge_vel := Vector3.ZERO
 var dodge_t := 0.0
@@ -73,10 +73,6 @@ var second_wind := false
 var air_t := 0.0
 var fall_speed := 0.0
 var breath_t := 0.0
-
-
-func _init(player: Player) -> void:
-	you = player
 
 
 ## Whether you run: Shift held and moving, not winded, and Shift let go since you last ran your
@@ -147,13 +143,13 @@ func _run_or_walk() -> void:
 		you.stamina = you.max_stamina * SECOND_WIND_SHARE
 		you.say("Second wind")
 	if you.stamina <= 0.0:
-		you.winded = true
+		winded = true
 		run_spent = true
 	elif you.stamina > WINDED_UNTIL:
-		you.winded = false
+		winded = false
 	if not Input.is_action_pressed("sprint"):
 		run_spent = false
-	you.sprinting = Player.runs(wants_run, you.winded, run_spent)
+	you.sprinting = runs(wants_run, winded, run_spent)
 
 
 ## How fast you go this frame: crouched, walking or running, slowed by your load (Burden), by binding

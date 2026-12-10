@@ -1,5 +1,5 @@
 class_name RaiderRoles
-extends RefCounted
+extends RaiderPart
 ## A man's part in the fight, as the browser version's squads had it (raid-ai.js, squad): the
 ## parts are dealt out each second (the bridge), and each is its own way of fighting, not only a
 ## way of waiting a turn.
@@ -65,15 +65,10 @@ const OUTSTAYED := 9.0         # seconds a wary man stands you within WARN_NEAR 
 const WARN_NEAR := 14.0
 const TAUNTS := 0.3            # a second, the chance he calls out a warning
 
-var man: Raider
 var step_intent := "drift"     # his next short intention between blows (Footwork)
 var step_pace := 1.0
 var circle_flip := 0.0         # when he picks again
 var _role_was := ""
-
-
-func _init(raider: Raider) -> void:
-	man = raider
 
 
 ## Where his part in the fight takes him this frame (in Raider.SPEED): pressing, flanking, holding
@@ -340,11 +335,8 @@ func fight(dist: float, fwd: Vector3, dt: float) -> void:
 		return
 	if man.defence.read_blows_coming(target, dist, fwd):   # every wind-up at him: his foe's and any other man's beside him
 		return
-	if man.dodge_at > 0.0 and Fighter.now() >= man.dodge_at:
-		if Fighter.now() - man.dodge_at < RaiderDefence.DODGE_LATE:
-			man.defence.dodge()
-			return
-		man.dodge_at = -1.0   # he was busy when it was due: the blow has come and gone
+	if man.defence.dodge_due():
+		return
 	if man.block_at > 0.0 and Fighter.now() >= man.block_at:
 		man.defence.raise_his_guard()
 		return
