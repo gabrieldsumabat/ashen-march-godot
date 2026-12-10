@@ -48,6 +48,19 @@ func when_a_clip_name_has_a_slash_then_it_is_kept_but_an_id_may_not() -> void:
 	expect_false(PartyWire.decode(PartyWire.encode("voice", {"id": 3, "line": "a/b"})).ok, "an id with a slash in it is refused")
 
 
+func when_a_party_comes_then_its_herald_goes_over_with_the_voice_that_calls_it() -> void:
+	var res := PartyWire.decode(PartyWire.encode("herald", {"faction": FactionDb.BANDITS, "x": 40.0, "z": -12.5, "voice": 7}))
+	expect(res.ok)
+	expect_eq(res.payload, {"faction": FactionDb.BANDITS, "x": 40.0, "z": -12.5, "voice": 7}, "the guests hear the party the host hears, where he hears it")
+	expect_false(PartyWire.decode(PartyWire.encode("herald", {"faction": FactionDb.BANDITS, "x": 40.0, "z": -12.5})).ok, "none without a voice")
+
+
+func when_a_partys_men_are_stood_up_then_only_the_men_go_over() -> void:
+	var res := PartyWire.decode(PartyWire.encode("band", {"men": []}))
+	expect(res.ok, "a party given its bodies is no party come: nothing of where to hear it")
+	expect_eq(res.payload, {"men": []})
+
+
 func when_one_entry_of_a_list_is_bad_then_the_whole_message_is_refused() -> void:
 	var good := {"key": "osric", "id": "osric", "name": "Osric", "x": 1.0, "z": 2.0, "by": -1}
 	var raid := {"member": 1, "map": "dunmere", "start": "cellar", "seed": 3, "day": 2, "duration": 600.0, "elapsed": 1.0, "turned": [],

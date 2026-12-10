@@ -316,6 +316,8 @@ func advance_world(dt: float) -> void:
 	for b in director.drain_new_bands():
 		bridge.arrive(b)
 		soundscape.herald(b)
+		if sync:
+			Net.to_guests("herald", {"faction": b.faction, "x": b.pos.x, "z": b.pos.y, "voice": b.id})
 	perf.lap("parties arriving, heralded")
 
 

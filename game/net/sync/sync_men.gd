@@ -66,7 +66,7 @@ func send_raid(member: int) -> void:
 
 func on_spawned(b: Warband) -> void:
 	index(b)
-	Net.to_guests("band", {"faction": b.faction, "x": b.pos.x, "z": b.pos.y, "men": _describe(b)})
+	Net.to_guests("band", {"men": _describe(b)})
 
 
 func on_killed(b: Warband, i: int) -> void:

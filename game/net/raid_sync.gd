@@ -238,7 +238,8 @@ func _hear() -> void:
 		"struck": func(_m: int, p: Dictionary) -> void: blows.on_struck(p),
 		"shoved": blows.on_shoved,
 		"men": func(_m: int, p: Dictionary) -> void: host_men.on_poses(p.poses),
-		"band": _band_came,
+		"band": _band_stood_up,
+		"herald": func(_m: int, p: Dictionary) -> void: scene.soundscape.herald_at(str(p.faction), Vector2(float(p.x), float(p.z)), int(p.voice)),
 		"died": _died,
 		"corpse": func(_m: int, p: Dictionary) -> void: host_men.on_corpse(p),
 		"voice": _voiced,
@@ -280,9 +281,8 @@ func _guest_gone(member: int, p: Dictionary) -> void:
 		players.leave(member)
 
 
-## Guest: a party has come: heard from where it comes, and its men stood up.
-func _band_came(_m: int, p: Dictionary) -> void:
-	scene.soundscape.herald_at(str(p.faction), Vector2(float(p.x), float(p.z)), p.men.size())
+## Guest: a party near enough to be seen has its men stood up (the host's WarbandBridge.spawned).
+func _band_stood_up(_m: int, p: Dictionary) -> void:
 	for d in p.men:
 		host_men.make_puppet(d)
 

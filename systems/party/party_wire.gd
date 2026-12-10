@@ -8,7 +8,7 @@ extends RefCounted
 ## "floats", "items", "grid"), a Dictionary (an object with those fields, all required) or an
 ## Array holding one type (a list of them).
 
-const PROTOCOL := 4
+const PROTOCOL := 5
 const MAX_TEXT := 1000000
 const MAX_ITEMS := 200
 const MAX_LIST := 512
@@ -56,7 +56,8 @@ const KINDS := {
 	"raid": {"member": "int", "map": "id", "start": "id", "seed": "seed", "day": "int", "duration": "float",
 		"elapsed": "float", "turned": "ids", "boxes": [BOX], "captives": [CAPTIVE], "men": [MAN],
 		"fallen": [{"man": MAN, "pose": "floats"}]},
-	"band": {"faction": "id", "x": "float", "z": "float", "men": [MAN]},
+	"band": {"men": [MAN]},
+	"herald": {"faction": "id", "x": "float", "z": "float", "voice": "int"},
 	"men": {"poses": [POSE]},
 	"died": {"id": "int", "x": "float", "z": "float"},
 	"corpse": {"id": "int", "pose": "floats", "still": "bool"},
