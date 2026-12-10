@@ -27,34 +27,18 @@
 
 ## Assets (decided)
 
-- **Free** (decided 2026-11-28): the game is for the user and their friends and will not be sold,
-  so an asset only has to cost nothing and allow being shared for free in a game (CC0, CC BY,
-  non-commercial licences, free-to-use terms). Keep `assets/CREDITS.md` current,
-  with each asset's licence and any credit it asks for.
+- **Free** (2026-11-28): the game is for the user and their friends and will not be sold, so an
+  asset only has to cost nothing and allow being shared for free in a game. Each is listed with
+  its licence in `assets/CREDITS.md`.
+- **Free textures and models for distinct factions and new fighters are approved in advance;**
+  anything else is asked for first, stating the file, the source and the size.
 - **Nothing executable:** "Just dont download anything executable. Assets only."
-- **Ask first:** every download needs the user's approval, stating the file, the source and the
-  size.
-- **What the game loads:** the skeleton in `assets/rig/rig.tscn` (Quaternius, CC0) and forged files. The packs they are made from (MakeHuman, the
-  recorded voices) stay on disk, git-ignored, for the forge and the bake tools.
 
-## Testing
+## Testing (decided)
 
-Changes are verified by running the game, not by asking the user to look.
-
-- **Logic tests (decided 2026-11-26):** every backend rule is a headless test named
-  `when_x_then_y`, written before the game logic uses it. Run `sh tools/test.sh`.
-
-- **Bot fights:** `--bot` fights test waves on its own.
-- **Drills:**
-  - `--drill=light|heavy` swings a weapon's chain in place.
-  - `--only=<cut>` narrows it to one swing.
-  - `--slow=<scale>` slows the game down.
-- **Captures:** `tools/shot.gd` saves frames from the eye.
-- **Close-up scenes:** for the hand, the arm and the cast.
-- **Probes:** temporary debug prints that measure a swing, such as the fist's turn per frame and
-  the wrist's alignment. Add them in a copy and remove them afterwards.
-
-[running.md](running.md) lists the options.
+Changes are verified by running the game, not by asking the user to look: headless tests of
+every rule, written before the game uses it, and pictures taken from scenes made for looking at
+one thing. See [running.md](running.md).
 
 ## Working with the user (decided)
 

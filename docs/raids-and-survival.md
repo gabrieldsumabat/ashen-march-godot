@@ -1,86 +1,48 @@
 # Raids and survival
 
-## The loop
+## The loop (decided)
 
-**Camp → raid → extract (or die) → camp.** The loop itself is decided; the details below are
-proposed.
+**Camp, raid, get out or fall, camp.**
 
-1. **At camp:** pick a map and a loadout from your stash, eat, and patch wounds.
-2. **In the raid:** scavenge, fight, keep fed and watered, and decide when to leave.
-3. **Extract** at one of the map's exits and keep everything you carried. **Die** and lose what
-   you brought in, except a small secure pouch.
-4. **Back at camp:** sell, craft, upgrade the camp, and move the story on.
+1. **At camp:** choose what to take from the stash, eat, mend wounds, trade, build.
+2. **In the raid:** scavenge, fight, keep fed and watered, decide when to leave.
+3. **Get out** by the alehouse cellar and keep everything you carried. **Fall** and lose what you
+   brought, except what is in the secure pouch.
 
 The tension is Tarkov's: the longer you stay, the more you find and the more you risk.
 
-## Saving (decided, from the browser version)
+## The raid (decided)
 
-- **When:** saving is possible only out of a raid.
-- **One-life mode:** "up to the player to honor". Don't try to enforce it against save files.
-- **Old saves:** no migration code for old saves is wanted.
+- **One map, one way out:** Dunmere, up from the cellar and back down it, 30 minutes. See
+  [world-redesign.md](world-redesign.md).
+- **The clock:** dusk comes during a raid. Everyone out there grows bolder with it, and a torch
+  makes you seen. The Duke presses harder as the raid goes on.
+- **Weather** changes from day to day.
+- **Stealth** is easy to use: crouch, keep to the dark, put the torch out.
+- **Quests** are icon-led, with "less reliance on text".
+- **Leaning** is left out.
 
-## Maps
+## Saving (decided)
 
-- **Decided (2026-12-06): one map.** Dunmere and the land round it is the only ground in the game;
-  the abbey and the castle are places on it. See [world-redesign.md](world-redesign.md). What
-  follows is the earlier thinking.
-- **Static, hand-shaped maps (decided, from the browser version).** They don't need procedural
-  generation.
-- **Three tiers (decided):** beginner, intermediate and expert, with harder enemies and better
-  loot at each step.
-- **Map ideas (proposed):** a burned village, a marsh road, a monastery, a mine. The block style
-  makes these quick to build in code.
-- **The browser version's maps (decided there):** the beginner map was Dunmere. Each raid had
-  captives to cut loose, a daily "word from the hills" event per map, and rewards at the Hollow,
-  the home base, for the folk you freed.
+- Only out of a raid.
+- **One-life mode** is offered at a new game. It is "up to the player to honor": nothing is
+  enforced against save files.
+- No migration code for old saves is wanted.
 
-## Extraction
+## Survival (decided: "searching for items, food and water to help you survive long term")
 
-- **Decided (2026-12-06): one way out.** The alehouse cellar in the middle of the village, always
-  open, every raid. The exits below are gone. See [world-redesign.md](world-redesign.md).
-- **Decided (from the browser version):** "only the boss and one of the other random ones should
-  be open and accessible", with ways round the boss. That gives two open exits per raid.
-- **Proposed:** exits with conditions:
-  - a toll bridge (pay coin);
-  - a postern gate (needs its key);
-  - a ferry (only at dusk);
-  - a cliff path (no heavy armour).
+- **Hunger and thirst** drain slowly; running low costs breath first, then health.
+- **Wounds** are by limb (see [combat.md](combat.md)): bleeds, breaks and pain, treated in the
+  field with what you carry and mended properly at camp. You start with healing in your kit.
+- **The larder:** food brought home feeds every mouth in the cellar each night. Hunger drives
+  survivors away.
 
-## The clock (proposed)
+## Inventory (decided)
 
-Night falls during a raid. Darkness brings worse enemies, and a torch makes you visible. The
-director sends in more groups as time runs down (decided).
-
-## Weather (decided, from the browser version)
-
-Rain and weather change during a raid.
-
-## Survival needs
-
-Survival is decided ("searching for items, food and water to help you survive long term"); the
-mechanics are proposed.
-
-- **Hunger and thirst** drain slowly. Running low cuts breath recovery first, then health.
-- **Water** from streams needs boiling at a fire, or you risk sickness.
-- **Wounds:** the limb wounds in [combat.md](combat.md). Bandages and splints patch them in the
-  field, and the camp's healer mends them properly.
-  - **Starting kit (decided, from the browser version):** you start with healing. The user went
-    in with only bandages and couldn't mend a hurt chest.
-- **Cold (optional):** at night, or when you're wet, warmth matters and a fire helps.
-
-## Inventory (proposed)
-
-- **Grid inventory:** items take up space in a grid, Tarkov-style, and carry weight.
-- **Weight:** a heavy load slows you and costs breath.
-- **Secure pouch:** a small pouch that survives death.
-
-## Other raid features (decided, from the browser version)
-
-- **Stealth:** made easy to use.
-- **Throwing:** Q throws the sidearm.
-- **Using items:** E uses.
-- **Leaning:** removed.
-- **Quests:** icon-led, with "less reliance on text".
+- **A grid, as in Tarkov:** things take up room and carry weight.
+- **Weight:** 25 kg before a load slows you; past it, pace and breath pay for it.
+- **The secure pouch** survives a fall.
+- **Looting is Tarkov's:** what a man wore and carried is on his body to take.
 
 ## Co-op (decided 2026-11-26 and 2026-11-28)
 

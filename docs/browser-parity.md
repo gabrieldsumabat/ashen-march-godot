@@ -24,7 +24,6 @@ crossbows), beasts, and colony management.
 ## Character
 - Skills that grow with use (vigor, might, hardiness, fieldcraft, scavenging, leechcraft, guard,
   blades, hafted, polearms), each level a small bonus.
-- Character level and experience; some standing and quests need a level.
 - Your own hunger and thirst between raids: a hungry night means going up weak.
 - Pockets as a small grid of their own.
 - Aim decides the zone: level for the head, lower for the body, down for the legs.
@@ -59,4 +58,4 @@ crossbows), beasts, and colony management.
 ## Look
 - Sky light under roofs and trees for every surface, not only the ground.
 - Film tone, grade, vignette and grain.
-- Fire smoke, embers, blood on the ground, rain falling.
+- Fire smoke, embers, rain falling.
