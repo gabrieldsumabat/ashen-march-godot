@@ -3,6 +3,9 @@ extends RefCounted
 ## One swing of the player's as PlayerBlow makes it (PlayerBlow.begin): the cut it follows, what it
 ## does where it lands, and how long each of its phases takes (PlayerSwing).
 
+static var _made := 0             # swings made since the game began
+
+var id := 0                       # which swing it is to a man reading it coming (Player.swing_seen, RaiderDefence): each is its own, however like the last, so he answers every one
 var kind := ""                    # the cut of the hold it follows (ViewMoves.CUTS)
 var keys: Array = []              # that cut's keys in the hold the weapon is in (ViewMoves.cut)
 var heavy := false
@@ -18,9 +21,6 @@ var follow := 0.0                 # seconds it carries on after it is spent
 var recover := 0.0                # seconds bringing the weapon back
 
 
-## What a man reading it coming knows it by (Player.swing_seen, RaiderDefence): made of what the
-## swing is, so one just like a swing he has answered is the same swing to him while he remembers
-## that one, as it was when a swing was a dictionary and this was its hash.
-var id: int:
-	get:
-		return hash([kind, keys, heavy, dmg, cleave, stagger, lunge, thrust, weapon, windup, strike, follow, recover])
+func _init() -> void:
+	_made += 1
+	id = _made
