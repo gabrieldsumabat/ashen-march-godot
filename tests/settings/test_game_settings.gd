@@ -3,6 +3,11 @@ extends TestCase
 const SCRATCH := "user://test_settings_scratch.json"
 
 
+func _clear_scratch() -> void:
+	DirAccess.remove_absolute(SCRATCH)
+	DirAccess.remove_absolute(SCRATCH + SaveFile.BACKUP)
+
+
 func when_nothing_is_saved_then_the_settings_are_the_defaults() -> void:
 	var s := GameSettings.load_from("user://no_such_settings_file.json")
 	expect_eq(s.value("fov"), 80.0)
@@ -31,7 +36,7 @@ func when_settings_are_saved_and_read_back_then_they_are_the_same() -> void:
 	s.bind("interact", KEY_G)
 	expect(s.save_to(SCRATCH))
 	var back := GameSettings.load_from(SCRATCH)
-	DirAccess.remove_absolute(SCRATCH)
+	_clear_scratch()
 	expect_near(back.value("music"), 0.3, 0.0001)
 	expect_eq(back.value("fov"), 95.0)
 	expect(back.flag("invert_mouse"))
@@ -45,7 +50,7 @@ func when_the_file_is_not_settings_then_the_defaults_are_used() -> void:
 	f.store_string("not json at all {")
 	f.close()
 	var s := GameSettings.load_from(SCRATCH)
-	DirAccess.remove_absolute(SCRATCH)
+	_clear_scratch()
 	expect_eq(s.value("fov"), 80.0)
 
 
@@ -109,3 +114,30 @@ func when_a_volume_is_nothing_then_it_is_silent_and_full_is_as_made() -> void:
 	expect_eq(GameSettings.volume_db(0.0), GameSettings.SILENT_DB)
 	expect_near(GameSettings.volume_db(1.0), 0.0, 0.0001)
 	expect(GameSettings.volume_db(0.5) < -6.0, "half the slider sounds about half as loud")
+
+
+func when_a_settings_file_was_written_by_hand_as_the_game_always_wrote_it_then_it_still_loads() -> void:
+	var f := FileAccess.open(SCRATCH, FileAccess.WRITE)
+	f.store_string('{\n\t"numbers": {"fov": 90.0, "master": 0.4},\n\t"flags": {"vsync": false},\n\t"window": "fullscreen",\n\t"resolution": [1920, 1080],\n\t"keys": {"map": [77, 9]}\n}')
+	f.close()
+	var s := GameSettings.load_from(SCRATCH)
+	_clear_scratch()
+	expect_eq(s.value("fov"), 90.0)
+	expect_near(s.value("master"), 0.4, 0.0001)
+	expect_false(s.flag("vsync"))
+	expect_eq(s.window, "fullscreen")
+	expect_eq(s.resolution, Vector2i(1920, 1080))
+	expect_eq(s.codes("map"), [77, 9])
+
+
+func when_settings_are_saved_over_old_ones_then_the_old_are_kept_beside_them() -> void:
+	var s := GameSettings.defaults()
+	s.set_number("fov", 70.0)
+	expect(s.save_to(SCRATCH))
+	s.set_number("fov", 100.0)
+	expect(s.save_to(SCRATCH))
+	var kept := GameSettings.load_from(SCRATCH + SaveFile.BACKUP)
+	var now := GameSettings.load_from(SCRATCH)
+	_clear_scratch()
+	expect_eq(kept.value("fov"), 70.0)
+	expect_eq(now.value("fov"), 100.0)

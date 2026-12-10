@@ -166,49 +166,40 @@ func to_dict() -> Dictionary:
 ## Settings from what a file held, every value checked (see the class header).
 static func from_dict(d: Dictionary) -> GameSettings:
 	var s := defaults()
-	var nums: Variant = d.get("numbers")
-	if nums is Dictionary:
-		for n in NUMBERS:
-			var v: Variant = nums.get(n)
-			if (v is float or v is int) and not is_nan(float(v)):
-				s.set_number(n, float(v))
-	var fl: Variant = d.get("flags")
-	if fl is Dictionary:
-		for n in FLAGS:
-			if fl.get(n) is bool:
-				s.flags[n] = fl[n]
+	var nums := SaveRead.dict_at(d, "numbers")
+	for n in NUMBERS:
+		var v: Variant = nums.get(n)
+		if SaveRead.is_number(v) and not is_nan(float(v)):
+			s.set_number(n, float(v))
+	var fl := SaveRead.dict_at(d, "flags")
+	for n in FLAGS:
+		if fl.get(n) is bool:
+			s.flags[n] = fl[n]
 	if d.get("window") is String:
 		s.set_window(d.window)
-	var res: Variant = d.get("resolution")
-	if res is Array and (res as Array).size() == 2 and (res[0] is float or res[0] is int) and (res[1] is float or res[1] is int):
+	var res := SaveRead.array_at(d, "resolution")
+	if res.size() == 2 and SaveRead.is_number(res[0]) and SaveRead.is_number(res[1]):
 		s.set_resolution(Vector2i(int(res[0]), int(res[1])))
-	var k: Variant = d.get("keys")
-	if k is Dictionary:
-		for action in k:
-			if not bindable(str(action)) or not k[action] is Array:
-				continue
-			var got: Array = []
-			for c in k[action]:
-				if (c is float or c is int) and why_not_bind(int(c)) == "" and not int(c) in got:
-					got.append(int(c))
-			if not got.is_empty():
-				s.keys[str(action)] = got
+	var k := SaveRead.dict_at(d, "keys")
+	for action in k:
+		if not bindable(str(action)) or not k[action] is Array:
+			continue
+		var got: Array = []
+		for c in k[action]:
+			if SaveRead.is_number(c) and why_not_bind(int(c)) == "" and not int(c) in got:
+				got.append(int(c))
+		if not got.is_empty():
+			s.keys[str(action)] = got
 	return s
 
 
-## The settings in a file, or the defaults if there is none or it cannot be read.
+## The settings in a file (or the copy kept of it, SaveFile), or the defaults if there is none or
+## neither can be read.
 static func load_from(path: String) -> GameSettings:
-	if not FileAccess.file_exists(path):
-		return defaults()
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
-		return defaults()
-	return from_dict(json.data)
+	var d: Variant = SaveFile.read(path)
+	return from_dict(d) if d is Dictionary else defaults()
 
 
+## Writes the settings so that the game dying mid-write leaves the last ones whole (SaveFile).
 func save_to(path: String) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(to_dict(), "\t"))
-	return true
+	return SaveFile.write(path, JSON.stringify(to_dict(), "\t"))
