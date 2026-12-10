@@ -109,15 +109,10 @@ func why_not_build(module_id: String, camp: Campaign) -> String:
 ## What still stands between the stash and a work's next level: {item id: n} the stash is short,
 ## and each tool not at hand as 1. Empty when it can be built now (or is fully built).
 func missing(module_id: String, camp: Campaign) -> Dictionary:
-	var out := {}
 	var lv := next_level(module_id)
 	if lv.is_empty():
-		return out
-	var left := still_needs(module_id)
-	for id in left:
-		var short := int(left[id]) - camp.stash.count(id)
-		if short > 0:
-			out[id] = short
+		return {}
+	var out := camp.short_of(still_needs(module_id))
 	for t in lv.get("tool", []):
 		if camp.stash.count(t) < 1:
 			out[t] = 1
@@ -147,13 +142,19 @@ func build(module_id: String, camp: Campaign) -> bool:
 func why_not_craft(recipe: Dictionary, camp: Campaign) -> String:
 	if level(recipe.module) < int(recipe.level):
 		return build_to(recipe.module, int(recipe.level))
-	return _missing(recipe.need, recipe.get("tool", []), camp.stash)
+	var short := camp.can_afford({"stuff": recipe.need})
+	if short != "":
+		return short
+	for t in recipe.get("tool", []):
+		if camp.stash.count(t) < 1:
+			return "Needs a %s" % ItemDb.display_name(t)
+	return ""
 
 
 func craft(recipe: Dictionary, camp: Campaign) -> bool:
 	if why_not_craft(recipe, camp) != "":
 		return false
-	_spend(recipe.need, camp.stash)
+	camp.pay({"stuff": recipe.need})
 	camp.receive(Item.make(recipe.out, int(recipe.n)))
 	return true
 
@@ -178,21 +179,6 @@ func morning_yield(day: int) -> Array[Item]:
 	if level("garden") >= 2 and day % 3 == 0:
 		out.append(Item.make("salve"))
 	return out
-
-
-func _missing(need: Dictionary, tools: Array, stash: ItemGrid) -> String:
-	for id in need:
-		if stash.count(id) < int(need[id]):
-			return "Needs %d %s" % [int(need[id]), ItemDb.display_name(id)]
-	for t in tools:
-		if stash.count(t) < 1:
-			return "Needs a %s" % ItemDb.display_name(t)
-	return ""
-
-
-func _spend(need: Dictionary, stash: ItemGrid) -> void:
-	for id in need:
-		stash.take(id, int(need[id]))
 
 
 func to_dict() -> Dictionary:

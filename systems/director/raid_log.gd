@@ -9,7 +9,7 @@ const FRAME_EVERY := 2.0        # seconds between the frames of where everyone s
 const LULL := 10.0              # seconds out of blows before a party's fight counts as over
 const ERRANDS := {"guard": "hold a post", "road_patrol": "walk a road",
 	"patrol": "patrol", "loot": "loot", "prowl": "prowl", "strip": "strip the dead", "leave": "leave", "assault": "take the church",
-	"gate": "hold a way out", "hunt": "hunt you", "feud": "go after a rival gang"}
+	"hunt": "hunt you", "feud": "go after a rival gang"}
 
 var events: Array[Dictionary] = []   # {t, kind, text, band (id or -1), at ([x, y] or null)}
 var bands := {}                       # id -> {faction, template, called, units}

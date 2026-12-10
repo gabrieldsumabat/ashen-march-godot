@@ -49,4 +49,4 @@ func when_the_arena_does_not_weigh_the_odds_then_a_gang_fights_whatever_they_are
 	d.weigh_odds = false
 	var b := SandboxParties.band("knifemen", Vector2.ZERO, 1, Dice.new(1))
 	d.add(b)
-	expect(d.bandits.meets(b, Vector2(3, 0), 99, false))
+	expect(d.bandits.nerve.meets(b, Vector2(3, 0), 99, false))

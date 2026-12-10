@@ -14,7 +14,7 @@ extends RefCounted
 ##     with it (Warband.fell_with; never its own kit, and what anyone strips from the bodies after
 ##     changes nothing)
 ##   - a gang buys the best party it can afford with a third of its bank, never spending itself down
-##     to its last two; with two left its lieutenant comes out with the cheapest, with one its boss
+##     to its last two, when it sends its cheapest; with one left its boss comes out himself (GangSupply)
 ##   - a new gang starts with START_PARTIES of its cheapest; each night it pays UPKEEP of its bank, never
 ##     below that start; a gang that cannot pay for its cheapest party is broken
 
@@ -27,10 +27,6 @@ const KEEPS_BACK := 2          # parties it will not spend itself below by choic
 const SPEND_SHARE := 1.0 / 3.0  # the most of its bank it spends on one party, by choice
 const UPKEEP := 0.03           # of its bank a night
 const BEST_WITHIN := 0.75      # it picks among the parties it can afford that cost at least this share of the dearest
-
-const PARTY := "party"
-const LIEUTENANT := "lieutenant"
-const BOSS := "boss"
 
 static var _parties := {}   # style -> its parties, cheapest first (parties)
 
@@ -109,23 +105,21 @@ static func parties_left(bank: float, style_id: String) -> int:
 	return floori(bank / cheapest(style_id) + 0.0001)
 
 
-## What a gang sends next: {"units", "cost", "lead": PARTY, LIEUTENANT or BOSS}, or {} if it cannot pay
-## for a party. With KEEPS_BACK or fewer parties left its leaders come out with its cheapest (the
-## lieutenant at two, the boss at one); before that it buys the best it can with SPEND_SHARE of its
+## The men of the party a gang sends next, or [] if it cannot pay for one. With KEEPS_BACK or fewer
+## parties left it sends its cheapest; before that it buys the best it can with SPEND_SHARE of its
 ## bank, never going below them.
-static func choose(style_id: String, bank: float, dice: Dice) -> Dictionary:
+static func choose(style_id: String, bank: float, dice: Dice) -> Array:
 	var all := parties(style_id)
 	var left := parties_left(bank, style_id)
 	if all.is_empty() or left < 1:
-		return {}
+		return []
 	if left <= KEEPS_BACK:
-		return {"units": all[0], "cost": party_cost(all[0], style_id), "lead": BOSS if left == 1 else LIEUTENANT}
+		return all[0]
 	var spend := minf(bank * SPEND_SHARE, bank - KEEPS_BACK * cheapest(style_id))
 	var fits := all.filter(func(p: Array) -> bool: return party_cost(p, style_id) <= spend + 0.0001)
 	var dearest := party_cost(fits[-1], style_id)
 	var best := fits.filter(func(p: Array) -> bool: return party_cost(p, style_id) >= dearest * BEST_WITHIN)
-	var pick: Array = dice.pick(best)
-	return {"units": pick, "cost": party_cost(pick, style_id), "lead": PARTY}
+	return dice.pick(best)
 
 
 ## What a party looted in the raid: its sacks, never the kit it came in.
@@ -139,7 +133,7 @@ static func haul(b: Warband) -> float:
 ## What a party that got out brings its gang: its living men's cost and twice its haul.
 static func got_out(b: Warband) -> float:
 	var back := 0.0
-	for i in mini(b.prices.size(), b.alive.size()):
+	for i in b.units.size():
 		if b.alive[i]:
 			back += b.prices[i]
 	return back + OUT_PAYS * haul(b)

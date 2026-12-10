@@ -3,12 +3,8 @@ extends QuestGoal
 ## Build a work in the cellar up to a level (CampWorks): "work", n.
 
 
-func kind() -> String:
-	return "work"
-
-
-func icon() -> String:
-	return "hand"
+func _init() -> void:
+	super("work", "hand")
 
 
 func have(o: Dictionary, camp: Campaign, _tally: int) -> int:

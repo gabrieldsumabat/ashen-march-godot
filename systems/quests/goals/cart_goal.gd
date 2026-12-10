@@ -3,12 +3,8 @@ extends QuestGoal
 ## Build the journey's cart to a given stage (Journey).
 
 
-func kind() -> String:
-	return "cart"
-
-
-func icon() -> String:
-	return "wheel"
+func _init() -> void:
+	super("cart", "wheel")
 
 
 func have(_o: Dictionary, camp: Campaign, _tally: int) -> int:

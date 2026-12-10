@@ -3,16 +3,8 @@ extends QuestGoal
 ## Get out alive, so many times, optionally from one map.
 
 
-func kind() -> String:
-	return "extract"
-
-
-func icon() -> String:
-	return "door"
-
-
-func counted() -> bool:
-	return true
+func _init() -> void:
+	super("extract", "door", true)
 
 
 func text(o: Dictionary) -> String:

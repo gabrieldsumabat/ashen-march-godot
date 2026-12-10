@@ -10,7 +10,7 @@ func _lost_party() -> Array:
 	var d := RaidDirector.new(raid, {FactionDb.BANDITS: 1.0}, Dice.new(5))
 	d.populate()
 	var g := d.bandits.gangs.at_hold("rock_woods")
-	var b := d.bandits.send_out(g)
+	var b := d.bandits.supply.send_out(g)
 	b.pos = Vector2(0, 4)
 	b.bodily = true
 	b.set_objective(LeaveObjective.KIND)

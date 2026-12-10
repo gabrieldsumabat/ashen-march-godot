@@ -57,7 +57,7 @@ func when_the_bands_are_rich_then_the_kinds_of_party_they_send_stay_in_balance()
 	for i in 40:
 		var g: Gang = d.bandits.gangs.list[i % d.bandits.gangs.list.size()]
 		g.bank = 100000.0
-		var b := d.bandits.buy_party(g)
+		var b := d.bandits.supply.buy_party(g)
 		expect(GangStyles.STYLES.has(b.style), b.style)
 		sent[b.style] = int(sent.get(b.style, 0)) + 1
 		var most := 0
@@ -76,7 +76,7 @@ func when_two_raids_buy_their_parties_then_the_order_of_the_kinds_is_not_the_sam
 		var order := []
 		for i in 4:
 			g.bank = 100000.0
-			order.append(d.bandits.buy_party(g).style)
+			order.append(d.bandits.supply.buy_party(g).style)
 		orders[str(order)] = true
 	expect(orders.size() > 2, "it is still left to chance which kind comes next: %s" % str(orders.keys()))
 
@@ -89,7 +89,7 @@ func when_a_band_is_poor_then_it_buys_what_it_can_pay_for_whatever_the_balance()
 		g.bank = GangBank.cheapest(cheap) * 1.01
 		g.style = cheap
 		g.lieutenants.clear()
-		var b := d.bandits.buy_party(g)
+		var b := d.bandits.supply.buy_party(g)
 		expect_eq(b.style, cheap, "only the cheapest kind can be paid for")
 
 
@@ -98,7 +98,7 @@ func when_a_band_is_rich_then_it_buys_the_best_party_of_its_kind_and_keeps_back_
 	var g := d.bandits.gangs.list[0]
 	for i in 10:
 		g.bank = 100000.0
-		var b := d.bandits.buy_party(g)
+		var b := d.bandits.supply.buy_party(g)
 		expect_eq(b.leader_rank, "", "no leader while it is rich")
 		var spent := 100000.0 - g.bank
 		expect(GangBank.parties_left(g.bank, b.style) >= GangBank.KEEPS_BACK, "it keeps back two of the %s: spent %.0f" % [b.style, spent])
@@ -110,7 +110,7 @@ func when_a_band_can_pay_for_two_more_then_it_buys_its_cheapest_and_its_lieutena
 	var g := d.bandits.gangs.list[0]
 	var cheap := _cheapest_kind()
 	g.bank = GangBank.cheapest(cheap) * 2.5
-	var b := d.bandits.buy_party(g)
+	var b := d.bandits.supply.buy_party(g)
 	expect_eq(b.leader_rank, "", "no named man leads a party bought")
 	expect_eq(b.units, GangBank.parties(b.style)[0], "its cheapest party")
 	var at_gate := d.bands.filter(func(o: Warband) -> bool: return o.gang_id == g.id and o.leader_rank == LeaderRank.LIEUTENANT)
@@ -125,7 +125,7 @@ func when_a_band_is_down_to_its_last_party_then_its_leader_comes_out_of_his_hold
 	expect(home.keeps_ground(), "he keeps his hold")
 	var size := d.bands.size()
 	g.bank = GangBank.cheapest(g.style) * 1.2
-	var b := d.bandits.send_out(g)
+	var b := d.bandits.supply.send_out(g)
 	expect(b == home, "the same party: him and his guard")
 	expect_eq(b.title, g.boss)
 	expect_false(b.keeps_ground(), "he keeps to his hold no longer")
@@ -142,7 +142,7 @@ func when_a_bands_leader_is_killed_then_the_band_sends_no_more_and_its_men_out_b
 	for b: Warband in out:
 		expect(b.breaking, "his men out lose heart")
 	g.bank = 100000.0
-	expect(d.bandits.send_out(g) == null, "a broken band sends nothing")
+	expect(d.bandits.supply.send_out(g) == null, "a broken band sends nothing")
 
 
 func when_a_bands_leader_is_killed_then_its_hold_pays_it_nothing_more() -> void:
@@ -150,7 +150,7 @@ func when_a_bands_leader_is_killed_then_its_hold_pays_it_nothing_more() -> void:
 	var g := d.bandits.gangs.list[0]
 	d.report_death(_home(d, g).id, 0, true, _home(d, g).pos)
 	var bank := g.bank
-	d.raid.advance(RaidGangs.INCOME_EVERY + 1.0)
+	d.raid.advance(GangSupply.INCOME_EVERY + 1.0)
 	d.step()
 	expect_near(g.bank, bank, 0.01)
 
@@ -160,7 +160,7 @@ func when_a_hold_pays_then_its_band_gets_its_income_at_the_start_and_every_ten_m
 	var g := d.bandits.gangs.list[0]
 	var income := float(MapDb.hold_in(d.raid.map, g.hold).income)
 	var bank := g.bank
-	d.raid.advance(RaidGangs.INCOME_EVERY - 2.0)
+	d.raid.advance(GangSupply.INCOME_EVERY - 2.0)
 	d.step()
 	expect_near(g.bank, bank, 0.01, "not before its time")
 	d.raid.advance(2.0)
@@ -205,7 +205,7 @@ func when_coin_is_taken_from_a_hoard_then_its_band_has_that_much_less() -> void:
 func when_a_party_gets_out_then_its_gang_gets_its_mens_cost_back_and_twice_its_haul() -> void:
 	var d := _raid()
 	var g := d.bandits.gangs.list[0]
-	var b := d.bandits.buy_party(g)
+	var b := d.bandits.supply.buy_party(g)
 	d.add(b)
 	var before := g.bank
 	b.loot.append(Item.make("arming_sword"))
@@ -220,7 +220,7 @@ func when_a_party_gets_out_then_its_gang_gets_its_mens_cost_back_and_twice_its_h
 func when_a_party_is_wiped_out_then_its_gang_gets_half_what_it_had_looted() -> void:
 	var d := _raid()
 	var g := d.bandits.gangs.list[0]
-	var b := d.bandits.buy_party(g)
+	var b := d.bandits.supply.buy_party(g)
 	d.add(b)
 	b.loot.append(Item.make("arming_sword"))
 	var haul := GangBank.haul(b)
@@ -234,7 +234,7 @@ func when_no_band_can_pay_for_a_party_then_none_sets_out() -> void:
 	for g: Gang in d.bandits.gangs.list:
 		g.bank = 0.0
 		g.lieutenants.clear()
-		expect(d.bandits.buy_party(g) == null, g.hold)
+		expect(d.bandits.supply.buy_party(g) == null, g.hold)
 	var before := d.bands.size()
-	d.bandits.send_out_the_first()
+	d.bandits.supply.send_out_the_first()
 	expect_eq(d.bands.size(), before)

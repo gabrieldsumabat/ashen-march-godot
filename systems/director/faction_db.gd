@@ -79,7 +79,7 @@ const THE_ORDER := "order"
 const MAMLUKS := "mamluks"
 
 const FACTIONS := {
-	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": Aggression.BOLD, "drill": 1.35, "livery": "7c2420", "shield_mark": "fess", "infights": false, "wants": ["silver", "iron"],
+	"host": {"name": "The Duke's Host", "called": "the Duke's Host", "aggression": Aggression.BOLD, "livery": "7c2420", "shield_mark": "fess", "infights": false, "wants": ["silver", "iron"],
 		"blurb": "The army that broke your company and burned the village. Small squads, the best armed men in the ruins, holding places and gates. They come looking for their dead.",
 		# what the Duke sends into a raid and what each party costs him (RaidHost, HostBudget; the user,
 		# 2026-12-03); "extra": men each as likely as not to come too. Its leader first.
@@ -100,12 +100,12 @@ const FACTIONS := {
 			{"id": "cutthroats", "units": ["bandit_marauder", "bandit_marauder"], "tiers": [1, 3], "weight": 1.5},
 			{"id": "bravos", "units": ["bandit_raider", "bandit_thrall"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "drill": 1.2, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
+	"order": {"name": "Order of the White Hart", "called": "the Order of the White Hart", "aggression": Aggression.WARY, "livery": "d6dbe0", "shield": "e4e7ea", "shield_mark": "cross", "line_spacing": 1.15, "guard_bonus": 0.2, "infights": false, "wants": ["silver"],
 		"blurb": "Knights who came to claim the March for their abbey. They hold the churches and do not wander; they warn you off, hold a line and never run. Fall to them and they ransom you.",
 		"templates": [
 			{"id": "lance", "units": ["order_knight", "order_man_at_arms", "order_man_at_arms", "order_halberdier"], "tiers": [1, 3], "weight": 1.0},
 		]},
-	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "drill": 1.3, "livery": "c9a227", "infights": false, "wants": ["silver"],
+	"mamluks": {"name": "The Sultan's Mamluks", "called": "the Sultan's men", "aggression": Aggression.WARY, "livery": "c9a227", "infights": false, "wants": ["silver"],
 		"blurb": "Soldiers bought as boys and raised as the Sultan's guard. They have chased the Order of the White Hart across half the world for a relic it carried off, and they will not stop at its church door. Light men who strike and fall back, with a few heavy ones to break a line.",
 		"templates": [
 			{"id": "four_halqa", "units": ["royal_mamluk", "halqa", "halqa", "halqa", "halqa"], "tiers": [1, 3], "weight": 1.0},
@@ -199,19 +199,6 @@ static func strength(unit: String) -> float:
 	return float(UNITS.get(unit, {}).get("strength", 1.0))
 
 
-static func strength_of(units: Array) -> float:
-	var s := 0.0
-	for u in units:
-		s += float(UNITS.get(u, {}).get("strength", 1.0))
-	return s
-
-
-## band ids matter only for factions that fight among themselves.
-## How much harder its men fight than their numbers say, in fights settled off the map.
-static func drill(faction_id: String) -> float:
-	return float(FACTIONS.get(faction_id, {}).get("drill", 1.0))
-
-
 ## The face of a side's shields: its own colour (the Order's white), or the man's shirt.
 static func shield_paint(faction_id: String, shirt: Color) -> Color:
 	var side: Dictionary = FACTIONS.get(faction_id, {})
@@ -227,6 +214,7 @@ static func line_spacing(faction_id: String, usual: float) -> float:
 	return float(FACTIONS.get(faction_id, {}).get("line_spacing", usual))
 
 
+## band ids matter only for factions that fight among themselves.
 static func are_hostile(faction_a: String, faction_b: String, band_a := -1, band_b := -1) -> bool:
 	if faction_a != faction_b:
 		return true

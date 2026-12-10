@@ -3,16 +3,8 @@ extends QuestGoal
 ## Make barters at the Market while the quest is active (counted at camp, QuestLog.count_at_camp).
 
 
-func kind() -> String:
-	return "barter"
-
-
-func icon() -> String:
-	return "coin"
-
-
-func counted() -> bool:
-	return true
+func _init() -> void:
+	super("barter", "coin", true)
 
 
 func text(o: Dictionary) -> String:

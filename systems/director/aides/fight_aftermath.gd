@@ -16,13 +16,9 @@ func after_fight(winner: Warband, at: Vector2, since: float, spread := 0.0, foe_
 	if winner.faction == FactionDb.HOST:
 		winner.has_dest = false   # the Duke's men loot nothing: they hold their ground and go on with their errand (RaidHost)
 		return
-	winner.strip_at = at
-	winner.strip_since = since
-	winner.strip_field = maxf(StripObjective.FIELD, spread * 0.5 + FIELD_PADDING)
-	if winner.objective_kind() != StripObjective.KIND:   # a second fight won while it strips keeps where it goes after
-		winner.after_strip = winner.objective_kind() if _holds_post(winner) or winner.in_hall else ""
+	var after := (winner.objective as StripObjective).after if winner.objective_kind() == StripObjective.KIND else (winner.objective_kind() if _holds_post(winner) or winner.in_hall else "")
 	winner.has_dest = false
-	winner.set_objective(StripObjective.KIND)
+	winner.take_up(StripObjective.new(at, since, maxf(StripObjective.FIELD, spread * 0.5 + FIELD_PADDING), after))
 
 
 ## Whether a party goes back to what it was at once it has stripped the dead: one that holds a post,

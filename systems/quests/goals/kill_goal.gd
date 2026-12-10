@@ -3,16 +3,8 @@ extends QuestGoal
 ## Kill so many of a faction, or of some kinds of men, optionally on one map.
 
 
-func kind() -> String:
-	return "kill"
-
-
-func icon() -> String:
-	return "skull"
-
-
-func counted() -> bool:
-	return true
+func _init() -> void:
+	super("kill", "skull", true)
 
 
 func text(o: Dictionary) -> String:

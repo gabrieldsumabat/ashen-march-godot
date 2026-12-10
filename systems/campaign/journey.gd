@@ -67,8 +67,7 @@ func build_next(camp: Campaign) -> bool:
 	if why_not_build(camp) != "":
 		return false
 	var stage := next_stage()
-	for id in stage.need:
-		camp.stash.take(id, int(stage.need[id]))
+	camp.pay({"stuff": stage.need})
 	cart_stage += 1
 	camp.note("The cart's %s is built." % str(stage.name).to_lower())
 	return true

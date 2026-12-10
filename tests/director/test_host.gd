@@ -150,7 +150,7 @@ func when_a_patrols_road_is_laid_then_none_of_it_runs_into_a_hold_the_church_or_
 	expect(d.host.roads().size() >= 6, "%d roads to follow" % d.host.roads().size())
 	for road: Array in d.host.roads():
 		for p: Vector2 in road:
-			expect(d.bandits.clear_of_lord(p), "%s in the lord's sight" % str(p))
+			expect(d.bandits.ground.clear_of_lord(p), "%s in the lord's sight" % str(p))
 			for hold: Dictionary in d.raid.map.holds:
 				expect(p.distance_to(MapDb.zone_in(d.raid.map, str(hold.id)).pos) > float(hold.radius), "%s is in %s" % [str(p), hold.name])
 
@@ -173,7 +173,7 @@ func when_a_patrol_sees_bandits_at_their_looting_then_it_goes_to_stop_them() -> 
 	var looters: Warband = _gang_parties(d)[0]
 	looters.set_objective(LootObjective.KIND)
 	looters.pos = patrol.pos + Vector2(RaidHost.SEES_LOOTING - 5.0, 0.0)
-	looters.work = 1.0
+	(looters.objective as LootObjective).work = 1.0
 	var guard_was := guard.pos
 	d.host.step()
 	expect_near(patrol.hunt_point.distance_to(looters.pos), 0.0, 0.01, "it makes for where they are")
@@ -188,7 +188,7 @@ func when_looters_are_too_far_to_be_seen_then_no_patrol_leaves_its_road() -> voi
 	var looters: Warband = _gang_parties(d)[0]
 	looters.set_objective(LootObjective.KIND)
 	looters.pos = Vector2(140, 95)
-	looters.work = 1.0
+	(looters.objective as LootObjective).work = 1.0
 	d.host.step()
 	for b in _patrols(d):
 		expect_near(b.search_left, 0.0, 0.001)
@@ -248,7 +248,7 @@ func when_the_tick_raises_his_pressure_then_a_wave_comes_down_though_nothing_of_
 	var before := _hosts(d).size()
 	expect_false(d.host.budget.wants_more(d.host.standing()), "nothing lost: he is not short")
 	d.raid.advance(RaidHost.TICK - 5.0)
-	_run(d, 5 + int(RaidHost.WAVE_AFTER.y) + int(RaidGangs.WAVE_GRACE) + 5)
+	_run(d, 5 + int(RaidHost.WAVE_AFTER.y) + int(GangSupply.WAVE_GRACE) + 5)
 	expect(d.host.budget.most >= HostBudget.START + RaidHost.TICK_GROWS - 0.001)
 	expect(_hosts(d).size() > before, "the tick sends a wave: %d parties, then %d" % [before, _hosts(d).size()])
 
@@ -267,7 +267,7 @@ func when_the_host_holds_places_then_each_is_its_own_from_the_maps_list_and_neve
 		d.add(b)
 		held.append(b.holds)
 		expect_eq(b.post, MapDb.zone_in(d.raid.map, b.holds).pos as Vector2)
-		expect(d.bandits.clear_of_lord(b.post), b.holds + " out of the lord's sight")
+		expect(d.bandits.ground.clear_of_lord(b.post), b.holds + " out of the lord's sight")
 	expect(held.size() >= 2, str(held))
 	for id in held:
 		expect_has(d.raid.map.host_holds, id)
@@ -334,9 +334,9 @@ func when_the_lords_men_hold_his_hall_then_they_fall_only_on_those_who_come_into
 	var hall: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
 	var host: Warband = _patrols(d)[0]
 	host.pos = hall.post + Vector2(0, 30)
-	expect_false(d.bandits.hall_allows(hall, host), "outside: let be")
+	expect_false(d.bandits.ground.hall_allows(hall, host), "outside: let be")
 	host.pos = hall.post
-	expect(d.bandits.hall_allows(hall, host), "inside: they fight")
+	expect(d.bandits.ground.hall_allows(hall, host), "inside: they fight")
 
 
 func when_the_duke_sends_a_wave_then_it_holds_at_most_two_of_his_parties_and_none_of_the_gangs() -> void:
@@ -419,7 +419,7 @@ func when_a_dukes_party_wins_a_fight_then_it_loots_nothing_and_holds_to_its_erra
 func when_a_party_holds_ground_then_its_men_keep_to_it_and_others_go_where_they_will() -> void:
 	var d := _director(5)
 	var hall: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
-	expect_same_ground(d.ground_kept(hall), d.bandits.hall_ground(), "the lord's men: his hall")
+	expect_same_ground(d.ground_kept(hall), d.bandits.ground.hall_ground(), "the lord's men: his hall")
 	expect_same_ground(d.ground_kept(_garrison(d)[0]), d.host.castle_ground(), "the garrison: the castle")
 	var guard := _holder(d)
 	expect_same_ground(d.ground_kept(guard), Ground.new(guard.post, RaidHost.HOLD_REACH), "a guarding party: its place")
@@ -443,8 +443,8 @@ func when_the_lords_men_win_twice_while_stripping_then_they_still_go_back_to_the
 	d.after_fight(hall, hall.post, 0.0)
 	d.after_fight(hall, hall.post, 0.0)
 	expect_eq(hall.objective_kind(), StripObjective.KIND)
-	expect_eq(hall.after_strip, GuardObjective.KIND)
-	expect_same_ground(d.ground_kept(hall), d.bandits.hall_ground())
+	expect_eq((hall.objective as StripObjective).after, GuardObjective.KIND)
+	expect_same_ground(d.ground_kept(hall), d.bandits.ground.hall_ground())
 
 
 func when_a_party_that_came_against_a_place_wins_a_fight_then_it_goes_on_with_it_after() -> void:
@@ -454,7 +454,7 @@ func when_a_party_that_came_against_a_place_wins_a_fight_then_it_goes_on_with_it
 	order.adopt(StrategyBook.ASSAULT)
 	d.after_fight(order, order.pos + Vector2(10, 0), 0.0)
 	expect_eq(order.objective_kind(), StripObjective.KIND)
-	expect_eq(order.after_strip, AssaultObjective.KIND, "it strips the dead, and comes on")
+	expect_eq((order.objective as StripObjective).after, AssaultObjective.KIND, "it strips the dead, and comes on")
 
 
 func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:
@@ -468,16 +468,16 @@ func when_a_party_on_its_way_out_wins_a_fight_then_it_keeps_going() -> void:
 
 func when_a_gangs_party_is_sent_into_the_lords_hall_then_it_stops_outside_it() -> void:
 	var d := _director(5)
-	var hall := d.bandits.hall_ground()
+	var hall := d.bandits.ground.hall_ground()
 	var gang: Warband = d.bands.filter(func(b: Warband) -> bool: return b.faction == FactionDb.BANDITS and not b.in_hall)[0]
-	expect_false(d.bandits.may_go(gang, hall.pos), "another gang keeps out")
+	expect_false(d.bandits.ground.may_go(gang, hall.pos), "another gang keeps out")
 	var lord: Warband = d.bands.filter(func(b: Warband) -> bool: return b.in_hall)[0]
-	expect(d.bandits.may_go(lord, hall.pos), "the lord's own men are at home")
+	expect(d.bandits.ground.may_go(lord, hall.pos), "the lord's own men are at home")
 	gang.send(hall.pos, Warband.WALK)
-	d.bandits.keep_out_of_the_hall(gang)
-	expect(d.bandits.may_go(gang, gang.dest), "sent to its edge instead")
+	d.bandits.ground.keep_out_of_the_hall(gang)
+	expect(d.bandits.ground.may_go(gang, gang.dest), "sent to its edge instead")
 	for p in d.patrol_points_for(gang):
-		expect(d.bandits.may_go(gang, p), "no round of it in the hall")
+		expect(d.bandits.ground.may_go(gang, p), "no round of it in the hall")
 
 
 func when_a_party_stands_near_a_road_then_nobody_comes_in_by_it() -> void:
@@ -508,8 +508,8 @@ func when_a_gang_party_is_gone_then_another_comes_out_of_the_same_hold_in_its_ow
 	var gone: Warband = _gang_parties(d)[0]
 	var gate: Vector2 = gone.home
 	_wipe_out(d, gone)
-	var due: float = d.bandits.owed()[0]
-	expect(due >= 60.0 + RaidGangs.REPLACE_AFTER.x and due <= 60.0 + RaidGangs.REPLACE_AFTER.y, "owed in %.0f s" % (due - 60.0))
+	var due: float = d.bandits.supply.owed()[0]
+	expect(due >= 60.0 + GangSupply.REPLACE_AFTER.x and due <= 60.0 + GangSupply.REPLACE_AFTER.y, "owed in %.0f s" % (due - 60.0))
 	var before := d.bands.size()
 	d.bandits.step()
 	expect_eq(d.bands.size(), before, "not before its time")
@@ -519,7 +519,7 @@ func when_a_gang_party_is_gone_then_another_comes_out_of_the_same_hold_in_its_ow
 	var fresh: Warband = d.bands[before]
 	expect_eq(fresh.gang_id, gone.gang_id, "of the same band")
 	expect(fresh.pos.distance_to(gate) < 1.0, "out of the same hold's gate")
-	expect(d.bandits.owed().is_empty(), "and is no longer owed")
+	expect(d.bandits.supply.owed().is_empty(), "and is no longer owed")
 
 
 func when_several_parties_are_owed_then_they_come_out_one_at_a_time_each_from_its_own_hold() -> void:
@@ -530,15 +530,15 @@ func when_several_parties_are_owed_then_they_come_out_one_at_a_time_each_from_it
 	var b: Warband = gangs[1]
 	_wipe_out(d, a)
 	_wipe_out(d, b)
-	d.raid.elapsed = RaidGangs.REPLACE_AFTER.y + 1.0
+	d.raid.elapsed = GangSupply.REPLACE_AFTER.y + 1.0
 	_clear_of_the_duke(d)
 	for o in _patrols(d):
-		o.pos = d.host.castle().ward_pos   # none of his on the road before either gate (RaidGangs.gate_is_clear)
+		o.pos = d.host.castle().ward_pos   # none of his on the road before either gate (GangSupply.gate_is_clear)
 	var before := d.bands.size()
 	d.bandits.step()
 	d.bandits.step()
 	expect_eq(d.bands.size(), before + 1, "one at a time")
-	d.raid.elapsed += RaidGangs.ARRIVAL_GAP.y
+	d.raid.elapsed += GangSupply.ARRIVAL_GAP.y
 	d.bandits.step()
 	expect_eq(d.bands.size(), before + 2, "the next, a while after")
 	for fresh: Warband in d.bands.slice(before):
@@ -551,14 +551,14 @@ func when_several_parties_are_owed_then_they_come_out_one_at_a_time_each_from_it
 func when_the_dukes_wave_is_near_then_no_gang_party_comes_in() -> void:
 	var d := _director(7)
 	d.raid.elapsed = 100.0
-	d.host.last_wave = d.raid.elapsed - RaidGangs.WAVE_GRACE + 5.0
+	d.host.last_wave = d.raid.elapsed - GangSupply.WAVE_GRACE + 5.0
 	d.host.wave_at = -1.0
-	expect_false(d.bandits.may_send_now(), "too soon after the Duke's wave")
+	expect_false(d.bandits.supply.may_send_now(), "too soon after the Duke's wave")
 	d.host.last_wave = -INF
-	d.host.wave_at = d.raid.elapsed + RaidGangs.WAVE_GRACE - 5.0
-	expect_false(d.bandits.may_send_now(), "the Duke's next comes too soon")
+	d.host.wave_at = d.raid.elapsed + GangSupply.WAVE_GRACE - 5.0
+	expect_false(d.bandits.supply.may_send_now(), "the Duke's next comes too soon")
 	d.host.wave_at = -1.0
-	expect(d.bandits.may_send_now(), "clear of the Duke")
+	expect(d.bandits.supply.may_send_now(), "clear of the Duke")
 
 
 func when_a_party_is_making_for_a_road_to_get_away_then_nobody_comes_in_by_it() -> void:
@@ -597,12 +597,12 @@ func when_the_dukes_men_walk_past_a_holds_gate_then_no_party_sets_out_until_they
 	var gate: Vector2 = d.bandits.hold_of(g).gate
 	for b in _hosts(d):
 		b.pos = gate + Vector2(200, 200)
-	expect(d.bandits.gate_is_clear(g), "nobody of his is near")
+	expect(d.bandits.supply.gate_is_clear(g), "nobody of his is near")
 	var patrol: Warband = _patrols(d)[0]
-	patrol.pos = gate + Vector2(RaidGangs.GATE_WATCH - 1.0, 0)
-	expect_false(d.bandits.gate_is_clear(g), "a patrol on the road before it")
-	patrol.pos = gate + Vector2(RaidGangs.GATE_WATCH + 1.0, 0)
-	expect(d.bandits.gate_is_clear(g), "it has passed")
+	patrol.pos = gate + Vector2(GangSupply.GATE_WATCH - 1.0, 0)
+	expect_false(d.bandits.supply.gate_is_clear(g), "a patrol on the road before it")
+	patrol.pos = gate + Vector2(GangSupply.GATE_WATCH + 1.0, 0)
+	expect(d.bandits.supply.gate_is_clear(g), "it has passed")
 
 
 func when_a_guard_stands_at_his_place_near_a_holds_gate_then_its_parties_set_out_all_the_same() -> void:
@@ -613,4 +613,4 @@ func when_a_guard_stands_at_his_place_near_a_holds_gate_then_its_parties_set_out
 		b.pos = gate + Vector2(200, 200)
 	var guard: Warband = _out(d).filter(func(b: Warband) -> bool: return b.holds != "")[0]
 	guard.pos = gate + Vector2(10, 0)
-	expect(d.bandits.gate_is_clear(g), "he does not move from what he guards")
+	expect(d.bandits.supply.gate_is_clear(g), "he does not move from what he guards")

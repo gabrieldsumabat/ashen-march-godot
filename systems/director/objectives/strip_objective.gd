@@ -3,8 +3,8 @@ extends Objective
 ## A fight its party won is over: the dead of both sides are stripped where they fell, slowly, the
 ## best first (weapons and armour before pockets), a piece from each man every PIECE_TIME, until the
 ## party carries all it can (CARRY_KG and CARRY_PIECES a man) or the bodies are bare. Then it
-## leaves by the nearest way out, or goes back to the post it holds (Warband.after_strip). What it
-## cannot carry stays on the bodies, and you can snatch a piece while they work.
+## leaves by the nearest way out, or goes back to the post it holds (after). What it cannot carry
+## stays on the bodies, and you can snatch a piece while they work.
 
 const KIND := "strip"
 const PIECE_TIME := 2.5        # seconds a man takes to get a piece off a body
@@ -13,36 +13,47 @@ const CARRY_PIECES := 4
 const FIELD := 20.0            # bodies this near the fight are stripped
 const TELL_RANGE := 40.0
 
+var at: Vector2                # where the fight it won was
+var since: float               # when that fight began: bodies since then are its dead
+var reach: float               # bodies this near `at` are stripped
+var after: String              # the errand it goes back to after (a guard, a gate, an assault), or "" to leave
+var work := 0.0                # pieces under way: one is off a body at each whole
 
-func _init() -> void:
+
+func _init(fought_at: Vector2, began: float, field_reach: float, then: String) -> void:
 	kind = KIND
+	at = fought_at
+	since = began
+	reach = field_reach
+	after = then
 
 
 func step(band: Warband, dir: RaidDirector) -> void:
 	var bodies := field(band, dir)
 	if bodies.is_empty() or full(band):
-		_done(band, dir)
+		_done(band)
 		return
-	if not band.has_dest and band.pos.distance_to(band.strip_at) > Warband.ARRIVE:
-		band.send(band.strip_at, Warband.WALK)
+	if not band.has_dest and band.pos.distance_to(at) > Warband.ARRIVE:
+		band.send(at, Warband.WALK)
 	if band.has_dest and not band.arrived():
 		return
-	if band.work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
+	if work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
 		dir.say("%s are stripping the dead." % band.called(), "info", band.faction)
-	band.work += RaidDirector.STEP * band.alive_count() / PIECE_TIME
-	while band.work >= 1.0:
-		band.work -= 1.0
+	work += RaidDirector.STEP * band.alive_count() / PIECE_TIME
+	while work >= 1.0:
+		work -= 1.0
 		if not take_best(bodies, band):
-			_done(band, dir)
+			_done(band)
 			return
-	band.work = maxf(band.work, 0.001)   # under way: the next step does not tell it again
+	work = maxf(work, 0.001)   # under way: the next step does not tell it again
 
 
-## The fresh bodies of this fight that still hold something it can take.
+## The fresh bodies of the fight a stripping party won that still hold something it can take.
 static func field(band: Warband, dir: RaidDirector) -> Array[RaidContainer]:
+	var strip := band.objective as StripObjective
 	var out: Array[RaidContainer] = []
 	for c: RaidContainer in dir.raid.containers.values():
-		if c.kind == "body" and c.born >= band.strip_since and c.pos.distance_to(band.strip_at) <= band.strip_field and LootObjective.its_to_take(c, band) and _best_on(c, band) != null:
+		if c.kind == "body" and c.born >= strip.since and c.pos.distance_to(strip.at) <= strip.reach and LootObjective.its_to_take(c, band) and _best_on(c, band) != null:
 			out.append(c)
 	return out
 
@@ -98,10 +109,5 @@ static func _carried_kg(band: Warband) -> float:
 	return kg
 
 
-func _done(band: Warband, dir: RaidDirector) -> void:
-	band.work = 0.0
-	if band.after_strip != "":
-		band.set_objective(band.after_strip)
-	else:
-		band.set_objective(LeaveObjective.KIND)
-	band.after_strip = ""
+func _done(band: Warband) -> void:
+	band.set_objective(after if after != "" else LeaveObjective.KIND)

@@ -3,16 +3,8 @@ extends QuestGoal
 ## Free a trader held captive, and get out with them.
 
 
-func kind() -> String:
-	return "rescue"
-
-
-func icon() -> String:
-	return "chain"
-
-
-func counted() -> bool:
-	return true
+func _init() -> void:
+	super("rescue", "chain", true)
 
 
 func text(o: Dictionary) -> String:

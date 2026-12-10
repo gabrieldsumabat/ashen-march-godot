@@ -7,6 +7,7 @@ extends Objective
 
 const KIND := "road_patrol"
 const END_WAIT := Vector2(6.0, 14.0)   # seconds it stops at either end of its road
+const SEARCH_FROM := 3.0            # metres from where it was called: the nearest it searches (SEARCH_RADIUS the farthest)
 const SEARCH_RADIUS := 12.0
 
 
@@ -18,8 +19,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 	if band.search_left > 0.0:
 		band.search_left -= RaidDirector.STEP
 		if not band.has_dest or band.arrived():
-			var offset := Vector2(dir.dice.range_f(-1, 1), dir.dice.range_f(-1, 1)).normalized() * dir.dice.range_f(3.0, SEARCH_RADIUS)
-			band.send(dir.clamp_to_map(band.hunt_point + offset), Warband.WALK)
+			_search_round(band, dir, SEARCH_FROM, SEARCH_RADIUS)
 		return
 	if band.road.size() < 2:
 		band.set_objective(PatrolObjective.KIND)

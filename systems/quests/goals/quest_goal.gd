@@ -8,26 +8,24 @@ extends RefCounted
 
 static var _kinds := {}
 
+var kind: String      # the QuestDb "kind" it answers to
+var icon: String      # the glyph it is shown by
+var counted: bool     # it tallies raid events while its quest is active (matches), not read from the camp
+
+
+func _init(kind_id: String, icon_id: String, counts := false) -> void:
+	kind = kind_id
+	icon = icon_id
+	counted = counts
+
 
 static func of(kind: String) -> QuestGoal:
 	if _kinds.is_empty():
 		for g: QuestGoal in [KillGoal.new(), BossGoal.new(), HandGoal.new(), VisitGoal.new(), ExtractGoal.new(),
 				RescueGoal.new(), RansomGoal.new(), LarderGoal.new(), DayGoal.new(), CartGoal.new(), WorkGoal.new(), BarterGoal.new(),
 				TalentGoal.new(), RoadGoal.new()]:
-			_kinds[g.kind()] = g
+			_kinds[g.kind] = g
 	return _kinds.get(kind, null)
-
-
-func kind() -> String:
-	return ""
-
-
-func icon() -> String:
-	return "dot"
-
-
-func counted() -> bool:
-	return false
 
 
 func need(o: Dictionary) -> int:

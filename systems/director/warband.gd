@@ -43,24 +43,19 @@ var route := Route.new()     # its way while the director walks it, round what s
 var want := ""               # what a looting party came for (FactionDb.WANTS)
 var haul := 0
 var looted_for := 0.0         # seconds it has been at its looting (LootObjective.STAY_MOST)
-var prey := -1                # a party it has chosen to fall on (RaidGangs.weigh, FeudObjective), or -1
-var shunned := Vector2.INF   # where a threat stood that it went round on its way home (RaidGangs._steer_clear)
+var prey := -1                # a party it has chosen to fall on (GangNerve.weigh, FeudObjective), or -1
+var shunned := Vector2.INF   # where a threat stood that it went round on its way home (GangNerve._steer_clear)
 var loot: Array[Item] = []
 var fell_with := 0.0         # silver's worth of its haul that lies on its dead (fallen_share; GangBank.wiped_out)
 var stuck_for := 0.0         # seconds it has made no headway toward where it is going (RaidDirector.STUCK_AFTER)
 var headway_from := Vector2.INF   # where it stood when it last made headway
 var gave_up := 0             # goals it has given up one after another for want of headway (RaidDirector._watch_headway)
 var wait := 0.0
-var work := 0.0
 var target_container := ""
 var searched: Array[String] = []
 var hunt_point := Vector2.ZERO
 var post := Vector2.ZERO
 var saw_you: Array[bool] = []  # by member: he saw you (the Host's witnesses, RaidHost.saw_you)
-var strip_at := Vector2.ZERO    # where the fight it won was (StripObjective)
-var strip_since := 0.0         # when that fight began: bodies since then are its dead
-var strip_field := StripObjective.FIELD
-var after_strip := ""          # the post it goes back to after (a guard or a gate), or "" to leave
 var search_left := 0.0
 var road: Array[Vector2] = []  # the road it walks up and back (RoadPatrolObjective)
 var road_at := 0
@@ -82,9 +77,25 @@ static func of(faction_id: String, unit_ids: Array) -> Warband:
 	return b
 
 
+## A named man of FactionDb.BOSSES with his guard, those of them who can be given a body (can_build:
+## unit id -> bool); null if he cannot be.
+static func of_boss(boss: String, can_build: Callable) -> Warband:
+	var def: Dictionary = FactionDb.BOSSES.get(boss, {})
+	if def.is_empty() or not can_build.call(def.unit):
+		return null
+	var b := Warband.of(def.faction, [def.unit] + (def.guard as Array).filter(func(u: String) -> bool: return can_build.call(u)))
+	b.boss_id = boss
+	b.title = str(def.name)
+	b.leader_rank = LeaderRank.BOSS
+	return b
+
+
+## A man joins it, alive, unseen by you, and at no cost to a gang (GangBank sets what it paid).
 func add_man(unit: String) -> void:
 	units.append(unit)
 	alive.append(true)
+	saw_you.append(false)
+	prices.append(0.0)
 
 
 ## Takes up a strategy: the objective and tactic StrategyBook names for it, or the tactic given when
@@ -95,12 +106,26 @@ func adopt(strategy_id: String, tactic_override := "") -> void:
 	set_objective(StrategyBook.objective_of(strategy_id))
 
 
+## It holds a post: it takes up a strategy (adopt), stands there, and keeps to that ground (null:
+## to none).
+func take_post(at: Vector2, kept: Ground, strategy_id: String, tactic_override := "") -> void:
+	adopt(strategy_id, tactic_override)
+	post = at
+	pos = at
+	ground = kept
+
+
 func set_objective(kind: String) -> void:
-	objective = Objective.make(kind)
-	if kind != FeudObjective.KIND:
+	take_up(Objective.make(kind))
+
+
+## It takes up an errand, from where it stands: one that is not a feud forgets the party it meant to
+## fall on.
+func take_up(errand: Objective) -> void:
+	objective = errand
+	if errand.kind != FeudObjective.KIND:
 		prey = -1
 	has_dest = false
-	work = 0.0
 
 
 func objective_kind() -> String:
@@ -156,10 +181,6 @@ func is_gone() -> bool:
 
 func keeps_ground() -> bool:
 	return ground != null
-
-
-func strength() -> float:
-	return FactionDb.strength_of(alive_units())
 
 
 func has_elite() -> bool:
@@ -281,6 +302,12 @@ func who() -> String:
 ## The rank of a member, for the chronicle: the leader (index 0) of a led party is its rank.
 func rank_of(index: int) -> String:
 	return leader_rank if index == 0 else ""
+
+
+## It loses heart and runs, out of whatever fight it was in.
+func break_off() -> void:
+	breaking = true
+	engaged = false
 
 
 ## Returns true if the member was alive.

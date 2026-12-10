@@ -91,8 +91,6 @@ static func why_not(item: Item, camp: Campaign) -> String:
 static func mend(item: Item, camp: Campaign) -> bool:
 	if why_not(item, camp) != "":
 		return false
-	var price := cost(item)
-	for id in price:
-		camp.stash.take(id, int(price[id]))
+	camp.pay({"stuff": cost(item)})
 	item.condition = 1.0
 	return true

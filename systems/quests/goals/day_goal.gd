@@ -3,12 +3,8 @@ extends QuestGoal
 ## Live to see a given day.
 
 
-func kind() -> String:
-	return "day"
-
-
-func icon() -> String:
-	return "sun"
+func _init() -> void:
+	super("day", "sun")
 
 
 func have(_o: Dictionary, camp: Campaign, _tally: int) -> int:

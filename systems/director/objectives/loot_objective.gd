@@ -16,7 +16,7 @@ const EXTRACT_AT := 0.8        # this full, it goes
 const STAY_MOST := 480.0       # seconds it loots before it goes with whatever it has
 const NEAREST_SPREAD := 0.2    # "nearest" is reckoned give or take this share, so two parties do not walk the same round
 const HOUSES := ["house", "smithy", "hall", "barn", "mill", "undercroft", "strongroom", "abbey", "inn", "toll", "lodge", "burners", "hermit", "sheepfold",
-	"kiln", "farm", "wagons", "church"]   # the places a gang searches (LootTables.PLACES): the houses and the places round the village, the village church with them (the abbey's is kept from it: RaidGangs.may_go), never the woods, the green, the castle or a hold
+	"kiln", "farm", "wagons", "church"]   # the places a gang searches (LootTables.PLACES): the houses and the places round the village, the village church with them (the abbey's is kept from it: GangGround.may_go), never the woods, the green, the castle or a hold
 const TELL_RANGE := 40.0
 const NEXT_AFTER_FIND := Vector2(6.0, 15.0)    # seconds before it moves on from a place that had what it wanted
 const NEXT_AFTER_NOTHING := Vector2(3.0, 8.0)
@@ -24,6 +24,7 @@ const ELSEWHERE := 3.0         # to a gang's party a house of a kind that does n
 const GIVES_UP := 30.0         # metres from men who turned it back within which it gives every container up (turned_back)
 
 var pace := Warband.WALK       # how it goes from one container to the next (a prowling party's is slower: ProwlObjective)
+var work := 0.0                # seconds it has been going through the container it stands at
 
 
 func _init() -> void:
@@ -56,7 +57,7 @@ func go_on(band: Warband, dir: RaidDirector) -> bool:
 		if target == null:
 			return false
 		band.target_container = target.id
-		band.work = 0.0
+		work = 0.0
 		band.send(target.pos, pace)
 		return true
 	if not band.has_dest:   # a fight or a detour took it off its way: it sets out again
@@ -64,16 +65,16 @@ func go_on(band: Warband, dir: RaidDirector) -> bool:
 		return true
 	if not band.arrived():
 		return true
-	if band.work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
+	if work == 0.0 and dir.near_player(band.pos, TELL_RANGE):
 		dir.say("%s are going through %s, looking for %s." % [band.called(), target.described(), FactionDb.seeking(band.want)], "info", band.faction)
-	band.work += RaidDirector.STEP
-	if band.work < WORK_TIME:
+	work += RaidDirector.STEP
+	if work < WORK_TIME:
 		return true
 	var kept: Array = dir.raid.map.get("extras", {}).get(target.id, [])
 	var taken := take_wanted(target, band, kept)
 	band.searched.append(target.id)
 	if not target.grid.items().any(func(it: Item) -> bool: return would_take(band, it, kept)):
-		dir.bandits.note_picked_clean(band, target.id)
+		dir.bandits.nerve.note_picked_clean(band, target.id)
 	band.target_container = ""
 	band.has_dest = false
 	if taken > 0:
@@ -83,7 +84,7 @@ func go_on(band: Warband, dir: RaidDirector) -> bool:
 	return true
 
 
-## Men it will not fight have turned it back, at `threat` (RaidGangs._steer_clear): it gives up
+## Men it will not fight have turned it back, at `threat` (GangNerve._steer_clear): it gives up
 ## every container within GIVES_UP of them for this foray, the one it was making for among them,
 ## and looks elsewhere. Until 2026-12-07 it went round them and back to the same chest for as long
 ## as they stood there: a party circled the sheepfold beside the mayor's guard for eleven minutes
@@ -119,7 +120,7 @@ static func would_take(band: Warband, it: Item, kept: Array = []) -> bool:
 
 
 func _worth_it(c: RaidContainer, band: Warband, dir: RaidDirector) -> bool:
-	return not c.is_locked() and c.claimed_by == -1 and not c.id in band.searched and its_to_take(c, band) and not dir.bandits.picked_clean(band, c.id)
+	return not c.is_locked() and c.claimed_by == -1 and not c.id in band.searched and its_to_take(c, band) and not dir.bandits.nerve.picked_clean(band, c.id)
 
 
 ## Whether a party may take from it: not the dead of a side it would not fall out with
@@ -134,7 +135,7 @@ static func its_to_take(c: RaidContainer, band: Warband) -> bool:
 ## a kind that does not keep what it came for (FactionDb.places_for: a party after iron wants the
 ## smithy, the kiln and the burners' huts, not every cottage) counts as ELSEWHERE times as far, so
 ## it goes by the places that keep its goods and still through a cottage on its way. It passes
-## over what a party of its own gang has left nothing in (RaidGangs.picked_clean), so each party a
+## over what a party of its own gang has left nothing in (GangNerve.picked_clean), so each party a
 ## band sends looks further from its hold than the last. Anyone else makes for the
 ## nearest container not yet searched in the kind of place its goods are surest to be (iron at the
 ## smithy, then the camps), then the next kind; once those are done, anywhere that still holds what
@@ -159,7 +160,7 @@ func _nearest(band: Warband, dir: RaidDirector, fits: Callable, as_far := Callab
 	var best: RaidContainer = null
 	var best_d := INF
 	for c: RaidContainer in dir.raid.containers.values():
-		if not _worth_it(c, band, dir) or not fits.call(c) or not dir.bandits.may_go(band, c.pos) or (band.faction == FactionDb.BANDITS and dir.bandits.shies_from(band, c.pos)):
+		if not _worth_it(c, band, dir) or not fits.call(c) or not dir.bandits.ground.may_go(band, c.pos) or (band.faction == FactionDb.BANDITS and dir.bandits.nerve.shies_from(band, c.pos)):
 			continue
 		var d := band.pos.distance_to(c.pos) * dir.dice.range_f(1.0 - NEAREST_SPREAD, 1.0 + NEAREST_SPREAD) * (float(as_far.call(c)) if as_far.is_valid() else 1.0)
 		if d < best_d:

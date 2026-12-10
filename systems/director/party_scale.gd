@@ -33,6 +33,8 @@ static func trim(b: Warband) -> void:
 	if b.units.size() > MOST_EACH:
 		b.units.resize(MOST_EACH)
 		b.alive.resize(MOST_EACH)
+		b.saw_you.resize(MOST_EACH)
+		b.prices.resize(MOST_EACH)
 
 
 ## How much one death weighs in what the raid tells the campaign: a named man (rank) always whole,

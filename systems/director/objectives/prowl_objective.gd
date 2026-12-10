@@ -35,13 +35,7 @@ func step(band: Warband, dir: RaidDirector) -> void:
 		return
 	if _goes_through_a_house(band, dir):
 		return
-	if band.has_dest and not band.arrived():
-		return
-	if band.has_dest:
-		band.has_dest = false
-		band.wait = dir.dice.range_f(LIE_LOW.x, LIE_LOW.y)
-	if band.wait > 0.0:
-		band.wait -= RaidDirector.STEP
+	if _paused(band, dir, LIE_LOW):
 		return
 	var hides := dir.post_points().filter(func(p: Vector2) -> bool: return not dir.near_player(p, HIDING_FROM))
 	band.send(dir.dice.pick(hides if not hides.is_empty() else dir.patrol_points()), SNEAK)

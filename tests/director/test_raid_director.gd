@@ -231,8 +231,8 @@ func when_bandits_come_up_then_each_party_belongs_to_a_gang_and_never_fights_its
 		expect_eq(b.band_no, b.gang_id)
 		expect(d.bandits.gangs.gang(b.gang_id) != null, "no gang %d" % b.gang_id)
 	d.bandits.gangs.list[0].bank = GangBank.start(d.bandits.gangs.list[0].style)
-	var same := d.bandits.buy_party(d.bandits.gangs.list[0])
-	var other := d.bandits.buy_party(d.bandits.gangs.list[0])
+	var same := d.bandits.supply.buy_party(d.bandits.gangs.list[0])
+	var other := d.bandits.supply.buy_party(d.bandits.gangs.list[0])
 	expect_false(FactionDb.are_hostile(same.faction, other.faction, same.band_no, other.band_no))
 
 
@@ -251,15 +251,15 @@ func when_a_gang_wants_your_blood_then_its_parties_are_savage() -> void:
 	g.grudges.append("player")
 	g.bank = GangBank.start(g.style) * 4.0
 	for i in 6:
-		expect_eq(d.bandits.buy_party(g).aggression, Aggression.SAVAGE)
+		expect_eq(d.bandits.supply.buy_party(g).aggression, Aggression.SAVAGE)
 
 
 func when_two_gangs_feud_and_are_near_even_then_their_parties_seek_each_other_out() -> void:
 	var d := _director(6, 1, {FactionDb.HOST: 0.0, FactionDb.BANDITS: 1.0, FactionDb.THE_ORDER: 0.0})
 	for g: Gang in d.bandits.gangs.list:
 		g.bank = GangBank.start(g.style)
-	var a := d.bandits.buy_party(d.bandits.gangs.list[1])
-	var b := d.bandits.buy_party(d.bandits.gangs.list[2])
+	var a := d.bandits.supply.buy_party(d.bandits.gangs.list[1])
+	var b := d.bandits.supply.buy_party(d.bandits.gangs.list[2])
 	d.bandits.gangs.list[1].grudges.append(d.bandits.gangs.list[2].who())
 	a.pos = d.hub()
 	b.pos = d.hub() + Vector2(BanditNerve.NOTICE - 4.0, 0)
@@ -270,13 +270,13 @@ func when_two_gangs_feud_and_are_near_even_then_their_parties_seek_each_other_ou
 		p.alive.assign([true, true])
 	a.style = "brutes"   # bold enough to want an even fight
 	d.raid.elapsed = 1.0
-	expect_eq(d.bandits.nearest_rival(a), b)
-	expect(d.bandits.feuding(a, b) and d.bandits.feuding(b, a))
+	expect_eq(d.bandits.nerve.nearest_rival(a), b)
+	expect(d.bandits.nerve.feuding(a, b) and d.bandits.nerve.feuding(b, a))
 	for i in 30:
 		d.step()
 		if a.objective_kind() == FeudObjective.KIND or a.is_gone():
 			break
-		d.raid.elapsed += RaidGangs.RETHINK
+		d.raid.elapsed += GangNerve.RETHINK
 	expect(a.objective_kind() == FeudObjective.KIND or a.is_gone(), a.objective_kind())
 
 
@@ -296,3 +296,15 @@ func when_a_party_sees_you_then_its_mood_says_whether_it_fights_warns_or_backs_o
 func when_a_party_commits_then_the_log_says_how_it_comes_on() -> void:
 	expect_eq(StrategyBook.says(StrategyBook.LINE), "close up and come on in a line")
 	expect_eq(StrategyBook.says(StrategyBook.HARRY), "come on", "a tactic with no words of its own")
+
+
+func when_the_nearest_of_some_parties_is_asked_then_it_is_the_nearest_that_fits_and_the_first_on_a_tie() -> void:
+	var d := RaidDirector.new(_raid(), {}, Dice.new(1))
+	for at: Vector2 in [Vector2(10, 0), Vector2(4, 0), Vector2(-4, 0), Vector2(2, 0)]:
+		var b := Warband.of(FactionDb.HOST, ["levy"])
+		b.pos = at
+		d.add(b)
+	var not_the_nearest := func(b: Warband) -> bool: return b.pos != Vector2(2, 0)
+	expect_eq(d.nearest_band(Vector2.ZERO, not_the_nearest).pos, Vector2(4, 0), "of two as near, the first")
+	expect_eq(d.nearest_band(Vector2.ZERO, func(_b: Warband) -> bool: return true).pos, Vector2(2, 0))
+	expect(d.nearest_band(Vector2.ZERO, func(_b: Warband) -> bool: return false) == null, "none fits")

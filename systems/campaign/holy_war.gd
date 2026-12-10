@@ -30,10 +30,7 @@ const CASTLE_DONE := "done"
 var side := ""                           # the side whose kill quest you took
 var brawled: Array[String] = []          # sides you struck before you chose
 var mended: Array[String] = []           # sides whose brawl Brother Anselm has already mended
-var next := {FactionDb.THE_ORDER: 0, FactionDb.MAMLUKS: 0}        # where you are in each chain
-var taken := {FactionDb.THE_ORDER: false, FactionDb.MAMLUKS: false}   # that quest is in your hand
-var kills := {FactionDb.THE_ORDER: 0, FactionDb.MAMLUKS: 0}       # toward its kills
-var deeds := {FactionDb.THE_ORDER: [], FactionDb.MAMLUKS: []}     # its other objectives done ("burn:x", "boss:y")
+var chains := {FactionDb.THE_ORDER: WarChain.new(), FactionDb.MAMLUKS: WarChain.new()}   # side -> where you are in its quests
 var hiding_place := ""                   # the zone the casket lies in, this campaign
 var casket_with := ""                    # the side whose commander has it
 var assault_fought := false              # the other side came for it, once
@@ -88,7 +85,7 @@ func over() -> bool:
 ## The quest a side's man has for you now: the one in your hand, or the next he offers. {} once
 ## the chain is done, or if he will not deal with you.
 func quest(of_side: String) -> Dictionary:
-	return WarQuests.at(of_side, int(next[of_side])) if deals(of_side) else {}
+	return WarQuests.at(of_side, chain(of_side).at) if deals(of_side) else {}
 
 
 ## Where things stand with a side's man, for Brother Anselm to say.
@@ -109,26 +106,29 @@ func errand_text(of_side: String) -> String:
 	return "%s has work for you at %s." % [Wording.sentence(MEN[of_side]), BASES[of_side]]
 
 
+## Where you are in a side's quests.
+func chain(of_side: String) -> WarChain:
+	return chains[of_side]
+
+
 func has_taken(of_side: String) -> bool:
-	return bool(taken[of_side]) and not quest(of_side).is_empty()
+	return chain(of_side).in_hand and not quest(of_side).is_empty()
 
 
 ## Whether taking a side's next quest would make the other your enemy (its kill quest, not yet taken
 ## by you for either side).
 func chooses(of_side: String) -> bool:
-	return side == "" and int(next[of_side]) == WarQuests.KILL_QUEST
+	return side == "" and chain(of_side).at == WarQuests.KILL_QUEST
 
 
 ## You take a side's quest from its man. The kill quest chooses your side. False if he has none.
 func take(of_side: String) -> bool:
-	if quest(of_side).is_empty() or bool(taken[of_side]):
+	if quest(of_side).is_empty() or chain(of_side).in_hand:
 		return false
 	if chooses(of_side):
 		side = of_side
 		brawled.clear()
-	taken[of_side] = true
-	kills[of_side] = 0
-	deeds[of_side] = []
+	chain(of_side).take()
 	return true
 
 
@@ -158,10 +158,10 @@ func in_hand(kind: String) -> Array:
 func killed(faction: String, boss := "") -> void:
 	for asked: Array in in_hand("kill"):
 		if str(asked[1].get("faction", "")) == faction:
-			kills[asked[0]] = int(kills[asked[0]]) + 1
+			chain(asked[0]).kills += 1
 	for asked: Array in in_hand("kill_boss"):
 		if boss != "" and str(asked[1].boss) == boss:
-			_did(asked[0], "boss:" + boss)
+			chain(asked[0]).did(WarChain.killing(boss))
 
 
 ## A commander is dead, by anyone's hand: he does not come back.
@@ -176,12 +176,7 @@ func burned(place: String) -> void:
 		fired.append(place)
 	for asked: Array in in_hand("burn"):
 		if str(asked[1].place) == place:
-			_did(asked[0], "burn:" + place)
-
-
-func _did(of_side: String, deed: String) -> void:
-	if not deed in deeds[of_side]:
-		(deeds[of_side] as Array).append(deed)
+			chain(asked[0]).did(WarChain.burning(place))
 
 
 ## How far one objective of the quest in your hand has got, out of what it asks: [done, of].
@@ -192,11 +187,11 @@ func progress(of_side: String, objective: Dictionary, carried: Dictionary, found
 	var done := 0
 	match str(objective.kind):
 		"kill":
-			done = int(kills[of_side])
+			done = chain(of_side).kills
 		"kill_boss":
-			done = 1 if ("boss:" + str(objective.boss)) in deeds[of_side] else 0
+			done = 1 if WarChain.killing(str(objective.boss)) in chain(of_side).deeds else 0
 		"burn":
-			done = 1 if ("burn:" + str(objective.place)) in deeds[of_side] else 0
+			done = 1 if WarChain.burning(str(objective.place)) in chain(of_side).deeds else 0
 		"food":
 			done = portions
 		"hand":
@@ -232,11 +227,8 @@ func takes(of_side: String) -> Dictionary:
 ## The casket handed in ("casket") brings the other side against this base at once.
 func hand_in(of_side: String) -> Dictionary:
 	var q := quest(of_side)
-	var was_casket := int(next[of_side]) == WarQuests.CASKET_QUEST
-	next[of_side] = int(next[of_side]) + 1
-	taken[of_side] = false
-	kills[of_side] = 0
-	deeds[of_side] = []
+	var was_casket := chain(of_side).at == WarQuests.CASKET_QUEST
+	chain(of_side).hand_in()
 	if was_casket:
 		casket_with = of_side
 	return {"gives": q.get("gives", []), "casket": was_casket}
@@ -245,7 +237,7 @@ func hand_in(of_side: String) -> Dictionary:
 ## Whether the casket is abroad: its quest in your hand, and no commander holding it yet. The raid
 ## lays it in its hiding place unless you already keep it (your pack or the cellar).
 func casket_sought() -> bool:
-	return side != "" and casket_with == "" and bool(taken[side]) and int(next[side]) == WarQuests.CASKET_QUEST
+	return side != "" and casket_with == "" and chain(side).in_hand and chain(side).at == WarQuests.CASKET_QUEST
 
 
 ## Whether the other side has yet to come for the casket: it does so once, in the raid it is handed in.
@@ -337,8 +329,17 @@ static func _parting(of_side: String) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"side": side, "brawled": brawled.duplicate(), "mended": mended.duplicate(), "next": next.duplicate(),
-		"taken": taken.duplicate(), "kills": kills.duplicate(), "deeds": deeds.duplicate(true), "hiding_place": hiding_place,
+	var next := {}
+	var taken := {}
+	var kills := {}
+	var deeds := {}
+	for s: String in chains:
+		next[s] = chain(s).at
+		taken[s] = chain(s).in_hand
+		kills[s] = chain(s).kills
+		deeds[s] = chain(s).deeds.duplicate()
+	return {"side": side, "brawled": brawled.duplicate(), "mended": mended.duplicate(), "next": next,
+		"taken": taken, "kills": kills, "deeds": deeds, "hiding_place": hiding_place,
 		"casket_with": casket_with, "assault_fought": assault_fought, "rewarded": rewarded, "castle": castle, "gone": gone.duplicate(),
 		"fallen": fallen.duplicate(), "fired": fired.duplicate()}
 
@@ -352,10 +353,10 @@ func load_from(d: Dictionary) -> void:
 	fired.assign(SaveRead.array_at(d, "fired").map(func(v: Variant) -> String: return str(v)))
 	var raw_deeds := SaveRead.dict_at(d, "deeds")
 	for s: String in SIDES:
-		next[s] = clampi(SaveRead.whole_at(SaveRead.dict_at(d, "next"), s), 0, WarQuests.chain(s).size())
-		taken[s] = SaveRead.flag_at(SaveRead.dict_at(d, "taken"), s)
-		kills[s] = maxi(0, SaveRead.whole_at(SaveRead.dict_at(d, "kills"), s))
-		deeds[s] = SaveRead.array_at(raw_deeds, s).map(func(v: Variant) -> String: return str(v))
+		chain(s).at = clampi(SaveRead.whole_at(SaveRead.dict_at(d, "next"), s), 0, WarQuests.chain(s).size())
+		chain(s).in_hand = SaveRead.flag_at(SaveRead.dict_at(d, "taken"), s)
+		chain(s).kills = maxi(0, SaveRead.whole_at(SaveRead.dict_at(d, "kills"), s))
+		chain(s).deeds.assign(SaveRead.array_at(raw_deeds, s).map(func(v: Variant) -> String: return str(v)))
 	var place := str(d.get("hiding_place", ""))
 	hiding_place = place if place in HIDING_PLACES else HIDING_PLACES[0]
 	casket_with = _side(d.get("casket_with", ""))
