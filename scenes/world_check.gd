@@ -64,40 +64,6 @@ func _man(at: Vector3, turn: float) -> void:
 
 
 func _stage() -> void:
-	var sky_look := ProceduralSkyMaterial.new()
-	sky_look.sky_top_color = Color(0.5, 0.54, 0.6)
-	sky_look.sky_horizon_color = Color(0.72, 0.72, 0.7)
-	sky_look.ground_bottom_color = Color(0.2, 0.18, 0.16)
-	sky_look.ground_horizon_color = Color(0.6, 0.58, 0.55)
-	var sky := Sky.new()
-	sky.sky_material = sky_look
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 2.5
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, 40, 0)
-	sun.light_energy = 0.9
-	sun.light_color = Color(1.0, 0.96, 0.9)
-	sun.light_angular_distance = 0.6   # wider, and the shadow on a face under a brim breaks into dots
-	sun.shadow_enabled = true
-	add_child(sun)
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(90, 90)
-	ground.mesh = plane
-	var earth := StandardMaterial3D.new()
-	earth.albedo_texture = load("res://assets/polyhaven/tex/leafy_grass_diff.jpg")
-	earth.albedo_color = Color(0.75, 0.75, 0.7)
-	earth.uv1_scale = Vector3(30, 30, 30)
-	earth.roughness = 1.0
-	ground.material_override = earth
-	add_child(ground)
+	CheckStage.overcast(self, 1.2)
+	CheckStage.sun(self)
+	CheckStage.grass(self, 90.0, 30.0)

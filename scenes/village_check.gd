@@ -173,44 +173,9 @@ func _road(points: PackedVector2Array, width: float) -> MeshInstance3D:
 
 
 func _stage() -> void:
-	var sky_look := ProceduralSkyMaterial.new()
-	sky_look.sky_top_color = Color(0.5, 0.54, 0.6)
-	sky_look.sky_horizon_color = Color(0.72, 0.72, 0.7)
-	sky_look.ground_bottom_color = Color(0.2, 0.18, 0.16)
-	sky_look.ground_horizon_color = Color(0.6, 0.58, 0.55)
-	var sky := Sky.new()
-	sky.sky_material = sky_look
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 2.5
+	var env := CheckStage.overcast(self, 1.2)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.7, 0.71, 0.72)
 	env.fog_density = 0.0009
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, 40, 0)
-	sun.light_energy = 0.9
-	sun.light_color = Color(1.0, 0.96, 0.9)
-	sun.light_angular_distance = 0.6
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 220.0
-	add_child(sun)
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(700, 700)
-	ground.mesh = plane
-	var grass := StandardMaterial3D.new()
-	grass.albedo_texture = load("res://assets/polyhaven/tex/leafy_grass_diff.jpg")
-	grass.albedo_color = Color(0.75, 0.75, 0.7)
-	grass.uv1_scale = Vector3(230, 230, 230)
-	grass.roughness = 1.0
-	ground.material_override = grass
-	add_child(ground)
+	CheckStage.sun(self).directional_shadow_max_distance = 220.0
+	CheckStage.grass(self, 700.0, 230.0)

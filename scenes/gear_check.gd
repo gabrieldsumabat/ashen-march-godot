@@ -33,34 +33,6 @@ func _ready() -> void:
 
 
 func _stage() -> void:
-	var sky_look := ProceduralSkyMaterial.new()
-	sky_look.sky_top_color = Color(0.5, 0.54, 0.6)
-	sky_look.sky_horizon_color = Color(0.72, 0.72, 0.7)
-	sky_look.ground_bottom_color = Color(0.2, 0.18, 0.16)
-	sky_look.ground_horizon_color = Color(0.6, 0.58, 0.55)
-	var sky := Sky.new()
-	sky.sky_material = sky_look
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, 40, 0)
-	sun.light_energy = 0.9
-	sun.light_angular_distance = 0.6
-	sun.shadow_enabled = true
-	add_child(sun)
-	var wall := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(30, 30)
-	wall.mesh = plane
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.5, 0.47, 0.42)
-	cloth.roughness = 1.0
-	wall.material_override = cloth
-	add_child(wall)
+	CheckStage.overcast(self)
+	CheckStage.sun(self, CheckStage.SUN_TURN, CheckStage.SUN_LIGHT, Color.WHITE)
+	CheckStage.flat(self, 30.0, Color(0.5, 0.47, 0.42))

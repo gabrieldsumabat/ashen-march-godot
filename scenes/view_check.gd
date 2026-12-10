@@ -222,14 +222,7 @@ func _world() -> void:
 	sun.rotation_degrees = Vector3(-50, 35, 0)
 	sun.shadow_enabled = true
 	add_child(sun)
-	var floor_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(30, 30)
-	floor_mesh.mesh = plane
-	var ground := StandardMaterial3D.new()
-	ground.albedo_color = Color(0.42, 0.4, 0.34)
-	floor_mesh.material_override = ground
-	add_child(floor_mesh)
+	CheckStage.flat(self, 30.0, Color(0.42, 0.4, 0.34))
 	if Args.given("--wall"):
 		var wall := MeshInstance3D.new()
 		var slab := BoxMesh.new()
