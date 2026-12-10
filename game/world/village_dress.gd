@@ -10,7 +10,7 @@ const OPEN_SHARE := 0.4   # of the doors of houses left standing, how many were 
 var doors: Array[Door] = []
 var pieces: Node3D        # everything stood up, under one node
 var _leaves := {}         # Door -> the cells of the walk grid its leaf shuts, standing open
-var _ways: Array = []     # the line walked through every doorway (VillagePlan.ways_through)
+var _ways: Array = []     # the line walked through every doorway (PlanBuilding.ways_through)
 var land := Relief.new()  # the lie of the land it stands on
 var named := {}          # a prop the plan gave a name -> its node (the raid finds the Sultan's store tent by it)
 var ground_bodies: Array[RID] = []   # the bodies that are the ground itself: no probe takes the slope of a hill for a thing in the way
@@ -107,7 +107,7 @@ func correct(layout: TileLayout, plan: VillagePlan) -> int:
 	probe.exclude = ground_bodies
 	var changed := 0
 	for b in plan.buildings:
-		var corners := VillagePlan.footprint(b, 0.5)
+		var corners := b.footprint(0.5)
 		var bounds := Polyline.corners(corners)
 		var from := layout.to_tile(bounds[0])
 		var to := layout.to_tile(bounds[1])
@@ -148,7 +148,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	var hopeless := _probe(_body(PROBE_HOPELESS, tall))
 	var grounds: Array[PackedVector2Array] = []
 	for b in plan.buildings:
-		grounds.append(VillagePlan.footprint(b, PROBE_INDOORS))
+		grounds.append(b.footprint(PROBE_INDOORS))
 	var nudges: Array[Vector2] = []
 	for n: float in [nav.cell / 4.0, nav.cell / 2.0]:
 		nudges.append_array([Vector2(n, 0), Vector2(-n, 0), Vector2(0, n), Vector2(0, -n)])
@@ -180,7 +180,7 @@ func walk_grid(plan: VillagePlan) -> NavGrid:
 	nav.shut_beyond(plan.bounds)
 	_ways.clear()
 	for b in plan.buildings:
-		_ways.append_array(VillagePlan.ways_through(b, DOOR_REACH))
+		_ways.append_array(b.ways_through(DOOR_REACH))
 	_leaves.clear()
 	true_doors(nav)
 	return nav
@@ -213,7 +213,7 @@ func floor_heights(plan: VillagePlan, nav: NavGrid) -> Dictionary:
 	var space := pieces.get_world_3d().direct_space_state
 	var out := {}
 	for b in plan.buildings:
-		var walls := VillagePlan.footprint(b)
+		var walls := b.footprint()
 		var bounds := Polyline.corners(walls)
 		var from := nav.cell_of(bounds[0])
 		var to := nav.cell_of(bounds[1])

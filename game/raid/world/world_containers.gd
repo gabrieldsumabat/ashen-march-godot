@@ -66,7 +66,7 @@ func _doorways() -> Array:
 	var ways := []
 	if world.village:
 		for b in world.village.buildings:
-			ways.append_array(VillagePlan.ways_through(b))
+			ways.append_array(b.ways_through())
 	return ways
 
 
@@ -89,12 +89,7 @@ func _is_clear(thing: Stood, probe: PhysicsShapeQueryParameters3D, space: Physic
 		return true
 
 
-## Which of the map's buildings a place is in (its place in the list), each building's walls pushed
-## out by a margin; -1 out of doors.
+## Which of the map's buildings a place is in (VillagePlan.building_index); -1 out of doors, and
+## on a map with no village.
 func _building_at(place: Vector2, margin := 0.0) -> int:
-	if world.village == null:
-		return -1
-	for i in world.village.buildings.size():
-		if Geometry2D.is_point_in_polygon(place, VillagePlan.footprint(world.village.buildings[i], margin)):
-			return i
-	return -1
+	return world.village.building_index(place, margin) if world.village else -1

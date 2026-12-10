@@ -27,7 +27,6 @@ const FIRE_REACH := 9.0   # a tree this near a burnt building burnt with it
 const BRIDGE_LONG := 12.0   # the forged bridge (forge/props.py), end to end
 const BRIDGE_WIDE := 3.0    # and the width of its deck between the rails
 const DRAWBRIDGE_LONG := 8.0   # the bridge over a ditch (forge/works.py)
-const WAYS_IN := ["door", "gate", "bay", "arch"]   # the openings a man can walk through
 const CAMP_GLADE := 8.0   # no tree stands this near the middle of a camp
 const WALL_TREES := 3.5   # nor this near a wall or the lip of a ditch
 ## What a line of wall is made of (forge/works.py): its pieces by their length, longest first, and how
@@ -64,7 +63,7 @@ var stores: Array = []                  # {kind, in: a building id or "", spot o
 var scatter: Array = []                 # {of: "trees" or "scrub", centre, radius, count}
 var fences: Array = []                  # {points: PackedVector2Array, broken: the share of it down}
 var set_down: Array = []                # {piece or model, at, turn in degrees, of: the side whose it is (gone when that side goes), name}
-var buildings: Array[Dictionary] = []   # {piece, at: Vector2, turn: radians about up, size: Vector2(along, across), burnt, astride}
+var buildings: Array[PlanBuilding] = []
 var roads: Array[Dictionary] = []       # {width, points: PackedVector2Array}
 var relief := Relief.new()              # the lie of the land: flat, unless its file names hills and pits ("relief")
 
@@ -134,13 +133,22 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 		var kind := str(b.get("kind", "cottage"))
 		if kind == "cottage" and not b.has("id"):
 			cottages += 1
-		buildings.append({
-			"piece": str(b.piece), "at": at, "turn": turn_to(at, _point(b.faces)),
-			"size": Vector2(piece.length, piece.width), "burnt": bool(piece.burnt), "astride": bool(b.get("astride", false)),
-			"id": str(b.get("id", "c%d" % cottages)), "kind": kind, "height": float(piece.get("height", 2.6)),
-			"stone": bool(piece.get("stone", false)), "thick": float(piece.get("thick", 0.16)), "roofed": bool(piece.get("roofed", true)),
-			"chimney": bool(piece.get("chimney", false)), "openings": piece.get("openings", {}),
-		})
+		var made := PlanBuilding.new()
+		made.piece = str(b.piece)
+		made.at = at
+		made.turn = turn_to(at, _point(b.faces))
+		made.size = Vector2(piece.length, piece.width)
+		made.burnt = bool(piece.burnt)
+		made.astride = bool(b.get("astride", false))
+		made.id = str(b.get("id", "c%d" % cottages))
+		made.kind = kind
+		made.height = float(piece.get("height", 2.6))
+		made.stone = bool(piece.get("stone", false))
+		made.thick = float(piece.get("thick", 0.16))
+		made.roofed = bool(piece.get("roofed", true))
+		made.chimney = bool(piece.get("chimney", false))
+		made.openings = piece.get("openings", {})
+		buildings.append(made)
 
 
 static func _point(p: Array) -> Vector2:
@@ -154,82 +162,21 @@ static func _points(list: Array) -> PackedVector2Array:
 	return out
 
 
-func building(building_id: String) -> Dictionary:
+## The building of an id, or null.
+func building(building_id: String) -> PlanBuilding:
 	for b in buildings:
 		if b.id == building_id:
 			return b
-	return {}
+	return null
 
 
-## A place in a building's own frame (metres along it from its middle, and across it toward its
-## front) as a place on the ground.
-## The id of the building a place is inside the walls of, or "".
-func building_over(place: Vector2) -> String:
-	for b in buildings:
-		if Geometry2D.is_point_in_polygon(place, footprint(b)):
-			return str(b.id)
-	return ""
-
-
-static func out_of(b: Dictionary, along: float, across: float) -> Vector2:
-	var ahead := front(b.turn)
-	return (b.at as Vector2) + Vector2(ahead.y, -ahead.x) * along + ahead * across
-
-
-## A spot inside a building, given as shares of its room (-1 to 1 along it and across it, 1
-## across being hard against its front wall), kept a pace off the walls.
-static func spot_in(b: Dictionary, spot: Vector2) -> Vector2:
-	var room: Vector2 = (b.size as Vector2) / 2.0 - Vector2.ONE * (float(b.thick) + 0.55)
-	return out_of(b, spot.x * room.x, spot.y * room.y)
-
-
-## A building's walls as they stand on the ground: "walls" the solid runs and "ways" the openings
-## a man walks through, each run [from, to] along the wall's middle.
-static func wall_runs(b: Dictionary) -> Dictionary:
-	var hx: float = b.size.x / 2.0
-	var hy: float = b.size.y / 2.0
-	# each wall as the forge builds it: from its left end as you face it from outside
-	var sides := {"front": [Vector2(-hx, hy), Vector2(1, 0), b.size.x], "back": [Vector2(hx, -hy), Vector2(-1, 0), b.size.x],
-		"left": [Vector2(-hx, -hy), Vector2(0, 1), b.size.y], "right": [Vector2(hx, hy), Vector2(0, -1), b.size.y]}
-	var walls := []
-	var ways := []
-	for side: String in sides:
-		var start: Vector2 = sides[side][0]
-		var way: Vector2 = sides[side][1]
-		var span: float = sides[side][2]
-		var gaps := []
-		for o: Array in (b.openings as Dictionary).get(side, []):
-			if str(o[0]) in WAYS_IN:
-				gaps.append([float(o[1]) - float(o[2]) / 2.0, float(o[1]) + float(o[2]) / 2.0])
-		gaps.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
-		var from := 0.0
-		for gap: Array in gaps:
-			walls.append([out_of(b, start.x + way.x * from, start.y + way.y * from), out_of(b, start.x + way.x * gap[0], start.y + way.y * gap[0])])
-			ways.append([out_of(b, start.x + way.x * gap[0], start.y + way.y * gap[0]), out_of(b, start.x + way.x * gap[1], start.y + way.y * gap[1])])
-			from = gap[1]
-		walls.append([out_of(b, start.x + way.x * from, start.y + way.y * from), out_of(b, start.x + way.x * span, start.y + way.y * span)])
-	return {"walls": walls, "ways": ways}
-
-
-## A pace outside the middle of each way into a building.
-static func doorsteps(b: Dictionary) -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	for way: Array in wall_runs(b).ways:
-		var middle: Vector2 = (way[0] + way[1]) / 2.0
-		var across: Vector2 = (way[1] - way[0]).normalized().orthogonal()
-		out.append(middle + across * (1.4 if across.dot(middle - (b.at as Vector2)) > 0.0 else -1.4))
-	return out
-
-
-## The line a man walks through each way into a building, from a stride outside it to a stride
-## inside: each [from, to].
-static func ways_through(b: Dictionary, stride := 1.3) -> Array:
-	var out := []
-	for way: Array in wall_runs(b).ways:
-		var middle: Vector2 = (way[0] + way[1]) / 2.0
-		var across: Vector2 = (way[1] - way[0]).normalized().orthogonal()
-		out.append([middle - across * stride, middle + across * stride])
-	return out
+## Which building a place is inside the walls of, each wall pushed out by a margin: its place in
+## the list, or -1 out of doors.
+func building_index(place: Vector2, margin := 0.0) -> int:
+	for i in buildings.size():
+		if Geometry2D.is_point_in_polygon(place, buildings[i].footprint(margin)):
+			return i
+	return -1
 
 
 ## Where each road meets a stream or a ditch, a bridge carries it over: each {piece, at, turn,
@@ -286,7 +233,7 @@ func containers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for c: Dictionary in stores:
 		var within := str(c.get("in", ""))
-		var pos: Vector2 = spot_in(building(within), _point(c.spot)) if within != "" else _point(c.at)
+		var pos: Vector2 = building(within).spot_in(_point(c.spot)) if within != "" else _point(c.at)
 		out.append({"kind": str(c.kind), "pos": pos, "building": within})
 	return out
 
@@ -302,22 +249,12 @@ static func front(turn: float) -> Vector2:
 	return Vector2(sin(turn), cos(turn))
 
 
-## The four corners of a building's walls on the ground, each pushed out by a margin.
-static func footprint(building: Dictionary, margin := 0.0) -> PackedVector2Array:
-	var across := front(building.turn)
-	var along := Vector2(across.y, -across.x)
-	var half: Vector2 = building.size / 2.0 + Vector2(margin, margin)
-	var at: Vector2 = building.at
-	return PackedVector2Array([at - along * half.x - across * half.y, at + along * half.x - across * half.y,
-		at + along * half.x + across * half.y, at - along * half.x + across * half.y])
-
-
 ## Each pair of buildings (by their places in the list) standing closer than a gap to each other.
 func crowded(gap := 1.5) -> Array:
 	var out := []
 	for i in buildings.size():
 		for j in range(i + 1, buildings.size()):
-			if not Geometry2D.intersect_polygons(footprint(buildings[i], gap / 2.0), footprint(buildings[j], gap / 2.0)).is_empty():
+			if not Geometry2D.intersect_polygons(buildings[i].footprint(gap / 2.0), buildings[j].footprint(gap / 2.0)).is_empty():
 				out.append([i, j])
 	return out
 
@@ -329,7 +266,7 @@ func in_the_road() -> Array:
 		if buildings[i].astride:
 			continue
 		for road in roads:
-			if not Geometry2D.intersect_polyline_with_polygon(road.points, footprint(buildings[i], float(road.width) / 2.0 + 0.5)).is_empty():
+			if not Geometry2D.intersect_polyline_with_polygon(road.points, buildings[i].footprint(float(road.width) / 2.0 + 0.5)).is_empty():
 				out.append(i)
 				break
 	return out
@@ -352,7 +289,7 @@ func open_ground(place: Vector2, margin: float, verge: float) -> bool:
 ## Whether a place is clear of every building (by a margin) and of every road (by a verge).
 func _clear_of_works(place: Vector2, margin: float, verge: float) -> bool:
 	for b in buildings:
-		if Geometry2D.is_point_in_polygon(place, footprint(b, margin)):
+		if Geometry2D.is_point_in_polygon(place, b.footprint(margin)):
 			return false
 	for road in roads:
 		if Polyline.distance(road.points, place) < float(road.width) / 2.0 + verge:
@@ -363,7 +300,7 @@ func _clear_of_works(place: Vector2, margin: float, verge: float) -> bool:
 ## Whether a fire that took a building would have reached a place.
 func scorched(place: Vector2) -> bool:
 	for b in buildings:
-		if b.burnt and Geometry2D.is_point_in_polygon(place, footprint(b, FIRE_REACH)):
+		if b.burnt and Geometry2D.is_point_in_polygon(place, b.footprint(FIRE_REACH)):
 			return true
 	return false
 

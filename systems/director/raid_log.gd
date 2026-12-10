@@ -90,7 +90,7 @@ static func map_of(map: Dictionary, plan: VillagePlan) -> Dictionary:
 		"buildings": [], "roads": [], "streams": [], "fields": [], "zones": [], "ways": []}
 	if plan:
 		for b in plan.buildings:
-			out.buildings.append({"id": str(b.get("id", "")), "kind": str(b.get("kind", "")), "corners": Array(VillagePlan.footprint(b)).map(func(p: Vector2) -> Array: return _xy(p))})
+			out.buildings.append({"id": b.id, "kind": b.kind, "corners": Array(b.footprint()).map(func(p: Vector2) -> Array: return _xy(p))})
 		for r in plan.roads:
 			out.roads.append({"width": float(r.width), "points": Array(r.points).map(func(p: Vector2) -> Array: return _xy(p))})
 		for s in plan.streams:
