@@ -86,7 +86,7 @@ func _set_upon(band: Warband, foes: Warband) -> void:
 	bridge.alarms.call_for_help(band)
 	var their := bridge.members(foes)
 	for r in bridge.members(band):
-		var foe := _nearest(r, their)
+		var foe: Raider = Nearest.of(their, r.global_position)
 		if foe:
 			r.retarget(foe)
 			r.engage()
@@ -128,14 +128,6 @@ func _foes_of(band: Warband) -> Array[Raider]:
 				if o and not o.dead:
 					out.append(o)
 	return out
-
-
-func _nearest(r: Raider, among: Array[Raider]) -> Raider:
-	var best: Raider = null
-	for o in among:
-		if best == null or o.global_position.distance_to(r.global_position) < best.global_position.distance_to(r.global_position):
-			best = o
-	return best
 
 
 func _closest(a: Warband, b: Warband) -> float:

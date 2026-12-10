@@ -170,11 +170,7 @@ func _there_and_back(second: int) -> void:
 
 func _nearest_captive() -> String:
 	var props: Dictionary = scene.captives.props
-	var near: String = props.keys()[0]
-	for k in props:
-		if (props[k] as Node3D).global_position.distance_to(player.global_position) < (props[near] as Node3D).global_position.distance_to(player.global_position):
-			near = k
-	return near
+	return str(Nearest.of(props.keys(), player.global_position, INF, func(k: String) -> Vector3: return (props[k] as Node3D).global_position))
 
 
 func _wound_the_player() -> void:
@@ -212,10 +208,7 @@ func each_second() -> void:
 ## --watch and --swing (co-op captures): look at the nearest other player; strike now and then.
 func _test_party(dt: float) -> void:
 	if watch and scene.sync:
-		var near: Raider = null
-		for r: Raider in scene.sync.avatars.values():
-			if is_instance_valid(r) and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
-				near = r
+		var near: Raider = Nearest.of(scene.sync.avatars.values().filter(func(r: Variant) -> bool: return is_instance_valid(r)), player.global_position)
 		if near:
 			player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
 			player.bot_has_look = true
@@ -285,10 +278,8 @@ func _hunt() -> void:
 
 
 func _smite_nearest() -> void:
-	var best: Fighter = null
-	for f in scene.get_tree().get_nodes_in_group("fighters"):
-		if f != player and not f.dead and not f.is_player_side() and (best == null or f.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
-			best = f
+	var foes := scene.get_tree().get_nodes_in_group("fighters").filter(func(f: Fighter) -> bool: return f != player and not f.dead and not f.is_player_side())
+	var best: Fighter = Nearest.of(foes, player.global_position)
 	if best:
 		var blow := Blow.new(player, SMITE_DAMAGE, "head")
 		blow.heavy = true
@@ -339,11 +330,8 @@ func check_rules() -> void:
 ## --watch-leader: you look at the nearest man who leads a party (a gang's boss or lieutenant), for
 ## capturing him (with --still).
 func _watch_leader() -> void:
-	var near: Raider = null
-	for f in scene.get_tree().get_nodes_in_group("fighters"):
-		var r := f as Raider
-		if r and not r.dead and r.display_name != "" and (near == null or r.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position)):
-			near = r
+	var leaders := scene.get_tree().get_nodes_in_group("fighters").filter(func(f: Node) -> bool: return f is Raider and not (f as Raider).dead and (f as Raider).display_name != "")
+	var near: Raider = Nearest.of(leaders, player.global_position)
 	if near:
 		player.bot_look_at = near.global_position + Vector3.UP * WATCH_HEIGHT
 		player.bot_has_look = true

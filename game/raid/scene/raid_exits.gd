@@ -21,14 +21,8 @@ func place() -> void:
 
 
 func nearest_pos(from: Vector3) -> Vector3:
-	var best := from
-	var best_d := INF
-	for m in markers:
-		var d := m.global_position.distance_to(from)
-		if d < best_d:
-			best_d = d
-			best = m.global_position
-	return best
+	var nearest: ExitMarker = Nearest.of(markers, from)
+	return nearest.global_position if nearest else from
 
 
 ## How far through slipping away by the way out you stand in, 0 to 1.

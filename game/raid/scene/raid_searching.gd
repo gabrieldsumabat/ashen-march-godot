@@ -163,14 +163,5 @@ func strip_corpse(c: RaidContainer) -> void:
 
 ## The dead man lying nearest a place, if one lies within a few paces that no body has claimed.
 func _fallen_at(at: Vector2) -> Raider:
-	var nearest: Raider = null
-	var best := BODY_GAP
-	for child in scene.get_children():
-		if not (child is Raider) or not (child as Raider).dead or _corpses.values().has(child):
-			continue
-		var p := (child as Raider).global_position
-		var d := Vector2(p.x, p.z).distance_to(at)
-		if d < best:
-			best = d
-			nearest = child
-	return nearest
+	var fallen := scene.get_children().filter(func(child: Node) -> bool: return child is Raider and (child as Raider).dead and not _corpses.values().has(child))
+	return Nearest.of(fallen, at, BODY_GAP, func(r: Raider) -> Vector2: return Vector2(r.global_position.x, r.global_position.z))

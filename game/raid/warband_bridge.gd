@@ -317,10 +317,7 @@ func live_players() -> Array[Fighter]:
 
 ## The player nearest a place (you, if none is up).
 func nearest_player(at: Vector3) -> Fighter:
-	var best: Fighter = null
-	for p in live_players():
-		if best == null or p.global_position.distance_to(at) < best.global_position.distance_to(at):
-			best = p
+	var best: Fighter = Nearest.of(live_players(), at)
 	return best if best else player
 
 
