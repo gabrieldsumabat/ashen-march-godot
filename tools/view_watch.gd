@@ -60,7 +60,7 @@ func _blows(you: Variant, id: String) -> void:
 		you.swings.chain_reset = 1.0
 		you.swings.chain_i = which - 1
 		you.swings.attack_held = false
-		you._start_light()
+		you.swings.start_light()
 		await _blow(you, "%s light %d (%s)" % [id, which + 1, lights[which].cut], -1)
 	for which in heavies.size():
 		you.phase = 0
@@ -68,7 +68,7 @@ func _blows(you: Variant, id: String) -> void:
 		you.swings.heavy_i = which - 1
 		you.swings.chain_i = which - 1
 		you.swings.attack_held = true
-		you._start_light()
+		you.swings.start_light()
 		await _blow(you, "%s heavy %d (%s)" % [id, which + 1, heavies[which].cut], HELD_FOR)
 
 

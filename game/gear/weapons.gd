@@ -111,10 +111,3 @@ const ALL := {
 	},
 }
 const ORDER := ["sword", "axe", "spear", "greatsword"]
-
-
-## Build the weapon's model; the grip sits at the origin, the striking end along +Y.
-## Returns a Sword node (it carries the Base/Tip markers used for hit sweeps).
-static func make_model(kind: String) -> Sword:
-	var w := Sword.new(kind)
-	return w

@@ -57,13 +57,11 @@ func _init(player: Player) -> void:
 func begin(entry: Dictionary, heavy: bool, speed: float) -> void:
 	var blow := of(entry, heavy, speed)
 	speed = float(blow.speed)
-	var blow_type := str(blow.type)
 	var kind: String = entry.cut
 	you.swing = {
 		"kind": kind, "keys": ViewMoves.cut(you.hold, kind), "heavy": heavy, "dmg": blow.dmg,
 		"cleave": int(entry.get("cleave", 1)) + (int(you.mods.get("cleave", 0)) if heavy else 0), "stagger": float(entry.get("stagger", DEFAULT_STAGGER)),
-		"lunge": float(entry.get("lunge", 0.0)), "pierce": bool(entry.get("pierce", false)) or blow_type == "pierce",
-		"type": "pierce" if bool(entry.get("pierce", false)) else blow_type, "weapon": blow.weapon,
+		"lunge": float(entry.get("lunge", 0.0)), "weapon": blow.weapon,
 		"thrust": bool(entry.get("pierce", false)),
 		# weight: the blade is slow to draw back and to recover, but the cut itself is quick
 		"windup": float(entry.windup) * speed * WINDUP_WEIGHT * float((blow.weapon as Dictionary).get("windup", 1.0)),   # a halberd is slow to draw back
@@ -99,7 +97,7 @@ func of(entry: Dictionary, heavy: bool, speed: float) -> Dictionary:
 	var family := str(Progress.FAMILY.get(you.weapon_id, ""))
 	dmg *= float(you.mods.get("harm", 1.0)) * (float(you.mods.get("heavy_harm", 1.0)) if heavy else 1.0)
 	speed *= (1.0 if heavy else float(you.mods.get("light_speed", 1.0))) * float((you.mods.get("swing", {}) as Dictionary).get(family, 1.0))
-	return {"dmg": dmg, "speed": speed, "type": BlowRules.kind_of(weapon), "weapon": weapon, "arms": arms}
+	return {"dmg": dmg, "speed": speed, "weapon": weapon, "arms": arms}
 
 
 ## What a blow of yours costs: the weapon's, a heavy more, less with the family's skill.
@@ -172,7 +170,7 @@ func land(h: Dictionary) -> void:
 	var point: Vector3 = h.point
 	if BlowResult.is_through(result):
 		hits_this_swing += 1
-		cut_into[target] = {"harm": harm, "parts": 1, "zone": h.zone}
+		cut_into[target] = {"harm": harm, "parts": 1}
 		var family := str(Progress.FAMILY.get(you.weapon_id, ""))
 		if family != "":
 			you.gain(family, FAMILY_GAIN_HEAD if h.zone == "head" else FAMILY_GAIN_BODY)

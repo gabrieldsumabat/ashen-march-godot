@@ -46,7 +46,6 @@ static func blood(parent: Node, at: Vector3, dir: Vector3, amount := 18) -> void
 	p.one_shot = true
 	p.emitting = false
 	p.amount = amount
-	p.lifetime = 0.7
 	p.explosiveness = 0.95
 	var m := BoxMesh.new()
 	m.size = Vector3.ONE * 0.012

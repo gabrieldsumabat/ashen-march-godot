@@ -15,6 +15,9 @@ signal noticed(who: Raider)
 signal provoked(who: Raider)
 
 const SPEED := 3.0
+## One blade at a time: fights are a back-and-forth, not a mob. A party's tactic may let more
+## swing at once (attackers).
+const MOST_ATTACKERS := 1
 
 # knocked down
 const FALL_TIME := 0.83
@@ -50,9 +53,7 @@ const DEAD_SETTLES := 1.0      # seconds after he falls that his body is still s
 
 ## Only a few swing at a man at once; the rest circle and wait their turn (horde etiquette).
 static var tokens: Array = []
-## One blade at a time: fights are a back-and-forth, not a mob. A rushing party (the director's
-## "rush" tactic) raises it to two.
-static var max_attackers := 1
+static var max_attackers := MOST_ATTACKERS   # until the callers outside are moved
 ## Set by a raid: the grid (walls he cannot see through or walk through), the light, the clock.
 static var layout: TileLayout = null
 ## And where a man can stand in it, for finding his way (NavGrid): null where there are no walls.
@@ -108,7 +109,6 @@ var skel: Skeleton3D
 var torch_arm: TorchArm        # the torch he carries and the arm that holds it up, if he carries one
 var ap: AnimationPlayer
 var sword: Sword
-var sweep: BladeSweep
 var shield_model: ShieldModel
 var glint: OmniLight3D
 var told_wide := false         # his weapon is held in both hands: its blows are gathered, hung and let fall (SwingTell)
@@ -145,7 +145,7 @@ var order_pos := Vector3.ZERO
 var has_order := false
 var order_speed := 1.4
 var notice_range := 14.0       # the arena's: no walls there, he notices at once within this
-var attackers := 0             # how many of his party may swing at once (0: the arena's max_attackers)
+var attackers := 0             # how many of his party may swing at once (0: MOST_ATTACKERS)
 ## A party not set on blood (wary or timid: Warband.stance) does not rush you once it has seen
 ## you: it faces you and keeps its distance. 1 wary: holds its ground and warns you off, and sets
 ## on you if you crowd it (crowd, metres) or will not go away. 2 timid: gives ground, and runs if
@@ -212,9 +212,9 @@ static func take_token(r: Raider) -> bool:
 	return true
 
 
-## How many may swing at his target at once: his party's tactic says (attackers), else the arena's.
+## How many may swing at his target at once: his party's tactic says (attackers), else MOST_ATTACKERS.
 func attacker_limit() -> int:
-	return attackers if attackers > 0 else max_attackers
+	return attackers if attackers > 0 else MOST_ATTACKERS
 
 
 static func release_token(r: Raider) -> void:

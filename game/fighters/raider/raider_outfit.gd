@@ -98,8 +98,7 @@ func _worn_ids() -> Dictionary:
 
 
 ## His weapon in his right hand, his fingers closed round the grip and the off hand on the shaft of
-## a two-handed one; the sweep that finds what it hits; his shield, if his kit has one and his
-## weapon leaves a hand for it.
+## a two-handed one; his shield, if his kit has one and his weapon leaves a hand for it.
 func arm(weapon: String) -> void:
 	var grip := BoneAttachment3D.new()
 	grip.bone_name = "hand_r"
@@ -108,7 +107,6 @@ func arm(weapon: String) -> void:
 	man.sword.transform = Transform3D(PoseRig.SEAT, PoseRig.SEAT_AT)   # the seat the moves were solved round
 	grip.add_child(man.sword)
 	man.skel.add_child(GripRig.new())
-	man.sweep = BladeSweep.new(man, man.sword, 0.1)
 	var shield := man.shield_item()
 	if shield:
 		man.shield_model = ShieldModel.for_item(shield, man.shield_paint, man.shield_mark)

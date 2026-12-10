@@ -167,7 +167,7 @@ func equip(id: String, model := "") -> void:
 	wdef = Weapons.ALL[id]
 	hold = str(wdef.hold)
 	model_id = model if model != "" else str(wdef.model)
-	sword = Weapons.make_model(model_id)
+	sword = Sword.new(model_id)
 	view.take(sword, hold)
 	sweep = BladeSweep.new(self, sword, wdef.reach)
 	sweep.eye = cam
@@ -291,10 +291,6 @@ func release_attack() -> void:
 
 func cancel_into_guard() -> void:
 	swings.cancel_into_guard()
-
-
-func _start_light() -> bool:
-	return swings.start_light()
 
 
 func push() -> void:

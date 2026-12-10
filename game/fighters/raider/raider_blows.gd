@@ -236,7 +236,6 @@ func _check() -> void:
 
 ## The blow is dropped (struck, staggered, called off): no swing, no flare, his turn given up.
 func drop() -> void:
-	man.sweep.end()
 	man.ap.speed_scale = 1.0
 	man.douse()
 	Raider.release_token(man)
