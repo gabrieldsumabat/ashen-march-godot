@@ -2,11 +2,11 @@ class_name Market
 extends RefCounted
 ## Everything the traders sell, in one list: every barter and every good for silver, grouped by
 ## what kind of thing it is. Each offer says its price, how many are left today, why you cannot have
-## it now, and, when it is shut to you, what opens it, said as what to do (TradeBook.shut_because).
+## it now, and, when it is shut to you, what opens it, said as what to do (TradeOffer.shut_because).
 ## Who sells it is only a note: you shop by what you want, not by whom to ask. The traders'
 ## services are listed the same way.
-##   offer: {"trader", "index", "pay": "barter" or "silver", "item", "n", "kind",
-##           "price": {good: n} for a barter or silver for a good, "left", "why", "shut"}
+##   offer: {"offer": its TradeOffer, "trader", "index", "pay": "barter" or "silver", "item", "n",
+##           "kind", "price": {good: n} for a barter or silver for a good, "left", "why", "shut"}
 
 ## Kinds of thing, in the order the Market shows them: [id, heading, item categories].
 const KINDS := [
@@ -24,20 +24,10 @@ const SERVICE_NAMES := {"tending": "Tend your wounds", "church": "Word of the ho
 ## Every offer, in trader order.
 static func offers(camp: Campaign) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for tid in TraderDb.ORDER:
-		var stock := TraderDb.stock(tid)
-		for i in stock.size():
-			var e: Dictionary = stock[i]
-			out.append({"trader": tid, "index": i, "pay": "barter", "item": str(e.item), "n": int(e.n), "kind": kind_of(str(e.item)),
-				"price": TradeBook.cost(tid, i, camp), "left": camp.trade.stock_left(tid, i),
-				"why": camp.trade.why_not_buy(tid, i, camp), "shut": camp.trade.shut_because(tid, i, camp)})
-		var goods := TradeBook.silver_goods(tid)
-		for i in goods.size():
-			var g: Dictionary = goods[i]
-			out.append({"trader": tid, "index": i, "pay": "silver", "item": str(g.item), "n": int(g.n), "kind": kind_of(str(g.item)),
-				"price": TradeBook.silver_price(tid, i, camp), "left": camp.trade.silver_left(tid, i),
-				"why": camp.trade.why_not_buy_for_silver(tid, i, camp),
-				"shut": "" if camp.trade.is_unlocked(tid, camp) else TradeBook.arrival(tid)})
+	for offer in TradeOffer.all():
+		out.append({"offer": offer, "trader": offer.trader, "index": offer.index, "pay": offer.pay, "item": offer.item, "n": offer.n,
+			"kind": kind_of(offer.item), "price": offer.price(camp), "left": offer.left(camp.trade), "why": offer.why_not(camp),
+			"shut": offer.shut_because(camp)})
 	return out
 
 
@@ -69,9 +59,7 @@ static func kind_of(item_id: String) -> String:
 
 ## Makes an offer: the barter or the purchase. False if it cannot be had now.
 static func take(offer: Dictionary, camp: Campaign) -> bool:
-	if offer.pay == "barter":
-		return camp.trade.buy(offer.trader, int(offer.index), camp)
-	return camp.trade.buy_for_silver(offer.trader, int(offer.index), camp)
+	return (offer.offer as TradeOffer).take(camp)
 
 
 ## Every trader's services: [{"trader", "service", "name", "shut"}], shut saying what brings the

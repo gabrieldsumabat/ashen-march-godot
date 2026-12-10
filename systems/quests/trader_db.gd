@@ -12,7 +12,7 @@ extends RefCounted
 ## silver) cheaper and opens new barters. Some barters a quest opens instead.
 ## stock entry: {"item", "n" (how many you get), "level" (trade level it opens at), "per_day",
 ##   "for": {good: n} (what it costs at that level), "quest" (opened by finishing that quest)}
-## silver entry: {"item", "n", "per_day"}, priced by TradeBook.silver_price.
+## silver entry: {"item", "n", "per_day"}, priced by TradeOffer.price.
 ## services: what else they do for you, each a panel on their page (TradersTab): "tending" (wounds,
 ##   for silver), "church" (word of the holy war's two sides, and a blood price), "mending" (armour, for materials),
 ##   "retraining" (your talents back, for silver).
@@ -163,6 +163,11 @@ static func get_trader(trader_id: String) -> Dictionary:
 
 static func stock(trader_id: String) -> Array:
 	return get_trader(trader_id).get("stock", [])
+
+
+## Basic goods a trader also sells for silver ("silver"), so silver has somewhere to go.
+static func silver_goods(trader_id: String) -> Array:
+	return get_trader(trader_id).get("silver", [])
 
 
 static func services(trader_id: String) -> Array:
