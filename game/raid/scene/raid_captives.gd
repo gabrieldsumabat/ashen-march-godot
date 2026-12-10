@@ -16,20 +16,15 @@ func place() -> void:
 		props[c.key] = p
 
 
-## You cut one loose (on the host, the guests are told).
-func free_captive(key: String) -> void:
-	if free_for(key, scene.me) and scene.sync:
-		Net.to_guests("freed", {"captive": key, "by": scene.me})
-
-
-## A captive cut loose by a party member (you, or on the host a guest): he runs for the nearest way
-## out. Returns true if he was still held.
-func free_for(key: String, member: int) -> bool:
+## A captive cut loose by a party member (you, or on the host a guest), if he was still held: he
+## runs for the nearest way out, and on the host the guests are told.
+func free_for(key: String, member: int) -> void:
 	var c: Dictionary = scene.raid.captives.get(key, {})
 	if c.is_empty() or not scene.raid.free_captive(key, member):
-		return false
+		return
 	_runs_for_it(key, member)
-	return true
+	if scene.sync:
+		Net.to_guests("freed", {"captive": key, "by": member})
 
 
 ## A guest hears that a captive was cut loose (by them, or by another).

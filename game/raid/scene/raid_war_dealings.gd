@@ -106,15 +106,12 @@ func act(target: AimTarget) -> void:
 # ------------------------------------------------------------------ the talk
 
 func speak(side: String, said := "") -> void:
-	player.frozen = true
-	player.raise_guard(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	scene.screen_opened()
 	talk.open(side, war(), scene.camp.loadout, said)
 
 
 func _closed() -> void:
-	player.frozen = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	scene.screen_closed()
 
 
 func _take(side: String) -> void:

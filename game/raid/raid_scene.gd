@@ -420,6 +420,20 @@ func _unhandled_input(e: InputEvent) -> void:
 				break
 
 
+## A screen you look at is up (searching, a talk): you stand still with your guard down, and the
+## mouse is yours.
+func screen_opened() -> void:
+	player.frozen = true
+	player.raise_guard(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## That screen is closed: you move again, and the mouse turns you.
+func screen_closed() -> void:
+	player.frozen = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
 ## Esc: the pause menu. Alone, the raid stops while it is open; with a party it runs on, and you
 ## stand still meanwhile.
 func pause_menu() -> void:

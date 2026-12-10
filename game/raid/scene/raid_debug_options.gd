@@ -100,7 +100,7 @@ func apply() -> void:
 	if pause:
 		scene.pause_menu.call_deferred()
 	if cut_free and not scene.captives.props.is_empty():
-		scene.captives.free_captive(_nearest_captive())
+		scene.captives.free_for(_nearest_captive(), scene.me)
 	if hurt:
 		_wound_the_player()
 	if open == "body":

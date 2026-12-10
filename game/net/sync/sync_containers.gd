@@ -29,8 +29,7 @@ func ask_free(key: String) -> void:
 
 ## Host: a guest cut a captive loose.
 func on_free(member: int, p: Dictionary) -> void:
-	if sync.scene.captives.free_for(str(p.captive), member):
-		Net.to_guests("freed", {"captive": str(p.captive), "by": member})
+	sync.scene.captives.free_for(str(p.captive), member)
 
 
 func on_open(member: int, p: Dictionary) -> void:

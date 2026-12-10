@@ -63,8 +63,7 @@ func interact_container(id: String) -> void:
 		Sounds.flat(scene, "lock", LOCKED_DB)
 		return
 	if res.used_key != "" and loadout.use_key(res.used_key):
-		hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(res.used_key), "info")
-		Sounds.flat(scene, "lock", KEY_DB)
+		_key_turned(res.used_key)
 		if scene.sync and scene.sync.host:
 			scene.sync.tell_turned(res.used_key)
 	if first:
@@ -99,9 +98,7 @@ func search(c: RaidContainer) -> void:
 
 func open_window(c: RaidContainer) -> void:
 	Sounds.flat(scene, "cloth", CLOTH_DB)
-	player.frozen = true
-	player.raise_guard(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	scene.screen_opened()
 	scene.loot.open(c, scene.camp.loadout, scene.wanted, scene.vitals, player.body)
 
 
@@ -115,8 +112,7 @@ func on_loot_closed(c: RaidContainer) -> void:
 		scene.raid.release_container(c.id, scene.me)
 		if props.has(c.id):
 			(props[c.id] as ContainerProp).refresh(c, scene.wanted)
-	player.frozen = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	scene.screen_closed()
 
 
 ## A container changed elsewhere (a guest searched it, or the host told a guest of it).
@@ -139,13 +135,18 @@ func opened_by_host(container_id: String, used_key: String) -> void:
 	if c == null or scene.ending != "" or player.dead:
 		return
 	if used_key != "" and scene.camp.loadout.use_key(used_key):
-		scene.hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(used_key), "info")
-		Sounds.flat(scene, "lock", KEY_DB)
+		_key_turned(used_key)
 	c.claimed_by = scene.me
 	if not _searched_here.has(container_id):
 		_searched_here[container_id] = true
 		search_first(c)
 	search(c)
+
+
+## A key you carry turned in a lock: it stays there.
+func _key_turned(key: String) -> void:
+	scene.hud.notice("The %s turns, and stays in the lock." % ItemDb.display_name(key), "info")
+	Sounds.flat(scene, "lock", KEY_DB)
 
 
 ## A body that has been searched is seen in what was left on it: the fallen man it is loses what

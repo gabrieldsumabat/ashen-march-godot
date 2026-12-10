@@ -111,6 +111,6 @@ func interact() -> void:
 			sync.ask_open(target.id)   # the host's raid says whether it is yours to search (opened_by_host)
 		return
 	if target.kind == "captive":
-		scene.captives.free_captive(target.id)
+		scene.captives.free_for(target.id, scene.me)
 		return
 	scene.searching.interact_container(target.id)
