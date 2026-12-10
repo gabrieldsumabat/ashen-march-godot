@@ -257,16 +257,7 @@ func _path(from: Vector2, to: Vector2) -> Array[Vector2]:
 	reached = cells[cells.size() - 1] == cell_of(goal)
 	if reached:
 		turns[turns.size() - 1] = goal
-	var here := from
-	var i := 0
-	while i < turns.size():
-		var j := mini(i + PULL_AHEAD, turns.size() - 1)
-		while j > i and not clear(here, turns[j]):
-			j -= 1
-		out.append(turns[j])
-		here = turns[j]
-		i = j + 1
-	return out
+	return GridWays.pulled_straight(from, turns, clear, PULL_AHEAD)
 
 
 ## A few open cells walled off together (between a buttress and a door's leaf, in the angle of two
@@ -309,13 +300,7 @@ func _turns(cells: Array[Vector2i]) -> Array[Vector2]:
 func _grid() -> AStarGrid2D:
 	if _astar:
 		return _astar
-	_astar = AStarGrid2D.new()
-	_astar.region = Rect2i(0, 0, side, side)
-	_astar.cell_size = Vector2(1, 1)
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_astar.update()
+	_astar = GridWays.astar(Vector2i(side, side), true)
 	for i in shut.size():
 		if shut[i] == 1:
 			_astar.set_point_solid(Vector2i(i % side, i / side), true)

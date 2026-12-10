@@ -187,16 +187,7 @@ func path(from: Vector2, to: Vector2) -> Array[Vector2]:
 		points.append(tile_centre(c))
 	if cells[cells.size() - 1] == b:
 		points[points.size() - 1] = goal
-	var here := from
-	var i := 0
-	while i < points.size():
-		var j := points.size() - 1
-		while j > i and not clear_walk(here, points[j]):
-			j -= 1
-		out.append(points[j])
-		here = points[j]
-		i = j + 1
-	return out
+	return GridWays.pulled_straight(from, points, clear_walk)
 
 
 func _clamped(t: Vector2i) -> Vector2i:
@@ -206,11 +197,7 @@ func _clamped(t: Vector2i) -> Vector2i:
 func _grid() -> AStarGrid2D:
 	if _astar:
 		return _astar
-	_astar = AStarGrid2D.new()
-	_astar.region = Rect2i(0, 0, width, height)
-	_astar.cell_size = Vector2(1, 1)
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.update()
+	_astar = GridWays.astar(Vector2i(width, height))
 	for y in height:
 		for x in width:
 			var k: int = tiles[x + y * width]
