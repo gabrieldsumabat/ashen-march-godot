@@ -87,7 +87,7 @@ func when_a_mate_has_nothing_that_would_help_then_he_hands_over_nothing() -> voi
 
 
 func when_a_knight_is_badly_hurt_and_the_party_has_nothing_for_it_then_they_leave() -> void:
-	var b := Body.for_rank("knight")
+	var b := BodySize.body_for("knight")
 	b.hurt("chest", 140.0)
 	b.hurt("belly", 115.0)
 	expect(FieldKit.injured(b))
@@ -96,13 +96,13 @@ func when_a_knight_is_badly_hurt_and_the_party_has_nothing_for_it_then_they_leav
 
 
 func when_a_knight_is_barely_scratched_then_they_stay() -> void:
-	var b := Body.for_rank("knight")
+	var b := BodySize.body_for("knight")
 	b.hurt("chest", 5.0)
 	expect_false(FieldKit.must_leave(b, [] as Array[Item]))
 
 
 func when_the_party_is_still_fighting_then_it_does_not_pull_out_however_hurt_its_knight() -> void:
-	var b := Body.for_rank("knight")
+	var b := BodySize.body_for("knight")
 	b.hurt("chest", 140.0)
 	b.hurt("belly", 115.0)
 	expect_false(FieldKit.must_leave(b, [] as Array[Item], true), "in a fight: they stay in it")
