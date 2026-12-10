@@ -177,25 +177,17 @@ func _pace(felt_kg: float, dt: float) -> float:
 
 ## What your feet are doing in a swing, for SwingPace.footwork: "light", "heavy", "recover" or "".
 func _swing_kind() -> String:
-	match you.phase:
-		Player.Phase.CHARGE:
-			return "heavy"
-		Player.Phase.WINDUP, Player.Phase.STRIKE, Player.Phase.FOLLOW:
-			return "heavy" if you.heavy_in_hand() else "light"
-		Player.Phase.PUSH:
-			return "light"
-		Player.Phase.RECOVER:
-			return "recover"
-	return ""
+	if you.phase == Player.Phase.PUSH:
+		return "light"
+	var part := you.swing_part()
+	return you.swing_weight() if part in ["windup", "strike"] else part
 
 
 func dodge(dir: Vector3) -> void:
 	if you.dead or dodge_cd > 0.0 or you.stagger_t > 0.0 or you.stumble_t > 0.0 or you.stamina < DODGE_BREATH * BREATH_NEEDED:
 		return
 	if you.phase in [Player.Phase.WINDUP, Player.Phase.FOLLOW, Player.Phase.RECOVER, Player.Phase.CHARGE]:
-		you.sweep.end()
-		you.pose_from = you.placed
-		you.swings.enter(Player.Phase.RECOVER, DODGE_CANCEL_TIME)
+		you.swings.from_here(Player.Phase.RECOVER, DODGE_CANCEL_TIME)
 	elif you.phase != Player.Phase.READY:
 		return
 	if dir.length() < WISH_MOVING:

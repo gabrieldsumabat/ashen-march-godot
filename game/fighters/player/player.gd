@@ -242,6 +242,24 @@ func blow_reach() -> float:
 	return float(wdef.get("view_reach", WeaponStats.DEFAULT_REACH))
 
 
+## The part of a swing you are in: "windup" (and a charge), "strike" (and its follow-through),
+## "recover", or "" (at the ready, recoiling, pushing).
+func swing_part() -> String:
+	match phase:
+		Phase.WINDUP, Phase.CHARGE:
+			return "windup"
+		Phase.STRIKE, Phase.FOLLOW:
+			return "strike"
+		Phase.RECOVER:
+			return "recover"
+	return ""
+
+
+## The weight of the blow in hand: "heavy" (a charge always) or "light".
+func swing_weight() -> String:
+	return "heavy" if phase == Phase.CHARGE or heavy_in_hand() else "light"
+
+
 ## Whether the blow in hand (or the last one) is a heavy.
 func heavy_in_hand() -> bool:
 	return swing != null and swing.heavy

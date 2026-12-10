@@ -479,9 +479,10 @@ func set_state(s: String) -> void:
 		douse()
 
 
-## Back to his stance, the blend this long.
-func back_to_idle(blend: float) -> void:
-	set_state(RaiderState.IDLE)
+## Back to his stance, the blend this long, in a state of his own (idle, unless he recovers from a
+## blow or binds a wound standing).
+func back_to_idle(blend: float, in_state := RaiderState.IDLE) -> void:
+	set_state(in_state)
 	play(idle_anim, blend)
 	loco_anim = idle_anim
 
@@ -720,8 +721,7 @@ func _in_a_state_of_his_own(dist: float, fwd: Vector3, dt: float) -> bool:
 			blows.step(dist, fwd, dt)
 		RaiderState.HURT:
 			if state_t >= min(anim_len, HURT_FOR) and stagger_t <= 0.0:
-				set_state(RaiderState.IDLE)
-				play(idle_anim, Blend.EASE)
+				back_to_idle(Blend.EASE)
 			walk(Vector3.ZERO, dt)
 		RaiderState.RECOVER:
 			if state_t >= RaiderBlows.RECOVER_TIME * recover_mult:

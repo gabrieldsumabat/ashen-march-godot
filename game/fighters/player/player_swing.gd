@@ -181,13 +181,16 @@ func enter(p: Player.Phase, length: float) -> void:
 	you.phase_len = max(length, 0.01)
 
 
-## Struck off your blow: the weapon recoils, and recovers once you are on your feet.
-func staggered() -> void:
+## Into another phase from wherever the weapon is now: the blow in hand, if any, is over.
+func from_here(p: Player.Phase, length: float) -> void:
 	you.sweep.end()
 	you.pose_from = you.placed
-	you.phase = Player.Phase.RECOIL
-	you.phase_t = 0.0
-	you.phase_len = RECOIL_TIME
+	enter(p, length)
+
+
+## Struck off your blow: the weapon recoils, and recovers once you are on your feet.
+func staggered() -> void:
+	from_here(Player.Phase.RECOIL, RECOIL_TIME)
 
 
 ## One frame of the swing: the hitstop holds it, else the phase in hand moves the weapon on.
@@ -218,8 +221,7 @@ func step(dt: float) -> void:
 			var back := you.posing.recoil_stance(u)
 			you.posing.apply(ViewMoves.between(you.pose_from, back, PlayerPose.ease_out(u)))
 			if u >= 1.0 and you.stagger_t <= 0.0:
-				you.pose_from = you.placed
-				enter(Player.Phase.RECOVER, RECOIL_END)
+				from_here(Player.Phase.RECOVER, RECOIL_END)
 		Player.Phase.PUSH:
 			_pushing(u, dt)
 
@@ -301,8 +303,7 @@ func _following_through(u: float) -> void:
 	# the wrist turns over as the blow dies, so that the weapon goes back without turning over
 	you.posing.apply(Stroke.followed(you.swing.keys, u, you.weapon_weight()))
 	if u >= 1.0:
-		you.pose_from = you.placed
-		enter(Player.Phase.RECOVER, you.swing.recover)
+		from_here(Player.Phase.RECOVER, you.swing.recover)
 
 
 ## Back to the ready, or straight into the next blow if one was asked for. A blow ends below what

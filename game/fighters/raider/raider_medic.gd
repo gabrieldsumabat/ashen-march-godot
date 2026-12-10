@@ -22,9 +22,7 @@ func dress_wounds(dt: float) -> bool:
 			return false
 		_treating = {"item": it, "left": ItemUse.seconds(it)}
 		man.raise_guard(false)
-		man.set_state(RaiderState.TREAT)
-		man.play(man.idle_anim, Blend.SLOW)
-		man.loco_anim = man.idle_anim
+		man.back_to_idle(Blend.SLOW, RaiderState.TREAT)
 		Fx.sound(man, "cloth", man.global_position + Vector3.UP, -4.0)
 		man.say("Binds his wounds")
 	if Raider.layout:

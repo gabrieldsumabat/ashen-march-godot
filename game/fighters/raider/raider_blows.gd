@@ -139,6 +139,7 @@ func start() -> void:
 ## A swing under way, on its move's own timing: a slow, readable wind-up, then the blow comes fast
 ## and hard; it lands at the middle of the strike, and after it he is open for a moment.
 func step(dist: float, fwd: Vector3, dt: float) -> void:
+	var move := _playing_name()
 	var mv := playing()
 	if not mv.has("strike"):   # no blow is playing (none began, or something else took its place)
 		finish()
@@ -148,7 +149,7 @@ func step(dist: float, fwd: Vector3, dt: float) -> void:
 	var s_end := float(mv.strike[1]) / float(mv.length)
 	var lands_at := (w_end + s_end) * 0.5
 	var striking := u >= w_end and u < s_end
-	man.ap.speed_scale = _pace(mv, u, s_end, dt)
+	man.ap.speed_scale = _pace(mv, move, u, s_end, dt)
 	if striking:
 		man.douse()
 	if feint and u > w_end * FEINT_BREAKS:
@@ -169,7 +170,7 @@ func step(dist: float, fwd: Vector3, dt: float) -> void:
 	if u >= DONE_AT or man.state_t > LONGEST:
 		finish()
 		return
-	_creep_or_check(mv, u, w_end, lands_at, striking, dist, fwd, dt)
+	_creep_or_check(move, u, w_end, lands_at, striking, dist, fwd, dt)
 
 
 ## A halqa's light blow that was not parried: he springs back out of reach at once (the user,
@@ -189,7 +190,7 @@ func seen() -> Dictionary:
 	var mv := playing()
 	if not mv.has("strike"):
 		return {}
-	var lands_at := (float(mv.strike[0]) + float(mv.strike[1])) * 0.5 / float(mv.length)
+	var lands_at := MoveBook.lands_at(_playing_name()) / float(mv.length)
 	var left := Spacing.time_left(float(_tells.get(_key(), Spacing.TELL_GUESS)), done(), lands_at)
 	return {"id": man.get_instance_id() * 1000 + _swing_no, "left": left, "reach": _reach_of(String(man.ap.current_animation)), "heavy": heavy}
 
@@ -205,12 +206,12 @@ func _feint_into_a_light() -> void:
 
 ## He creeps in during the wind-up and steps through as the blow falls (the moves swing in place and
 ## fall short otherwise), or, his man gone too far for it, lets it go unswung.
-func _creep_or_check(mv: Dictionary, u: float, w_end: float, lands_at: float, striking: bool, dist: float, fwd: Vector3, dt: float) -> void:
+func _creep_or_check(move: String, u: float, w_end: float, lands_at: float, striking: bool, dist: float, fwd: Vector3, dt: float) -> void:
 	var lunge := Vector3.ZERO
 	var reach := _reach_of(String(man.ap.current_animation))
 	var away := man.away_speed(fwd)
 	var left := Spacing.time_left(float(_tells.get(_key(), Spacing.TELL_GUESS)), u, lands_at)
-	if u < peak(mv) and not feint and Spacing.checks(dist, reach, away, left, man.top_speed()):
+	if u < _peak(move) and not feint and Spacing.checks(dist, reach, away, left, man.top_speed()):
 		_check()
 		return
 	if u < w_end and dist > BlowReach.creep_to(reach):
@@ -306,9 +307,7 @@ func _zone_roll(table: Array) -> String:
 ## browser version's cadence).
 func finish() -> void:
 	man.ap.speed_scale = 1.0
-	man.set_state(RaiderState.RECOVER)
-	man.play(man.idle_anim, Blend.SLOW)
-	man.loco_anim = man.idle_anim
+	man.back_to_idle(Blend.SLOW, RaiderState.RECOVER)
 	if man.dice.chance(float(man.rank_n.chain)):
 		man.next_attack = Fighter.now() + man.dice.range_f(CHAINED_NEXT.x, CHAINED_NEXT.y)
 	else:
@@ -322,10 +321,10 @@ func finish() -> void:
 ## gathers itself at the top (brisk for a light, slow for a heavy), a held beat, then the blow comes
 ## fast and faster into the impact, and the follow-through bleeds off. A weapon held in both hands
 ## keeps the times SwingTell gives: so long gathered to the top, so long hung there, so long to fall.
-func _pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
-	var raise_end := peak(mv)
+func _pace(mv: Dictionary, move: String, u: float, s_end: float, dt: float) -> float:
+	var raise_end := _peak(move)
 	if man.told_wide and Fighter.now() >= hitstop_until and u < s_end:
-		return _told_pace(mv, u, raise_end, dt)
+		return _told_pace(mv, move, u, raise_end, dt)
 	var sp := 1.0
 	if u < raise_end:
 		var r := clampf(u / maxf(raise_end, 0.001), 0.0, 1.0)
@@ -346,15 +345,14 @@ func _pace(mv: Dictionary, u: float, s_end: float, dt: float) -> float:
 ## The pace of a two-handed blow before it has landed and gone by (SwingTell): the wind-up as it is
 ## keyed, played to take the time a blow is gathered in; a creep while the weapon hangs at the top;
 ## then the fall, played to land in the time a blow takes to fall.
-func _told_pace(mv: Dictionary, u: float, raise_end: float, dt: float) -> float:
+func _told_pace(mv: Dictionary, move: String, u: float, raise_end: float, dt: float) -> float:
 	var top := raise_end * float(mv.length)
 	if u < raise_end:
 		return SwingTell.gather_pace(top, heavy, _swing_pace() * _tell())
 	if hold_left > 0.0:
 		hold_left -= dt
 		return SwingTell.HANG_CREEP
-	var lands := (float(mv.strike[0]) + float(mv.strike[1])) * 0.5
-	return SwingTell.fall_pace(lands - top)
+	return SwingTell.fall_pace(MoveBook.lands_at(move) - top)
 
 
 ## How fast he swings: his kind's pace, slower on a bad right arm (Body.swing_slow).
@@ -370,8 +368,14 @@ func _tell() -> float:
 
 ## The move he is swinging (MoveBook), or {} if none is playing.
 func playing() -> Dictionary:
+	var move := _playing_name()
+	return MoveBook.move_of(move) if move != "" else {}
+
+
+## The name of the move playing (MoveBook's, without "fm/"), or "" if none of its moves is.
+func _playing_name() -> String:
 	var cur := String(man.ap.current_animation)
-	return MoveBook.move_of(cur.substr(3)) if cur.begins_with("fm/") else {}
+	return cur.substr(3) if cur.begins_with("fm/") else ""
 
 
 ## How far through the clip playing he is, 0..1.
@@ -379,16 +383,11 @@ func done() -> float:
 	return man.ap.current_animation_position / maxf(man.ap.current_animation_length, 0.01)
 
 
-## Where the wind-up tops out, as a fraction of the move: the last key before the blow begins.
-static func peak(mv: Dictionary) -> float:
-	var top := 0.0
-	for k in mv.keys:
-		if float(k.t) <= float(mv.strike[0]) - 0.05:
-			top = maxf(top, float(k.t))
-	return top / float(mv.length)
+## Where the wind-up of a move tops out, as a fraction of it (MoveBook.top_of).
+func _peak(move: String) -> float:
+	return MoveBook.top_of(move) / MoveBook.length(move)
 
 
 ## Whether the blow is falling: past the top of its wind-up and its held beat.
 func falling() -> bool:
-	var mv := playing()
-	return not mv.is_empty() and done() >= peak(mv) and hold_left <= 0.0
+	return not playing().is_empty() and done() >= _peak(_playing_name()) and hold_left <= 0.0

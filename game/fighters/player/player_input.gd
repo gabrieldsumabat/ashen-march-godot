@@ -8,7 +8,6 @@ extends PlayerPart
 const MOUSE_SENS := 0.0022
 const PITCH_LIMIT := 1.45         # radians you may look up or down
 const DODGE_LEAN := 0.3           # how far a direction must be pressed for Space to dodge that way, not jump
-const CHARGE_TURN_KIND := "heavy"
 const BOT_LOOK_RATE := 0.001      # fraction of the way to its target the bot's gaze has left after a second
 
 var turn_left := INF   # radians you may still turn this frame (in a swing, SwingPace.turn_rate)
@@ -73,26 +72,9 @@ func _weapon_key(e: InputEvent) -> String:
 ## What you may turn this frame: all you like at rest; in a swing, as fast as SwingPace.turn_rate
 ## lets the blow carry you round.
 func budget_turn(dt: float) -> void:
-	var rate := SwingPace.turn_rate(_turn_kind(), _turn_part(), you.blow_reach())
+	var rate := SwingPace.turn_rate(you.swing_weight(), you.swing_part(), you.blow_reach())
 	turn_left = rate * dt if rate < INF else INF
 	tilt_left = turn_left
-
-
-func _turn_kind() -> String:
-	if you.phase == Player.Phase.CHARGE:
-		return CHARGE_TURN_KIND
-	return "heavy" if you.heavy_in_hand() else "light"
-
-
-func _turn_part() -> String:
-	match you.phase:
-		Player.Phase.WINDUP, Player.Phase.CHARGE:
-			return "windup"
-		Player.Phase.STRIKE, Player.Phase.FOLLOW:
-			return "strike"
-		Player.Phase.RECOVER:
-			return "recover"
-	return ""
 
 
 ## The guard follows the button: held through a blow, it comes up as the blow is spent, as if

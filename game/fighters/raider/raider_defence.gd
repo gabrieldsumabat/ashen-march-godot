@@ -41,8 +41,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 		man.say("Baited")
 		man.raise_guard(false)
 		no_block_until = Fighter.now() + BAITED_FOR
-		man.set_state(RaiderState.IDLE)
-		man.play(man.idle_anim, Blend.SETTLE)
+		man.back_to_idle(Blend.SETTLE)
 		return
 	for o in threats():
 		var coming := o.swing_seen()
@@ -59,8 +58,7 @@ func hold_guard(fwd: Vector3, dt: float) -> void:
 				man.block_until = maxf(man.block_until, Fighter.now() + float(coming.left) + BLOCK_PAST)
 	if Fighter.now() >= man.block_until:
 		man.raise_guard(false)
-		man.set_state(RaiderState.IDLE)
-		man.play(man.idle_anim, Blend.EASE)
+		man.back_to_idle(Blend.EASE)
 	man.walk(-fwd * 0.3, dt)
 
 
