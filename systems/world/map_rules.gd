@@ -248,14 +248,10 @@ static func _flat_about(heights: Dictionary, c: Vector2i, h: float) -> bool:
 ## The cells of a building's floor: those whose middles are inside its walls (by so much more).
 static func _floor(nav: NavGrid, b: Dictionary, deeper := 0.0) -> Array[Vector2i]:
 	var inside := VillagePlan.footprint(b, -float(b.get("thick", 0.16)) - deeper)
-	var low := Vector2(INF, INF)
-	var high := Vector2(-INF, -INF)
-	for corner in inside:
-		low = low.min(corner)
-		high = high.max(corner)
+	var box := Polyline.corners(inside)
 	var out: Array[Vector2i] = []
-	var from := nav.cell_of(low)
-	var to := nav.cell_of(high)
+	var from := nav.cell_of(box[0])
+	var to := nav.cell_of(box[1])
 	for y in range(from.y, to.y + 1):
 		for x in range(from.x, to.x + 1):
 			if nav.inside(Vector2i(x, y)) and Geometry2D.is_point_in_polygon(nav.middle_of(Vector2i(x, y)), inside):

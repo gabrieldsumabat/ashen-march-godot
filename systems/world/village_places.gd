@@ -53,13 +53,8 @@ static func build(plan: VillagePlan, layout: TileLayout, entry: Dictionary) -> D
 static func _buildings(plan: VillagePlan, layout: TileLayout) -> Array:
 	var out := []
 	for b in plan.buildings:
-		var corners := VillagePlan.footprint(b)
-		var low := Vector2(INF, INF)
-		var high := Vector2(-INF, -INF)
-		for c in corners:
-			low = low.min(c)
-			high = high.max(c)
-		var rect := Rect2i(layout.to_tile(low), layout.to_tile(high) - layout.to_tile(low) + Vector2i.ONE)
+		var box := Polyline.corners(VillagePlan.footprint(b))
+		var rect := Rect2i(layout.to_tile(box[0]), layout.to_tile(box[1]) - layout.to_tile(box[0]) + Vector2i.ONE)
 		out.append({
 			"id": b.id, "kind": b.kind, "rect": rect, "walled": true, "pos": b.at, "size": b.size, "turn": b.turn, "piece": b.piece,
 			"roof": "thatch" if b.roofed else "rafters", "wall_kind": TileLayout.STONE_WALL if b.stone else TileLayout.TIMBER_WALL,
@@ -132,13 +127,9 @@ static func _anchors(plan: VillagePlan, layout: TileLayout, map: Dictionary) -> 
 	var patrol: Array[Vector2] = []
 	var posts: Array[Vector2] = []
 	for road in plan.roads:
-		var points: PackedVector2Array = road.points
-		for k in points.size() - 1:
-			var steps := maxi(1, roundi(points[k].distance_to(points[k + 1]) / PATROL_STRIDE))
-			for n in steps + 1:
-				var p := points[k].lerp(points[k + 1], float(n) / steps)
-				if plan.bounds.grow(-4.0).has_point(p):
-					_add_unique(patrol, layout.nearest_walkable(p))
+		for p in Polyline.stops(road.points, PATROL_STRIDE):
+			if plan.bounds.grow(-4.0).has_point(p):
+				_add_unique(patrol, layout.nearest_walkable(p))
 	for z: Dictionary in map.zones:
 		if z.get("patrol", true):   # nobody walks his rounds through a hold, the castle or the abbey
 			_add_unique(patrol, layout.nearest_walkable(z.pos))
@@ -154,13 +145,9 @@ static func _roads(plan: VillagePlan, layout: TileLayout) -> Array:
 	var out := []
 	for road in plan.roads:
 		var walk: Array[Vector2] = []
-		var points: PackedVector2Array = road.points
-		for k in points.size() - 1:
-			var steps := maxi(1, roundi(points[k].distance_to(points[k + 1]) / PATROL_STRIDE))
-			for n in steps + 1:
-				var p := points[k].lerp(points[k + 1], float(n) / steps)
-				if plan.bounds.grow(-4.0).has_point(p):
-					_add_unique(walk, layout.nearest_walkable(p))
+		for p in Polyline.stops(road.points, PATROL_STRIDE):
+			if plan.bounds.grow(-4.0).has_point(p):
+				_add_unique(walk, layout.nearest_walkable(p))
 		out.append({"name": str(road.get("name", "")), "points": walk})
 	return out
 

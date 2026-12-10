@@ -56,12 +56,12 @@ static func arms_at(plan: VillagePlan, meeting: Vector2, named: Array) -> Array:
 	var said := {}
 	for which in plan.roads.size():
 		var points: PackedVector2Array = plan.roads[which].points
-		var nearest := _nearest_on(points, meeting)
+		var nearest := Polyline.nearest(points, meeting)
 		if (nearest.at as Vector2).distance_to(meeting) > SAME:
 			continue
 		for forward: bool in [true, false]:
 			var rest := _rest(points, nearest, forward)
-			if _length(rest) < HERE:
+			if Polyline.length(rest) < HERE:
 				continue
 			var leads := _leads_to(plan, rest[rest.size() - 1], which, named, meeting, HOPS)
 			if leads == "" or said.has(leads):
@@ -94,7 +94,7 @@ static func beside(plan: VillagePlan, meeting: Vector2) -> Vector2:
 
 static func _on_another(plan: VillagePlan, place: Vector2, but: int) -> bool:
 	for which in plan.roads.size():
-		if which != but and (_nearest_on(plan.roads[which].points, place).at as Vector2).distance_to(place) < JOIN:
+		if which != but and (Polyline.nearest(plan.roads[which].points, place).at as Vector2).distance_to(place) < JOIN:
 			return true
 	return false
 
@@ -122,18 +122,6 @@ static func _leads_to(plan: VillagePlan, end: Vector2, along: int, named: Array,
 	return ""
 
 
-## The point of a line nearest a place: {"at", "leg": the leg of the line it is on}.
-static func _nearest_on(points: PackedVector2Array, place: Vector2) -> Dictionary:
-	var out := {"at": points[0], "leg": 0}
-	var best := INF
-	for k in points.size() - 1:
-		var at := Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])
-		if at.distance_to(place) < best:
-			best = at.distance_to(place)
-			out = {"at": at, "leg": k}
-	return out
-
-
 ## What is left of a line from a point on it to one of its ends.
 static func _rest(points: PackedVector2Array, from: Dictionary, forward: bool) -> PackedVector2Array:
 	var rest := PackedVector2Array([from.at])
@@ -144,13 +132,6 @@ static func _rest(points: PackedVector2Array, from: Dictionary, forward: bool) -
 		for k in range(int(from.leg), -1, -1):
 			rest.append(points[k])
 	return rest
-
-
-static func _length(line: PackedVector2Array) -> float:
-	var total := 0.0
-	for k in line.size() - 1:
-		total += line[k].distance_to(line[k + 1])
-	return total
 
 
 ## The way a line sets off, taken over its first few metres so a kink at its start does not

@@ -27,11 +27,7 @@ static func heard_from(layout: TileLayout, ear: Vector2, source: Vector2) -> Dic
 	if straight > ROUND_WITHIN:
 		return {"at": source, "distance": straight, "through": "over"}
 	var route := layout.path(ear, source)
-	var length := 0.0
-	var p := ear
-	for w in route:
-		length += p.distance_to(w)
-		p = w
+	var length := Polyline.length(PackedVector2Array([ear] + route))
 	var arrives := not route.is_empty() and (route[-1] as Vector2).distance_to(layout.nearest_walkable(source)) <= layout.tile
 	if route.size() < 2 or not arrives or length > straight * ROUND_LONGER:
 		return {"at": source, "distance": straight, "through": "wall"}

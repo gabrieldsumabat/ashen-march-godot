@@ -266,10 +266,8 @@ func on_a_bridge(place: Vector2) -> bool:
 
 func in_water(place: Vector2, bank := 0.0) -> bool:
 	for stream: Dictionary in streams:
-		var points: PackedVector2Array = stream.points
-		for k in points.size() - 1:
-			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < float(stream.width) / 2.0 + bank:
-				return true
+		if Polyline.distance(stream.points, place) < float(stream.width) / 2.0 + bank:
+			return true
 	return false
 
 
@@ -346,9 +344,7 @@ func in_the_road() -> Array:
 func to_the_road(place: Vector2) -> float:
 	var nearest := INF
 	for road in roads:
-		var points: PackedVector2Array = road.points
-		for k in points.size() - 1:
-			nearest = minf(nearest, place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])))
+		nearest = minf(nearest, Polyline.distance(road.points, place))
 	return nearest
 
 
@@ -360,10 +356,8 @@ func open_ground(place: Vector2, margin: float, verge: float) -> bool:
 		if Geometry2D.is_point_in_polygon(place, footprint(b, margin)):
 			return false
 	for road in roads:
-		var points: PackedVector2Array = road.points
-		for k in points.size() - 1:
-			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < float(road.width) / 2.0 + verge:
-				return false
+		if Polyline.distance(road.points, place) < float(road.width) / 2.0 + verge:
+			return false
 	return true
 
 
@@ -492,10 +486,8 @@ func _wall_may_stand(place: Vector2) -> bool:
 		if Geometry2D.is_point_in_polygon(place, footprint(b, 0.1)):
 			return false
 	for road in roads:
-		var points: PackedVector2Array = road.points
-		for k in points.size() - 1:
-			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < float(road.width) / 2.0 + WALL_ROAD_ROOM:
-				return false
+		if Polyline.distance(road.points, place) < float(road.width) / 2.0 + WALL_ROAD_ROOM:
+			return false
 	return true
 
 
@@ -527,10 +519,8 @@ func _lay(out: Array[Dictionary], of: String, a: Vector2, b: Vector2) -> void:
 ## Whether a place is within reach of a wall's line or of a ditch's lip.
 func by_a_wall(place: Vector2, reach: float) -> bool:
 	for wall: Dictionary in walls:
-		var points: PackedVector2Array = wall.points
-		for k in points.size() - 1:
-			if place.distance_to(Geometry2D.get_closest_point_to_segment(place, points[k], points[k + 1])) < reach + float(WALLS[wall.of].reach):
-				return true
+		if Polyline.distance(wall.points, place) < reach + float(WALLS[wall.of].reach):
+			return true
 	return in_water(place, reach)
 
 

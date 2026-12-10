@@ -104,13 +104,9 @@ static func _fields(plan: VillagePlan, layout: TileLayout) -> void:
 static func _pits(plan: VillagePlan, layout: TileLayout) -> void:
 	var land := plan.relief
 	for i in land.pits.size():
-		var low := Vector2(INF, INF)
-		var high := Vector2(-INF, -INF)
-		for corner in land.pits[i]:
-			low = low.min(corner)
-			high = high.max(corner)
-		var from := layout.to_tile(low - Vector2.ONE * (land.pit_banks[i] + 1.0))
-		var to := layout.to_tile(high + Vector2.ONE * (land.pit_banks[i] + 1.0))
+		var box := Polyline.corners(land.pits[i])
+		var from := layout.to_tile(box[0] - Vector2.ONE * (land.pit_banks[i] + 1.0))
+		var to := layout.to_tile(box[1] + Vector2.ONE * (land.pit_banks[i] + 1.0))
 		for y in range(from.y, to.y + 1):
 			for x in range(from.x, to.x + 1):
 				var middle := layout.tile_centre(Vector2i(x, y))
@@ -135,8 +131,9 @@ static func _streams(plan: VillagePlan, layout: TileLayout) -> void:
 ## the chimney stack against its left gable. Under a whole roof its tiles are marked roofed.
 static func _building(layout: TileLayout, b: Dictionary, roofed: Dictionary) -> void:
 	var corners := VillagePlan.footprint(b)
-	var low := layout.to_tile(Vector2(minf(minf(corners[0].x, corners[1].x), minf(corners[2].x, corners[3].x)), minf(minf(corners[0].y, corners[1].y), minf(corners[2].y, corners[3].y))))
-	var high := layout.to_tile(Vector2(maxf(maxf(corners[0].x, corners[1].x), maxf(corners[2].x, corners[3].x)), maxf(maxf(corners[0].y, corners[1].y), maxf(corners[2].y, corners[3].y))))
+	var box := Polyline.corners(corners)
+	var low := layout.to_tile(box[0])
+	var high := layout.to_tile(box[1])
 	for y in range(low.y, high.y + 1):
 		for x in range(low.x, high.x + 1):
 			var t := Vector2i(x, y)

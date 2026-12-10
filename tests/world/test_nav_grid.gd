@@ -68,7 +68,7 @@ func when_a_table_stands_in_a_room_then_the_way_goes_round_it() -> void:
 	var way := nav.path(from, Vector2(0, 3))
 	expect(way.size() >= 2, "round a corner of it: %s" % str(way))
 	expect(_walks(nav, from, way))
-	expect(NavGrid.length(from, way) < 10.0, "and not far out of his way: %.1f m" % NavGrid.length(from, way))
+	expect(Polyline.length(PackedVector2Array([from] + way)) < 10.0, "and not far out of his way: %.1f m" % Polyline.length(PackedVector2Array([from] + way)))
 
 
 func when_a_way_is_found_then_it_is_a_handful_of_corners_not_every_cell() -> void:

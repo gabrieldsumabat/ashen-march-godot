@@ -109,11 +109,9 @@ func too_steep(place: Vector2) -> bool:
 func span_under(outline: PackedVector2Array) -> Vector2:
 	if flat or outline.is_empty():
 		return Vector2.ZERO
-	var low := Vector2(INF, INF)
-	var high := Vector2(-INF, -INF)
-	for corner in outline:
-		low = low.min(corner)
-		high = high.max(corner)
+	var box := Polyline.corners(outline)
+	var low := box[0]
+	var high := box[1]
 	var span := Vector2(INF, -INF)
 	var x := low.x
 	while x <= high.x + 0.001:
@@ -134,7 +132,7 @@ func span_under(outline: PackedVector2Array) -> Vector2:
 ## Whether a place is on the floor or the sides of a pit.
 func in_a_pit(place: Vector2) -> bool:
 	for i in pits.size():
-		if _outside(pits[i], place) <= pit_banks[i]:
+		if Polyline.outside(pits[i], place) <= pit_banks[i]:
 			return true
 	return false
 
@@ -147,16 +145,12 @@ func point(x: int, z: int) -> Vector2:
 ## Lays a level at a height inside an outline, over what was there, falling (or rising) to it over
 ## bank metres outside. rounded: the bank is eased at both ends, as a hillside is; a pit's is straight.
 func _raise(outline: PackedVector2Array, height: float, bank: float, rounded: bool) -> void:
-	var low := Vector2(INF, INF)
-	var high := Vector2(-INF, -INF)
-	for corner in outline:
-		low = low.min(corner)
-		high = high.max(corner)
-	low -= Vector2.ONE * (bank + CELL)
-	high += Vector2.ONE * (bank + CELL)
+	var box := Polyline.corners(outline)
+	var low := box[0] - Vector2.ONE * (bank + CELL)
+	var high := box[1] + Vector2.ONE * (bank + CELL)
 	for z in range(_row(low.y), _row(high.y) + 1):
 		for x in range(_row(low.x), _row(high.x) + 1):
-			var out := _outside(outline, point(x, z))
+			var out := Polyline.outside(outline, point(x, z))
 			if out >= bank:
 				continue
 			var share := 1.0 if out <= 0.0 else 1.0 - out / bank
@@ -192,6 +186,8 @@ func _bed(points: PackedVector2Array, width: float, shoulder: float, unbedded: P
 ## Lays a way between the ground at the first of its points and at the last, as they now stand:
 ## level across its width, joined to the land beside it over shoulder metres.
 func _ramp(points: PackedVector2Array, width: float, shoulder: float) -> void:
+	if points.size() < 2:
+		return
 	var from := _height_in(heights, points[0])
 	var to := _height_in(heights, points[points.size() - 1])
 	var lengths: Array[float] = [0.0]
@@ -199,24 +195,16 @@ func _ramp(points: PackedVector2Array, width: float, shoulder: float) -> void:
 		lengths.append(lengths[k - 1] + points[k].distance_to(points[k - 1]))
 	var whole := maxf(lengths[lengths.size() - 1], 0.001)
 	var reach := width * 0.5 + shoulder
-	var low := Vector2(INF, INF)
-	var high := Vector2(-INF, -INF)
-	for p in points:
-		low = low.min(p)
-		high = high.max(p)
-	low -= Vector2.ONE * (reach + CELL)
-	high += Vector2.ONE * (reach + CELL)
+	var box := Polyline.corners(points)
+	var low := box[0] - Vector2.ONE * (reach + CELL)
+	var high := box[1] + Vector2.ONE * (reach + CELL)
 	var laid := heights.duplicate()
 	for z in range(_row(low.y), _row(high.y) + 1):
 		for x in range(_row(low.x), _row(high.x) + 1):
 			var at := point(x, z)
-			var nearest := INF
-			var along := 0.0
-			for k in points.size() - 1:
-				var on := Geometry2D.get_closest_point_to_segment(at, points[k], points[k + 1])
-				if at.distance_to(on) < nearest:
-					nearest = at.distance_to(on)
-					along = lengths[k] + points[k].distance_to(on)
+			var on := Polyline.nearest(points, at)
+			var nearest := at.distance_to(on.at)
+			var along: float = lengths[on.leg] + points[on.leg].distance_to(on.at)
 			if nearest >= reach:
 				continue
 			var share := 1.0 if nearest <= width * 0.5 else 1.0 - (nearest - width * 0.5) / shoulder
@@ -226,13 +214,3 @@ func _ramp(points: PackedVector2Array, width: float, shoulder: float) -> void:
 
 func _row(along: float) -> int:
 	return clampi(int(roundf((along + half) / CELL)), 0, side - 1)
-
-
-## How far outside an outline a place is, metres; 0 or less inside it.
-static func _outside(outline: PackedVector2Array, place: Vector2) -> float:
-	if Geometry2D.is_point_in_polygon(place, outline):
-		return 0.0
-	var nearest := INF
-	for k in outline.size():
-		nearest = minf(nearest, place.distance_to(Geometry2D.get_closest_point_to_segment(place, outline[k], outline[(k + 1) % outline.size()])))
-	return nearest
