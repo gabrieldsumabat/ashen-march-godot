@@ -6,7 +6,7 @@ const TURNS_OVER := 15.0     # degrees a sword may roll about its own length goi
 const ELBOW_CLEAR := 0.025   # metres an elbow stays out of the view while a blow is drawn back
 
 
-func _arms(hold: String, placed: Dictionary) -> Dictionary:
+func _arms(hold: String, placed: PlacedWeapon) -> Dictionary:
 	return ViewHold.arms_on(hold, placed, ViewHold.USUAL, ViewMoves.arms())
 
 
@@ -23,9 +23,9 @@ func when_a_blow_is_drawn_back_from_the_ready_then_no_elbow_comes_into_view_on_t
 	for hold: String in ViewMoves.CUTS:
 		var ready := ViewMoves.stance(hold, "ready")
 		for called: String in ViewMoves.CUTS[hold]:
-			var drawn: Dictionary = ViewMoves.cut(hold, called)[0]
+			var drawn: PlacedWeapon = ViewMoves.cut(hold, called)[0]
 			for step in 21:
-				var solved := _arms(hold, ViewMoves.between(ready, drawn, step / 20.0))
+				var solved := _arms(hold, (ready as PlacedWeapon).between(drawn, step / 20.0))
 				for side: String in solved:
 					var clear := ViewHold.out_of_view(solved[side].elbow)
 					expect(clear >= ELBOW_CLEAR, "%s %s, %d/20 of the way: the %s elbow is %.3f m out" % [hold, called, step, side, clear])
@@ -36,8 +36,8 @@ func when_a_heavy_blow_is_held_back_then_no_elbow_shows() -> void:
 		var moveset: Dictionary = Weapons.ALL[id]
 		var hold := str(moveset.hold)
 		for blow: Dictionary in moveset.heavy:
-			var drawn: Dictionary = ViewMoves.cut(hold, str(blow.cut))[0]
-			var solved := _arms(hold, ViewMoves.nudged(drawn, Transform3D(Basis.IDENTITY, WindUp.HELD_BACK)))
+			var drawn: PlacedWeapon = ViewMoves.cut(hold, str(blow.cut))[0]
+			var solved := _arms(hold, drawn.nudged(Transform3D(Basis.IDENTITY, WindUp.HELD_BACK)))
 			for side: String in solved:
 				var clear := ViewHold.out_of_view(solved[side].elbow)
 				expect(clear >= ELBOW_CLEAR, "%s held back for its %s: the %s elbow is %.3f m out" % [id, blow.cut, side, clear])
@@ -64,7 +64,7 @@ func when_a_cut_is_settled_then_it_has_its_four_keys_and_every_hand_of_its_hold(
 		for called: String in ViewMoves.CUTS[hold]:
 			var keys := ViewMoves.cut(hold, called)
 			expect_eq(keys.size(), 4, "%s %s: drawn, meeting, spent, settled" % [hold, called])
-			for key: Dictionary in keys:
+			for key: PlacedWeapon in keys:
 				expect_eq((key.bend as Dictionary).size(), ViewHold.hands(hold).size(), "%s %s: a bend for each wrist" % [hold, called])
 
 
@@ -108,10 +108,10 @@ func when_a_blow_is_swung_then_the_hands_stay_within_reach_of_the_eye() -> void:
 func when_a_weapon_is_partway_between_two_places_then_it_is_between_them() -> void:
 	var from := ViewMoves.stance("one_hand", "ready")
 	var to := ViewMoves.stance("one_hand", "guard")
-	var half := ViewMoves.between(from, to, 0.5)
+	var half := (from as PlacedWeapon).between(to, 0.5)
 	expect((half.at as Transform3D).origin.is_equal_approx(((from.at as Transform3D).origin + (to.at as Transform3D).origin) * 0.5))
-	expect((ViewMoves.between(from, to, 0.0).at as Transform3D).is_equal_approx(from.at))
-	expect((ViewMoves.between(from, to, 1.0).at as Transform3D).is_equal_approx(to.at))
+	expect(((from as PlacedWeapon).between(to, 0.0).at as Transform3D).is_equal_approx(from.at))
+	expect(((from as PlacedWeapon).between(to, 1.0).at as Transform3D).is_equal_approx(to.at))
 	expect((half.bend.r as Vector2).is_equal_approx(((from.bend.r as Vector2) + (to.bend.r as Vector2)) * 0.5), "a wrist's bend goes evenly too")
 
 
@@ -177,3 +177,12 @@ func when_a_shield_is_held_then_the_forearm_lies_along_its_back_with_the_wrist_s
 		var bar := ViewHold.shield_bar(shield)
 		expect(hand.origin.distance_to(bar.origin) < 0.14, "raised %.1f: the hand is on the bar" % raised)
 		expect((hand.basis * (ViewMoves.arms().l as ArmBones).back).dot(shield.basis.z.normalized()) > 0.9, "raised %.1f: the back of the hand is to the board" % raised)
+
+
+func when_a_placed_weapon_is_nudged_then_it_moves_whole_and_its_wrists_stay_as_they_were() -> void:
+	var ready := ViewMoves.stance("two_hand", "ready")
+	var moved := ready.nudged(Transform3D(Basis.IDENTITY, Vector3(0.1, 0, 0)))
+	expect(moved.at.origin.is_equal_approx(ready.at.origin + Vector3(0.1, 0, 0)))
+	expect(moved.at.basis.is_equal_approx(ready.at.basis))
+	expect_eq(moved.bend, ready.bend)
+	expect_eq(moved.turn, ready.turn)

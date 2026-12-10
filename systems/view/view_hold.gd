@@ -138,14 +138,12 @@ static func hand(hold: String, side: String, weapon: Transform3D, radius: float,
 	return HandSeat.hand(arms[side] as ArmBones, weapon, float(seat.up), radius, float(seat.tilt), float(seat.turn) if is_inf(turn) else turn)
 
 
-## Each arm that holds a weapon placed so (ViewMoves: its frame "at", and for each side the bend
-## of its wrist "bend" and how far round the handle an off hand sits "turn"), by side
-## (ViewArm.solve). radii: how thick the handle is where each hand holds it, by side (USUAL for a
+## Each arm that holds a weapon placed so (PlacedWeapon), by side (ViewArm.solve). radii: how thick the handle is where each hand holds it, by side (USUAL for a
 ## weapon not yet measured).
-static func arms_on(hold: String, placed: Dictionary, radii: Dictionary, arms: Dictionary, fov := VIEW_FOV, aspect := VIEW_ASPECT) -> Dictionary:
+static func arms_on(hold: String, placed: PlacedWeapon, radii: Dictionary, arms: Dictionary, fov := VIEW_FOV, aspect := VIEW_ASPECT) -> Dictionary:
 	var out := {}
-	var bends: Dictionary = placed.get("bend", {})
-	var turns: Dictionary = placed.get("turn", {})
+	var bends := placed.bend
+	var turns := placed.turn
 	for side: String in HANDS[hold]:
 		var out_by := ways_out(side, fov, aspect)
 		var at := hand(hold, side, placed.at, float(radii[side]), arms, float(turns.get(side, INF)))

@@ -29,9 +29,8 @@ extends RefCounted
 ## round haft does, and a pole is carried with its head turned to where its blows need it, so
 ## that drawing it back for one does not turn the head over (STANCES.pole).
 ##
-## A placed weapon is {"at": its frame (grip at the origin, blade +Y, edge +X), "bend": the bend
-## of each wrist that holds it, by side (ViewArm), "turn": degrees each hand sits round the
-## handle, by side}. A cut is four of them: drawn back, meeting its mark, spent, and settled. From
+## A weapon placed is a PlacedWeapon: its frame, and the bend of each wrist that holds it and how
+## far round the handle each hand sits. A cut is four of them: drawn back, meeting its mark, spent, and settled. From
 ## the first to the third is the blow itself, edge first all the way. From the third to the
 ## fourth the wrist turns over as the blow dies, and from the fourth the weapon goes back to the
 ## ready. Places: x right, y up, -z ahead, metres.
@@ -194,7 +193,7 @@ static func has_cut(hold: String, cut: String) -> bool:
 
 
 ## A stance of a hold, settled: the weapon placed.
-static func stance(hold: String, called: String) -> Dictionary:
+static func stance(hold: String, called: String) -> PlacedWeapon:
 	var key := hold + "/" + called
 	if not _settled.has(key):
 		_settled[key] = settled(hold, STANCES[hold][called], Vector3.ZERO)
@@ -244,7 +243,7 @@ static func travels(keys: Array, which: int) -> Vector3:
 
 ## A key's weapon placed (see the top of this file). travelling: the way the blade is going at a
 ## cut's key (travels); a stance, which has a wrist instead, gives none.
-static func settled(hold: String, key: Dictionary, travelling: Vector3) -> Dictionary:
+static func settled(hold: String, key: Dictionary, travelling: Vector3) -> PlacedWeapon:
 	var arm := arms().r as ArmBones
 	var seat: Dictionary = ViewHold.hands(hold).r
 	var fist := 90.0 - float(seat.tilt)   # degrees a blade stands off the forearm with the wrist straight
@@ -256,7 +255,7 @@ static func settled(hold: String, key: Dictionary, travelling: Vector3) -> Dicti
 	var turned: Basis
 	if key.has("carried"):
 		var at_ready := stance(hold, "ready")
-		var ready: Basis = (at_ready.at as Transform3D).basis
+		var ready: Basis = at_ready.at.basis
 		turn = float(at_ready.turn.r)   # in the hand as it is at the ready
 		turned = _swung(ready, ready.y.normalized(), blade) * Basis(Vector3.UP, deg_to_rad(float(key.get("roll", 0.0))))
 	else:
@@ -289,31 +288,22 @@ static func settled(hold: String, key: Dictionary, travelling: Vector3) -> Dicti
 				least = cost
 				bends[side] = ViewArm.within_wrist(bend)
 				turns[side] = round
-	return {"at": placed, "bend": bends, "turn": turns}
-
-
-## Partway from one placed weapon to another: its grip along the straight line, its turn by the
-## shortest way, the bends of its wrists evenly.
-static func between(a: Dictionary, b: Dictionary, share: float) -> Dictionary:
-	var from: Transform3D = a.at
-	var to: Transform3D = b.at
-	var turn := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), share)
-	return {"at": Transform3D(Basis(turn), from.origin.lerp(to.origin, share)), "bend": _bends(a, b, share), "turn": _turns(a, b, share)}
+	return PlacedWeapon.new(placed, bends, turns)
 
 
 ## Along a blow. travelled: how far the grip is along its curve through its first three keys (0 to 1).
 ## turned: how far the blade has come round, which lags the grip early in a cut and whips through.
-static func along(keys: Array, travelled: float, turned: float) -> Dictionary:
+static func along(keys: Array, travelled: float, turned: float) -> PlacedWeapon:
 	var from: Vector3 = (keys[0].at as Transform3D).origin
 	var to: Vector3 = (keys[2].at as Transform3D).origin
 	var pull: Vector3 = (keys[1].at as Transform3D).origin * 2.0 - (from + to) * 0.5
 	var at := from.lerp(pull, travelled).lerp(pull.lerp(to, travelled), travelled)
 	var first := turned < 0.5
-	var a: Dictionary = keys[0] if first else keys[1]
-	var b: Dictionary = keys[1] if first else keys[2]
-	var share := turned * 2.0 if first else turned * 2.0 - 1.0
-	var turn := (a.at as Transform3D).basis.get_rotation_quaternion().slerp((b.at as Transform3D).basis.get_rotation_quaternion(), share)
-	return {"at": Transform3D(Basis(turn), at), "bend": _bends(a, b, share), "turn": _turns(a, b, share)}
+	var a: PlacedWeapon = keys[0] if first else keys[1]
+	var b: PlacedWeapon = keys[1] if first else keys[2]
+	var placed := a.between(b, turned * 2.0 if first else turned * 2.0 - 1.0)
+	placed.at.origin = at
+	return placed
 
 
 ## How far off its edge a blade is travelling through a blow, in degrees, at its worst: 0 edge
@@ -355,30 +345,11 @@ static func _swung(frame: Basis, from: Vector3, to: Vector3) -> Basis:
 	return (Basis(Quaternion(from, to)) * frame).orthonormalized()
 
 
-## A placed weapon moved and turned a little as a whole (a step's bob, a jolt): its wrists as they were.
-static func nudged(placed: Dictionary, by: Transform3D) -> Dictionary:
-	return {"at": by * (placed.at as Transform3D), "bend": placed.bend, "turn": placed.turn}
-
-
 ## The arms the keys are settled round: the game's own rig, both sides.
 static func arms() -> Dictionary:
 	if _arms.is_empty():
 		_arms = {"r": ArmBones.of_file("r"), "l": ArmBones.of_file("l")}
 	return _arms
-
-
-static func _bends(a: Dictionary, b: Dictionary, share: float) -> Dictionary:
-	var out := {}
-	for side: String in a.bend:
-		out[side] = (a.bend[side] as Vector2).lerp((b.bend as Dictionary).get(side, Vector2.ZERO), share)
-	return out
-
-
-static func _turns(a: Dictionary, b: Dictionary, share: float) -> Dictionary:
-	var out := {}
-	for side: String in a.turn:
-		out[side] = rad_to_deg(lerp_angle(deg_to_rad(float(a.turn[side])), deg_to_rad(float((b.turn as Dictionary).get(side, a.turn[side]))), share))
-	return out
 
 
 static func _shield_at(key: Dictionary, above: float) -> Transform3D:

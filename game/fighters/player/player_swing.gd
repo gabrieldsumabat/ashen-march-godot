@@ -219,7 +219,7 @@ func step(dt: float) -> void:
 			_recovering(u)
 		Player.Phase.RECOIL:
 			var back := you.posing.recoil_stance(u)
-			you.posing.apply(ViewMoves.between(you.pose_from, back, PlayerPose.ease_out(u)))
+			you.posing.apply(you.pose_from.between(back, PlayerPose.ease_out(u)))
 			if u >= 1.0 and you.stagger_t <= 0.0:
 				from_here(Player.Phase.RECOVER, RECOIL_END)
 		Player.Phase.PUSH:
@@ -231,10 +231,10 @@ func step(dt: float) -> void:
 func _at_the_ready(dt: float) -> void:
 	you.guard_blend = move_toward(you.guard_blend, 1.0 if you.guard_up else 0.0, dt * GUARD_RAISE_RATE)
 	var idle := you.posing.idle_stance()
-	var stand := ViewMoves.between(idle, you.posing.guard_stance(), PlayerPose.ease_in_out(you.guard_blend))
+	var stand := idle.between(you.posing.guard_stance(), PlayerPose.ease_in_out(you.guard_blend))
 	if settle_t > 0.0:
 		settle_t -= dt
-		stand = ViewMoves.between(you.pose_from, stand, PlayerPose.ease_in_out(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
+		stand = you.pose_from.between(stand, PlayerPose.ease_in_out(1.0 - maxf(settle_t, 0.0) / SETTLE_TIME))
 	you.posing.apply(stand)
 	if buffer_t > 0.0 and you.stagger_t <= 0.0 and you.stumble_t <= 0.0 and not you.guard_up:
 		buffer_t = 0.0
@@ -246,13 +246,13 @@ func _at_the_ready(dt: float) -> void:
 ## heavy is drawn, and let go on the way is drawn for the light blow from wherever it has got to
 ## (WindUp). Still held at the top, it becomes a charged heavy.
 func _winding_up(u: float) -> void:
-	var to: Dictionary = drawn_toward()[0]
+	var to: PlacedWeapon = drawn_toward()[0]
 	if _may_grow_heavy():
-		var risen := ViewMoves.between(you.pose_from, you.posing.stance("ready"), WindUp.risen(you.phase_t))
-		you.posing.apply(ViewMoves.between(risen, to, WindUp.gathered(you.phase_t, you.phase_len)))
+		var risen := you.pose_from.between(you.posing.stance("ready"), WindUp.risen(you.phase_t))
+		you.posing.apply(risen.between(to, WindUp.gathered(you.phase_t, you.phase_len)))
 	else:
 		# the weapon turns as fast as the hand goes: a hand that got there first would have its arm still set for where it came from
-		you.posing.apply(ViewMoves.between(you.pose_from, to, PlayerPose.ease_back(WindUp.through(u, wind_from), ANTICIPATION * you.weapon_weight())))
+		you.posing.apply(you.pose_from.between(to, PlayerPose.ease_back(WindUp.through(u, wind_from), ANTICIPATION * you.weapon_weight())))
 	if u < 1.0:
 		return
 	if _may_grow_heavy():
@@ -282,7 +282,7 @@ func drawn_toward() -> Array:
 func _charging() -> void:
 	var tremble := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * CHARGE_TREMBLE * minf(you.phase_t, 1.0)
 	var drawn := you.posing.shifted(you.swing.keys[0], WindUp.HELD_BACK + tremble)
-	you.posing.apply(ViewMoves.between(you.pose_from, drawn, PlayerPose.ease_out(minf(you.phase_t / CHARGE_DRAW_TIME, 1.0))))
+	you.posing.apply(you.pose_from.between(drawn, PlayerPose.ease_out(minf(you.phase_t / CHARGE_DRAW_TIME, 1.0))))
 	if not attack_held and you.phase_t >= CHARGE_LET_GO:
 		_release_heavy()
 
@@ -322,7 +322,7 @@ func _recovering(u: float) -> void:
 ## A shove with the guard; held on, it becomes the push attack.
 func _pushing(u: float, dt: float) -> void:
 	var t := sin(minf(u * PUSH_STRETCH, 1.0) * PI)
-	you.posing.apply(ViewMoves.between(you.posing.guard_stance(), you.posing.stance("push"), t))
+	you.posing.apply(you.posing.guard_stance().between(you.posing.stance("push"), t))
 	if you.phase_t - dt < PUSH_HIT_AT and you.phase_t >= PUSH_HIT_AT:
 		_do_push_hit()
 	if u < 1.0:
