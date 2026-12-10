@@ -8,12 +8,8 @@ const SAYS := {"provisions": "Provisions in the larder for everyone, ten days on
 	"all": "Everything the road south needs"}
 
 
-func kind() -> String:
-	return "road"
-
-
-func icon() -> String:
-	return "flag"
+func _init() -> void:
+	super("road", "flag")
 
 
 func have(o: Dictionary, camp: Campaign, _tally: int) -> int:

@@ -79,7 +79,7 @@ func objective_text(o: Dictionary) -> String:
 
 static func icon_for(o: Dictionary) -> String:
 	var goal := QuestGoal.of(str(o.kind))
-	return goal.icon() if goal else "dot"
+	return goal.icon if goal else "dot"
 
 
 ## A raid's events: kills and visits count whatever happened; getting out and rescues count only

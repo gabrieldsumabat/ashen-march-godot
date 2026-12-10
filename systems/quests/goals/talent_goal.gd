@@ -3,12 +3,8 @@ extends QuestGoal
 ## Spend talent points (Progress): "n" of them, all told.
 
 
-func kind() -> String:
-	return "talent"
-
-
-func icon() -> String:
-	return "star"
+func _init() -> void:
+	super("talent", "star")
 
 
 func have(_o: Dictionary, camp: Campaign, _tally: int) -> int:

@@ -3,16 +3,8 @@ extends QuestGoal
 ## Stand in a zone of a map. It counts whether or not you get out.
 
 
-func kind() -> String:
-	return "visit"
-
-
-func icon() -> String:
-	return "eye"
-
-
-func counted() -> bool:
-	return true
+func _init() -> void:
+	super("visit", "eye", true)
 
 
 func text(o: Dictionary) -> String:

@@ -3,16 +3,8 @@ extends QuestGoal
 ## Kill a boss (FactionDb.BOSSES), or whoever leads a gang (a bounty: the gang's id).
 
 
-func kind() -> String:
-	return "kill_boss"
-
-
-func icon() -> String:
-	return "crown"
-
-
-func counted() -> bool:
-	return true
+func _init() -> void:
+	super("kill_boss", "crown", true)
 
 
 func text(o: Dictionary) -> String:

@@ -6,17 +6,17 @@ func when_a_kind_is_asked_for_then_its_goal_answers_with_its_own_icon() -> void:
 	for kind in ["kill", "kill_boss", "hand", "visit", "extract", "rescue", "ransom", "larder", "day", "cart"]:
 		var g := QuestGoal.of(kind)
 		expect(g != null, kind)
-		expect_eq(g.kind(), kind)
-		expect_false(icons.has(g.icon()), "%s shares an icon" % kind)
-		icons[g.icon()] = true
+		expect_eq(g.kind, kind)
+		expect_false(icons.has(g.icon), "%s shares an icon" % kind)
+		icons[g.icon] = true
 	expect(QuestGoal.of("juggle") == null, "an unknown kind has no goal")
 
 
 func when_only_raid_events_count_then_those_kinds_are_counted() -> void:
 	for kind in ["kill", "kill_boss", "visit", "extract", "rescue"]:
-		expect(QuestGoal.of(kind).counted(), kind)
+		expect(QuestGoal.of(kind).counted, kind)
 	for kind in ["hand", "ransom", "larder", "day", "cart"]:
-		expect_false(QuestGoal.of(kind).counted(), kind)
+		expect_false(QuestGoal.of(kind).counted, kind)
 
 
 func when_a_kill_is_matched_then_faction_units_and_map_must_all_agree() -> void:

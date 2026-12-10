@@ -3,12 +3,8 @@ extends QuestGoal
 ## Hand over so many of an item from the stash; "found": only what you found in a raid counts.
 
 
-func kind() -> String:
-	return "hand"
-
-
-func icon() -> String:
-	return "hand"
+func _init() -> void:
+	super("hand", "hand")
 
 
 func have(o: Dictionary, camp: Campaign, _tally: int) -> int:

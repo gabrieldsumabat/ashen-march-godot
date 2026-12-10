@@ -84,7 +84,7 @@ static func to_bring_back(camp: Campaign) -> Array[Dictionary]:
 			if item != "":
 				var found: bool = o.get("found", false)
 				_want(items, item + ("@found" if found else ""), item, p.x, p.y, q.name, found)
-			elif QuestGoal.of(o.kind).counted():
+			elif QuestGoal.of(o.kind).counted:
 				errands.append({"errand": camp.quests.objective_text(o), "icon": QuestLog.icon_for(o), "have": p.x, "need": p.y, "for": [q.name]})
 	var stage := camp.journey.next_stage()
 	if not stage.is_empty():

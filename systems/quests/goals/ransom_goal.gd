@@ -3,12 +3,8 @@ extends QuestGoal
 ## Pay so much silver, taken when you claim the quest.
 
 
-func kind() -> String:
-	return "ransom"
-
-
-func icon() -> String:
-	return "coin"
+func _init() -> void:
+	super("ransom", "coin")
 
 
 func need(o: Dictionary) -> int:
