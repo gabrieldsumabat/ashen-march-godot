@@ -25,6 +25,8 @@ the forge.
 | Play | `godot --path .` |
 | Run the tests (all, or those matching) | `sh tools/test.sh [filter]` |
 | Hold the map to its rules | `sh tools/check_map.sh` |
+| Prove a change left the fighters as they were | `sh tools/replay.sh [seed] [seconds]` before and after, and diff: a raid from one seed prints the same lines on the same code |
+| Prove a change left the director as it was | `godot --headless --path . -s tools/director_digest.gd` before and after, and diff |
 | Lay the map again after changing it | `python tools/lay_out_world.py` |
 | Forge worn pieces, world pieces, goods | `blender --background --python forge/wardrobe.py -- assets/people a,b` (`forge/works.py`, `forge/goods.py`, `forge/house.py` with `assets/world`), then `godot --headless --path . --import` |
 | Bake item pictures | `godot --path . -s tools/bake_item_pictures.gd -- --only=a,b` |
