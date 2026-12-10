@@ -28,7 +28,7 @@ const HURT_FOR := 0.7          # seconds at most a staggering blow holds him
 const NEXT_AFTER_HURT := Vector2(0.6, 1.2)
 const FLEES_FOR := 6.0         # seconds a broken man runs before he is gone
 const ENGAGES_IN := Vector2(0.3, 0.8)   # seconds before his first blow once set on
-const BOSS_POISE := {"boss": 1.5, "captain": 1.5, "lieutenant": 1.0}
+const BOSS_POISE := {"boss": 1.5, "lieutenant": 1.0}
 
 # the fight
 const LINE_SPACING := 1.5      # metres between men in a line (Formation)

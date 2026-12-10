@@ -52,7 +52,6 @@ func when_a_man_leads_then_his_rank_rises_and_a_boss_is_the_most() -> void:
 	expect_eq(CombatRank.of("knight", LeaderRank.LIEUTENANT), 5)
 	expect_eq(CombatRank.of("raider", LeaderRank.LIEUTENANT), 4)
 	expect_eq(CombatRank.of("thrall", LeaderRank.BOSS), 5)
-	expect_eq(CombatRank.of("marauder", LeaderRank.CAPTAIN), 5)
 	expect_eq(CombatRank.of("somebody_new"), 3)
 
 

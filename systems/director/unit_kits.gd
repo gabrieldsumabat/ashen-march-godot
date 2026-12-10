@@ -145,7 +145,7 @@ const FACTION_KITS := {
 			"head": [["great_helm", 0.7], ["bascinet", 0.3]], "legs": [["plate_greaves", 0.7], ["mail_chausses", 0.3]]},
 	},
 }
-## What a leader wears over his kind's kit: a boss or captain in mail and a helm, a lieutenant in a helm.
+## What a leader wears over his kind's kit: a boss in mail and a helm, a lieutenant in a helm.
 const BOSS_KIT := {"body": [["mail_hauberk", 0.6], ["brigandine", 0.4]], "head": [["kettle_helm", 0.4], ["bascinet", 0.4], ["nasal_helm", 0.2]],
 	"legs": [["mail_chausses", 0.6], ["padded_chausses", 0.4]]}
 const LIEUTENANT_KIT := {"head": [["nasal_helm", 0.6], ["kettle_helm", 0.4]], "body": [["gambeson", 0.5], ["mail_hauberk", 0.5]]}
@@ -188,13 +188,13 @@ static func faction_kit(faction: String, unit: String) -> Dictionary:
 
 
 ## What a man of this party wears beyond his kind's usual kit: his gang's style, or his faction's; a
-## boss or captain in mail and a helm, a lieutenant in a helm (index: his place in the party, 0 its
+## boss in mail and a helm, a lieutenant in a helm (index: his place in the party, 0 its
 ## leader).
 static func overrides(b: Warband, unit: String, index: int) -> Dictionary:
 	var kit: Dictionary = GangStyles.kit_for(b.style, unit) if b.style != "" else faction_kit(b.faction, unit)
 	if FactionDb.leads(unit):
 		return kit.merged(b.leader_way().get("kit", {}), true)   # a bandit lieutenant or boss brings his own, his gang's kind's (GangLeaders)
-	if index == 0 and b.leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
+	if index == 0 and b.leader_rank == LeaderRank.BOSS:
 		kit = kit.merged(BOSS_KIT, true)
 	elif index == 0 and b.leader_rank == LeaderRank.LIEUTENANT:
 		kit = kit.merged(LIEUTENANT_KIT, true)

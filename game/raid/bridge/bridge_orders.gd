@@ -12,7 +12,7 @@ const CATCH_UP_SPEED := 1.35
 const WAYPOINT_REACHED := 1.4
 const STRIP_RING := Vector2(0.6, 0.0)   # where a man stands at a body he strips: this far off, turned by his number
 const STRIP_TURN := 2.1
-const HEAD_RANKS := ["boss", "captain"]
+const HEAD_RANKS := ["boss"]
 const SLOT_NEARER := [1.0, 0.6, 0.3]   # shares of the way out to his slot a man is stood at, the first the leader could walk straight to
 
 

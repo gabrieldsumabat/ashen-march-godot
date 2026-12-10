@@ -26,7 +26,7 @@ var template := ""
 var units: Array[String] = []
 var alive: Array[bool] = []
 var boss_id := ""
-var title := ""              # a boss's, lieutenant's or captain's name
+var title := ""              # a boss's or lieutenant's name
 var strategy := ""
 var tactic := ""
 var objective: Objective
@@ -190,7 +190,7 @@ func has_elite() -> bool:
 	return false
 
 
-## Its men's parts in a fight; a titled leader (a boss, a lieutenant, a captain) is the captain of a line.
+## Its men's parts in a fight; a titled leader (a boss, a lieutenant) is the captain of a line.
 func roles() -> Array[String]:
 	return StrategyBook.roles_for(tactic, units, alive, captain())
 

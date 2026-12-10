@@ -33,7 +33,7 @@ static func dress(r: Raider, b: Warband, i: int, gang: Gang) -> void:
 	var size := 0.75 if b.fever else 1.0
 	r.set_meta("side_name", gang.called() if gang else FactionDb.faction_name(b.faction))
 	r.speaker = hash([b.id, i])
-	if i == 0 and b.leader_rank in ["boss", "captain"]:
+	if i == 0 and b.leader_rank == "boss":
 		rank = "boss"
 		if gang and b.leader_rank == "boss":
 			size *= gang.boss_size()

@@ -53,7 +53,7 @@ static func of(kind: String, leader_rank := "") -> int:
 		return int(FIXED[kind])
 	if ROLLED.has(kind):
 		return int(ROLLED[kind][0])
-	if leader_rank in [LeaderRank.BOSS, LeaderRank.CAPTAIN]:
+	if leader_rank == LeaderRank.BOSS:
 		return MOST
 	var n := int(BY_KIND.get(kind, 3))
 	if leader_rank != "":
