@@ -26,7 +26,7 @@ static func build(plan: VillagePlan) -> TileLayout:
 		_along(layout, road.points, float(road.width) / 2.0, TileLayout.DIRT)
 	_streams(plan, layout)
 	for length in plan.wall_lengths():   # before the buildings: a wall's thickness gives way to the floor of a building it runs up to
-		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * float(length.long) / 2.0
+		var way := VillagePlan.half_along(float(length.turn), float(length.long))
 		_along(layout, PackedVector2Array([length.at - way, length.at + way]), maxf(float(VillagePlan.WALLS[length.of].reach), layout.tile * 0.71), WALL_TILES[length.of])
 	var roofed := {}
 	for b in plan.buildings:
@@ -34,7 +34,7 @@ static func build(plan: VillagePlan) -> TileLayout:
 	for tree in plan.trees():
 		_disc(layout, tree.at, TRUNK, TileLayout.TREE)
 	for length in plan.fence_lengths():
-		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * VillagePlan.FENCE_LENGTH / 2.0
+		var way := VillagePlan.half_along(float(length.turn), VillagePlan.FENCE_LENGTH)
 		_along(layout, PackedVector2Array([length.at - way, length.at + way]), layout.tile * 0.71, TileLayout.LOW_WALL)   # wide enough that no tile of the line is missed
 	for thing in plan.props():
 		if PROP_REACH.has(thing.piece):

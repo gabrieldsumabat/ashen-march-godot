@@ -43,6 +43,7 @@ const WALLS := {
 }
 const WALL_STEP := 0.25      # a wall's line is looked along this finely for what breaks it
 const WALL_ROAD_ROOM := 0.5  # a wall stops this far short of a road's edge
+const WALL_BUILDING_ROOM := 0.1  # and this far short of a building's walls
 const WALL_LAP := 0.012      # lengths of wall that overlap are set this far out of line by turns, so their faces never lie in one plane
 
 var id := ""
@@ -109,20 +110,14 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 		fires.append({"kind": str(f.kind), "at": _point(f.at), "of": str(f.get("of", ""))})
 	stores = laid.get("containers", [])
 	for patch: Dictionary in laid.get("scatter", []):
-		scatter.append({"of": str(patch.of), "centre": Vector2(patch.centre[0], patch.centre[1]), "radius": float(patch.radius), "count": int(patch.count)})
+		scatter.append({"of": str(patch.of), "centre": _point(patch.centre), "radius": float(patch.radius), "count": int(patch.count)})
 	for f: Dictionary in laid.get("fences", []):
-		var line := PackedVector2Array()
-		for p: Array in f.points:
-			line.append(Vector2(p[0], p[1]))
-		fences.append({"points": line, "broken": float(f.get("broken", 0.0))})
+		fences.append({"points": _points(f.points), "broken": float(f.get("broken", 0.0))})
 	for thing: Dictionary in laid.get("props", []):
-		set_down.append({"piece": str(thing.get("piece", "")), "model": str(thing.get("model", "")), "at": Vector2(thing.at[0], thing.at[1]),
+		set_down.append({"piece": str(thing.get("piece", "")), "model": str(thing.get("model", "")), "at": _point(thing.at),
 			"turn": deg_to_rad(float(thing.get("turn", 0.0))), "of": str(thing.get("of", "")), "name": str(thing.get("name", ""))})
 	for r: Dictionary in laid.roads:
-		var points := PackedVector2Array()
-		for p: Array in r.points:
-			points.append(Vector2(p[0], p[1]))
-		roads.append({"name": str(r.get("name", "")), "width": float(r.width), "points": points})
+		roads.append({"name": str(r.get("name", "")), "width": float(r.width), "points": _points(r.points)})
 	var forms := []
 	for form: Dictionary in laid.get("relief", []):
 		var read := form.duplicate()
@@ -135,12 +130,12 @@ func _read(laid: Dictionary, pieces: Dictionary) -> void:
 	var cottages := 0
 	for b: Dictionary in laid.buildings:
 		var piece: Dictionary = pieces[b.piece]
-		var at := Vector2(b.at[0], b.at[1])
+		var at := _point(b.at)
 		var kind := str(b.get("kind", "cottage"))
 		if kind == "cottage" and not b.has("id"):
 			cottages += 1
 		buildings.append({
-			"piece": str(b.piece), "at": at, "turn": turn_to(at, Vector2(b.faces[0], b.faces[1])),
+			"piece": str(b.piece), "at": at, "turn": turn_to(at, _point(b.faces)),
 			"size": Vector2(piece.length, piece.width), "burnt": bool(piece.burnt), "astride": bool(b.get("astride", false)),
 			"id": str(b.get("id", "c%d" % cottages)), "kind": kind, "height": float(piece.get("height", 2.6)),
 			"stone": bool(piece.get("stone", false)), "thick": float(piece.get("thick", 0.16)), "roofed": bool(piece.get("roofed", true)),
@@ -348,10 +343,14 @@ func to_the_road(place: Vector2) -> float:
 	return nearest
 
 
-## Whether a place is clear of every building (by a margin) and of every road (by a verge).
+## Whether a place is out of the water and clear of every building (by a margin) and of every
+## road (by a verge).
 func open_ground(place: Vector2, margin: float, verge: float) -> bool:
-	if in_water(place, 0.4):
-		return false
+	return not in_water(place, 0.4) and _clear_of_works(place, margin, verge)
+
+
+## Whether a place is clear of every building (by a margin) and of every road (by a verge).
+func _clear_of_works(place: Vector2, margin: float, verge: float) -> bool:
 	for b in buildings:
 		if Geometry2D.is_point_in_polygon(place, footprint(b, margin)):
 			return false
@@ -470,7 +469,7 @@ func _free_runs(a: Vector2, b: Vector2) -> Array:
 	var n := ceili(long / WALL_STEP)
 	for i in n + 2:
 		var gone := minf(i * WALL_STEP, long)
-		var free := i <= n and _wall_may_stand(a + way * gone)
+		var free := i <= n and _clear_of_works(a + way * gone, WALL_BUILDING_ROOM, WALL_ROAD_ROOM)
 		if free and began < 0.0:
 			began = gone
 		elif not free and began >= 0.0:
@@ -479,16 +478,6 @@ func _free_runs(a: Vector2, b: Vector2) -> Array:
 				runs.append([a + way * began, a + way * ended])
 			began = -1.0
 	return runs
-
-
-func _wall_may_stand(place: Vector2) -> bool:
-	for b in buildings:
-		if Geometry2D.is_point_in_polygon(place, footprint(b, 0.1)):
-			return false
-	for road in roads:
-		if Polyline.distance(road.points, place) < float(road.width) / 2.0 + WALL_ROAD_ROOM:
-			return false
-	return true
 
 
 ## Pieces of a kind of wall from a to b: the longest first, then the shorter ones, and if what is
@@ -514,6 +503,11 @@ func _lay(out: Array[Dictionary], of: String, a: Vector2, b: Vector2) -> void:
 		var middle := a + way * (gone + length / 2.0) + across * (WALL_LAP if i % 2 == 1 and lap > 0.0 else 0.0)
 		out.append({"piece": str(chosen[i][0]), "at": middle, "turn": atan2(-way.y, way.x), "long": length, "of": of})
 		gone += length - lap
+
+
+## The way a length of wall, fence or bridge laid at a turn runs, from its middle to one end.
+static func half_along(turn: float, long: float) -> Vector2:
+	return Vector2(cos(turn), -sin(turn)) * long / 2.0
 
 
 ## Whether a place is within reach of a wall's line or of a ditch's lip.

@@ -117,3 +117,10 @@ func when_a_building_has_a_door_then_the_way_through_it_runs_from_outside_to_ins
 	for way: Array in ways:
 		var inside := VillagePlan.footprint(hall)
 		expect(Geometry2D.is_point_in_polygon(way[0], inside) != Geometry2D.is_point_in_polygon(way[1], inside), "one end in, one end out: %s" % str(way))
+
+
+func when_a_length_is_laid_at_a_turn_then_half_along_runs_from_its_middle_to_one_end() -> void:
+	expect_eq(VillagePlan.half_along(0.0, 4.0), Vector2(2, 0), "unturned, it runs east")
+	var north := VillagePlan.half_along(PI / 2.0, 6.0)
+	expect_near(north.x, 0.0, 0.0001)
+	expect_near(north.y, -3.0, 0.0001, "a quarter turn, it runs north")

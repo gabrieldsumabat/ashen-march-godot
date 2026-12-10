@@ -193,7 +193,7 @@ static func level(plan: VillagePlan) -> Array[Dictionary]:
 		if span.y - span.x > LEVEL:
 			out.append(_broken("level", b.at, "%s stands on ground that falls %.2f m under it" % [_called(b), span.y - span.x]))
 	for length in plan.wall_lengths() + plan.bridges():
-		var way := Vector2(cos(float(length.turn)), -sin(float(length.turn))) * float(length.long) / 2.0
+		var way := VillagePlan.half_along(float(length.turn), float(length.long))
 		var at: Vector2 = length.at
 		var heights := [land.height_at(at - way), land.height_at(at), land.height_at(at + way)]
 		if float(heights.max()) - float(heights.min()) > LEVEL:
